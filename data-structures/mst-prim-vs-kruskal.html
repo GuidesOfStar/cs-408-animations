@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 数据结构：最小生成树（Prim 加点法 vs Kruskal 加边法）动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .page {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  header {
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    margin-bottom: 12px;
+  }
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .tag.emerald { background: #d1fae5; color: #047857; }
+  .tag.amber { background: #fef3c7; color: #b45309; }
+  h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 4px;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 11px 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .pill.green { background: #d1fae5; color: #047857; }
+  .pill.rose { background: #ffe4e6; color: #be123c; }
+  .pill.blue { background: #dbeafe; color: #1d4ed8; }
+
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 4px;
+  }
+  svg#mstSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #475569;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot.green { background: #059669; }
+  .dot.amber { background: #d97706; }
+  .dot.rose { background: #e11d48; }
+  .dot.slate { background: #94a3b8; }
+
+  .step-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #059669;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+  .step-box.reject { border-left-color: #e11d48; }
+  .step-box.scan { border-left-color: #d97706; }
+  .step-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .step-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .step-counter {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .step-desc {
+    font-size: 12.5px;
+    color: #334155;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s, transform 0.08s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn.primary {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .btn.playing {
+    background: #e11d48;
+    color: #ffffff;
+    border-color: #e11d48;
+  }
+
+  .summary-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .metric {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .metric-label {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .metric-val {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+  }
+  .metric-val.green { color: #047857; }
+
+  .panel-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-top: 10px;
+  }
+  .panel-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 6px;
+  }
+  .pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .edge-pill {
+    padding: 3px 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    color: #047857;
+  }
+  .edge-pill.empty {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .dsu-pill {
+    padding: 3px 8px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+
+  table.cmp-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 12px;
+  }
+  table.cmp-table th, table.cmp-table td {
+    padding: 7px 6px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+  table.cmp-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  table.cmp-table tr:last-child td { border-bottom: none; }
+
+  .tip-box {
+    margin-top: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .tip-box strong { color: #b45309; }
+
+  .sandbox-group {
+    margin-bottom: 10px;
+  }
+  .sandbox-group:last-child { margin-bottom: 0; }
+  .sb-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 6px;
+  }
+  .vertex-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  .v-btn {
+    padding: 8px 4px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .v-btn.active {
+    background: #059669;
+    color: #ffffff;
+    border-color: #059669;
+  }
+  .v-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .preset-btn {
+    padding: 9px 8px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .preset-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .sb-note {
+    margin-top: 8px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #334155;
+  }
+  .sb-note strong { color: #047857; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="badge-row">
+      <span class="tag">考研 408 · 数据结构</span>
+      <span class="tag emerald">最小生成树 MST</span>
+      <span class="tag amber">Prim vs Kruskal</span>
+    </div>
+    <h1>最小生成树：Prim 加点法 vs Kruskal 加边法</h1>
+    <p class="subtitle">6 个顶点（V0~V5）的无向带权连通图，共需选出 |V|-1 = 5 条无环边，使总权值最小。</p>
+  </header>
+
+  <div class="mode-tabs">
+    <button id="tabPrim" class="tab-btn active" type="button">① Prim 算法（加点法）</button>
+    <button id="tabKruskal" class="tab-btn" type="button">② Kruskal（加边 + 并查集）</button>
+  </div>
+
+  <section class="card">
+    <div class="card-title">
+      <span id="graphTitle">动态无向带权图 · Prim 加点法</span>
+      <span id="statusPill" class="pill green">准备就绪</span>
+    </div>
+    <div class="svg-wrap">
+      <svg id="mstSvg" viewBox="0 0 480 256" xmlns="http://www.w3.org/2000/svg" aria-label="最小生成树无向带权图">
+        <defs>
+          <filter id="mstGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.2" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <g id="mstEdgesLayer"></g>
+        <g id="mstPulseLayer"></g>
+        <g id="mstNodesLayer"></g>
+      </svg>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><i class="dot green"></i>已选入 MST</span>
+      <span class="legend-item"><i class="dot amber"></i>当前扫描候选边</span>
+      <span class="legend-item"><i class="dot rose"></i>形成环路，舍弃！</span>
+      <span class="legend-item"><i class="dot slate"></i>未处理边</span>
+    </div>
+
+    <div id="stepBox" class="step-box">
+      <div class="step-head">
+        <span id="stepTitle" class="step-title">初始化</span>
+        <span id="stepCounter" class="step-counter">0 / 5</span>
+      </div>
+      <div id="stepDesc" class="step-desc"></div>
+    </div>
+
+    <div class="controls">
+      <button id="btnPrev" class="btn" type="button">上一步</button>
+      <button id="btnNext" class="btn primary" type="button">下一步</button>
+      <button id="btnAuto" class="btn" type="button">自动播放</button>
+      <button id="btnReset" class="btn" type="button">重播</button>
+    </div>
+
+    <div class="summary-bar">
+      <div class="metric">
+        <div class="metric-label">MST 当前总权值</div>
+        <div id="metricWeight" class="metric-val green">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">已选边数（目标 5 条）</div>
+        <div id="metricCount" class="metric-val">0 / 5</div>
+      </div>
+    </div>
+
+    <div class="panel-box">
+      <div class="panel-label">已选 MST 边集（按加入顺序）</div>
+      <div id="selectedEdgesBox" class="pill-list"></div>
+    </div>
+
+    <div id="auxPanel" class="panel-box">
+      <div id="auxLabel" class="panel-label">Prim 已加入点集 U 与候选割边</div>
+      <div id="auxContent" class="pill-list"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>408 必考对比：Prim vs Kruskal</span>
+      <span class="pill blue">时间复杂度 &amp; 唯一性</span>
+    </div>
+    <table class="cmp-table">
+      <thead>
+        <tr>
+          <th style="width:24%">维度</th>
+          <th style="width:38%">Prim（加点法）</th>
+          <th style="width:38%">Kruskal（加边法）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>核心策略</strong></td>
+          <td>从单点出发，每次选连向外部的<strong>最小割边</strong>并纳入新顶点</td>
+          <td>按权值从小到大扫边，用<strong>并查集</strong>判环，不成环就加入</td>
+        </tr>
+        <tr>
+          <td><strong>时间复杂度</strong></td>
+          <td><code>O(|V|²)</code>（不依赖边数）</td>
+          <td><code>O(|E|log|E|)</code>（边排序主导）</td>
+        </tr>
+        <tr>
+          <td><strong>适用图类型</strong></td>
+          <td><strong>稠密图</strong>（边多点少）</td>
+          <td><strong>稀疏图</strong>（边少点多）</td>
+        </tr>
+        <tr>
+          <td><strong>中间形态</strong></td>
+          <td>始终是一棵不断长大的连通树</td>
+          <td>多棵子树组成的森林，逐步合并</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="tip-box">
+      <strong>408 唯一性定理：</strong>当图中<strong>各边权值互不相等</strong>时，最小生成树<strong>唯一</strong>（无论 Prim 从哪个起点出发，也无论用 Kruskal，选出的边集完全相同）；当存在<strong>相等权值</strong>时，可能存在多棵不同形态的 MST，但它们的<strong>总权值一定相等</strong>！
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>交互实验台：切换起点与图预设</span>
+      <span class="pill green">验证唯一性定理</span>
+    </div>
+
+    <div class="sandbox-group">
+      <div class="sb-label">① 切换图预设（对比唯一 MST vs 多棵 MST）</div>
+      <div class="preset-row">
+        <button id="presetUnique" class="preset-btn active" type="button">预设 A：权值互异（唯一 MST）</button>
+        <button id="presetDup" class="preset-btn" type="button">预设 B：含等权边（多棵 MST）</button>
+      </div>
+    </div>
+
+    <div class="sandbox-group">
+      <div id="startLabel" class="sb-label">② 切换 Prim 起始顶点（V0 ~ V5）</div>
+      <div id="vertexRow" class="vertex-row"></div>
+    </div>
+
+    <div id="sandboxNote" class="sb-note"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const NODES = [
+    { id: 0, name: "V0", x: 58,  y: 128 },
+    { id: 1, name: "V1", x: 185, y: 46 },
+    { id: 2, name: "V2", x: 185, y: 210 },
+    { id: 3, name: "V3", x: 325, y: 46 },
+    { id: 4, name: "V4", x: 325, y: 210 },
+    { id: 5, name: "V5", x: 424, y: 128 }
+  ];
+
+  const EDGE_SLOTS = [
+    { id: 0, u: 0, v: 1, lx: 112, ly: 76 },
+    { id: 1, u: 0, v: 2, lx: 112, ly: 180 },
+    { id: 2, u: 1, v: 2, lx: 165, ly: 128 },
+    { id: 3, u: 1, v: 3, lx: 255, ly: 32 },
+    { id: 4, u: 1, v: 4, lx: 255, ly: 128 },
+    { id: 5, u: 2, v: 4, lx: 255, ly: 224 },
+    { id: 6, u: 3, v: 4, lx: 345, ly: 128 },
+    { id: 7, u: 3, v: 5, lx: 384, ly: 76 },
+    { id: 8, u: 4, v: 5, lx: 384, ly: 180 }
+  ];
+
+  const PRESETS = {
+    unique: {
+      name: "权值互异（唯一 MST）",
+      weights: [4, 1, 3, 2, 5, 6, 7, 8, 9],
+      note: "预设 A 所有边权值 1~9 互不相等：无论切换 Prim 任意起点（V0~V5），还是切到 Kruskal，最终选出的 5 条边都完全一致，总权值恒为 19！"
+    },
+    dup: {
+      name: "含等权边（多棵 MST）",
+      weights: [4, 2, 2, 3, 4, 4, 3, 5, 5],
+      note: "预设 B 存在多组相等权值（2、3、4、5）：试试在 Prim 模式下把起点从 V0 切到 V4 或 V5，你会发现选出的边不同（如 V3-V5 vs V4-V5），但总权值恒为 15！"
+    }
+  };
+
+  const GROUP_COLORS = [
+    { bg: "#dbeafe", bd: "#3b82f6", fg: "#1d4ed8" },
+    { bg: "#d1fae5", bd: "#10b981", fg: "#047857" },
+    { bg: "#fef3c7", bd: "#f59e0b", fg: "#b45309" },
+    { bg: "#ede9fe", bd: "#8b5cf6", fg: "#6d28d9" },
+    { bg: "#ffe4e6", bd: "#f43f5e", fg: "#be123c" },
+    { bg: "#f1f5f9", bd: "#64748b", fg: "#334155" }
+  ];
+
+  let mode = "prim";
+  let presetKey = "unique";
+  let startVertex = 0;
+  let currentStep = 0;
+  let autoTimer = null;
+  let pulseRaf = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function getEdges() {
+    const wArr = PRESETS[presetKey].weights;
+    return EDGE_SLOTS.map((s, idx) => ({ ...s, w: wArr[idx] }));
+  }
+
+  function buildPrimSteps(edges, startV) {
+    const steps = [];
+    const inU = new Set([startV]);
+    const picked = [];
+    const rejected = [];
+
+    steps.push({
+      type: "init",
+      title: "初始化 Prim：将起点 V" + startV + " 加入点集 U",
+      desc: "当前树中只有起点 V" + startV + "。接下来每一步都在横跨 U 与 V-U 的所有候选割边中，选出权值最小的一条加入 MST。",
+      inU: Array.from(inU),
+      picked: [],
+      rejected: [],
+      candidates: edges.filter((e) => inU.has(e.u) !== inU.has(e.v)).map((e) => e.id),
+      activeEdge: null,
+      status: "起点 V" + startV
+    });
+
+    for (let round = 1; round <= 5; round++) {
+      const cross = edges.filter((e) => inU.has(e.u) !== inU.has(e.v));
+      cross.sort((a, b) => a.w - b.w || a.id - b.id);
+      const best = cross[0];
+      const newV = inU.has(best.u) ? best.v : best.u;
+      const fromV = inU.has(best.u) ? best.u : best.v;
+
+      inU.add(newV);
+      picked.push(best.id);
+
+      const newlyInternal = edges
+        .filter((e) => !picked.includes(e.id) && inU.has(e.u) && inU.has(e.v) && !rejected.includes(e.id))
+        .map((e) => e.id);
+      newlyInternal.forEach((id) => rejected.push(id));
+
+      const nextCross = edges.filter((e) => inU.has(e.u) !== inU.has(e.v)).map((e) => e.id);
+
+      steps.push({
+        type: "pick",
+        title: "第 " + round + " 步：纳入 V" + newV + "（选边 V" + fromV + "-V" + newV + "，权值 " + best.w + "）",
+        desc: "在当前 " + cross.length + " 条割边中，(V" + fromV + ", V" + newV + ") 权值最小为 " + best.w + "，将其加入 MST 并把 V" + newV + " 并入 U。" +
+          (newlyInternal.length ? " 同时两端已在 U 内的边自动失效（再选会成环）。" : ""),
+        inU: Array.from(inU),
+        picked: picked.slice(),
+        rejected: rejected.slice(),
+        candidates: round < 5 ? nextCross : [],
+        activeEdge: best.id,
+        status: round === 5 ? "MST 构建完成！" : "选入第 " + round + " 条边"
+      });
+    }
+
+    return steps;
+  }
+
+  function buildKruskalSteps(edges) {
+    const steps = [];
+    const sorted = edges.slice().sort((a, b) => a.w - b.w || a.id - b.id);
+    const parent = [0, 1, 2, 3, 4, 5];
+
+    function find(x) {
+      while (parent[x] !== x) x = parent[x];
+      return x;
+    }
+
+    function snapshotGroups() {
+      const map = {};
+      for (let i = 0; i < 6; i++) {
+        const r = find(i);
+        if (!map[r]) map[r] = [];
+        map[r].push(i);
+      }
+      return Object.keys(map).map((k) => ({ root: Number(k), members: map[k] }));
+    }
+
+    const picked = [];
+    const rejected = [];
+
+    steps.push({
+      type: "init",
+      title: "初始化 Kruskal：6 个顶点各自独立，边按权值升序排列",
+      desc: "初始并查集有 6 个互不相连的连通分量 {V0}..{V5}。接下来按权值从小到大依次检查每条边，用 find(u) == find(v) 判断是否成环。",
+      inU: [],
+      picked: [],
+      rejected: [],
+      candidates: [sorted[0].id],
+      activeEdge: null,
+      groups: snapshotGroups(),
+      status: "按边权升序扫描"
+    });
+
+    for (let i = 0; i < sorted.length && picked.length < 5; i++) {
+      const e = sorted[i];
+      const ru = find(e.u);
+      const rv = find(e.v);
+      const nextCand = (i + 1 < sorted.length) ? [sorted[i + 1].id] : [];
+
+      if (ru !== rv) {
+        parent[rv] = ru;
+        picked.push(e.id);
+        const done = picked.length === 5;
+        steps.push({
+          type: "pick",
+          title: "采纳边 (V" + e.u + ", V" + e.v + ")，权值 " + e.w + "（第 " + picked.length + " 条）",
+          desc: "查并查集：find(V" + e.u + ")=V" + ru + " ≠ find(V" + e.v + ")=V" + rv + "，不成环！合并两个连通分量。" +
+            (done ? " 已选满 5 条边，最小生成树构建完成！" : ""),
+          inU: [],
+          picked: picked.slice(),
+          rejected: rejected.slice(),
+          candidates: done ? [] : nextCand,
+          activeEdge: e.id,
+          groups: snapshotGroups(),
+          status: done ? "MST 构建完成！" : "合并连通分量"
+        });
+      } else {
+        rejected.push(e.id);
+        steps.push({
+          type: "reject",
+          title: "舍弃边 (V" + e.u + ", V" + e.v + ")，权值 " + e.w + "（形成环路，舍弃！）",
+          desc: "查并查集：find(V" + e.u + ") == find(V" + e.v + ") == V" + ru + "，两端已在同一连通分量中，加入会形成环路，果断舍弃！",
+          inU: [],
+          picked: picked.slice(),
+          rejected: rejected.slice(),
+          candidates: nextCand,
+          activeEdge: e.id,
+          groups: snapshotGroups(),
+          status: "形成环路，舍弃！"
+        });
+      }
+    }
+
+    return steps;
+  }
+
+  function stopPulse() {
+    if (pulseRaf) {
+      cancelAnimationFrame(pulseRaf);
+      pulseRaf = null;
+    }
+  }
+
+  function animatePulse(edgeIds, color) {
+    stopPulse();
+    const layer = $("mstPulseLayer");
+    layer.innerHTML = "";
+    if (!edgeIds.length) return;
+
+    const ns = "http://www.w3.org/2000/svg";
+    const items = [];
+    edgeIds.forEach((eid) => {
+      const line = document.getElementById("mst-edge-" + eid);
+      if (!line) return;
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("r", "5.5");
+      c.setAttribute("fill", color);
+      c.setAttribute("filter", "url(#mstGlow)");
+      layer.appendChild(c);
+      items.push({
+        x1: Number(line.getAttribute("x1")),
+        y1: Number(line.getAttribute("y1")),
+        x2: Number(line.getAttribute("x2")),
+        y2: Number(line.getAttribute("y2")),
+        dot: c
+      });
+    });
+
+    const startTime = performance.now();
+    const dur = 1150;
+    function tick(now) {
+      const t = ((now - startTime) % dur) / dur;
+      items.forEach((it) => {
+        const x = it.x1 + (it.x2 - it.x1) * t;
+        const y = it.y1 + (it.y2 - it.y1) * t;
+        it.dot.setAttribute("cx", x.toFixed(1));
+        it.dot.setAttribute("cy", y.toFixed(1));
+      });
+      pulseRaf = requestAnimationFrame(tick);
+    }
+    pulseRaf = requestAnimationFrame(tick);
+  }
+
+  function renderAll() {
+    const edges = getEdges();
+    const steps = mode === "prim" ? buildPrimSteps(edges, startVertex) : buildKruskalSteps(edges);
+    if (currentStep >= steps.length) currentStep = steps.length - 1;
+    const st = steps[currentStep];
+
+    const ns = "http://www.w3.org/2000/svg";
+    const eLayer = $("mstEdgesLayer");
+    const nLayer = $("mstNodesLayer");
+    eLayer.innerHTML = "";
+    nLayer.innerHTML = "";
+
+    edges.forEach((e) => {
+      const a = NODES[e.u];
+      const b = NODES[e.v];
+      const isPicked = st.picked.includes(e.id);
+      const isRejected = st.rejected.includes(e.id);
+      const isActive = st.activeEdge === e.id;
+      const isCand = st.candidates.includes(e.id);
+
+      let stroke = "#cbd5e1";
+      let width = 2.4;
+      let dash = "";
+      let badgeBg = "#ffffff";
+      let badgeBd = "#cbd5e1";
+      let badgeFg = "#475569";
+
+      if (isPicked) {
+        stroke = "#059669";
+        width = isActive ? 4.2 : 3.4;
+        badgeBg = "#ecfdf5";
+        badgeBd = "#10b981";
+        badgeFg = "#047857";
+      } else if (isRejected) {
+        stroke = "#e11d48";
+        width = isActive ? 3.2 : 2.2;
+        dash = "6 4";
+        badgeBg = "#fff1f2";
+        badgeBd = "#fb7185";
+        badgeFg = "#be123c";
+      } else if (isCand) {
+        stroke = "#d97706";
+        width = 2.8;
+        dash = "4 3";
+        badgeBg = "#fffbeb";
+        badgeBd = "#f59e0b";
+        badgeFg = "#b45309";
+      }
+
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("id", "mst-edge-" + e.id);
+      line.setAttribute("x1", a.x);
+      line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x);
+      line.setAttribute("y2", b.y);
+      line.setAttribute("stroke", stroke);
+      line.setAttribute("stroke-width", width);
+      line.setAttribute("stroke-linecap", "round");
+      if (dash) line.setAttribute("stroke-dasharray", dash);
+      eLayer.appendChild(line);
+
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", e.lx - 13);
+      rect.setAttribute("y", e.ly - 10);
+      rect.setAttribute("width", "26");
+      rect.setAttribute("height", "20");
+      rect.setAttribute("rx", "6");
+      rect.setAttribute("fill", badgeBg);
+      rect.setAttribute("stroke", badgeBd);
+      rect.setAttribute("stroke-width", "1.3");
+      eLayer.appendChild(rect);
+
+      const txt = document.createElementNS(ns, "text");
+      txt.setAttribute("x", e.lx);
+      txt.setAttribute("y", e.ly + 4);
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("font-size", "11.5");
+      txt.setAttribute("font-weight", "800");
+      txt.setAttribute("fill", badgeFg);
+      txt.textContent = String(e.w);
+      eLayer.appendChild(txt);
+    });
+
+    const nodeGroupColor = {};
+    if (mode === "kruskal" && st.groups) {
+      st.groups.forEach((g, idx) => {
+        const pal = GROUP_COLORS[idx % GROUP_COLORS.length];
+        g.members.forEach((m) => { nodeGroupColor[m] = pal; });
+      });
+    }
+
+    NODES.forEach((n) => {
+      let fill = "#ffffff";
+      let stroke = "#64748b";
+      let fg = "#0f172a";
+      let sw = 2.4;
+
+      if (mode === "prim") {
+        if (st.inU.includes(n.id)) {
+          fill = "#d1fae5";
+          stroke = "#059669";
+          fg = "#047857";
+          sw = 3;
+        }
+      } else if (nodeGroupColor[n.id]) {
+        const pal = nodeGroupColor[n.id];
+        fill = pal.bg;
+        stroke = pal.bd;
+        fg = pal.fg;
+        sw = 2.8;
+      }
+
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", n.x);
+      c.setAttribute("cy", n.y);
+      c.setAttribute("r", "19");
+      c.setAttribute("fill", fill);
+      c.setAttribute("stroke", stroke);
+      c.setAttribute("stroke-width", sw);
+      nLayer.appendChild(c);
+
+      const t = document.createElementNS(ns, "text");
+      t.setAttribute("x", n.x);
+      t.setAttribute("y", n.y + 4.5);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("font-size", "12.5");
+      t.setAttribute("font-weight", "800");
+      t.setAttribute("fill", fg);
+      t.textContent = n.name;
+      nLayer.appendChild(t);
+    });
+
+    if (st.activeEdge !== null) {
+      animatePulse([st.activeEdge], st.type === "reject" ? "#e11d48" : "#059669");
+    } else if (st.candidates.length) {
+      animatePulse(st.candidates, "#d97706");
+    } else {
+      stopPulse();
+      $("mstPulseLayer").innerHTML = "";
+    }
+
+    $("graphTitle").textContent = mode === "prim"
+      ? "动态无向带权图 · Prim 加点法（起点 V" + startVertex + "）"
+      : "动态无向带权图 · Kruskal 加边法（并查集）";
+
+    const pill = $("statusPill");
+    pill.textContent = st.status;
+    pill.className = "pill " + (st.type === "reject" ? "rose" : "green");
+
+    const stepBox = $("stepBox");
+    stepBox.className = "step-box" + (st.type === "reject" ? " reject" : (st.type === "init" ? " scan" : ""));
+    $("stepTitle").textContent = st.title;
+    $("stepCounter").textContent = currentStep + " / " + (steps.length - 1);
+    $("stepDesc").textContent = st.desc;
+
+    $("btnPrev").disabled = currentStep === 0;
+    $("btnNext").disabled = currentStep === steps.length - 1;
+
+    const totalW = st.picked.reduce((acc, id) => acc + edges[id].w, 0);
+    $("metricWeight").textContent = String(totalW);
+    $("metricCount").textContent = st.picked.length + " / 5";
+
+    const selBox = $("selectedEdgesBox");
+    if (st.picked.length === 0) {
+      selBox.innerHTML = '<span class="edge-pill empty">暂未选入任何边</span>';
+    } else {
+      selBox.innerHTML = st.picked.map((id) => {
+        const e = edges[id];
+        return '<span class="edge-pill">(V' + e.u + ",V" + e.v + ") = " + e.w + "</span>";
+      }).join("");
+    }
+
+    const auxLabel = $("auxLabel");
+    const auxContent = $("auxContent");
+    if (mode === "prim") {
+      auxLabel.textContent = "Prim 已纳入顶点集 U（绿色节点）";
+      auxContent.innerHTML = st.inU.map((v) =>
+        '<span class="dsu-pill" style="background:#ecfdf5;border-color:#10b981;color:#047857;">V' + v + "</span>"
+      ).join("");
+    } else {
+      auxLabel.textContent = "Kruskal 并查集连通分量（同色即同根，再连必成环）";
+      auxContent.innerHTML = st.groups.map((g, idx) => {
+        const pal = GROUP_COLORS[idx % GROUP_COLORS.length];
+        const members = g.members.map((m) => "V" + m).join(", ");
+        return '<span class="dsu-pill" style="background:' + pal.bg + ";border-color:" + pal.bd + ";color:" + pal.fg + ';">根 V' + g.root + "：{" + members + "}</span>";
+      }).join("");
+    }
+
+    renderSandboxControls();
+  }
+
+  function renderSandboxControls() {
+    $("presetUnique").classList.toggle("active", presetKey === "unique");
+    $("presetDup").classList.toggle("active", presetKey === "dup");
+
+    const row = $("vertexRow");
+    row.innerHTML = NODES.map((n) => {
+      const cls = (mode === "prim" && startVertex === n.id) ? "v-btn active" : "v-btn";
+      const dis = mode === "kruskal" ? "disabled" : "";
+      return '<button class="' + cls + '" type="button" data-v="' + n.id + '" ' + dis + ">" + n.name + "</button>";
+    }).join("");
+
+    row.querySelectorAll(".v-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (mode !== "prim") return;
+        stopAuto();
+        startVertex = Number(btn.getAttribute("data-v"));
+        currentStep = 0;
+        renderAll();
+      });
+    });
+
+    $("startLabel").textContent = mode === "prim"
+      ? "② 切换 Prim 起始顶点（当前：V" + startVertex + "）"
+      : "② Prim 起始顶点（Kruskal 按全局边权排序，不依赖起点）";
+
+    $("sandboxNote").innerHTML = "<strong>当前图说明：</strong>" + PRESETS[presetKey].note;
+  }
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      $("btnAuto").textContent = "自动播放";
+      $("btnAuto").classList.remove("playing");
+    }
+  }
+
+  function getMaxStep() {
+    const edges = getEdges();
+    const steps = mode === "prim" ? buildPrimSteps(edges, startVertex) : buildKruskalSteps(edges);
+    return steps.length - 1;
+  }
+
+  $("tabPrim").addEventListener("click", () => {
+    if (mode === "prim") return;
+    stopAuto();
+    mode = "prim";
+    currentStep = 0;
+    $("tabPrim").classList.add("active");
+    $("tabKruskal").classList.remove("active");
+    renderAll();
+  });
+
+  $("tabKruskal").addEventListener("click", () => {
+    if (mode === "kruskal") return;
+    stopAuto();
+    mode = "kruskal";
+    currentStep = 0;
+    $("tabKruskal").classList.add("active");
+    $("tabPrim").classList.remove("active");
+    renderAll();
+  });
+
+  $("btnPrev").addEventListener("click", () => {
+    stopAuto();
+    if (currentStep > 0) { currentStep--; renderAll(); }
+  });
+
+  $("btnNext").addEventListener("click", () => {
+    stopAuto();
+    if (currentStep < getMaxStep()) { currentStep++; renderAll(); }
+  });
+
+  $("btnReset").addEventListener("click", () => {
+    stopAuto();
+    currentStep = 0;
+    renderAll();
+  });
+
+  $("btnAuto").addEventListener("click", () => {
+    if (autoTimer) {
+      stopAuto();
+      return;
+    }
+    const maxS = getMaxStep();
+    if (currentStep >= maxS) currentStep = 0;
+    $("btnAuto").textContent = "暂停";
+    $("btnAuto").classList.add("playing");
+    renderAll();
+    autoTimer = setInterval(() => {
+      if (currentStep < getMaxStep()) {
+        currentStep++;
+        renderAll();
+      } else {
+        stopAuto();
+      }
+    }, 1500);
+  });
+
+  $("presetUnique").addEventListener("click", () => {
+    stopAuto();
+    presetKey = "unique";
+    currentStep = 0;
+    renderAll();
+  });
+
+  $("presetDup").addEventListener("click", () => {
+    stopAuto();
+    presetKey = "dup";
+    currentStep = 0;
+    renderAll();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

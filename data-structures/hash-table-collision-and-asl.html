@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 数据结构：散列表冲突处理与 ASL 成功/失败计算动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .page {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  .header {
+    text-align: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    margin-bottom: 12px;
+  }
+  .badge {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.35;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 4px;
+  }
+
+  /* Mode Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 9px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .tab-btn.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  }
+
+  /* Card */
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+  }
+  .pill.warn {
+    background: #fef3c7;
+    color: #b45309;
+    border-color: #fde68a;
+  }
+  .pill.ok {
+    background: #dcfce7;
+    color: #15803d;
+    border-color: #bbf7d0;
+  }
+
+  /* Step banner */
+  .step-banner {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    padding: 9px 10px;
+    margin-bottom: 10px;
+  }
+  .step-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #2563eb;
+    margin-bottom: 3px;
+  }
+  .step-desc {
+    font-size: 13px;
+    color: #0f172a;
+    line-height: 1.5;
+  }
+  .step-seq {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #475569;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #f1f5f9;
+    padding: 4px 8px;
+    border-radius: 6px;
+    word-break: break-all;
+  }
+
+  /* SVG Stage */
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 4px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn.primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  .btn.success {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff;
+  }
+  .btn.amber {
+    background: #d97706;
+    border-color: #d97706;
+    color: #ffffff;
+  }
+
+  /* ASL Dual Metrics */
+  .asl-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .asl-box {
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .asl-box.highlight-ok {
+    border-color: #10b981;
+    background: #ecfdf5;
+  }
+  .asl-box.highlight-fail {
+    border-color: #f59e0b;
+    background: #fffbeb;
+  }
+  .asl-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+  }
+  .asl-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 2px 0;
+  }
+  .asl-formula {
+    font-size: 11.5px;
+    color: #475569;
+    word-break: break-all;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  /* Mental Math Card */
+  .math-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .math-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    color: #1e293b;
+  }
+  .math-item b { color: #1d4ed8; }
+  .math-item .trap { color: #b91c1c; font-weight: 700; }
+
+  /* Sandbox */
+  .sandbox-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .toggle-btn {
+    appearance: none;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .toggle-btn.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+  .num-input {
+    flex: 1;
+    min-width: 110px;
+    height: 40px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    background: #ffffff;
+  }
+  .sandbox-out {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+    min-height: 46px;
+  }
+  .key-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .chip {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+  }
+  .chip.done {
+    background: #dbeafe;
+    border-color: #93c5fd;
+    color: #1e40af;
+  }
+  .chip.curr {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 11.5px;
+    color: #475569;
+    margin-top: 6px;
+    justify-content: center;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header">
+    <div class="badge">考研 408 数据结构 · 查找核心高频</div>
+    <h1>散列表冲突处理与 ASL 成功/失败计算动画</h1>
+    <div class="subtitle">表长 m = 11 · 对比线性探测 / 平方探测 / 拉链法与 ASL_失败分母陷阱</div>
+  </div>
+
+  <!-- 3 Mode Tabs -->
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tab-linear" data-mode="linear">① 线性探测法</button>
+    <button class="tab-btn" id="tab-quad" data-mode="quad">② 平方探测法</button>
+    <button class="tab-btn" id="tab-chain" data-mode="chain">③ 拉链法<br>(链地址法)</button>
+  </div>
+
+  <!-- Animation Stage Card -->
+  <div class="card">
+    <div class="card-title">
+      <span id="stage-title">动态散列表架构图（线性探测）</span>
+      <span class="pill" id="hash-fn-badge">H(k) = k % 7</span>
+    </div>
+
+    <div class="key-chips" id="key-chips"></div>
+
+    <div class="step-banner">
+      <div class="step-head">
+        <span id="step-label">步骤 0 / 10</span>
+        <span id="alpha-badge">装填因子 α = 0/11 = 0.00</span>
+      </div>
+      <div class="step-desc" id="step-desc">点击“下一步”开始按序插入经典 408 关键字序列。</div>
+      <div class="step-seq" id="step-seq">探测路径：等待插入...</div>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="hash-svg" viewBox="0 0 500 315" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="glow-blue" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+        </defs>
+        <g id="svg-bg"></g>
+        <g id="svg-table"></g>
+        <g id="svg-overlay"></g>
+        <g id="svg-pulse-layer"></g>
+      </svg>
+      <div class="legend">
+        <span class="legend-item"><span class="dot" style="background:#2563eb"></span>探测光点/新插入</span>
+        <span class="legend-item"><span class="dot" style="background:#f59e0b"></span>发生冲突/失败探测</span>
+        <span class="legend-item"><span class="dot" style="background:#10b981"></span>已存关键字/查找成功</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="btn-prev">上一步</button>
+      <button class="btn primary" id="btn-next">下一步</button>
+      <button class="btn success" id="btn-auto">自动播放</button>
+      <button class="btn" id="btn-reset">重播</button>
+    </div>
+
+    <!-- Live ASL Dashboard -->
+    <div class="asl-grid">
+      <div class="asl-box" id="asl-ok-box">
+        <div class="asl-label">ASL<sub>成功</sub>（已存关键字）</div>
+        <div class="asl-val" id="asl-ok-val">--</div>
+        <div class="asl-formula" id="asl-ok-formula">等待插入关键字</div>
+      </div>
+      <div class="asl-box" id="asl-fail-box">
+        <div class="asl-label">ASL<sub>失败</sub>（分母 = <span id="fail-denom-label">7</span>）</div>
+        <div class="asl-val" id="asl-fail-val">--</div>
+        <div class="asl-formula" id="asl-fail-formula">从 0..p-1 探测至空位</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 408 Mental Math Card -->
+  <div class="card">
+    <div class="card-title">
+      <span>408 简单整数心算与避坑卡</span>
+      <span class="pill warn">必考重点</span>
+    </div>
+    <ul class="math-list">
+      <li class="math-item">
+        <b>① 装填因子 α = n / m：</b>当前表长 <b>m = 11</b>，插入 8 个关键字时 <b>α = 8/11 ≈ 0.73</b>。α 越大，冲突概率越高，ASL 越大。
+      </li>
+      <li class="math-item">
+        <b>② 408 头号陷阱（ASL<sub>失败</sub> 分母）：</b>散列函数 <b>H(k) = k % p</b> 的值域只有 <b>0 ~ p-1</b> 共 <b>p</b> 个位置！所以算 ASL<sub>失败</sub> 时分母是 <span class="trap">p（不是表长 m）</span>，且开放定址法遇到空位本身也算 1 次比较。
+      </li>
+      <li class="math-item">
+        <b>③ 探测步长与聚集对比：</b><br>
+        • <b>线性探测</b>（d<sub>i</sub> = 0,1,2...）：极易产生<b>聚集（堆积）</b>，连续非空块越滚越大。<br>
+        • <b>平方探测</b>（d<sub>i</sub> = 0,+1²,-1²,+2²,-2²...）：缓解一次聚集；当表长 <b>m 为 4k+3 型素数</b>（如 7, 11）时能探测全表。<br>
+        • <b>拉链法</b>：同义词挂单链表，<b>无聚集现象</b>，删除只需删结点；408 中 ASL<sub>失败</sub> = n/p（空链计 0 次关键字比较）。
+      </li>
+    </ul>
+  </div>
+
+  <!-- Interactive Sandbox -->
+  <div class="card">
+    <div class="card-title">
+      <span>动手实验台：自定义插入 / 查找 &amp; 切换取模 p</span>
+      <span class="pill ok">实时联动</span>
+    </div>
+
+    <div class="toggle-group">
+      <button class="toggle-btn active" id="mod-7" data-mod="7">H(k) = k % 7（分母 7）</button>
+      <button class="toggle-btn" id="mod-11" data-mod="11">H(k) = k % 11（分母 11）</button>
+    </div>
+
+    <div class="sandbox-row">
+      <input type="number" id="custom-key" class="num-input" value="35" placeholder="输入整数关键字">
+      <button class="btn primary" id="btn-insert" style="flex:1;min-width:95px;">插入关键字</button>
+      <button class="btn amber" id="btn-search" style="flex:1;min-width:95px;">查找关键字</button>
+    </div>
+
+    <div class="sandbox-out" id="sandbox-out">
+      提示：输入任意非负整数（如 <b>35</b>、<b>27</b>、<b>99</b>），点击“插入”或“查找”，观察光点探测轨迹、探测次数及 ASL 变化！
+    </div>
+
+    <div style="margin-top:8px;text-align:right;">
+      <button class="btn" id="btn-restore" style="padding:7px 12px;font-size:12px;">重置默认 8 个关键字 [19,14,23,1,68,20,84,27]</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const TABLE_SIZE = 11;
+  const DEFAULT_KEYS = [19, 14, 23, 1, 68, 20, 84, 27];
+  const QUAD_OFFSETS = [0, 1, -1, 4, -4, 9, -9, 16, -16, 25, -25];
+
+  let state = {
+    mode: 'linear', // 'linear' | 'quad' | 'chain'
+    modP: 7,        // 7 | 11
+    keys: DEFAULT_KEYS.slice(),
+    step: 0,        // 0 .. keys.length + 2 (last 2 steps: ASL_ok, ASL_fail)
+    autoTimer: null,
+    pulseRaf: null,
+    customAction: null // { type: 'search'|'insert', key, probes, found, msg }
+  };
+
+  // DOM refs
+  const tabLinear = document.getElementById('tab-linear');
+  const tabQuad = document.getElementById('tab-quad');
+  const tabChain = document.getElementById('tab-chain');
+  const stageTitle = document.getElementById('stage-title');
+  const hashFnBadge = document.getElementById('hash-fn-badge');
+  const keyChips = document.getElementById('key-chips');
+  const stepLabel = document.getElementById('step-label');
+  const alphaBadge = document.getElementById('alpha-badge');
+  const stepDesc = document.getElementById('step-desc');
+  const stepSeq = document.getElementById('step-seq');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  const btnAuto = document.getElementById('btn-auto');
+  const btnReset = document.getElementById('btn-reset');
+  const aslOkBox = document.getElementById('asl-ok-box');
+  const aslFailBox = document.getElementById('asl-fail-box');
+  const aslOkVal = document.getElementById('asl-ok-val');
+  const aslOkFormula = document.getElementById('asl-ok-formula');
+  const aslFailVal = document.getElementById('asl-fail-val');
+  const aslFailFormula = document.getElementById('asl-fail-formula');
+  const failDenomLabel = document.getElementById('fail-denom-label');
+  const mod7Btn = document.getElementById('mod-7');
+  const mod11Btn = document.getElementById('mod-11');
+  const customKeyInput = document.getElementById('custom-key');
+  const btnInsert = document.getElementById('btn-insert');
+  const btnSearch = document.getElementById('btn-search');
+  const btnRestore = document.getElementById('btn-restore');
+  const sandboxOut = document.getElementById('sandbox-out');
+
+  const svgBg = document.getElementById('svg-bg');
+  const svgTable = document.getElementById('svg-table');
+  const svgOverlay = document.getElementById('svg-overlay');
+  const svgPulseLayer = document.getElementById('svg-pulse-layer');
+
+  function hashVal(k, p) {
+    return ((k % p) + p) % p;
+  }
+
+  function modPos(x, m) {
+    return ((x % m) + m) % m;
+  }
+
+  function probeIndex(h0, i, mode) {
+    if (mode === 'linear') {
+      return modPos(h0 + i, TABLE_SIZE);
+    }
+    const d = QUAD_OFFSETS[i] !== undefined ? QUAD_OFFSETS[i] : i;
+    return modPos(h0 + d, TABLE_SIZE);
+  }
+
+  // Build hash table up to `count` keys
+  function buildTable(keysList, count, mode, p) {
+    if (mode === 'chain') {
+      const buckets = Array.from({ length: TABLE_SIZE }, () => []);
+      const history = [];
+      for (let idx = 0; idx < count; idx++) {
+        const k = keysList[idx];
+        const h0 = hashVal(k, p);
+        const posInChain = buckets[h0].length;
+        buckets[h0].push({ key: k, probes: posInChain + 1 });
+        history.push({
+          key: k,
+          h0: h0,
+          bucket: h0,
+          chainPos: posInChain,
+          probes: posInChain + 1,
+          collision: posInChain > 0
+        });
+      }
+      return { mode, buckets, history };
+    } else {
+      const slots = Array(TABLE_SIZE).fill(null);
+      const history = [];
+      for (let idx = 0; idx < count; idx++) {
+        const k = keysList[idx];
+        const h0 = hashVal(k, p);
+        const seq = [];
+        let placed = -1;
+        for (let i = 0; i < TABLE_SIZE; i++) {
+          const addr = probeIndex(h0, i, mode);
+          seq.push(addr);
+          if (slots[addr] === null) {
+            slots[addr] = { key: k, probes: seq.length, h0: h0 };
+            placed = addr;
+            break;
+          }
+        }
+        history.push({
+          key: k,
+          h0: h0,
+          seq: seq,
+          placed: placed,
+          probes: seq.length,
+          collision: seq.length > 1
+        });
+      }
+      return { mode, slots, history };
+    }
+  }
+
+  function computeASL(tableData, p) {
+    if (tableData.mode === 'chain') {
+      let okSum = 0;
+      let okCount = 0;
+      const okParts = [];
+      for (let b = 0; b < TABLE_SIZE; b++) {
+        for (let j = 0; j < tableData.buckets[b].length; j++) {
+          okSum += (j + 1);
+          okCount++;
+          okParts.push(j + 1);
+        }
+      }
+      const failDetails = [];
+      let failSum = 0;
+      for (let addr = 0; addr < p; addr++) {
+        const len = tableData.buckets[addr].length;
+        failSum += len;
+        failDetails.push({ addr, probes: len });
+      }
+      return {
+        okSum, okCount, okParts,
+        failSum, failDenom: p, failDetails
+      };
+    } else {
+      let okSum = 0;
+      let okCount = 0;
+      const okParts = [];
+      for (let i = 0; i < TABLE_SIZE; i++) {
+        if (tableData.slots[i] !== null) {
+          okSum += tableData.slots[i].probes;
+          okCount++;
+          okParts.push(tableData.slots[i].probes);
+        }
+      }
+      const failDetails = [];
+      let failSum = 0;
+      for (let addr = 0; addr < p; addr++) {
+        let probes = 0;
+        const seq = [];
+        for (let i = 0; i < TABLE_SIZE; i++) {
+          const pos = probeIndex(addr, i, tableData.mode);
+          seq.push(pos);
+          probes++;
+          if (tableData.slots[pos] === null) break;
+        }
+        failSum += probes;
+        failDetails.push({ addr, probes, seq });
+      }
+      return {
+        okSum, okCount, okParts,
+        failSum, failDenom: p, failDetails
+      };
+    }
+  }
+
+  function el(tag, attrs, text) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) {
+      for (const k in attrs) node.setAttribute(k, attrs[k]);
+    }
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function clearEl(node) {
+    while (node.firstChild) node.removeChild(node.firstChild);
+  }
+
+  function stopPulse() {
+    if (state.pulseRaf) {
+      cancelAnimationFrame(state.pulseRaf);
+      state.pulseRaf = null;
+    }
+    clearEl(svgPulseLayer);
+  }
+
+  // Animate glowing pulse dot along an array of {x, y} waypoints
+  function animatePulse(points, color) {
+    stopPulse();
+    if (!points || points.length === 0) return;
+
+    const dot = el('circle', {
+      cx: points[0].x,
+      cy: points[0].y,
+      r: 7,
+      fill: color || '#2563eb',
+      stroke: '#ffffff',
+      'stroke-width': 2,
+      filter: 'url(#glow-blue)'
+    });
+    const halo = el('circle', {
+      cx: points[0].x,
+      cy: points[0].y,
+      r: 13,
+      fill: 'none',
+      stroke: color || '#2563eb',
+      'stroke-width': 2,
+      opacity: 0.5
+    });
+    svgPulseLayer.appendChild(halo);
+    svgPulseLayer.appendChild(dot);
+
+    if (points.length === 1) {
+      let t0 = performance.now();
+      function pulseSingle(now) {
+        const phase = ((now - t0) % 1000) / 1000;
+        halo.setAttribute('r', (9 + phase * 9).toFixed(1));
+        halo.setAttribute('opacity', (0.7 * (1 - phase)).toFixed(2));
+        state.pulseRaf = requestAnimationFrame(pulseSingle);
+      }
+      state.pulseRaf = requestAnimationFrame(pulseSingle);
+      return;
+    }
+
+    const segDuration = 420;
+    const totalSegs = points.length - 1;
+    const totalDuration = totalSegs * segDuration;
+    const pauseEnd = 650;
+    let startTime = performance.now();
+
+    function tick(now) {
+      const elapsed = (now - startTime) % (totalDuration + pauseEnd);
+      if (elapsed <= totalDuration) {
+        const segIdx = Math.min(totalSegs - 1, Math.floor(elapsed / segDuration));
+        const localT = (elapsed - segIdx * segDuration) / segDuration;
+        // Ease in-out
+        const ease = localT < 0.5 ? 2 * localT * localT : -1 + (4 - 2 * localT) * localT;
+        const p1 = points[segIdx];
+        const p2 = points[segIdx + 1];
+        const x = p1.x + (p2.x - p1.x) * ease;
+        // Arc slightly upward when jumping horizontally
+        const arcLift = Math.abs(p2.x - p1.x) > 15 ? Math.sin(localT * Math.PI) * 20 : 0;
+        const y = p1.y + (p2.y - p1.y) * ease - arcLift;
+        dot.setAttribute('cx', x.toFixed(1));
+        dot.setAttribute('cy', y.toFixed(1));
+        halo.setAttribute('cx', x.toFixed(1));
+        halo.setAttribute('cy', y.toFixed(1));
+        halo.setAttribute('r', (11 + Math.sin(localT * Math.PI) * 5).toFixed(1));
+        halo.setAttribute('opacity', '0.55');
+      } else {
+        const last = points[points.length - 1];
+        const pT = (elapsed - totalDuration) / pauseEnd;
+        dot.setAttribute('cx', last.x);
+        dot.setAttribute('cy', last.y);
+        halo.setAttribute('cx', last.x);
+        halo.setAttribute('cy', last.y);
+        halo.setAttribute('r', (9 + pT * 10).toFixed(1));
+        halo.setAttribute('opacity', (0.65 * (1 - pT)).toFixed(2));
+      }
+      state.pulseRaf = requestAnimationFrame(tick);
+    }
+    state.pulseRaf = requestAnimationFrame(tick);
+  }
+
+  function renderOpenAddressingSVG(tableData, aslData, activeRec, showFail, showOk, customSearch) {
+    clearEl(svgBg);
+    clearEl(svgTable);
+    clearEl(svgOverlay);
+
+    const startX = 16;
+    const slotW = 42.5;
+    const slotH = 54;
+    const baseY = 128;
+
+    // Hash function box at top
+    svgBg.appendChild(el('rect', {
+      x: 150, y: 12, width: 200, height: 34, rx: 8,
+      fill: '#eff6ff', stroke: '#93c5fd', 'stroke-width': 1.5
+    }));
+    const topText = customSearch
+      ? `自定义${customSearch.type === 'insert' ? '插入' : '查找'} k = ${customSearch.key}，H(k) = ${hashVal(customSearch.key, state.modP)}`
+      : activeRec
+        ? `当前 k = ${activeRec.key} → H(${activeRec.key}) = ${activeRec.key} % ${state.modP} = ${activeRec.h0}`
+        : showFail
+          ? `ASL_失败：从 0..${state.modP - 1} 探测至首个空位`
+          : showOk
+            ? `ASL_成功：统计 ${aslData.okCount} 个已存关键字的探测次数`
+            : `散列函数 H(k) = k % ${state.modP}（表长 m = 11）`;
+    svgBg.appendChild(el('text', {
+      x: 250, y: 33, 'text-anchor': 'middle',
+      fill: '#1e3a8a', 'font-size': 12, 'font-weight': 700
+    }, topText));
+
+    // Bracket showing 0..p-1 range
+    const pEndX = startX + state.modP * slotW;
+    svgBg.appendChild(el('rect', {
+      x: startX - 2, y: baseY - 24, width: state.modP * slotW + 4, height: 18, rx: 4,
+      fill: showFail ? '#fef3c7' : '#f1f5f9',
+      stroke: showFail ? '#f59e0b' : '#cbd5e1', 'stroke-width': 1
+    }));
+    svgBg.appendChild(el('text', {
+      x: startX + (state.modP * slotW) / 2, y: baseY - 11,
+      'text-anchor': 'middle', fill: showFail ? '#b45309' : '#475569',
+      'font-size': 11, 'font-weight': 700
+    }, `H(k) 有效散列地址域：0 ~ ${state.modP - 1}（共 ${state.modP} 个）`));
+
+    const seqSet = new Set();
+    let finalAddr = -1;
+    let traceSeq = null;
+    if (customSearch) {
+      traceSeq = customSearch.seq;
+      customSearch.seq.forEach(a => seqSet.add(a));
+      finalAddr = customSearch.seq[customSearch.seq.length - 1];
+    } else if (activeRec) {
+      traceSeq = activeRec.seq;
+      activeRec.seq.forEach(a => seqSet.add(a));
+      finalAddr = activeRec.placed;
+    }
+
+    // Draw 11 slots
+    for (let i = 0; i < TABLE_SIZE; i++) {
+      const x = startX + i * slotW;
+      const slot = tableData.slots[i];
+
+      let fill = '#ffffff';
+      let stroke = '#cbd5e1';
+      let sw = 1.5;
+
+      if (slot !== null) {
+        fill = '#f0fdf4';
+        stroke = '#86efac';
+      }
+      if (seqSet.has(i)) {
+        if (i === finalAddr) {
+          fill = customSearch && !customSearch.found && customSearch.type === 'search' ? '#fef3c7' : '#dbeafe';
+          stroke = customSearch && !customSearch.found && customSearch.type === 'search' ? '#d97706' : '#2563eb';
+          sw = 2.4;
+        } else {
+          fill = '#fffbeb';
+          stroke = '#f59e0b';
+          sw = 2;
+        }
+      }
+      if (showFail && i < state.modP) {
+        stroke = '#d97706';
+        sw = 1.8;
+      }
+
+      // Slot box
+      svgTable.appendChild(el('rect', {
+        x: x + 1.5, y: baseY, width: slotW - 3, height: slotH, rx: 6,
+        fill, stroke, 'stroke-width': sw
+      }));
+
+      // Index label above slot
+      svgTable.appendChild(el('text', {
+        x: x + slotW / 2, y: baseY + 14,
+        'text-anchor': 'middle', fill: '#64748b', 'font-size': 11, 'font-weight': 700
+      }, String(i)));
+
+      // Key value
+      if (slot !== null) {
+        svgTable.appendChild(el('text', {
+          x: x + slotW / 2, y: baseY + 37,
+          'text-anchor': 'middle', fill: '#0f172a', 'font-size': 14, 'font-weight': 800
+        }, String(slot.key)));
+      } else {
+        svgTable.appendChild(el('text', {
+          x: x + slotW / 2, y: baseY + 36,
+          'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 12, 'font-weight': 700
+        }, '空'));
+      }
+
+      // Bottom badge: probe count for ASL_ok or ASL_fail
+      if (showOk && slot !== null) {
+        svgTable.appendChild(el('rect', {
+          x: x + 6, y: baseY + slotH + 8, width: slotW - 12, height: 22, rx: 5,
+          fill: '#dcfce7', stroke: '#22c55e', 'stroke-width': 1
+        }));
+        svgTable.appendChild(el('text', {
+          x: x + slotW / 2, y: baseY + slotH + 23,
+          'text-anchor': 'middle', fill: '#15803d', 'font-size': 11.5, 'font-weight': 800
+        }, slot.probes + '次'));
+      } else if (showFail && i < state.modP) {
+        const fItem = aslData.failDetails[i];
+        svgTable.appendChild(el('rect', {
+          x: x + 5, y: baseY + slotH + 8, width: slotW - 10, height: 22, rx: 5,
+          fill: '#fef3c7', stroke: '#f59e0b', 'stroke-width': 1
+        }));
+        svgTable.appendChild(el('text', {
+          x: x + slotW / 2, y: baseY + slotH + 23,
+          'text-anchor': 'middle', fill: '#b45309', 'font-size': 11.5, 'font-weight': 800
+        }, fItem.probes + '次'));
+      } else if (slot !== null) {
+        svgTable.appendChild(el('text', {
+          x: x + slotW / 2, y: baseY + slotH + 18,
+          'text-anchor': 'middle', fill: '#64748b', 'font-size': 11
+        }, '探测' + slot.probes));
+      }
+    }
+
+    // Bottom explanatory footer inside SVG
+    if (showFail) {
+      svgOverlay.appendChild(el('rect', {
+        x: 18, y: 222, width: 464, height: 76, rx: 8,
+        fill: '#fffbeb', stroke: '#fcd34d', 'stroke-width': 1.2
+      }));
+      const failExpr = aslData.failDetails.map(d => `${d.addr}→${d.probes}次`).join('  ');
+      svgOverlay.appendChild(el('text', {
+        x: 250, y: 244, 'text-anchor': 'middle', fill: '#92400e', 'font-size': 12, 'font-weight': 800
+      }, `各散列地址 0..${state.modP - 1} 查找失败的探测次数（遇空位停止，空位计1次）：`));
+      svgOverlay.appendChild(el('text', {
+        x: 250, y: 266, 'text-anchor': 'middle', fill: '#78350f', 'font-size': 11.5, 'font-weight': 700
+      }, failExpr.length > 56 ? failExpr.slice(0, 56) : failExpr));
+      if (failExpr.length > 56) {
+        svgOverlay.appendChild(el('text', {
+          x: 250, y: 285, 'text-anchor': 'middle', fill: '#78350f', 'font-size': 11.5, 'font-weight': 700
+        }, failExpr.slice(56)));
+      } else {
+        svgOverlay.appendChild(el('text', {
+          x: 250, y: 286, 'text-anchor': 'middle', fill: '#b45309', 'font-size': 12, 'font-weight': 800
+        }, `ASL_失败 = (${aslData.failDetails.map(d => d.probes).join('+')}) / ${state.modP} = ${aslData.failSum}/${state.modP} ≈ ${(aslData.failSum / state.modP).toFixed(2)}`));
+      }
+    } else if (showOk) {
+      svgOverlay.appendChild(el('rect', {
+        x: 18, y: 222, width: 464, height: 68, rx: 8,
+        fill: '#ecfdf5', stroke: '#6ee7b7', 'stroke-width': 1.2
+      }));
+      svgOverlay.appendChild(el('text', {
+        x: 250, y: 248, 'text-anchor': 'middle', fill: '#065f46', 'font-size': 12, 'font-weight': 800
+      }, `ASL_成功 = 各已存关键字探测次数之和 / 关键字总数 n`));
+      svgOverlay.appendChild(el('text', {
+        x: 250, y: 272, 'text-anchor': 'middle', fill: '#047857', 'font-size': 12.5, 'font-weight': 800
+      }, `= (${aslData.okParts.join('+')}) / ${aslData.okCount} = ${aslData.okSum}/${aslData.okCount} ≈ ${(aslData.okSum / aslData.okCount).toFixed(2)}`));
+    } else if (traceSeq && traceSeq.length > 0) {
+      // Draw probe path arrows & animate glowing pulse dot
+      const pts = [{ x: 250, y: 46 }];
+      for (let idx = 0; idx < traceSeq.length; idx++) {
+        const addr = traceSeq[idx];
+        const cx = startX + addr * slotW + slotW / 2;
+        pts.push({ x: cx, y: baseY + slotH / 2 });
+      }
+
+      // Arrow from hash box to first slot
+      const firstX = startX + traceSeq[0] * slotW + slotW / 2;
+      svgOverlay.appendChild(el('path', {
+        d: `M 250 46 Q ${(250 + firstX) / 2} 76 ${firstX} ${baseY - 4}`,
+        fill: 'none', stroke: '#2563eb', 'stroke-width': 2, 'stroke-dasharray': '4 3',
+        'marker-end': 'url(#arrow-blue)'
+      }));
+
+      // Jump arcs between collided slots
+      for (let idx = 0; idx < traceSeq.length - 1; idx++) {
+        const a1 = traceSeq[idx];
+        const a2 = traceSeq[idx + 1];
+        const x1 = startX + a1 * slotW + slotW / 2;
+        const x2 = startX + a2 * slotW + slotW / 2;
+        const midX = (x1 + x2) / 2;
+        const liftY = baseY + slotH + 34 + (idx % 2) * 18;
+        svgOverlay.appendChild(el('path', {
+          d: `M ${x1} ${baseY + slotH + 2} Q ${midX} ${liftY} ${x2} ${baseY + slotH + 4}`,
+          fill: 'none', stroke: '#d97706', 'stroke-width': 2,
+          'marker-end': 'url(#arrow-amber)'
+        }));
+        const stepLabelTxt = state.mode === 'linear' ? '+1' : (QUAD_OFFSETS[idx + 1] > 0 ? `+${QUAD_OFFSETS[idx + 1]}` : `${QUAD_OFFSETS[idx + 1]}`);
+        svgOverlay.appendChild(el('text', {
+          x: midX, y: liftY + 2, 'text-anchor': 'middle',
+          fill: '#b45309', 'font-size': 11, 'font-weight': 800
+        }, stepLabelTxt));
+      }
+
+      const pulseColor = customSearch && !customSearch.found && customSearch.type === 'search' ? '#d97706' : '#2563eb';
+      animatePulse(pts, pulseColor);
+      return;
+    }
+
+    stopPulse();
+  }
+
+  function renderChainSVG(tableData, aslData, activeRec, showFail, showOk, customSearch) {
+    clearEl(svgBg);
+    clearEl(svgTable);
+    clearEl(svgOverlay);
+
+    const startX = 16;
+    const slotW = 42.5;
+    const headY = 64;
+    const headH = 30;
+    const nodeH = 30;
+    const nodeGap = 14;
+
+    // Header bar
+    svgBg.appendChild(el('rect', {
+      x: 80, y: 10, width: 340, height: 32, rx: 8,
+      fill: '#eff6ff', stroke: '#93c5fd', 'stroke-width': 1.5
+    }));
+    const topText = customSearch
+      ? `自定义${customSearch.type === 'insert' ? '插入' : '查找'} k = ${customSearch.key} → 桶 ${hashVal(customSearch.key, state.modP)}`
+      : activeRec
+        ? `当前 k = ${activeRec.key} → H(${activeRec.key}) = ${activeRec.h0}（挂入桶 ${activeRec.h0} 链表）`
+        : showFail
+          ? `拉链法 ASL_失败 = n / p = ${aslData.failSum} / ${state.modP}`
+          : showOk
+            ? `拉链法 ASL_成功 = ${aslData.okSum} / ${aslData.okCount}`
+            : `拉链法（链地址法）：H(k) = k % ${state.modP}`;
+    svgBg.appendChild(el('text', {
+      x: 250, y: 30, 'text-anchor': 'middle',
+      fill: '#1e3a8a', 'font-size': 12, 'font-weight': 700
+    }, topText));
+
+    let activeBucket = -1;
+    let activePos = -1;
+    if (customSearch) {
+      activeBucket = customSearch.bucket;
+      activePos = customSearch.chainPos;
+    } else if (activeRec) {
+      activeBucket = activeRec.bucket;
+      activePos = activeRec.chainPos;
+    }
+
+    for (let b = 0; b < TABLE_SIZE; b++) {
+      const x = startX + b * slotW;
+      const chain = tableData.buckets[b];
+      const inRange = b < state.modP;
+
+      // Bucket header
+      svgTable.appendChild(el('rect', {
+        x: x + 2, y: headY, width: slotW - 4, height: headH, rx: 6,
+        fill: b === activeBucket ? '#dbeafe' : (showFail && inRange ? '#fef3c7' : (inRange ? '#f8fafc' : '#f1f5f9')),
+        stroke: b === activeBucket ? '#2563eb' : (showFail && inRange ? '#f59e0b' : '#cbd5e1'),
+        'stroke-width': b === activeBucket ? 2.2 : 1.3
+      }));
+      svgTable.appendChild(el('text', {
+        x: x + slotW / 2, y: headY + 19,
+        'text-anchor': 'middle',
+        fill: inRange ? '#0f172a' : '#94a3b8',
+        'font-size': 12, 'font-weight': 800
+      }, String(b)));
+
+      if (chain.length === 0) {
+        svgTable.appendChild(el('text', {
+          x: x + slotW / 2, y: headY + headH + 17,
+          'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 11, 'font-weight': 700
+        }, '∧'));
+      }
+
+      for (let j = 0; j < chain.length; j++) {
+        const ny = headY + headH + 16 + j * (nodeH + nodeGap);
+        const prevBottom = j === 0 ? headY + headH : ny - nodeGap;
+        // Down arrow
+        svgTable.appendChild(el('line', {
+          x1: x + slotW / 2, y1: prevBottom,
+          x2: x + slotW / 2, y2: ny - 2,
+          stroke: '#64748b', 'stroke-width': 1.5,
+          'marker-end': 'url(#arrow-blue)'
+        }));
+
+        const isTarget = (b === activeBucket && j === activePos);
+        svgTable.appendChild(el('rect', {
+          x: x + 3, y: ny, width: slotW - 6, height: nodeH, rx: 6,
+          fill: isTarget ? '#dbeafe' : '#f0fdf4',
+          stroke: isTarget ? '#2563eb' : '#4ade80',
+          'stroke-width': isTarget ? 2.2 : 1.5
+        }));
+        svgTable.appendChild(el('text', {
+          x: x + slotW / 2, y: ny + 19,
+          'text-anchor': 'middle', fill: '#0f172a', 'font-size': 12.5, 'font-weight': 800
+        }, String(chain[j].key)));
+
+        if (showOk) {
+          svgTable.appendChild(el('text', {
+            x: x + slotW - 5, y: ny + 10,
+            'text-anchor': 'end', fill: '#15803d', 'font-size': 10.5, 'font-weight': 800
+          }, String(j + 1)));
+        }
+      }
+
+      if (showFail && inRange) {
+        svgTable.appendChild(el('text', {
+          x: x + slotW / 2, y: 295,
+          'text-anchor': 'middle', fill: '#b45309', 'font-size': 11.5, 'font-weight': 800
+        }, chain.length + '次'));
+      }
+    }
+
+    // Pulse animation down the chain
+    if (activeBucket >= 0) {
+      const cx = startX + activeBucket * slotW + slotW / 2;
+      const pts = [
+        { x: 250, y: 42 },
+        { x: cx, y: headY + headH / 2 }
+      ];
+      const maxPos = Math.max(0, activePos);
+      const chainLen = tableData.buckets[activeBucket].length;
+      const stopIdx = customSearch && !customSearch.found && customSearch.type === 'search'
+        ? chainLen - 1
+        : Math.min(maxPos, chainLen - 1);
+      for (let j = 0; j <= stopIdx; j++) {
+        pts.push({ x: cx, y: headY + headH + 16 + j * (nodeH + nodeGap) + nodeH / 2 });
+      }
+      if (customSearch && !customSearch.found && customSearch.type === 'search') {
+        pts.push({ x: cx, y: headY + headH + 16 + chainLen * (nodeH + nodeGap) + 8 });
+      }
+      animatePulse(pts, customSearch && !customSearch.found && customSearch.type === 'search' ? '#d97706' : '#2563eb');
+    } else {
+      stopPulse();
+    }
+  }
+
+  function render() {
+    const totalKeys = state.keys.length;
+    const maxStep = totalKeys + 2;
+    if (state.step > maxStep) state.step = maxStep;
+    if (state.step < 0) state.step = 0;
+
+    // Update tabs & badges
+    tabLinear.classList.toggle('active', state.mode === 'linear');
+    tabQuad.classList.toggle('active', state.mode === 'quad');
+    tabChain.classList.toggle('active', state.mode === 'chain');
+    mod7Btn.classList.toggle('active', state.modP === 7);
+    mod11Btn.classList.toggle('active', state.modP === 11);
+
+    const modeName = state.mode === 'linear' ? '线性探测法' : state.mode === 'quad' ? '平方探测法' : '拉链法（链地址法）';
+    stageTitle.textContent = `动态散列表架构图（${modeName}）`;
+    hashFnBadge.textContent = `H(k) = k % ${state.modP}`;
+    failDenomLabel.textContent = String(state.modP);
+
+    const insertedCount = Math.min(state.step, totalKeys);
+    const showOk = (state.step === totalKeys + 1) && !state.customAction;
+    const showFail = (state.step === totalKeys + 2) && !state.customAction;
+
+    // Render key chips
+    keyChips.innerHTML = '';
+    state.keys.forEach((k, idx) => {
+      const span = document.createElement('span');
+      span.className = 'chip' + (idx < insertedCount - 1 ? ' done' : (idx === insertedCount - 1 && state.step <= totalKeys && !state.customAction ? ' curr' : (idx < insertedCount ? ' done' : '')));
+      span.textContent = String(k);
+      keyChips.appendChild(span);
+    });
+
+    const tableData = buildTable(state.keys, insertedCount, state.mode, state.modP);
+    const aslData = computeASL(tableData, state.modP);
+
+    stepLabel.textContent = `步骤 ${state.step} / ${maxStep}`;
+    alphaBadge.textContent = `装填因子 α = ${insertedCount}/${TABLE_SIZE} = ${(insertedCount / TABLE_SIZE).toFixed(2)}`;
+
+    const activeRec = (!state.customAction && state.step >= 1 && state.step <= totalKeys)
+      ? tableData.history[state.step - 1]
+      : null;
+
+    // Step banner text
+    if (state.customAction) {
+      stepDesc.innerHTML = state.customAction.desc;
+      stepSeq.textContent = state.customAction.seqText;
+    } else if (state.step === 0) {
+      stepDesc.textContent = `空散列表（表长 m = 11，H(k) = k % ${state.modP}）。点击“下一步”逐个插入关键字并观察冲突处理！`;
+      stepSeq.textContent = `待插入序列：[${state.keys.join(', ')}]`;
+    } else if (activeRec) {
+      if (state.mode === 'chain') {
+        stepDesc.innerHTML = `插入关键字 <b>${activeRec.key}</b>：计算 H(${activeRec.key}) = ${activeRec.key} % ${state.modP} = <b>${activeRec.h0}</b>，${activeRec.collision ? `桶 ${activeRec.h0} 已有同义词，链尾追加（共比较 ${activeRec.probes} 次）` : '桶为空，直接建结点（1 次）'}。`;
+        stepSeq.textContent = `链地址：桶 ${activeRec.h0} → 第 ${activeRec.chainPos + 1} 个结点`;
+      } else {
+        const offsetDesc = state.mode === 'linear' ? '步长 +1 线性后移' : '步长 +1², -1², +2², -2² 双向探测';
+        stepDesc.innerHTML = `插入关键字 <b>${activeRec.key}</b>：H(${activeRec.key}) = <b>${activeRec.h0}</b>。${activeRec.collision ? `发生冲突！按${offsetDesc}，最终落入槽位 <b>${activeRec.placed}</b>（共探测 <b>${activeRec.probes}</b> 次）。` : `槽位 ${activeRec.placed} 为空，直接填入（1 次探测）。`}`;
+        stepSeq.textContent = `探测序列：${activeRec.seq.join(' → ')}（探测 ${activeRec.probes} 次）`;
+      }
+    } else if (showOk) {
+      stepDesc.innerHTML = `<b>ASL<sub>成功</sub> 计算：</b>所有 ${aslData.okCount} 个已存关键字的查找成功比较次数之和除以 n = ${aslData.okCount}。`;
+      stepSeq.textContent = `ASL_成功 = (${aslData.okParts.join(' + ')}) / ${aslData.okCount} = ${aslData.okSum}/${aslData.okCount} ≈ ${(aslData.okSum / aslData.okCount).toFixed(2)}`;
+    } else if (showFail) {
+      if (state.mode === 'chain') {
+        stepDesc.innerHTML = `<b>拉链法 ASL<sub>失败</sub> 计算：</b>等概率落入 0 ~ ${state.modP - 1} 号桶（共 <b>${state.modP}</b> 个），空桶比较 0 次关键字，非空桶比较链长次。`;
+        stepSeq.textContent = `ASL_失败 = (${aslData.failDetails.map(d => d.probes).join('+')}) / ${state.modP} = ${aslData.failSum}/${state.modP} ≈ ${(aslData.failSum / state.modP).toFixed(2)}`;
+      } else {
+        stepDesc.innerHTML = `<b>408 高频陷阱 · ASL<sub>失败</sub> 计算：</b>H(k)=k%${state.modP} 只可能映射到 <b>0 ~ ${state.modP - 1}</b>（分母是 <b>${state.modP}</b> 不是 11！），从每个地址探测至遇到第一个空位（空位计 1 次）。`;
+        stepSeq.textContent = `ASL_失败 = (${aslData.failDetails.map(d => d.probes).join('+')}) / ${state.modP} = ${aslData.failSum}/${state.modP} ≈ ${(aslData.failSum / state.modP).toFixed(2)}`;
+      }
+    }
+
+    // Update ASL cards
+    aslOkBox.classList.toggle('highlight-ok', showOk);
+    aslFailBox.classList.toggle('highlight-fail', showFail);
+
+    if (aslData.okCount > 0) {
+      aslOkVal.textContent = `${aslData.okSum}/${aslData.okCount} ≈ ${(aslData.okSum / aslData.okCount).toFixed(2)}`;
+      aslOkFormula.textContent = `(${aslData.okParts.join('+')})/${aslData.okCount}`;
+    } else {
+      aslOkVal.textContent = '--';
+      aslOkFormula.textContent = '等待插入关键字';
+    }
+
+    aslFailVal.textContent = `${aslData.failSum}/${aslData.failDenom} ≈ ${(aslData.failSum / aslData.failDenom).toFixed(2)}`;
+    aslFailFormula.textContent = `(${aslData.failDetails.map(d => d.probes).join('+')})/${aslData.failDenom}`;
+
+    // Controls state
+    btnPrev.disabled = state.step <= 0;
+    btnNext.disabled = state.step >= maxStep;
+
+    // Draw SVG
+    if (state.mode === 'chain') {
+      renderChainSVG(tableData, aslData, activeRec, showFail, showOk, state.customAction);
+    } else {
+      renderOpenAddressingSVG(tableData, aslData, activeRec, showFail, showOk, state.customAction);
+    }
+  }
+
+  function stopAuto() {
+    if (state.autoTimer) {
+      clearInterval(state.autoTimer);
+      state.autoTimer = null;
+      btnAuto.textContent = '自动播放';
+    }
+  }
+
+  // Event listeners
+  [tabLinear, tabQuad, tabChain].forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAuto();
+      state.mode = btn.dataset.mode;
+      state.customAction = null;
+      render();
+    });
+  });
+
+  [mod7Btn, mod11Btn].forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopAuto();
+      state.modP = Number(btn.dataset.mod);
+      state.customAction = null;
+      sandboxOut.innerHTML = `已切换为 <b>H(k) = k % ${state.modP}</b>：注意 <b>ASL<sub>失败</sub></b> 的分母已同步变为 <b>${state.modP}</b>！`;
+      render();
+    });
+  });
+
+  btnPrev.addEventListener('click', () => {
+    stopAuto();
+    state.customAction = null;
+    if (state.step > 0) state.step--;
+    render();
+  });
+
+  btnNext.addEventListener('click', () => {
+    stopAuto();
+    state.customAction = null;
+    if (state.step < state.keys.length + 2) state.step++;
+    render();
+  });
+
+  btnReset.addEventListener('click', () => {
+    stopAuto();
+    state.customAction = null;
+    state.step = 0;
+    render();
+  });
+
+  btnAuto.addEventListener('click', () => {
+    if (state.autoTimer) {
+      stopAuto();
+      return;
+    }
+    state.customAction = null;
+    if (state.step >= state.keys.length + 2) state.step = 0;
+    btnAuto.textContent = '暂停播放';
+    render();
+    state.autoTimer = setInterval(() => {
+      if (state.step < state.keys.length + 2) {
+        state.step++;
+        render();
+      } else {
+        stopAuto();
+      }
+    }, 1500);
+  });
+
+  // Sandbox: Insert custom key
+  btnInsert.addEventListener('click', () => {
+    stopAuto();
+    const raw = parseInt(customKeyInput.value, 10);
+    if (isNaN(raw) || raw < 0 || raw > 9999) {
+      sandboxOut.innerHTML = '请输入 <b>0 ~ 9999</b> 之间的整数！';
+      return;
+    }
+    if (state.mode !== 'chain' && state.keys.length >= TABLE_SIZE) {
+      sandboxOut.innerHTML = `表长 m = ${TABLE_SIZE} 已满，无法继续在开放定址表中插入！请点击下方重置。`;
+      return;
+    }
+    if (state.keys.includes(raw)) {
+      sandboxOut.innerHTML = `关键字 <b>${raw}</b> 已在表中，请换一个数或点击“查找关键字”。`;
+      return;
+    }
+    state.keys.push(raw);
+    state.step = state.keys.length;
+    const tableData = buildTable(state.keys, state.keys.length, state.mode, state.modP);
+    const rec = tableData.history[tableData.history.length - 1];
+    if (state.mode === 'chain') {
+      state.customAction = {
+        type: 'insert',
+        key: raw,
+        bucket: rec.bucket,
+        chainPos: rec.chainPos,
+        found: true,
+        desc: `自定义插入 <b>${raw}</b>：H(${raw}) = <b>${rec.h0}</b>，追加到桶 ${rec.h0} 第 ${rec.chainPos + 1} 个结点。`,
+        seqText: `探测路径：桶 ${rec.h0} → 结点 #${rec.chainPos + 1}（共 ${rec.probes} 次）`
+      };
+      sandboxOut.innerHTML = `已插入 <b>${raw}</b> 至桶 <b>${rec.h0}</b>（第 ${rec.chainPos + 1} 位），ASL 已实时重算！`;
+    } else {
+      state.customAction = {
+        type: 'insert',
+        key: raw,
+        seq: rec.seq,
+        found: true,
+        desc: `自定义插入 <b>${raw}</b>：H(${raw}) = <b>${rec.h0}</b>，落入槽位 <b>${rec.placed}</b>（共探测 <b>${rec.probes}</b> 次）。`,
+        seqText: `探测序列：${rec.seq.join(' → ')}（共 ${rec.probes} 次）`
+      };
+      sandboxOut.innerHTML = `已插入 <b>${raw}</b>：探测序列 <b>${rec.seq.join(' → ')}</b>，共 <b>${rec.probes}</b> 次探测，ASL 已实时更新！`;
+    }
+    render();
+  });
+
+  // Sandbox: Search custom key
+  btnSearch.addEventListener('click', () => {
+    stopAuto();
+    const raw = parseInt(customKeyInput.value, 10);
+    if (isNaN(raw) || raw < 0 || raw > 9999) {
+      sandboxOut.innerHTML = '请输入 <b>0 ~ 9999</b> 之间的整数！';
+      return;
+    }
+    // Ensure table has all keys loaded if currently at step 0
+    if (state.step === 0) state.step = state.keys.length;
+    const count = Math.min(state.step, state.keys.length);
+    const tableData = buildTable(state.keys, count, state.mode, state.modP);
+    const h0 = hashVal(raw, state.modP);
+
+    if (state.mode === 'chain') {
+      const chain = tableData.buckets[h0];
+      let foundIdx = -1;
+      for (let j = 0; j < chain.length; j++) {
+        if (chain[j].key === raw) {
+          foundIdx = j;
+          break;
+        }
+      }
+      const found = foundIdx !== -1;
+      const probes = found ? foundIdx + 1 : chain.length;
+      state.customAction = {
+        type: 'search',
+        key: raw,
+        bucket: h0,
+        chainPos: found ? foundIdx : chain.length,
+        found: found,
+        desc: found
+          ? `查找 <b>${raw}</b> <b>成功</b>！在桶 ${h0} 第 ${foundIdx + 1} 个结点命中（比较 <b>${probes}</b> 次）。`
+          : `查找 <b>${raw}</b> <b>失败</b>！遍历桶 ${h0} 共 ${chain.length} 个关键字后遇 NULL 结束（比较关键字 <b>${probes}</b> 次）。`,
+        seqText: `查找路径：桶 ${h0} → [${chain.map(c => c.key).join(' → ') || '空'}]（比较 ${probes} 次）`
+      };
+      sandboxOut.innerHTML = state.customAction.desc;
+    } else {
+      const seq = [];
+      let found = false;
+      for (let i = 0; i < TABLE_SIZE; i++) {
+        const addr = probeIndex(h0, i, state.mode);
+        seq.push(addr);
+        if (tableData.slots[addr] === null) {
+          break;
+        }
+        if (tableData.slots[addr].key === raw) {
+          found = true;
+          break;
+        }
+      }
+      state.customAction = {
+        type: 'search',
+        key: raw,
+        seq: seq,
+        found: found,
+        desc: found
+          ? `查找 <b>${raw}</b> <b>成功</b>！在槽位 <b>${seq[seq.length - 1]}</b> 命中，共探测 <b>${seq.length}</b> 次。`
+          : `查找 <b>${raw}</b> <b>失败</b>！探测至槽位 <b>${seq[seq.length - 1]}</b> 遇到空位停止，共探测 <b>${seq.length}</b> 次。`,
+        seqText: `探测序列：${seq.join(' → ')}（共 ${seq.length} 次）`
+      };
+      sandboxOut.innerHTML = `${state.customAction.desc}<br>探测轨迹：<b>${seq.join(' → ')}</b>`;
+    }
+    render();
+  });
+
+  btnRestore.addEventListener('click', () => {
+    stopAuto();
+    state.keys = DEFAULT_KEYS.slice();
+    state.step = DEFAULT_KEYS.length;
+    state.customAction = null;
+    sandboxOut.innerHTML = '已重置为默认 8 个经典关键字 <b>[19, 14, 23, 1, 68, 20, 84, 27]</b>。';
+    render();
+  });
+
+  // Initial render at step 1 so user immediately sees an active pulse dot!
+  state.step = 1;
+  render();
+})();
+</script>
+</body>
+</html>

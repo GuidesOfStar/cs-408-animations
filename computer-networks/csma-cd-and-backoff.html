@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 计算机网络：CSMA/CD 冲突检测、争用期 2τ 与指数退避动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .badge {
+    display: inline-block;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.35;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 4px;
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 700;
+    background: #fee2e2;
+    color: #991b1b;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 4px;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .glow-blue { filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.8)); }
+  .glow-green { filter: drop-shadow(0 0 4px rgba(22, 163, 74, 0.8)); }
+  .glow-red { filter: drop-shadow(0 0 5px rgba(220, 38, 38, 0.9)); }
+  .status-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 9px;
+  }
+  .stat-pill {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .stat-k { font-size: 11px; color: #64748b; }
+  .stat-v {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-top: 1px;
+  }
+  .explain-box {
+    background: #ffffff;
+    border-left: 4px solid #dc2626;
+    border-top: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-top: 9px;
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .explain-box strong { color: #b91c1c; }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-top: 10px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s, transform 0.1s;
+  }
+  button:active { transform: scale(0.97); }
+  button.primary {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+  }
+  button.danger {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .math-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
+  }
+  .formula {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin: 6px 0;
+  }
+  .slider-row {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 9px;
+  }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #2563eb;
+    height: 28px;
+  }
+  .rate-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .rate-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .calc-cell {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .calc-cell.highlight {
+    background: #eff6ff;
+    border-color: #3b82f6;
+  }
+  .calc-label { font-size: 11px; color: #475569; }
+  .calc-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    margin-top: 2px;
+  }
+  .calc-cell.highlight .calc-val { color: #1d4ed8; }
+  .backoff-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 10px;
+  }
+  .backoff-actions {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .backoff-out {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    line-height: 1.6;
+  }
+  .warn-text { color: #dc2626; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">考研 408 · 数据链路层高频考点</div>
+    <h1>CSMA/CD 冲突检测、争用期 2τ 与指数退避</h1>
+    <p class="subtitle">先听后发 · 边发边听 · 冲突停发 · 随机重发</p>
+  </header>
+
+  <section class="card">
+    <div class="card-title">
+      <span>共享总线信号碰撞动态图</span>
+      <span class="step-pill" id="stepCounter">步骤 1 / 6</span>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="busSvg" viewBox="0 0 500 225" aria-label="CSMA/CD 共享总线与碰撞动画">
+        <!-- Time axis reference -->
+        <rect x="10" y="10" width="480" height="205" rx="10" fill="#ffffff"/>
+
+        <!-- Host A (Left) -->
+        <rect x="18" y="28" width="66" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <text x="51" y="48" font-size="12" font-weight="800" fill="#1e40af" text-anchor="middle">主机 A</text>
+        <text x="51" y="64" font-size="10.5" fill="#334155" text-anchor="middle">左端 x=0</text>
+
+        <!-- Host B (Right) -->
+        <rect x="416" y="28" width="66" height="46" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+        <text x="449" y="48" font-size="12" font-weight="800" fill="#166534" text-anchor="middle">主机 B</text>
+        <text x="449" y="64" font-size="10.5" fill="#334155" text-anchor="middle">右端 x=L</text>
+
+        <!-- Drop lines to shared bus -->
+        <line x1="51" y1="74" x2="51" y2="112" stroke="#2563eb" stroke-width="2.5"/>
+        <line x1="449" y1="74" x2="449" y2="112" stroke="#16a34a" stroke-width="2.5"/>
+
+        <!-- Shared Bus -->
+        <line x1="36" y1="112" x2="464" y2="112" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+        <text x="250" y="98" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">共享以太网总线（单程传播时延 = τ）</text>
+
+        <!-- Wave A (Blue, moving right) -->
+        <rect id="waveA" x="51" y="106" width="0" height="12" rx="6" fill="#3b82f6" opacity="0.75"/>
+        <circle id="dotA" cx="51" cy="112" r="6.5" fill="#2563eb" stroke="#ffffff" stroke-width="2" class="glow-blue" opacity="0"/>
+
+        <!-- Wave B (Green, moving left) -->
+        <rect id="waveB" x="449" y="106" width="0" height="12" rx="6" fill="#22c55e" opacity="0.75"/>
+        <circle id="dotB" cx="449" cy="112" r="6.5" fill="#16a34a" stroke="#ffffff" stroke-width="2" class="glow-green" opacity="0"/>
+
+        <!-- Collision wave (Red, moving back to A) -->
+        <rect id="waveCol" x="410" y="104" width="0" height="16" rx="8" fill="#ef4444" opacity="0.8"/>
+        <circle id="dotCol" cx="410" cy="112" r="7.5" fill="#dc2626" stroke="#ffffff" stroke-width="2" class="glow-red" opacity="0"/>
+
+        <!-- Collision star marker -->
+        <g id="colBurst" opacity="0" transform="translate(410,112)">
+          <circle r="15" fill="#fef2f2" stroke="#dc2626" stroke-width="2" stroke-dasharray="3,2"/>
+          <text x="0" y="4" font-size="11" font-weight="800" fill="#dc2626" text-anchor="middle">撞!</text>
+        </g>
+
+        <!-- Jamming badge -->
+        <g id="jamBadge" opacity="0">
+          <rect x="135" y="132" width="230" height="24" rx="8" fill="#dc2626"/>
+          <text x="250" y="148" font-size="11" font-weight="700" fill="#ffffff" text-anchor="middle">发送 32/48 bit 强化干扰信号 (Jamming)</text>
+        </g>
+
+        <!-- Backoff visual -->
+        <g id="backoffVis" opacity="0">
+          <rect x="44" y="132" width="180" height="32" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+          <text x="134" y="152" font-size="11" font-weight="700" fill="#1d4ed8" text-anchor="middle">A 随机退避：r_A × 2τ</text>
+          <rect x="276" y="132" width="180" height="32" rx="8" fill="#f0fdf4" stroke="#16a34a"/>
+          <text x="366" y="152" font-size="11" font-weight="700" fill="#15803d" text-anchor="middle">B 随机退避：r_B × 2τ</text>
+        </g>
+
+        <!-- Timeline scale bar -->
+        <line x1="51" y1="184" x2="449" y2="184" stroke="#cbd5e1" stroke-width="2"/>
+        <circle cx="51" cy="184" r="4" fill="#64748b"/>
+        <circle cx="250" cy="184" r="4" fill="#64748b"/>
+        <circle cx="449" cy="184" r="4" fill="#64748b"/>
+        <text x="51" y="202" font-size="10.5" fill="#475569" text-anchor="middle">t = 0</text>
+        <text x="250" y="202" font-size="10.5" fill="#475569" text-anchor="middle">t = τ (单程)</text>
+        <text x="449" y="202" font-size="10.5" font-weight="700" fill="#b91c1c" text-anchor="middle">t = 2τ (最坏检测)</text>
+        <circle id="timeMarker" cx="51" cy="184" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+      </svg>
+    </div>
+
+    <div class="status-strip">
+      <div class="stat-pill">
+        <div class="stat-k">当前时刻</div>
+        <div class="stat-v" id="statTime">t = 0</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-k">主机 A 状态</div>
+        <div class="stat-v" id="statA">开始发送</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-k">主机 B 状态</div>
+        <div class="stat-v" id="statB">监听空闲</div>
+      </div>
+    </div>
+
+    <div class="explain-box" id="stepExplain"></div>
+
+    <div class="controls">
+      <button id="btnPrev" type="button">上一步</button>
+      <button id="btnNext" type="button" class="primary">下一步</button>
+      <button id="btnAuto" type="button">自动播放</button>
+      <button id="btnReset" type="button">重播</button>
+    </div>
+  </section>
+
+  <!-- 408 Mental Math Card -->
+  <section class="card">
+    <div class="card-title"><span>408 必考心算：最小帧长与争用期 2τ</span></div>
+    <div class="math-box">
+      <p>为保证主机在<strong>发送完帧之前</strong>一定能检测到冲突，发送时延必须 ≥ 争用期 <strong>2τ</strong>：</p>
+      <div class="formula">L_min = 2τ × 数据率 R<br>10Mbps 经典以太网：51.2 μs × 10 Mbps = 512 bit = 64 B</div>
+      <p><strong>408 易错点：</strong>① 凡长度 <strong>&lt; 64 B</strong> 的帧都是无效冲突碎片，直接丢弃；② 若速率升至 100 Mbps，要保持 64 B 最小帧长不变，最大电缆长度必须缩短为原来的 <strong>1/10</strong>！</p>
+    </div>
+  </section>
+
+  <!-- Interactive Sandbox -->
+  <section class="card">
+    <div class="card-title"><span>交互实验台 1：总线参数与最小帧长计算</span></div>
+    <div class="slider-row">
+      <div class="slider-head">
+        <span>总线长度 L（波速 v = 2×10⁸ m/s）</span>
+        <span id="lenVal" style="color:#1d4ed8;">1000 m</span>
+      </div>
+      <input type="range" id="lenSlider" min="100" max="2000" step="100" value="1000">
+      <div class="rate-tabs">
+        <button type="button" id="rate10" class="rate-btn active">10 Mbps</button>
+        <button type="button" id="rate100" class="rate-btn">100 Mbps</button>
+      </div>
+    </div>
+
+    <div class="calc-grid">
+      <div class="calc-cell">
+        <div class="calc-label">单程时延 τ</div>
+        <div class="calc-val" id="outTau">5.0 μs</div>
+      </div>
+      <div class="calc-cell">
+        <div class="calc-label">争用期 2τ</div>
+        <div class="calc-val" id="out2Tau">10.0 μs</div>
+      </div>
+      <div class="calc-cell highlight">
+        <div class="calc-label">最小帧长 L_min</div>
+        <div class="calc-val" id="outLmin">100 b / 13 B</div>
+      </div>
+    </div>
+
+    <div class="backoff-box">
+      <div class="card-title" style="margin-bottom:4px;"><span>交互实验台 2：截断二进制指数退避摇号器</span></div>
+      <p style="font-size:12px;color:#475569;">公式：<strong>k = min(重传次数 c, 10)</strong>，从 <strong>[0, 2^k - 1]</strong> 随机取 r，退避 <strong>r × 2τ</strong>。</p>
+      <div class="backoff-actions">
+        <button type="button" id="btnRoll" class="danger">模拟一次冲突重传</button>
+        <button type="button" id="btnRollReset">重置次数</button>
+      </div>
+      <div class="backoff-out" id="backoffOut">点击上方按钮模拟连续冲突退避过程（最多 16 次）…</div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      time: "t = 0",
+      statA: "开始发送",
+      statB: "监听空闲",
+      timeX: 51,
+      mode: "step0",
+      explain: "<strong>步骤 1（先听后发）：</strong>t = 0 时刻，主机 A 监听总线空闲，开始发送数据帧。电磁波从左向右传播，需要单程传播时延 <strong>τ</strong> 才能到达最右端的主机 B。"
+    },
+    {
+      time: "t = τ - δ",
+      statA: "持续发送",
+      statB: "误判空闲并发送",
+      timeX: 235,
+      mode: "step1",
+      explain: "<strong>步骤 2（临界时刻误判）：</strong>t = τ - δ 时刻，A 的信号还差一点点才到 B！此时主机 B 监听信道仍为空闲，于是 B 也开始向左发送数据帧。"
+    },
+    {
+      time: "t = τ - δ/2",
+      statA: "尚未察觉",
+      statB: "立刻检测冲突!",
+      timeX: 265,
+      mode: "step2",
+      explain: "<strong>步骤 3（总线发生碰撞）：</strong>两列相反方向的电信号在靠近 B 的位置相遇叠加，电压异常产生冲突！B 离冲突点很近，几乎立刻就检测到了冲突。"
+    },
+    {
+      time: "t ≈ 2τ - δ",
+      statA: "终于检测冲突!",
+      statB: "已停发",
+      timeX: 449,
+      mode: "step3",
+      explain: "<strong>步骤 4（最坏检测时间 2τ）：</strong>冲突信号向左传播回主机 A 又花了近 τ 时间！直到 <strong>t ≈ 2τ</strong> 时刻，主机 A 才终于检测到冲突。因此 <strong>2τ</strong> 被称为<strong>争用期（碰撞窗口）</strong>。"
+    },
+    {
+      time: "t > 2τ",
+      statA: "发强化干扰",
+      statB: "发强化干扰",
+      timeX: 449,
+      mode: "step4",
+      explain: "<strong>步骤 5（停止发送 + 强化干扰）：</strong>检测到冲突后，主机立即停止发送有效数据，并人为发送 <strong>32 或 48 bit 强化干扰信号（Jamming）</strong>，确保总线上所有主机都能明确察觉冲突。"
+    },
+    {
+      time: "退避等待中",
+      statA: "随机退避 r×2τ",
+      statB: "随机退避 r×2τ",
+      timeX: 449,
+      mode: "step5",
+      explain: "<strong>步骤 6（截断二进制指数退避）：</strong>重传次数 c 加 1，取 <strong>k = min(c, 10)</strong>，在 <strong>[0, 2^k - 1]</strong> 随机抽整数 r，等待 <strong>r × 2τ</strong> 后重新监听发送。若连续 <strong>16 次</strong> 仍冲突，则丢弃该帧并向上层报告错误！"
+    }
+  ];
+
+  var curStep = 0;
+  var autoTimer = null;
+  var rafId = null;
+
+  var stepCounter = document.getElementById("stepCounter");
+  var statTime = document.getElementById("statTime");
+  var statA = document.getElementById("statA");
+  var statB = document.getElementById("statB");
+  var stepExplain = document.getElementById("stepExplain");
+  var timeMarker = document.getElementById("timeMarker");
+
+  var waveA = document.getElementById("waveA");
+  var dotA = document.getElementById("dotA");
+  var waveB = document.getElementById("waveB");
+  var dotB = document.getElementById("dotB");
+  var waveCol = document.getElementById("waveCol");
+  var dotCol = document.getElementById("dotCol");
+  var colBurst = document.getElementById("colBurst");
+  var jamBadge = document.getElementById("jamBadge");
+  var backoffVis = document.getElementById("backoffVis");
+
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var btnAuto = document.getElementById("btnAuto");
+  var btnReset = document.getElementById("btnReset");
+
+  function resetSvgEls() {
+    waveA.setAttribute("x", "51");
+    waveA.setAttribute("width", "0");
+    dotA.setAttribute("opacity", "0");
+    waveB.setAttribute("x", "449");
+    waveB.setAttribute("width", "0");
+    dotB.setAttribute("opacity", "0");
+    waveCol.setAttribute("x", "410");
+    waveCol.setAttribute("width", "0");
+    dotCol.setAttribute("opacity", "0");
+    colBurst.setAttribute("opacity", "0");
+    jamBadge.setAttribute("opacity", "0");
+    backoffVis.setAttribute("opacity", "0");
+  }
+
+  function animateStep(mode) {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    resetSvgEls();
+
+    var start = null;
+    var dur = 1600;
+
+    function tick(ts) {
+      if (!start) start = ts;
+      var p = ((ts - start) % dur) / dur;
+
+      if (mode === "step0") {
+        var w = 180 * p;
+        waveA.setAttribute("width", w.toFixed(1));
+        dotA.setAttribute("cx", (51 + w).toFixed(1));
+        dotA.setAttribute("opacity", "1");
+      } else if (mode === "step1") {
+        var wA = 200 + 150 * p;
+        waveA.setAttribute("width", wA.toFixed(1));
+        dotA.setAttribute("cx", (51 + wA).toFixed(1));
+        dotA.setAttribute("opacity", "1");
+
+        var wB = 28 * p;
+        waveB.setAttribute("x", (449 - wB).toFixed(1));
+        waveB.setAttribute("width", wB.toFixed(1));
+        dotB.setAttribute("cx", (449 - wB).toFixed(1));
+        dotB.setAttribute("opacity", "1");
+      } else if (mode === "step2") {
+        waveA.setAttribute("width", "359");
+        waveB.setAttribute("x", "410");
+        waveB.setAttribute("width", "39");
+        colBurst.setAttribute("opacity", "1");
+        var scale = 0.85 + 0.3 * Math.sin(p * Math.PI * 2);
+        colBurst.setAttribute("transform", "translate(410,112) scale(" + scale.toFixed(2) + ")");
+      } else if (mode === "step3") {
+        waveA.setAttribute("width", "359");
+        colBurst.setAttribute("opacity", "1");
+        colBurst.setAttribute("transform", "translate(410,112)");
+        var colW = 359 * p;
+        waveCol.setAttribute("x", (410 - colW).toFixed(1));
+        waveCol.setAttribute("width", colW.toFixed(1));
+        dotCol.setAttribute("cx", (410 - colW).toFixed(1));
+        dotCol.setAttribute("opacity", "1");
+      } else if (mode === "step4") {
+        waveCol.setAttribute("x", "51");
+        waveCol.setAttribute("width", "398");
+        waveCol.setAttribute("opacity", (0.45 + 0.45 * Math.abs(Math.sin(p * Math.PI * 3))).toFixed(2));
+        jamBadge.setAttribute("opacity", "1");
+      } else if (mode === "step5") {
+        backoffVis.setAttribute("opacity", "1");
+        return; // static clean display
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function renderStep(idx) {
+    curStep = idx;
+    var s = steps[idx];
+    stepCounter.textContent = "步骤 " + (idx + 1) + " / " + steps.length;
+    statTime.textContent = s.time;
+    statA.textContent = s.statA;
+    statB.textContent = s.statB;
+    stepExplain.innerHTML = s.explain;
+    timeMarker.setAttribute("cx", s.timeX);
+
+    btnPrev.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+    animateStep(s.mode);
+  }
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    btnAuto.textContent = "自动播放";
+    btnAuto.classList.remove("danger");
+  }
+
+  btnPrev.addEventListener("click", function () {
+    stopAuto();
+    if (curStep > 0) renderStep(curStep - 1);
+  });
+  btnNext.addEventListener("click", function () {
+    stopAuto();
+    if (curStep < steps.length - 1) renderStep(curStep + 1);
+  });
+  btnAuto.addEventListener("click", function () {
+    if (autoTimer) {
+      stopAuto();
+      return;
+    }
+    if (curStep === steps.length - 1) renderStep(0);
+    btnAuto.textContent = "暂停播放";
+    btnAuto.classList.add("danger");
+    autoTimer = setInterval(function () {
+      if (curStep < steps.length - 1) renderStep(curStep + 1);
+      else stopAuto();
+    }, 2600);
+  });
+  btnReset.addEventListener("click", function () {
+    stopAuto();
+    renderStep(0);
+  });
+
+  // Sandbox 1: Bus Length & Data Rate Calculator
+  var lenSlider = document.getElementById("lenSlider");
+  var lenVal = document.getElementById("lenVal");
+  var rate10 = document.getElementById("rate10");
+  var rate100 = document.getElementById("rate100");
+  var outTau = document.getElementById("outTau");
+  var out2Tau = document.getElementById("out2Tau");
+  var outLmin = document.getElementById("outLmin");
+
+  var curRateMbps = 10;
+  var cur2TauUs = 10.0;
+
+  function updateCalc() {
+    var L = parseInt(lenSlider.value, 10);
+    lenVal.textContent = L + " m";
+    // v = 2 * 10^8 m/s => tau (us) = L / 200
+    var tauUs = L / 200;
+    var twoTauUs = tauUs * 2;
+    cur2TauUs = twoTauUs;
+    var lMinBits = Math.round(twoTauUs * curRateMbps);
+    var lMinBytes = Math.ceil(lMinBits / 8);
+
+    outTau.textContent = tauUs.toFixed(1) + " μs";
+    out2Tau.textContent = twoTauUs.toFixed(1) + " μs";
+    outLmin.textContent = lMinBits + " b / " + lMinBytes + " B";
+  }
+
+  lenSlider.addEventListener("input", updateCalc);
+  rate10.addEventListener("click", function () {
+    curRateMbps = 10;
+    rate10.classList.add("active");
+    rate100.classList.remove("active");
+    updateCalc();
+  });
+  rate100.addEventListener("click", function () {
+    curRateMbps = 100;
+    rate100.classList.add("active");
+    rate10.classList.remove("active");
+    updateCalc();
+  });
+
+  // Sandbox 2: Binary Exponential Backoff Roller
+  var btnRoll = document.getElementById("btnRoll");
+  var btnRollReset = document.getElementById("btnRollReset");
+  var backoffOut = document.getElementById("backoffOut");
+  var retryCount = 0;
+
+  btnRoll.addEventListener("click", function () {
+    retryCount += 1;
+    if (retryCount >= 16) {
+      backoffOut.innerHTML =
+        '第 <strong>16</strong> 次冲突：<span class="warn-text">达到重传上限！立即丢弃该帧并向上层报告错误。</span>';
+      btnRoll.disabled = true;
+      return;
+    }
+    var k = Math.min(retryCount, 10);
+    var maxR = Math.pow(2, k) - 1;
+    var r = Math.floor(Math.random() * (maxR + 1));
+    var waitUs = (r * cur2TauUs).toFixed(1);
+    backoffOut.innerHTML =
+      "第 <strong>" + retryCount + "</strong> 次重传：k = min(" + retryCount + ", 10) = <strong>" + k + "</strong><br>" +
+      "随机区间：[0, " + maxR + "] → 抽中 <strong>r = " + r + "</strong><br>" +
+      "退避时间：r × 2τ = " + r + " × " + cur2TauUs.toFixed(1) + " μs = <strong>" + waitUs + " μs</strong>";
+  });
+
+  btnRollReset.addEventListener("click", function () {
+    retryCount = 0;
+    btnRoll.disabled = false;
+    backoffOut.textContent = "已重置！点击上方按钮模拟连续冲突退避过程（最多 16 次）…";
+  });
+
+  renderStep(0);
+  updateCalc();
+})();
+</script>
+</body>
+</html>

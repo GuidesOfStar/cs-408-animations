@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 计算机网络：IPv4 数据报分片与重组计算交互动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .badge {
+    display: inline-block;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.35;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 4px;
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 700;
+    background: #d1fae5;
+    color: #065f46;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 4px;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .pulse-green { filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.85)); }
+  .explain-box {
+    background: #ffffff;
+    border-left: 4px solid #059669;
+    border-top: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 9px 11px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .explain-box strong { color: #047857; }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-top: 10px;
+  }
+  button {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s, transform 0.1s;
+  }
+  button:active { transform: scale(0.97); }
+  button.primary {
+    background: #059669;
+    color: #ffffff;
+    border-color: #059669;
+  }
+  button.playing {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .rules-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
+  }
+  .rule-item {
+    padding: 5px 0;
+    border-bottom: 1px dashed #e2e8f0;
+  }
+  .rule-item:last-child { border-bottom: none; }
+  .formula-strip {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    margin-top: 6px;
+  }
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset-btn {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  .preset-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .input-row {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin-bottom: 8px;
+  }
+  .input-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #059669;
+    height: 28px;
+  }
+  .summary-bar {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e3a8a;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .frag-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 9px;
+  }
+  .frag-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .frag-bar-label {
+    width: 34px;
+    font-weight: 700;
+    color: #334155;
+    flex-shrink: 0;
+  }
+  .frag-bar-track {
+    flex: 1;
+    display: flex;
+    height: 20px;
+    background: #e2e8f0;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .frag-hdr-seg {
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    font-weight: 700;
+  }
+  .frag-data-seg {
+    background: #10b981;
+    color: #ffffff;
+    font-size: 10.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  table.frag-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  table.frag-table th, table.frag-table td {
+    padding: 6px 4px;
+    text-align: center;
+    border-bottom: 1px solid #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  table.frag-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-family: inherit;
+    font-weight: 700;
+  }
+  .mf1 { color: #d97706; font-weight: 800; }
+  .mf0 { color: #059669; font-weight: 800; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">考研 408 · 网络层必考大题</div>
+    <h1>IPv4 数据报分片与重组计算动画</h1>
+    <p class="subtitle">3820B 大数据报遇 MTU=1500B 切分与目的主机重组</p>
+  </header>
+
+  <section class="card">
+    <div class="card-title">
+      <span>分片切分与重组动态图</span>
+      <span class="step-pill" id="stepCounter">步骤 1 / 6</span>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="fragSvg" viewBox="0 0 500 250" aria-label="IPv4 分片与重组动画">
+        <!-- Top: Original Datagram -->
+        <text x="16" y="22" font-size="11" font-weight="700" fill="#334155">原始数据报：总长 3820B（ID=12345, DF=0）</text>
+        <g id="origPacket">
+          <rect x="16" y="30" width="44" height="30" rx="5" fill="#1e293b"/>
+          <text x="38" y="49" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">20B首</text>
+          <rect x="62" y="30" width="422" height="30" rx="5" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="273" y="49" font-size="11.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">数据部分 3800 B（字节序号 0 ~ 3799）</text>
+        </g>
+
+        <!-- Router MTU Gate -->
+        <g id="mtuGate">
+          <rect x="150" y="72" width="200" height="28" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.8"/>
+          <text x="250" y="90" font-size="11.5" font-weight="800" fill="#92400e" text-anchor="middle">路由器出口 MTU = 1500 B</text>
+        </g>
+
+        <!-- Split lines -->
+        <path id="splitPaths" d="M250,100 L90,126 M250,100 L250,126 M250,100 L410,126" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,3" fill="none"/>
+
+        <!-- 3 Fragments -->
+        <g id="fragGroup" opacity="0.25">
+          <!-- Frag 1 -->
+          <rect x="14" y="128" width="150" height="50" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+          <rect x="14" y="128" width="150" height="19" rx="6" fill="#059669"/>
+          <text x="89" y="141" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">片 1：总长 1500B</text>
+          <text x="89" y="159" font-size="10.5" fill="#0f172a" text-anchor="middle">数据 1480B (0~1479)</text>
+          <text x="89" y="173" font-size="10.5" font-weight="700" fill="#b45309" text-anchor="middle">MF=1 · 偏移=0</text>
+
+          <!-- Frag 2 -->
+          <rect x="175" y="128" width="150" height="50" rx="8" fill="#ffffff" stroke="#059669" stroke-width="1.8"/>
+          <rect x="175" y="128" width="150" height="19" rx="6" fill="#059669"/>
+          <text x="250" y="141" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">片 2：总长 1500B</text>
+          <text x="250" y="159" font-size="10.5" fill="#0f172a" text-anchor="middle">数据 1480B (1480~2959)</text>
+          <text x="250" y="173" font-size="10.5" font-weight="700" fill="#b45309" text-anchor="middle">MF=1 · 偏移=185</text>
+
+          <!-- Frag 3 -->
+          <rect x="336" y="128" width="150" height="50" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+          <rect x="336" y="128" width="150" height="19" rx="6" fill="#0284c7"/>
+          <text x="411" y="141" font-size="10.5" font-weight="700" fill="#ffffff" text-anchor="middle">片 3：总长 860B</text>
+          <text x="411" y="159" font-size="10.5" fill="#0f172a" text-anchor="middle">数据 840B (2960~3799)</text>
+          <text x="411" y="173" font-size="10.5" font-weight="700" fill="#047857" text-anchor="middle">MF=0 · 偏移=370</text>
+        </g>
+
+        <!-- Reassembly box at Destination -->
+        <g id="reasmBox" opacity="0.25">
+          <path d="M89,178 L250,204 M250,178 L250,204 M411,178 L250,204" stroke="#10b981" stroke-width="2" stroke-dasharray="4,3" fill="none"/>
+          <rect x="40" y="206" width="420" height="32" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+          <text x="250" y="226" font-size="11.5" font-weight="800" fill="#065f46" text-anchor="middle">目的主机按 ID=12345 与片偏移重组 → 还原 3800B 数据！</text>
+        </g>
+
+        <!-- Animated pulse dots -->
+        <circle id="dot1" cx="250" cy="60" r="6" fill="#059669" stroke="#ffffff" stroke-width="2" class="pulse-green" opacity="0"/>
+        <circle id="dot2" cx="250" cy="60" r="6" fill="#059669" stroke="#ffffff" stroke-width="2" class="pulse-green" opacity="0"/>
+        <circle id="dot3" cx="250" cy="60" r="6" fill="#0284c7" stroke="#ffffff" stroke-width="2" class="pulse-green" opacity="0"/>
+      </svg>
+    </div>
+
+    <div class="explain-box" id="stepExplain"></div>
+
+    <div class="controls">
+      <button id="btnPrev" type="button">上一步</button>
+      <button id="btnNext" type="button" class="primary">下一步</button>
+      <button id="btnAuto" type="button">自动播放</button>
+      <button id="btnReset" type="button">重播</button>
+    </div>
+  </section>
+
+  <!-- 408 Mental Math Rules -->
+  <section class="card">
+    <div class="card-title"><span>408 分片心算三条铁律</span></div>
+    <div class="rules-box">
+      <div class="rule-item"><strong>1. 片偏移单位 = 8 B：</strong>每片（除最后一片外）的数据长度必须是 <strong>8 的整数倍</strong>！</div>
+      <div class="rule-item"><strong>2. 单片最大数据量：</strong><code>⌊(MTU - 首部20B) / 8⌋ × 8</code>。例如 MTU=1500 → 1480B；MTU=800 → 780 不是 8 的倍数，必须向下取整为 <strong>776 B</strong>！</div>
+      <div class="rule-item"><strong>3. 只在目的主机重组：</strong>中间路由器只负责按需分片（甚至再次分片），<strong>绝不重组</strong>；所有分片共享相同标识 ID，最后一片 <code>MF = 0</code>，其余 <code>MF = 1</code>。</div>
+      <div class="formula-strip">心算速检：片偏移 = 本片首字节序号 ÷ 8；总长度 = 本片数据长 + 20B</div>
+    </div>
+  </section>
+
+  <!-- Interactive Sandbox -->
+  <section class="card">
+    <div class="card-title"><span>交互实验台：自定义分片计算器</span></div>
+    <div class="presets">
+      <button type="button" class="preset-btn active" data-len="3820" data-mtu="1500">408真题：3820B / MTU 1500</button>
+      <button type="button" class="preset-btn" data-len="4000" data-mtu="1420">经典题：4000B / MTU 1420</button>
+      <button type="button" class="preset-btn" data-len="3000" data-mtu="800">8B陷阱：3000B / MTU 800</button>
+      <button type="button" class="preset-btn" data-len="1500" data-mtu="1500">无需分片：1500B / MTU 1500</button>
+    </div>
+
+    <div class="input-row">
+      <div class="input-head">
+        <span>原始数据报总长度（含 20B 固定首部）</span>
+        <span id="lblTotalLen" style="color:#047857;">3820 B</span>
+      </div>
+      <input type="range" id="sliderTotal" min="1000" max="6000" step="20" value="3820">
+    </div>
+
+    <div class="input-row">
+      <div class="input-head">
+        <span>下一跳链路 MTU</span>
+        <span id="lblMtu" style="color:#1d4ed8;">1500 B</span>
+      </div>
+      <input type="range" id="sliderMtu" min="500" max="1500" step="20" value="1500">
+    </div>
+
+    <div class="summary-bar" id="calcSummary"></div>
+    <div class="frag-bars" id="fragBars"></div>
+
+    <table class="frag-table">
+      <thead>
+        <tr>
+          <th>分片</th>
+          <th>总长度</th>
+          <th>数据长</th>
+          <th>MF</th>
+          <th>片偏移</th>
+          <th>字节范围</th>
+        </tr>
+      </thead>
+      <tbody id="fragTbody"></tbody>
+    </table>
+  </section>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      fragOpacity: "0.2",
+      reasmOpacity: "0.2",
+      anim: "orig",
+      explain: "<strong>步骤 1（原始大数据报）：</strong>源主机生成总长 <strong>3820 B</strong> 的 IPv4 数据报，由 <strong>20 B 固定首部</strong> + <strong>3800 B 数据</strong>（字节 0~3799）组成，标识 ID = 12345，DF = 0（允许分片）。"
+    },
+    {
+      fragOpacity: "0.25",
+      reasmOpacity: "0.2",
+      anim: "hitMtu",
+      explain: "<strong>步骤 2（遭遇 MTU 瓶颈）：</strong>数据报到达路由器出口，发现下一跳链路 <strong>MTU = 1500 B</strong>。由于 3820 &gt; 1500 且 DF = 0，路由器必须执行 IPv4 分片！"
+    },
+    {
+      fragOpacity: "0.65",
+      reasmOpacity: "0.2",
+      anim: "calcSplit",
+      explain: "<strong>步骤 3（算单片最大数据）：</strong>每片都需要 20B 首部，可用载荷 1500 - 20 = 1480 B。检验 8 字节对齐：<strong>⌊1480 / 8⌋ × 8 = 185 × 8 = 1480 B</strong>，刚好整除！"
+    },
+    {
+      fragOpacity: "1",
+      reasmOpacity: "0.2",
+      anim: "splitOut",
+      explain: "<strong>步骤 4（切分为 3 片）：</strong>3800 B 数据切为 <strong>1480 + 1480 + 840</strong>。每片各加 20B 首部：片1（总长1500, MF=1, 偏移=0）、片2（总长1500, MF=1, 偏移=185）、片3（总长860, MF=0, 偏移=370）。"
+    },
+    {
+      fragOpacity: "1",
+      reasmOpacity: "0.55",
+      anim: "transit",
+      explain: "<strong>步骤 5（独立转发，中间不重组）：</strong>3 个分片各自作为独立 IP 数据报在网络中路由转发，可能走不同路径、乱序到达。<strong>中间路由器绝不执行重组</strong>。"
+    },
+    {
+      fragOpacity: "1",
+      reasmOpacity: "1",
+      anim: "reasm",
+      explain: "<strong>步骤 6（目的主机按序重组）：</strong>目的主机根据相同的 <strong>ID = 12345</strong> 汇集所有分片，按 <strong>片偏移 × 8</strong> 还原字节位置，收到 <strong>MF = 0</strong> 且数据连续后，拼回完整 3800 B 数据！"
+    }
+  ];
+
+  var curStep = 0;
+  var autoTimer = null;
+  var rafId = null;
+
+  var stepCounter = document.getElementById("stepCounter");
+  var stepExplain = document.getElementById("stepExplain");
+  var fragGroup = document.getElementById("fragGroup");
+  var reasmBox = document.getElementById("reasmBox");
+  var dot1 = document.getElementById("dot1");
+  var dot2 = document.getElementById("dot2");
+  var dot3 = document.getElementById("dot3");
+
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var btnAuto = document.getElementById("btnAuto");
+  var btnReset = document.getElementById("btnReset");
+
+  function setDot(dot, x, y, show) {
+    dot.setAttribute("cx", x.toFixed(1));
+    dot.setAttribute("cy", y.toFixed(1));
+    dot.setAttribute("opacity", show ? "1" : "0");
+  }
+
+  function startAnim(mode) {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    setDot(dot1, 0, 0, false);
+    setDot(dot2, 0, 0, false);
+    setDot(dot3, 0, 0, false);
+
+    var start = null;
+    var dur = 1500;
+    function tick(ts) {
+      if (!start) start = ts;
+      var p = ((ts - start) % dur) / dur;
+      if (mode === "orig") {
+        setDot(dot1, 62 + 410 * p, 45, true);
+      } else if (mode === "hitMtu" || mode === "calcSplit") {
+        setDot(dot1, 250, 58 + 26 * p, true);
+      } else if (mode === "splitOut") {
+        setDot(dot1, 250 + (89 - 250) * p, 100 + 28 * p, true);
+        setDot(dot2, 250, 100 + 28 * p, true);
+        setDot(dot3, 250 + (411 - 250) * p, 100 + 28 * p, true);
+      } else if (mode === "transit" || mode === "reasm") {
+        setDot(dot1, 89 + (250 - 89) * p, 178 + 28 * p, true);
+        setDot(dot2, 250, 178 + 28 * p, true);
+        setDot(dot3, 411 + (250 - 411) * p, 178 + 28 * p, true);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function renderStep(idx) {
+    curStep = idx;
+    var s = steps[idx];
+    stepCounter.textContent = "步骤 " + (idx + 1) + " / " + steps.length;
+    stepExplain.innerHTML = s.explain;
+    fragGroup.setAttribute("opacity", s.fragOpacity);
+    reasmBox.setAttribute("opacity", s.reasmOpacity);
+    btnPrev.disabled = idx === 0;
+    btnNext.disabled = idx === steps.length - 1;
+    startAnim(s.anim);
+  }
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    btnAuto.textContent = "自动播放";
+    btnAuto.classList.remove("playing");
+  }
+
+  btnPrev.addEventListener("click", function () {
+    stopAuto();
+    if (curStep > 0) renderStep(curStep - 1);
+  });
+  btnNext.addEventListener("click", function () {
+    stopAuto();
+    if (curStep < steps.length - 1) renderStep(curStep + 1);
+  });
+  btnAuto.addEventListener("click", function () {
+    if (autoTimer) {
+      stopAuto();
+      return;
+    }
+    if (curStep === steps.length - 1) renderStep(0);
+    btnAuto.textContent = "暂停播放";
+    btnAuto.classList.add("playing");
+    autoTimer = setInterval(function () {
+      if (curStep < steps.length - 1) renderStep(curStep + 1);
+      else stopAuto();
+    }, 2600);
+  });
+  btnReset.addEventListener("click", function () {
+    stopAuto();
+    renderStep(0);
+  });
+
+  // Sandbox Calculator
+  var sliderTotal = document.getElementById("sliderTotal");
+  var sliderMtu = document.getElementById("sliderMtu");
+  var lblTotalLen = document.getElementById("lblTotalLen");
+  var lblMtu = document.getElementById("lblMtu");
+  var calcSummary = document.getElementById("calcSummary");
+  var fragBars = document.getElementById("fragBars");
+  var fragTbody = document.getElementById("fragTbody");
+  var presetBtns = document.querySelectorAll(".preset-btn");
+
+  function computeFragments() {
+    var totalLen = parseInt(sliderTotal.value, 10);
+    var mtu = parseInt(sliderMtu.value, 10);
+    var hdrLen = 20;
+    var payload = totalLen - hdrLen;
+
+    lblTotalLen.textContent = totalLen + " B（数据 " + payload + " B）";
+    lblMtu.textContent = mtu + " B";
+
+    var maxDataPerFrag = Math.floor((mtu - hdrLen) / 8) * 8;
+    var frags = [];
+
+    if (totalLen <= mtu) {
+      frags.push({
+        idx: 1,
+        total: totalLen,
+        data: payload,
+        mf: 0,
+        offset: 0,
+        start: 0,
+        end: payload - 1
+      });
+    } else {
+      var offsetBytes = 0;
+      var i = 1;
+      while (offsetBytes < payload) {
+        var remain = payload - offsetBytes;
+        var chunk = remain > maxDataPerFrag ? maxDataPerFrag : remain;
+        var isLast = offsetBytes + chunk >= payload;
+        frags.push({
+          idx: i,
+          total: chunk + hdrLen,
+          data: chunk,
+          mf: isLast ? 0 : 1,
+          offset: offsetBytes / 8,
+          start: offsetBytes,
+          end: offsetBytes + chunk - 1
+        });
+        offsetBytes += chunk;
+        i += 1;
+      }
+    }
+
+    if (frags.length === 1) {
+      calcSummary.textContent = "总长 " + totalLen + "B ≤ MTU " + mtu + "B → 无需分片！直接整体转发（MF=0，片偏移=0）。";
+    } else {
+      calcSummary.textContent =
+        "单片最大数据 = ⌊(" + mtu + "-20)/8⌋×8 = " + maxDataPerFrag + " B → 共拆为 " + frags.length + " 片！";
+    }
+
+    var maxBar = Math.max(mtu, frags[0].total);
+    fragBars.innerHTML = frags.map(function (f) {
+      var dataPct = Math.max(12, Math.round((f.data / maxBar) * 86));
+      return (
+        '<div class="frag-bar-row">' +
+        '<div class="frag-bar-label">片 ' + f.idx + '</div>' +
+        '<div class="frag-bar-track">' +
+        '<div class="frag-hdr-seg" style="width:14%;">20B</div>' +
+        '<div class="frag-data-seg" style="width:' + dataPct + '%;">' + f.data + 'B (偏移' + f.offset + ')</div>' +
+        '</div>' +
+        '</div>'
+      );
+    }).join("");
+
+    fragTbody.innerHTML = frags.map(function (f) {
+      return (
+        "<tr>" +
+        "<td>片" + f.idx + "</td>" +
+        "<td><strong>" + f.total + "</strong></td>" +
+        "<td>" + f.data + "</td>" +
+        '<td class="' + (f.mf ? "mf1" : "mf0") + '">' + f.mf + "</td>" +
+        "<td><strong>" + f.offset + "</strong></td>" +
+        "<td>" + f.start + "~" + f.end + "</td>" +
+        "</tr>"
+      );
+    }).join("");
+  }
+
+  function clearPresetActive() {
+    presetBtns.forEach(function (b) { b.classList.remove("active"); });
+  }
+
+  sliderTotal.addEventListener("input", function () {
+    clearPresetActive();
+    computeFragments();
+  });
+  sliderMtu.addEventListener("input", function () {
+    clearPresetActive();
+    computeFragments();
+  });
+
+  presetBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      clearPresetActive();
+      btn.classList.add("active");
+      sliderTotal.value = btn.getAttribute("data-len");
+      sliderMtu.value = btn.getAttribute("data-mtu");
+      computeFragments();
+    });
+  });
+
+  renderStep(0);
+  computeFragments();
+})();
+</script>
+</body>
+</html>

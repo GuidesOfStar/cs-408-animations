@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 数据结构：AOE 网关键路径与拓扑排序交互动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .page {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  header {
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    margin-bottom: 12px;
+  }
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .tag.rose { background: #ffe4e6; color: #be123c; }
+  .tag.amber { background: #fef3c7; color: #b45309; }
+  h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 4px;
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .phase-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    white-space: nowrap;
+  }
+  .phase-pill.p1 { background: #dbeafe; color: #1d4ed8; }
+  .phase-pill.p2 { background: #ede9fe; color: #6d28d9; }
+  .phase-pill.p3 { background: #ffe4e6; color: #be123c; }
+
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 4px;
+  }
+  svg#aoeSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #475569;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot.blue { background: #2563eb; }
+  .dot.purple { background: #7c3aed; }
+  .dot.rose { background: #e11d48; }
+  .dot.slate { background: #94a3b8; }
+
+  .step-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+  .step-box.p2 { border-left-color: #7c3aed; }
+  .step-box.p3 { border-left-color: #e11d48; }
+  .step-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .step-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .step-counter {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .step-desc {
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .formula-chip {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0f172a;
+    word-break: break-word;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn.primary {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .btn.playing {
+    background: #e11d48;
+    color: #ffffff;
+    border-color: #e11d48;
+  }
+
+  .summary-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .metric {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .metric-label {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 600;
+  }
+  .metric-val {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+  }
+  .metric-val.rose { color: #be123c; }
+
+  .topo-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    padding: 7px 10px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 12px;
+  }
+  .topo-label {
+    font-weight: 700;
+    color: #475569;
+    margin-right: 2px;
+  }
+  .topo-pill {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    font-weight: 700;
+    font-size: 11.5px;
+    color: #334155;
+  }
+  .topo-pill.active {
+    background: #dbeafe;
+    border-color: #3b82f6;
+    color: #1d4ed8;
+  }
+  .topo-pill.rev {
+    background: #ede9fe;
+    border-color: #8b5cf6;
+    color: #6d28d9;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 12px;
+  }
+  table.data-table th, table.data-table td {
+    padding: 6px 4px;
+    text-align: center;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  table.data-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  table.data-table tr:last-child td { border-bottom: none; }
+  table.data-table tr.hi-blue td { background: #eff6ff; font-weight: 700; color: #1d4ed8; }
+  table.data-table tr.hi-purple td { background: #f5f3ff; font-weight: 700; color: #6d28d9; }
+  table.data-table tr.hi-crit td { background: #fff1f2; font-weight: 700; color: #be123c; }
+
+  .crit-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: #ffe4e6;
+    color: #be123c;
+  }
+  .noncrit-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .rule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rule-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .rule-item strong { color: #0f172a; }
+  .rule-item.warn {
+    background: #fffbeb;
+    border-color: #fde68a;
+  }
+  .rule-item.warn strong { color: #b45309; }
+
+  .preset-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .preset-btn {
+    padding: 8px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .preset-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .sandbox-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .edge-ctrl {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 7px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .edge-ctrl.crit {
+    border-color: #fda4af;
+    background: #fff1f2;
+  }
+  .edge-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .edge-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .edge-sub {
+    font-size: 10.5px;
+    color: #64748b;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .step-mini {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  .step-mini:active { background: #e2e8f0; }
+  .edge-val {
+    min-width: 20px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .sandbox-feedback {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .sandbox-feedback strong { color: #be123c; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="badge-row">
+      <span class="tag">考研 408 · 数据结构</span>
+      <span class="tag rose">图的应用 · AOE 网</span>
+      <span class="tag amber">拓扑排序 + 关键路径</span>
+    </div>
+    <h1>AOE 网关键路径与拓扑排序交互动画</h1>
+    <p class="subtitle">顶点表示事件（V1~V6），有向边表示活动（a1~a8）。通过正推 ve、逆推 vl、求余量 d=l-e 锁定决定总工期的关键路径。</p>
+  </header>
+
+  <section class="card">
+    <div class="card-title">
+      <span>动态 AOE 网络图</span>
+      <span id="phasePill" class="phase-pill">初始状态</span>
+    </div>
+    <div class="svg-wrap">
+      <svg id="aoeSvg" viewBox="0 0 480 268" xmlns="http://www.w3.org/2000/svg" aria-label="AOE网关键路径架构图">
+        <defs>
+          <marker id="arrowDefault" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+          </marker>
+          <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+          </marker>
+          <marker id="arrowCrit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+          </marker>
+          <filter id="pulseGlow" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.2" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <g id="edgesLayer"></g>
+        <g id="pulseLayer"></g>
+        <g id="nodesLayer"></g>
+      </svg>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><i class="dot blue"></i>正推 ve（拓扑序）</span>
+      <span class="legend-item"><i class="dot purple"></i>倒推 vl（逆拓扑序）</span>
+      <span class="legend-item"><i class="dot rose"></i>关键活动（d = 0）</span>
+      <span class="legend-item"><i class="dot slate"></i>普通活动（d &gt; 0）</span>
+    </div>
+
+    <div id="topoStrip" class="topo-strip"></div>
+
+    <div id="stepBox" class="step-box">
+      <div class="step-head">
+        <span id="stepTitle" class="step-title">准备就绪</span>
+        <span id="stepCounter" class="step-counter">0 / 15</span>
+      </div>
+      <div id="stepDesc" class="step-desc"></div>
+      <div id="stepFormula" class="formula-chip"></div>
+    </div>
+
+    <div class="controls">
+      <button id="btnPrev" class="btn" type="button">上一步</button>
+      <button id="btnNext" class="btn primary" type="button">下一步</button>
+      <button id="btnAuto" class="btn" type="button">自动播放</button>
+      <button id="btnReset" class="btn" type="button">重播</button>
+    </div>
+
+    <div class="summary-bar">
+      <div class="metric">
+        <div class="metric-label">工程最短总工期</div>
+        <div id="metricDuration" class="metric-val rose">--</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">关键路径条数</div>
+        <div id="metricPaths" class="metric-val">--</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>① 事件时间表（ve / vl）</span>
+      <span class="phase-pill p1">正推取 max · 倒推取 min</span>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>事件</th>
+          <th>拓扑位次</th>
+          <th>最早 ve</th>
+          <th>最迟 vl</th>
+          <th>关键事件?</th>
+        </tr>
+      </thead>
+      <tbody id="vertexTableBody"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>② 活动余量表（e / l / d）</span>
+      <span class="phase-pill p3">d = l - e = 0 即关键活动</span>
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>活动</th>
+          <th>边 &amp; 权值</th>
+          <th>最早 e</th>
+          <th>最迟 l</th>
+          <th>余量 d</th>
+          <th>判定</th>
+        </tr>
+      </thead>
+      <tbody id="edgeTableBody"></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>408 核心心算口诀与高频陷阱</span>
+      <span class="phase-pill">必背考点</span>
+    </div>
+    <div class="rule-list">
+      <div class="rule-item">
+        <strong>1. 正推 ve 取最大（等最慢的前驱）：</strong><code>ve[k] = max(ve[j] + w(j,k))</code>。所有入边活动都完成，事件 k 才能开始。
+      </div>
+      <div class="rule-item">
+        <strong>2. 倒推 vl 取最小（不能拖慢任何后继）：</strong><code>vl[j] = min(vl[k] - w(j,k))</code>，且汇点 <code>vl[汇] = ve[汇]</code>。
+      </div>
+      <div class="rule-item">
+        <strong>3. 活动余量心算：</strong>对边 <code>&lt;u, v&gt;</code>，<code>e = ve[u]</code>，<code>l = vl[v] - w</code>，<code>d = l - e</code>。凡 <code>d = 0</code> 必为关键活动！
+      </div>
+      <div class="rule-item warn">
+        <strong>4. 高频陷阱（压缩工期）：</strong>若 AOE 网存在<strong>多条关键路径</strong>，仅压缩某一条上的非公共关键活动，<strong>不一定能缩短总工期</strong>！必须同时压缩所有关键路径上的公共关键活动（或同时压缩每条关键路径上的活动）。
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>交互实验台：修改活动工期实时重算</span>
+      <span class="phase-pill p3">动手试陷阱</span>
+    </div>
+    <div class="preset-row">
+      <button id="presetSingle" class="preset-btn active" type="button">默认：单关键路径</button>
+      <button id="presetMulti" class="preset-btn" type="button">双关键路径陷阱</button>
+    </div>
+    <div id="sandboxGrid" class="sandbox-grid"></div>
+    <div id="sandboxFeedback" class="sandbox-feedback">
+      点击任意活动的 <strong>− / +</strong> 调整工期，观察关键路径与总工期的实时变化！
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const NODES = [
+    { id: 1, name: "V1", x: 52,  y: 132, badgeDy: -30 },
+    { id: 2, name: "V2", x: 168, y: 62,  badgeDy: -29 },
+    { id: 3, name: "V3", x: 168, y: 202, badgeDy: 32 },
+    { id: 4, name: "V4", x: 304, y: 132, badgeDy: -29 },
+    { id: 5, name: "V5", x: 304, y: 46,  badgeDy: -27 },
+    { id: 6, name: "V6", x: 428, y: 132, badgeDy: -30 }
+  ];
+
+  const DEFAULT_WEIGHTS = [3, 2, 2, 3, 4, 3, 2, 1];
+  const MULTI_WEIGHTS   = [4, 2, 2, 2, 4, 3, 2, 1];
+
+  const EDGES = [
+    { id: 0, name: "a1", u: 1, v: 2, w: 3, curve: 0,  lx: 103, ly: 86 },
+    { id: 1, name: "a2", u: 1, v: 3, w: 2, curve: 0,  lx: 103, ly: 179 },
+    { id: 2, name: "a3", u: 2, v: 4, w: 2, curve: 0,  lx: 238, ly: 86 },
+    { id: 3, name: "a4", u: 2, v: 5, w: 3, curve: 0,  lx: 236, ly: 42 },
+    { id: 4, name: "a5", u: 3, v: 4, w: 4, curve: 0,  lx: 238, ly: 178 },
+    { id: 5, name: "a6", u: 3, v: 6, w: 3, curve: 56, lx: 312, ly: 229 },
+    { id: 6, name: "a7", u: 4, v: 6, w: 2, curve: 0,  lx: 366, ly: 121 },
+    { id: 7, name: "a8", u: 5, v: 6, w: 1, curve: 0,  lx: 373, ly: 76 }
+  ];
+
+  const TOPO = [1, 2, 3, 4, 5, 6];
+  const REV_TOPO = [6, 5, 4, 3, 2, 1];
+
+  let currentStep = 0;
+  let autoTimer = null;
+  let pulseRaf = null;
+  let activePreset = "single";
+  let lastDuration = 8;
+
+  const $ = (id) => document.getElementById(id);
+
+  function getNode(id) {
+    return NODES.find((n) => n.id === id);
+  }
+
+  function computeAOE() {
+    const ve = {};
+    const vl = {};
+    TOPO.forEach((v) => { ve[v] = 0; });
+
+    TOPO.forEach((v) => {
+      const incoming = EDGES.filter((e) => e.v === v);
+      if (incoming.length === 0) {
+        ve[v] = 0;
+      } else {
+        ve[v] = Math.max(...incoming.map((e) => ve[e.u] + e.w));
+      }
+    });
+
+    const totalDuration = ve[6];
+    REV_TOPO.forEach((u) => {
+      const outgoing = EDGES.filter((e) => e.u === u);
+      if (outgoing.length === 0) {
+        vl[u] = totalDuration;
+      } else {
+        vl[u] = Math.min(...outgoing.map((e) => vl[e.v] - e.w));
+      }
+    });
+
+    const act = EDGES.map((e) => {
+      const earliest = ve[e.u];
+      const latest = vl[e.v] - e.w;
+      const slack = latest - earliest;
+      return {
+        id: e.id,
+        name: e.name,
+        u: e.u,
+        v: e.v,
+        w: e.w,
+        e: earliest,
+        l: latest,
+        d: slack,
+        isCrit: slack === 0
+      };
+    });
+
+    const paths = [];
+    function dfs(u, pathNodes, pathEdges) {
+      if (u === 6) {
+        paths.push({ nodes: pathNodes.slice(), edges: pathEdges.slice() });
+        return;
+      }
+      act.filter((a) => a.u === u && a.isCrit).forEach((a) => {
+        pathNodes.push("V" + a.v);
+        pathEdges.push(a.name);
+        dfs(a.v, pathNodes, pathEdges);
+        pathNodes.pop();
+        pathEdges.pop();
+      });
+    }
+    dfs(1, ["V1"], []);
+
+    return { ve, vl, act, totalDuration, paths };
+  }
+
+  function buildSteps(data) {
+    const steps = [];
+    steps.push({
+      phase: 0,
+      title: "初始 AOE 网（6 个事件，8 项活动）",
+      desc: "源点 V1 入度为 0，汇点 V6 出度为 0。先按拓扑序 V1→V2→V3→V4→V5→V6 正推最早时间 ve，再逆序倒推最迟时间 vl。",
+      formula: "目标：找出所有余量 d[i] = l[i] - e[i] = 0 的关键活动",
+      veKnown: [],
+      vlKnown: [],
+      activeNode: null,
+      activeEdges: [],
+      pulseDir: "fwd",
+      showE: false,
+      showL: false,
+      showCrit: false
+    });
+
+    TOPO.forEach((v, idx) => {
+      const inc = EDGES.filter((e) => e.v === v);
+      const expr = inc.length === 0
+        ? "源点 V1 无前驱 → ve[V1] = 0"
+        : "ve[V" + v + "] = max(" + inc.map((e) => "ve[V" + e.u + "]+" + e.w + "=" + (data.ve[e.u] + e.w)).join(", ") + ") = " + data.ve[v];
+      steps.push({
+        phase: 1,
+        title: "正推 ve[V" + v + "]（拓扑第 " + (idx + 1) + " 步）",
+        desc: inc.length === 0
+          ? "从入度为 0 的源点 V1 出发，令其最早发生时间 ve[V1] = 0。"
+          : "扫描指向 V" + v + " 的所有活动（" + inc.map((e) => e.name).join("、") + "），必须等最慢的前驱完成，取最大值。",
+        formula: expr,
+        veKnown: TOPO.slice(0, idx + 1),
+        vlKnown: [],
+        activeNode: v,
+        activeEdges: inc.map((e) => e.id),
+        pulseDir: "fwd",
+        showE: false,
+        showL: false,
+        showCrit: false
+      });
+    });
+
+    REV_TOPO.forEach((u, idx) => {
+      const out = EDGES.filter((e) => e.u === u);
+      const expr = out.length === 0
+        ? "汇点 V6 → vl[V6] = ve[V6] = " + data.vl[6]
+        : "vl[V" + u + "] = min(" + out.map((e) => "vl[V" + e.v + "]-" + e.w + "=" + (data.vl[e.v] - e.w)).join(", ") + ") = " + data.vl[u];
+      steps.push({
+        phase: 2,
+        title: "倒推 vl[V" + u + "]（逆拓扑第 " + (idx + 1) + " 步）",
+        desc: out.length === 0
+          ? "为了不延误整个工程，汇点 V6 的最迟发生时间等于最早发生时间 " + data.totalDuration + "。"
+          : "沿 V" + u + " 的出边（" + out.map((e) => e.name).join("、") + "）逆向回推，不能耽误任何后继事件，取最小值。",
+        formula: expr,
+        veKnown: TOPO.slice(),
+        vlKnown: REV_TOPO.slice(0, idx + 1),
+        activeNode: u,
+        activeEdges: out.map((e) => e.id),
+        pulseDir: "rev",
+        showE: false,
+        showL: false,
+        showCrit: false
+      });
+    });
+
+    steps.push({
+      phase: 3,
+      title: "计算活动最早开始时间 e[i]",
+      desc: "每项活动 ai = <u, v> 的最早开始时间就是其起点事件 u 的最早发生时间 ve[u]。",
+      formula: "e[ai] = ve[u]（见下方活动余量表 e 列）",
+      veKnown: TOPO.slice(),
+      vlKnown: REV_TOPO.slice(),
+      activeNode: null,
+      activeEdges: EDGES.map((e) => e.id),
+      pulseDir: "fwd",
+      showE: true,
+      showL: false,
+      showCrit: false
+    });
+
+    steps.push({
+      phase: 3,
+      title: "计算活动最迟开始时间 l[i]",
+      desc: "每项活动 ai = <u, v> 必须在终点最迟时间 vl[v] 之前完工，故最迟开始时间 l[i] = vl[v] - w。",
+      formula: "l[ai] = vl[v] - w(u, v)（见下方活动余量表 l 列）",
+      veKnown: TOPO.slice(),
+      vlKnown: REV_TOPO.slice(),
+      activeNode: null,
+      activeEdges: EDGES.map((e) => e.id),
+      pulseDir: "rev",
+      showE: true,
+      showL: true,
+      showCrit: false
+    });
+
+    const critNames = data.act.filter((a) => a.isCrit).map((a) => a.name).join("、");
+    const pathText = data.paths.map((p) => p.nodes.join("→")).join(" ； ");
+    steps.push({
+      phase: 3,
+      title: "锁定关键路径！（d = l - e = 0）",
+      desc: "余量 d = 0 的活动毫无缓冲余地，称为关键活动（" + critNames + "）。由它们串联出 " + data.paths.length + " 条关键路径，最短总工期为 " + data.totalDuration + "。",
+      formula: "关键路径：" + pathText + "（总工期 = " + data.totalDuration + "）",
+      veKnown: TOPO.slice(),
+      vlKnown: REV_TOPO.slice(),
+      activeNode: null,
+      activeEdges: data.act.filter((a) => a.isCrit).map((a) => a.id),
+      pulseDir: "fwd",
+      showE: true,
+      showL: true,
+      showCrit: true
+    });
+
+    return steps;
+  }
+
+  function edgePathD(e) {
+    const a = getNode(e.u);
+    const b = getNode(e.v);
+    const r = 19;
+    if (e.curve) {
+      const mx = (a.x + b.x) / 2 + 12;
+      const my = (a.y + b.y) / 2 + e.curve;
+      const d1x = mx - a.x, d1y = my - a.y;
+      const len1 = Math.hypot(d1x, d1y);
+      const sx = a.x + (d1x / len1) * r;
+      const sy = a.y + (d1y / len1) * r;
+      const d2x = b.x - mx, d2y = b.y - my;
+      const len2 = Math.hypot(d2x, d2y);
+      const ex = b.x - (d2x / len2) * (r + 3);
+      const ey = b.y - (d2y / len2) * (r + 3);
+      return "M " + sx.toFixed(1) + " " + sy.toFixed(1) + " Q " + mx.toFixed(1) + " " + my.toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1);
+    }
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    const sx = a.x + (dx / len) * r;
+    const sy = a.y + (dy / len) * r;
+    const ex = b.x - (dx / len) * (r + 3);
+    const ey = b.y - (dy / len) * (r + 3);
+    return "M " + sx.toFixed(1) + " " + sy.toFixed(1) + " L " + ex.toFixed(1) + " " + ey.toFixed(1);
+  }
+
+  function stopPulse() {
+    if (pulseRaf) {
+      cancelAnimationFrame(pulseRaf);
+      pulseRaf = null;
+    }
+  }
+
+  function animatePulses(pathIds, dir, color) {
+    stopPulse();
+    const layer = $("pulseLayer");
+    layer.innerHTML = "";
+    if (!pathIds.length) return;
+
+    const ns = "http://www.w3.org/2000/svg";
+    const items = [];
+    pathIds.forEach((eid) => {
+      const pEl = document.getElementById("edge-path-" + eid);
+      if (!pEl) return;
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("r", "5.5");
+      c.setAttribute("fill", color);
+      c.setAttribute("filter", "url(#pulseGlow)");
+      layer.appendChild(c);
+      items.push({ path: pEl, dot: c, totalLen: pEl.getTotalLength() });
+    });
+
+    const startTime = performance.now();
+    const dur = 1250;
+    function tick(now) {
+      const t = ((now - startTime) % dur) / dur;
+      const prog = dir === "rev" ? 1 - t : t;
+      items.forEach((it) => {
+        const pt = it.path.getPointAtLength(prog * it.totalLen);
+        it.dot.setAttribute("cx", pt.x.toFixed(1));
+        it.dot.setAttribute("cy", pt.y.toFixed(1));
+      });
+      pulseRaf = requestAnimationFrame(tick);
+    }
+    pulseRaf = requestAnimationFrame(tick);
+  }
+
+  function renderAll() {
+    const data = computeAOE();
+    const steps = buildSteps(data);
+    if (currentStep >= steps.length) currentStep = steps.length - 1;
+    const st = steps[currentStep];
+
+    const ns = "http://www.w3.org/2000/svg";
+    const edgesLayer = $("edgesLayer");
+    const nodesLayer = $("nodesLayer");
+    edgesLayer.innerHTML = "";
+    nodesLayer.innerHTML = "";
+
+    EDGES.forEach((e, idx) => {
+      const actInfo = data.act[idx];
+      const isAct = st.activeEdges.includes(e.id);
+      const isCritShow = st.showCrit && actInfo.isCrit;
+
+      let stroke = "#cbd5e1";
+      let width = 2.2;
+      let marker = "url(#arrowDefault)";
+      let labelBg = "#ffffff";
+      let labelBorder = "#cbd5e1";
+      let labelColor = "#475569";
+
+      if (isCritShow) {
+        stroke = "#e11d48";
+        width = 3.6;
+        marker = "url(#arrowCrit)";
+        labelBg = "#fff1f2";
+        labelBorder = "#fb7185";
+        labelColor = "#be123c";
+      } else if (isAct && st.phase === 1) {
+        stroke = "#2563eb";
+        width = 3.2;
+        marker = "url(#arrowBlue)";
+        labelBg = "#eff6ff";
+        labelBorder = "#60a5fa";
+        labelColor = "#1d4ed8";
+      } else if (isAct && st.phase === 2) {
+        stroke = "#7c3aed";
+        width = 3.2;
+        marker = "url(#arrowPurple)";
+        labelBg = "#f5f3ff";
+        labelBorder = "#a78bfa";
+        labelColor = "#6d28d9";
+      }
+
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("id", "edge-path-" + e.id);
+      path.setAttribute("d", edgePathD(e));
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", stroke);
+      path.setAttribute("stroke-width", width);
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("marker-end", marker);
+      edgesLayer.appendChild(path);
+
+      const gLabel = document.createElementNS(ns, "g");
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", e.lx - 21);
+      rect.setAttribute("y", e.ly - 10);
+      rect.setAttribute("width", "42");
+      rect.setAttribute("height", "20");
+      rect.setAttribute("rx", "6");
+      rect.setAttribute("fill", labelBg);
+      rect.setAttribute("stroke", labelBorder);
+      rect.setAttribute("stroke-width", "1.2");
+      gLabel.appendChild(rect);
+
+      const txt = document.createElementNS(ns, "text");
+      txt.setAttribute("x", e.lx);
+      txt.setAttribute("y", e.ly + 4);
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("font-size", "11");
+      txt.setAttribute("font-weight", "700");
+      txt.setAttribute("fill", labelColor);
+      txt.textContent = e.name + "=" + e.w;
+      gLabel.appendChild(txt);
+      edgesLayer.appendChild(gLabel);
+    });
+
+    NODES.forEach((n) => {
+      const veKnown = st.veKnown.includes(n.id);
+      const vlKnown = st.vlKnown.includes(n.id);
+      const isCur = st.activeNode === n.id;
+      const isCritNode = st.showCrit && data.ve[n.id] === data.vl[n.id];
+
+      let fill = "#ffffff";
+      let stroke = "#64748b";
+      let textFill = "#0f172a";
+      let sw = 2.2;
+
+      if (isCritNode) {
+        fill = "#ffe4e6";
+        stroke = "#e11d48";
+        textFill = "#be123c";
+        sw = 3;
+      } else if (isCur && st.phase === 1) {
+        fill = "#dbeafe";
+        stroke = "#2563eb";
+        textFill = "#1d4ed8";
+        sw = 3.2;
+      } else if (isCur && st.phase === 2) {
+        fill = "#ede9fe";
+        stroke = "#7c3aed";
+        textFill = "#6d28d9";
+        sw = 3.2;
+      } else if (vlKnown) {
+        fill = "#f5f3ff";
+        stroke = "#8b5cf6";
+      } else if (veKnown) {
+        fill = "#eff6ff";
+        stroke = "#3b82f6";
+      }
+
+      const c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", n.x);
+      c.setAttribute("cy", n.y);
+      c.setAttribute("r", "18");
+      c.setAttribute("fill", fill);
+      c.setAttribute("stroke", stroke);
+      c.setAttribute("stroke-width", sw);
+      nodesLayer.appendChild(c);
+
+      const t = document.createElementNS(ns, "text");
+      t.setAttribute("x", n.x);
+      t.setAttribute("y", n.y + 4.5);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("font-size", "12.5");
+      t.setAttribute("font-weight", "800");
+      t.setAttribute("fill", textFill);
+      t.textContent = n.name;
+      nodesLayer.appendChild(t);
+
+      const veStr = veKnown ? String(data.ve[n.id]) : "?";
+      const vlStr = vlKnown ? String(data.vl[n.id]) : "?";
+      const by = n.y + n.badgeDy;
+      const bRect = document.createElementNS(ns, "rect");
+      bRect.setAttribute("x", n.x - 28);
+      bRect.setAttribute("y", by - 10);
+      bRect.setAttribute("width", "56");
+      bRect.setAttribute("height", "19");
+      bRect.setAttribute("rx", "6");
+      bRect.setAttribute("fill", "#f8fafc");
+      bRect.setAttribute("stroke", isCritNode ? "#fda4af" : "#cbd5e1");
+      bRect.setAttribute("stroke-width", "1.1");
+      nodesLayer.appendChild(bRect);
+
+      const bTxt = document.createElementNS(ns, "text");
+      bTxt.setAttribute("x", n.x);
+      bTxt.setAttribute("y", by + 3.5);
+      bTxt.setAttribute("text-anchor", "middle");
+      bTxt.setAttribute("font-size", "10.8");
+      bTxt.setAttribute("font-weight", "700");
+      bTxt.setAttribute("fill", "#334155");
+      bTxt.textContent = veStr + " | " + vlStr;
+      nodesLayer.appendChild(bTxt);
+    });
+
+    const pulseColor = st.showCrit ? "#e11d48" : (st.phase === 2 ? "#7c3aed" : "#2563eb");
+    animatePulses(st.activeEdges, st.pulseDir, pulseColor);
+
+    const phasePill = $("phasePill");
+    const stepBox = $("stepBox");
+    phasePill.className = "phase-pill";
+    stepBox.className = "step-box";
+    if (st.phase === 0) {
+      phasePill.textContent = "初始状态";
+    } else if (st.phase === 1) {
+      phasePill.textContent = "阶段 1 · 正推 ve";
+      phasePill.classList.add("p1");
+    } else if (st.phase === 2) {
+      phasePill.textContent = "阶段 2 · 倒推 vl";
+      phasePill.classList.add("p2");
+      stepBox.classList.add("p2");
+    } else {
+      phasePill.textContent = "阶段 3 · 求余量与关键路径";
+      phasePill.classList.add("p3");
+      stepBox.classList.add("p3");
+    }
+
+    $("stepTitle").textContent = st.title;
+    $("stepCounter").textContent = currentStep + " / " + (steps.length - 1);
+    $("stepDesc").textContent = st.desc;
+    $("stepFormula").textContent = st.formula;
+
+    $("btnPrev").disabled = currentStep === 0;
+    $("btnNext").disabled = currentStep === steps.length - 1;
+
+    $("metricDuration").textContent = st.veKnown.includes(6) ? (data.totalDuration + " 天") : "计算中…";
+    $("metricPaths").textContent = st.showCrit ? (data.paths.length + " 条") : "待求余量";
+
+    const topoStrip = $("topoStrip");
+    const seq = st.phase === 2 ? REV_TOPO : TOPO;
+    const label = st.phase === 2 ? "逆拓扑序：" : "拓扑序：";
+    topoStrip.innerHTML = '<span class="topo-label">' + label + "</span>" +
+      seq.map((id) => {
+        const cls = st.activeNode === id
+          ? (st.phase === 2 ? "topo-pill rev" : "topo-pill active")
+          : "topo-pill";
+        return '<span class="' + cls + '">V' + id + "</span>";
+      }).join("");
+
+    const vBody = $("vertexTableBody");
+    vBody.innerHTML = NODES.map((n, idx) => {
+      const veKnown = st.veKnown.includes(n.id);
+      const vlKnown = st.vlKnown.includes(n.id);
+      const isCritV = veKnown && vlKnown && data.ve[n.id] === data.vl[n.id];
+      let rowCls = "";
+      if (st.showCrit && isCritV) rowCls = "hi-crit";
+      else if (st.activeNode === n.id && st.phase === 1) rowCls = "hi-blue";
+      else if (st.activeNode === n.id && st.phase === 2) rowCls = "hi-purple";
+      return '<tr class="' + rowCls + '">' +
+        "<td><strong>" + n.name + "</strong></td>" +
+        "<td>#" + (idx + 1) + "</td>" +
+        "<td>" + (veKnown ? data.ve[n.id] : "—") + "</td>" +
+        "<td>" + (vlKnown ? data.vl[n.id] : "—") + "</td>" +
+        "<td>" + (vlKnown ? (isCritV ? '<span class="crit-badge">ve=vl</span>' : '<span class="noncrit-badge">否</span>') : "—") + "</td>" +
+        "</tr>";
+    }).join("");
+
+    const eBody = $("edgeTableBody");
+    eBody.innerHTML = data.act.map((a) => {
+      const rowCls = (st.showCrit && a.isCrit) ? "hi-crit" : "";
+      const badge = st.showCrit
+        ? (a.isCrit ? '<span class="crit-badge">关键</span>' : '<span class="noncrit-badge">非关键</span>')
+        : "—";
+      return '<tr class="' + rowCls + '">' +
+        "<td><strong>" + a.name + "</strong></td>" +
+        "<td>V" + a.u + "→V" + a.v + " (" + a.w + ")</td>" +
+        "<td>" + (st.showE ? a.e : "—") + "</td>" +
+        "<td>" + (st.showL ? a.l : "—") + "</td>" +
+        "<td>" + (st.showCrit ? a.d : "—") + "</td>" +
+        "<td>" + badge + "</td>" +
+        "</tr>";
+    }).join("");
+
+    renderSandbox(data);
+  }
+
+  function renderSandbox(data) {
+    const grid = $("sandboxGrid");
+    grid.innerHTML = EDGES.map((e, idx) => {
+      const isCrit = data.act[idx].isCrit;
+      return '<div class="edge-ctrl ' + (isCrit ? "crit" : "") + '">' +
+        '<div class="edge-meta">' +
+          '<span class="edge-name">' + e.name + " (V" + e.u + "→V" + e.v + ")</span>" +
+          '<span class="edge-sub">' + (isCrit ? "关键活动 d=0" : "余量 d=" + data.act[idx].d) + "</span>" +
+        "</div>" +
+        '<div class="stepper">' +
+          '<button class="step-mini" type="button" data-idx="' + idx + '" data-delta="-1" aria-label="减少' + e.name + '">−</button>' +
+          '<span class="edge-val">' + e.w + "</span>" +
+          '<button class="step-mini" type="button" data-idx="' + idx + '" data-delta="1" aria-label="增加' + e.name + '">+</button>' +
+        "</div>" +
+      "</div>";
+    }).join("");
+
+    grid.querySelectorAll(".step-mini").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.getAttribute("data-idx"));
+        const delta = Number(btn.getAttribute("data-delta"));
+        const nextW = EDGES[idx].w + delta;
+        if (nextW < 1 || nextW > 12) return;
+        const prevData = computeAOE();
+        const wasCrit = prevData.act[idx].isCrit;
+        const prevPathsCount = prevData.paths.length;
+        lastDuration = prevData.totalDuration;
+
+        EDGES[idx].w = nextW;
+        stopAuto();
+        const newData = computeAOE();
+        currentStep = 15;
+        renderAll();
+
+        const fb = $("sandboxFeedback");
+        const pathStr = newData.paths.map((p) => p.nodes.join("→")).join(" ｜ ");
+        if (delta < 0 && wasCrit && newData.totalDuration === lastDuration) {
+          fb.innerHTML = "<strong>命中 408 经典陷阱！</strong>你缩短了关键活动 <strong>" + EDGES[idx].name + "</strong>，但因为存在 " + prevPathsCount + " 条关键路径，另一条关键路径仍卡住工期，总工期仍为 <strong>" + newData.totalDuration + " 天</strong>！当前关键路径：" + pathStr;
+        } else if (newData.totalDuration < lastDuration) {
+          fb.innerHTML = "<strong>工期成功缩短！</strong>总工期从 " + lastDuration + " 天降为 <strong>" + newData.totalDuration + " 天</strong>（缩短了公共/唯一关键活动 " + EDGES[idx].name + "）。当前关键路径：" + pathStr;
+        } else if (newData.totalDuration > lastDuration) {
+          fb.innerHTML = "<strong>工期被拉长！</strong>总工期从 " + lastDuration + " 天增至 <strong>" + newData.totalDuration + " 天</strong>。当前关键路径：" + pathStr;
+        } else {
+          fb.innerHTML = "调整 <strong>" + EDGES[idx].name + " = " + nextW + "</strong> 后，总工期仍为 <strong>" + newData.totalDuration + " 天</strong>。当前关键路径（" + newData.paths.length + " 条）：" + pathStr;
+        }
+      });
+    });
+  }
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      $("btnAuto").textContent = "自动播放";
+      $("btnAuto").classList.remove("playing");
+    }
+  }
+
+  $("btnPrev").addEventListener("click", () => {
+    stopAuto();
+    if (currentStep > 0) { currentStep--; renderAll(); }
+  });
+
+  $("btnNext").addEventListener("click", () => {
+    stopAuto();
+    if (currentStep < 15) { currentStep++; renderAll(); }
+  });
+
+  $("btnReset").addEventListener("click", () => {
+    stopAuto();
+    currentStep = 0;
+    renderAll();
+  });
+
+  $("btnAuto").addEventListener("click", () => {
+    if (autoTimer) {
+      stopAuto();
+      return;
+    }
+    if (currentStep >= 15) currentStep = 0;
+    $("btnAuto").textContent = "暂停";
+    $("btnAuto").classList.add("playing");
+    renderAll();
+    autoTimer = setInterval(() => {
+      if (currentStep < 15) {
+        currentStep++;
+        renderAll();
+      } else {
+        stopAuto();
+      }
+    }, 1500);
+  });
+
+  function applyPreset(name) {
+    stopAuto();
+    activePreset = name;
+    const weights = name === "multi" ? MULTI_WEIGHTS : DEFAULT_WEIGHTS;
+    EDGES.forEach((e, i) => { e.w = weights[i]; });
+    $("presetSingle").classList.toggle("active", name === "single");
+    $("presetMulti").classList.toggle("active", name === "multi");
+    currentStep = 15;
+    renderAll();
+    const d = computeAOE();
+    const fb = $("sandboxFeedback");
+    if (name === "multi") {
+      fb.innerHTML = "已切换为 <strong>双关键路径陷阱</strong>：V1→V2→V4→V6 与 V1→V3→V4→V6 总长均为 8！试试点 <strong>a5 的 − 号</strong>（工期不变），再试试点公共活动 <strong>a7 的 − 号</strong>（工期立刻变 7）！";
+    } else {
+      fb.innerHTML = "已恢复默认 <strong>单关键路径</strong>（V1→V3→V4→V6，总工期 " + d.totalDuration + " 天）。点击任意活动的 − / + 观察实时重算。";
+    }
+  }
+
+  $("presetSingle").addEventListener("click", () => applyPreset("single"));
+  $("presetMulti").addEventListener("click", () => applyPreset("multi"));
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

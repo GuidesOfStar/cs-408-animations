@@ -4,9 +4,9 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 37 个交互动画）
+## 在线直达链接（共 44 个交互动画）
 
-### 数据结构 (`data-structures/` · 9 个)
+### 数据结构 (`data-structures/` · 13 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
 - [计数排序、桶排序与基数排序（LSD）交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/non-comparison-sorts.html)
 - [排序算法最好 / 最坏时间复杂度推导动画](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-complexity-derivation.html)
@@ -16,6 +16,10 @@
 - [Dijkstra 单源最短路径交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/dijkstra-shortest-path.html)
 - [B 树插入分裂与删除合并交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/b-tree-operations.html)
 - [AVL 平衡二叉树四种旋转（LL / RR / LR / RL）动画](https://guidesofstar.github.io/cs-408-animations/data-structures/avl-tree-rotations.html)
+- [AOE 网关键路径与拓扑排序交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/aoe-critical-path-and-toposort.html)
+- [最小生成树（Prim 加点法 vs Kruskal 加边法）动画](https://guidesofstar.github.io/cs-408-animations/data-structures/mst-prim-vs-kruskal.html)
+- [散列表冲突处理与 ASL 成功/失败计算动画](https://guidesofstar.github.io/cs-408-animations/data-structures/hash-table-collision-and-asl.html)
+- [哈夫曼树构造、前缀编码与 WPL 计算动画](https://guidesofstar.github.io/cs-408-animations/data-structures/huffman-tree-and-coding.html)
 
 ### 操作系统 (`operating-systems/` · 11 个)
 - [SPOOLing（假脱机技术）分步交互图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
@@ -42,7 +46,7 @@
 - [溢出判断三大方法与 ALU 标志位（OF/CF/ZF/SF）动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/overflow-and-alu-flags.html)
 - [CPU 内部寄存器与“汇编程序员是否可见”动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/cpu-registers-visibility.html)
 
-### 计算机网络 (`computer-networks/` · 7 个)
+### 计算机网络 (`computer-networks/` · 10 个)
 - [TCP 三次握手与四次挥手交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-handshake-and-teardown.html)
 - [停等、GBN 与 SR 滑动窗口交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/sliding-window-and-arq.html)
 - [TCP 拥塞控制（慢开始 / 拥塞避免 / 快重传 / 快恢复）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-congestion-control.html)
@@ -50,6 +54,9 @@
 - [五层协议数据封装解封装与帧结构交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/osi-tcpip-encapsulation.html)
 - [PPP 点对点协议（帧结构、透明传输与状态机）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/ppp-protocol-and-framing.html)
 - [路由选择协议 OSPF、RIP 与 BGP 工作原理交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/routing-protocols-rip-ospf-bgp.html)
+- [跨网段转发全过程（ARP + 交换机自学习 + 路由器）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/arp-switch-router-forwarding.html)
+- [CSMA/CD 冲突检测、争用期 2τ 与指数退避动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/csma-cd-and-backoff.html)
+- [IPv4 数据报分片与重组计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/ipv4-fragmentation-and-reassembly.html)
 
 ## 命名规范
 - 所有目录和文件均采用 **小写英文 + 连字符 (`kebab-case`)**，避免中文和空格导致的 URL 转义问题，方便分享与长期维护。
