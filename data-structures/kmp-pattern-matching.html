@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：KMP 模式匹配与 next/nextval 数组交互动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --card-inner: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    flex: 1;
+    min-width: 140px;
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .mode-tab:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .mode-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .sub-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #334155;
+  }
+  .sub-toggle-btns {
+    display: flex;
+    gap: 4px;
+  }
+  .mini-pill {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mini-pill.active {
+    background: var(--purple);
+    color: #ffffff;
+    border-color: var(--purple);
+  }
+
+  /* Progress Bar */
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.2s ease;
+  }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 6px 8px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .signal-dot {
+    transition: cx 0.28s cubic-bezier(0.22, 1, 0.36, 1), cy 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 6; opacity: 0.9; }
+    50% { r: 11; opacity: 0.2; }
+  }
+  .pulse-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+  @keyframes dashMove {
+    to { stroke-dashoffset: -20; }
+  }
+  .arc-flow {
+    stroke-dasharray: 5 5;
+    animation: dashMove 0.65s linear infinite;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* Telemetry */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 15.5px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--blue);
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-text {
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.65; background: #e2e8f0; color: #0f172a; }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td {
+    padding: 6px 5px;
+    border-bottom: 1px solid #f1f5f9;
+    border-right: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  }
+  .cell-hi {
+    background: #fef3c7;
+    color: #b45309;
+    font-weight: 800;
+  }
+  .cell-opt {
+    background: #ede9fe;
+    color: #6d28d9;
+    font-weight: 800;
+  }
+
+  /* Mental Math Box */
+  .math-card-inner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+  }
+  .math-pass {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 7px;
+    font-size: 12px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+  .pill-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-right: 4px;
+  }
+  .rule-list {
+    margin-top: 8px;
+    padding-left: 16px;
+    font-size: 12.6px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* Sandbox */
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .input-row {
+    display: flex;
+    gap: 6px;
+  }
+  .input-row input[type="text"] {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  .input-row input[type="text"]:focus {
+    outline: 2px solid #bae6fd;
+    border-color: var(--blue);
+    background: #ffffff;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .preset-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 11.8px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    text-align: left;
+  }
+  .preset-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: #f0f9ff;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--blue);
+  }
+  .lab-tip {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构 · 串与模式匹配</span>
+    <h1>KMP 模式匹配与 next / nextval 数组交互动画</h1>
+    <div class="subtitle">严格遵循 408 教材 1-indexed 约定（位序从 1 开始，next[1]=0）· 主串指针 i 永不回溯</div>
+  </div>
+
+  <!-- 模块一：分步动画演示区 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 动态匹配与跳转弧线图</span>
+      <span class="step-counter" id="stepBadge">步骤 1 / 1</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs" id="modeTabs">
+      <button class="mode-tab active" data-mode="next">① 求 next &amp; nextval</button>
+      <button class="mode-tab" data-mode="match">② KMP 匹配过程（i 不回溯）</button>
+    </div>
+
+    <!-- 匹配表切换（仅匹配模式生效） -->
+    <div class="sub-toggle" id="tableToggleBar" style="display:none;">
+      <span>失配跳转依据：</span>
+      <div class="sub-toggle-btns">
+        <button class="mini-pill active" id="useNextBtn" data-arr="next">使用 next[]</button>
+        <button class="mini-pill" id="useNextvalBtn" data-arr="nextval">使用 nextval[]</button>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- SVG 画布 -->
+    <div class="stage-wrap">
+      <svg id="kmpSvg" viewBox="0 0 460 270" xmlns="http://www.w3.org/2000/svg" aria-label="KMP 算法交互画布">
+        <defs>
+          <marker id="arrowRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+          </marker>
+          <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+          </marker>
+          <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+          </marker>
+        </defs>
+
+        <!-- 顶部状态条 -->
+        <rect x="6" y="4" width="448" height="24" rx="7" fill="#f8fafc" stroke="#e2e8f0" />
+        <text id="svgModeTitle" x="16" y="20" font-size="11" font-weight="700" fill="#0369a1">模式：求解 next &amp; nextval 数组</text>
+        <text id="svgAuxText" x="444" y="20" text-anchor="end" font-size="10.5" font-weight="600" fill="#64748b">1-indexed (从 1 开始)</text>
+
+        <!-- 动态图层 -->
+        <g id="gridLayer"></g>
+        <g id="arcLayer"></g>
+        <g id="ptrLayer"></g>
+
+        <!-- 信号光点 -->
+        <g id="signalGroup" style="display:none;">
+          <circle id="signalHalo" cx="0" cy="0" r="8" fill="#0284c7" opacity="0.25" class="pulse-halo signal-dot" />
+          <circle id="signalDot" cx="0" cy="0" r="4.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" class="signal-dot" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 图例 -->
+    <div class="legend">
+      <span class="legend-item"><i class="legend-dot" style="background:#0284c7;"></i>正在比对</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#059669;"></i>字符匹配</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#e11d48;"></i>失配跳转</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#7c3aed;"></i>nextval 优化</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#d97706;"></i>相等前后缀</span>
+    </div>
+
+    <!-- 实时指标 -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="statVal1">j=1</div>
+        <div class="stat-lbl" id="statLbl1">当前位序</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statVal2" style="color:var(--green);">0</div>
+        <div class="stat-lbl" id="statLbl2">累计比较</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statVal3" style="color:var(--rose);">0</div>
+        <div class="stat-lbl" id="statLbl3">回溯 / 跳转</div>
+      </div>
+    </div>
+
+    <!-- 分步讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle">准备就绪</div>
+      <div class="explain-text" id="explainText">点击“下一步”逐步观察数组构造与匹配过程。</div>
+    </div>
+
+    <!-- 步进控制按钮 -->
+    <div class="btn-row">
+      <button class="ctrl-btn btn-prev" id="btnPrev">上一步</button>
+      <button class="ctrl-btn btn-next" id="btnNext">下一步</button>
+      <button class="ctrl-btn btn-play" id="btnPlay">自动播放</button>
+      <button class="ctrl-btn btn-reset" id="btnReset">重播</button>
+    </div>
+
+    <!-- 实时 next / nextval 表格 -->
+    <div class="table-wrap" id="liveTableWrap"></div>
+  </div>
+
+  <!-- 模块二：极简整数心算与 408 考点 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场手算速记与核心规律</span>
+      <span class="badge" style="margin:0;">1-indexed 必背</span>
+    </div>
+    <div class="math-card-inner">
+      <div>
+        <span class="pill-tag" style="background:var(--blue-soft);color:var(--blue);">心算例题</span>
+        主串 <strong>S = "ababaababc"</strong>，模式串 <strong>P = "ababc"</strong>（下标从 1 开始）
+      </div>
+      <div class="math-pass">
+        位序 j  :  1   2   3   4   5<br/>
+        模式 P  :  a   b   a   b   c<br/>
+        next    :  0   1   1   2   3   ← 最长相等前后缀长 + 1<br/>
+        nextval :  0   1   0   1   3   ← P[j]==P[next[j]] 就继承
+      </div>
+      <ul class="rule-list">
+        <li><strong>手算 next[j] 三步法：</strong>固定 <code>next[1]=0</code>、<code>next[2]=1</code>；从 j≥3 起，看 <code>P[1..j-1]</code> 的<strong>最长相等真前后缀长度 L</strong>，则 <code>next[j] = L + 1</code>。</li>
+        <li><strong>手算 nextval[j]：</strong>固定 <code>nextval[1]=0</code>；若 <code>P[j] == P[next[j]]</code>，则 <code>nextval[j] = nextval[next[j]]</code>（避免无意义的重复失配），否则 <code>nextval[j] = next[j]</code>。</li>
+        <li><strong>主串 i 绝不回溯：</strong>匹配失配时 <code>i</code> 保持不动，仅令 <code>j = next[j]</code>；若跳到 <code>j = 0</code>，则 <code>i++</code> 且 <code>j = 1</code>（模式串整体右移 1 位）。</li>
+        <li><strong>复杂度与下标换算：</strong>KMP 时间复杂度 <code>O(n + m)</code>（暴力最坏 <code>O(n·m)</code>）；若题目采用 0-indexed，将 1-indexed 的 <code>next</code> 每项全部 <strong>减 1</strong> 即可（首项变为 -1）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 模块三：底部交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 交互实验台（自定义串与预设）</span>
+    </div>
+    <div class="sandbox-panel">
+      <div class="field-group">
+        <label class="field-label" for="inputS">主串 S（建议 4~14 个字符）</label>
+        <div class="input-row">
+          <input type="text" id="inputS" value="ababaababc" maxlength="14" autocomplete="off" />
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="inputP">模式串 P（建议 2~8 个字符）</label>
+        <div class="input-row">
+          <input type="text" id="inputP" value="ababc" maxlength="8" autocomplete="off" />
+          <button class="ctrl-btn btn-next" id="btnApply" style="flex:0 0 auto;padding:8px 14px;font-size:12.5px;">应用</button>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" data-s="ababaababc" data-p="ababc">① 408 经典<br/><span style="color:#64748b;font-weight:500;">ababaababc / ababc</span></button>
+        <button class="preset-btn" data-s="aaaaaaab" data-p="aaaab">② nextval 威力<br/><span style="color:#64748b;font-weight:500;">aaaaaaab / aaaab</span></button>
+        <button class="preset-btn" data-s="abababca" data-p="ababca">③ 重复前缀<br/><span style="color:#64748b;font-weight:500;">abababca / ababca</span></button>
+        <button class="preset-btn" data-s="abaababaabc" data-p="abaabc">④ 王道真题风<br/><span style="color:#64748b;font-weight:500;">abaababaabc / abaabc</span></button>
+      </div>
+
+      <div class="slider-row">
+        <span>自动播放速度</span>
+        <input type="range" id="speedSlider" min="250" max="1400" step="50" value="750" />
+        <span id="speedVal" style="font-family:monospace;font-weight:700;min-width:52px;text-align:right;">750ms</span>
+      </div>
+
+      <div class="lab-tip" id="labTip">
+        提示：试试预设 ②（<code>aaaab</code>），切换到“② KMP 匹配过程”并对比使用 <strong>next[]</strong> 与 <strong>nextval[]</strong> 的总比较次数差异！
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+
+  // State
+  let strS = "ababaababc";
+  let strP = "ababc";
+  let currentMode = "next"; // 'next' | 'match'
+  let matchArrayType = "next"; // 'next' | 'nextval'
+  let steps = [];
+  let curStep = 0;
+  let timer = null;
+  let speedMs = 750;
+  let computedNext = [];
+  let computedNextval = [];
+
+  // DOM refs
+  const stepBadge = document.getElementById("stepBadge");
+  const progressFill = document.getElementById("progressFill");
+  const svgModeTitle = document.getElementById("svgModeTitle");
+  const svgAuxText = document.getElementById("svgAuxText");
+  const gridLayer = document.getElementById("gridLayer");
+  const arcLayer = document.getElementById("arcLayer");
+  const ptrLayer = document.getElementById("ptrLayer");
+  const signalGroup = document.getElementById("signalGroup");
+  const signalHalo = document.getElementById("signalHalo");
+  const signalDot = document.getElementById("signalDot");
+  const statVal1 = document.getElementById("statVal1");
+  const statLbl1 = document.getElementById("statLbl1");
+  const statVal2 = document.getElementById("statVal2");
+  const statLbl2 = document.getElementById("statLbl2");
+  const statVal3 = document.getElementById("statVal3");
+  const statLbl3 = document.getElementById("statLbl3");
+  const explainTitle = document.getElementById("explainTitle");
+  const explainText = document.getElementById("explainText");
+  const liveTableWrap = document.getElementById("liveTableWrap");
+  const tableToggleBar = document.getElementById("tableToggleBar");
+  const useNextBtn = document.getElementById("useNextBtn");
+  const useNextvalBtn = document.getElementById("useNextvalBtn");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const inputS = document.getElementById("inputS");
+  const inputP = document.getElementById("inputP");
+  const btnApply = document.getElementById("btnApply");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedVal = document.getElementById("speedVal");
+  const labTip = document.getElementById("labTip");
+
+  function el(tag, attrs, text) {
+    const node = document.createElementNS(NS, tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // Compute 1-indexed next[] and nextval[] (index 1..m)
+  function computeArrays(P) {
+    const m = P.length;
+    const next = new Array(m + 1).fill(0);
+    const nextval = new Array(m + 1).fill(0);
+    next[1] = 0;
+    let i = 1, j = 0;
+    while (i < m) {
+      if (j === 0 || P[i - 1] === P[j - 1]) {
+        i++;
+        j++;
+        next[i] = j;
+      } else {
+        j = next[j];
+      }
+    }
+    nextval[1] = 0;
+    for (let k = 2; k <= m; k++) {
+      if (P[k - 1] === P[next[k] - 1]) {
+        nextval[k] = nextval[next[k]];
+      } else {
+        nextval[k] = next[k];
+      }
+    }
+    return { next, nextval };
+  }
+
+  // Generate steps for Mode 1: computing next[] & nextval[]
+  function buildNextSteps(P) {
+    const m = P.length;
+    const list = [];
+    const next = new Array(m + 1).fill(null);
+    const nextval = new Array(m + 1).fill(null);
+
+    next[1] = 0;
+    list.push({
+      phase: "next",
+      j: 1,
+      k: 0,
+      next: next.slice(),
+      nextval: nextval.slice(),
+      prefixLen: 0,
+      jumpFrom: null,
+      jumpTo: null,
+      highlightCell: { row: "next", idx: 1 },
+      status: "init",
+      comps: 0,
+      jumps: 0,
+      title: "初始化 next[1] = 0",
+      desc: "408 教材约定下标从 1 开始：第 1 个字符失配时已无前缀可退，故固定设 next[1] = 0（表示主串 i 前进一步，j 回到 1）。"
+    });
+
+    let i = 1, k = 0, comps = 0, jumps = 0;
+    while (i < m) {
+      if (k === 0) {
+        i++;
+        k++;
+        next[i] = k;
+        list.push({
+          phase: "next",
+          j: i,
+          k: k,
+          next: next.slice(),
+          nextval: nextval.slice(),
+          prefixLen: k - 1,
+          jumpFrom: null,
+          jumpTo: null,
+          highlightCell: { row: "next", idx: i },
+          status: "assign",
+          comps,
+          jumps,
+          title: `k=0 触底 → 填入 next[${i}] = ${k}`,
+          desc: `前缀指针 k 已退至 0，说明 P[1..${i - 1}] 无更长相等前后缀。双指针同时加 1，得到 next[${i}] = ${k}。`
+        });
+      } else {
+        comps++;
+        const eq = P[i - 1] === P[k - 1];
+        list.push({
+          phase: "next",
+          j: i,
+          k: k,
+          next: next.slice(),
+          nextval: nextval.slice(),
+          prefixLen: k - 1,
+          jumpFrom: null,
+          jumpTo: null,
+          highlightCell: null,
+          status: eq ? "match" : "mismatch",
+          comps,
+          jumps,
+          title: `比较 P[${i}]='${P[i - 1]}' 与 P[${k}]='${P[k - 1]}'`,
+          desc: eq
+            ? `字符相等！说明相等前后缀长度可以 +1，即将得到 next[${i + 1}] = ${k + 1}。`
+            : `字符不等！需要让前缀指针 k 沿已算好的 next 表回退：k = next[${k}] = ${next[k]}。`
+        });
+
+        if (eq) {
+          i++;
+          k++;
+          next[i] = k;
+          list.push({
+            phase: "next",
+            j: i,
+            k: k,
+            next: next.slice(),
+            nextval: nextval.slice(),
+            prefixLen: k - 1,
+            jumpFrom: null,
+            jumpTo: null,
+            highlightCell: { row: "next", idx: i },
+            status: "assign",
+            comps,
+            jumps,
+            title: `匹配成功 → 填入 next[${i}] = ${k}`,
+            desc: `P[1..${i - 1}] 的最长相等前后缀长度为 ${k - 1}，因此 next[${i}] = (${k - 1}) + 1 = ${k}。`
+          });
+        } else {
+          const oldK = k;
+          k = next[k];
+          jumps++;
+          list.push({
+            phase: "next",
+            j: i,
+            k: k,
+            next: next.slice(),
+            nextval: nextval.slice(),
+            prefixLen: Math.max(0, k - 1),
+            jumpFrom: oldK,
+            jumpTo: k,
+            highlightCell: null,
+            status: "jump",
+            comps,
+            jumps,
+            title: `前缀指针回退：k 从 ${oldK} → ${k}`,
+            desc: `利用已求出的 next[${oldK}] = ${k}，k 快速跳回位置 ${k}，继续尝试与 P[${i}]='${P[i - 1]}' 匹配。`
+          });
+        }
+      }
+    }
+
+    // Phase 2: nextval
+    nextval[1] = 0;
+    list.push({
+      phase: "nextval",
+      j: 1,
+      k: 0,
+      next: next.slice(),
+      nextval: nextval.slice(),
+      prefixLen: 0,
+      jumpFrom: null,
+      jumpTo: null,
+      highlightCell: { row: "nextval", idx: 1 },
+      status: "opt-init",
+      comps,
+      jumps,
+      title: "开始优化：初始化 nextval[1] = 0",
+      desc: "next[] 已全部求出！接下来逐位检查：若 P[j] == P[next[j]]，失配跳过去必然再次失配，直接继承 nextval[next[j]]。"
+    });
+
+    for (let idx = 2; idx <= m; idx++) {
+      const target = next[idx];
+      const same = P[idx - 1] === P[target - 1];
+      comps++;
+      if (same) {
+        nextval[idx] = nextval[target];
+        jumps++;
+        list.push({
+          phase: "nextval",
+          j: idx,
+          k: target,
+          next: next.slice(),
+          nextval: nextval.slice(),
+          prefixLen: 0,
+          jumpFrom: idx,
+          jumpTo: target,
+          highlightCell: { row: "nextval", idx: idx },
+          status: "opt-inherit",
+          comps,
+          jumps,
+          title: `优化生效！P[${idx}] == P[${target}] ('${P[idx - 1]}')`,
+          desc: `若在 j=${idx} 失配，跳到 next[${idx}]=${target} 依然是 '${P[target - 1]}'，必再失配！故直接令 nextval[${idx}] = nextval[${target}] = ${nextval[idx]}。`
+        });
+      } else {
+        nextval[idx] = target;
+        list.push({
+          phase: "nextval",
+          j: idx,
+          k: target,
+          next: next.slice(),
+          nextval: nextval.slice(),
+          prefixLen: 0,
+          jumpFrom: null,
+          jumpTo: null,
+          highlightCell: { row: "nextval", idx: idx },
+          status: "opt-keep",
+          comps,
+          jumps,
+          title: `保留原值：P[${idx}]='${P[idx - 1]}' ≠ P[${target}]='${P[target - 1]}'`,
+          desc: `跳转目标字符不同，有机会匹配成功，因此保留 nextval[${idx}] = next[${idx}] = ${target}。`
+        });
+      }
+    }
+
+    list.push({
+      phase: "done",
+      j: m,
+      k: 0,
+      next: next.slice(),
+      nextval: nextval.slice(),
+      prefixLen: 0,
+      jumpFrom: null,
+      jumpTo: null,
+      highlightCell: null,
+      status: "done",
+      comps,
+      jumps,
+      title: "next 与 nextval 构造完成！",
+      desc: `next = [${next.slice(1).join(", ")}]，nextval = [${nextval.slice(1).join(", ")}]。可点击上方“② KMP 匹配过程”观察实战跳转。`
+    });
+
+    return list;
+  }
+
+  // Generate steps for Mode 2: KMP pattern matching
+  function buildMatchSteps(S, P, arrType) {
+    const n = S.length;
+    const m = P.length;
+    const table = arrType === "nextval" ? computedNextval : computedNext;
+    const tableName = arrType === "nextval" ? "nextval" : "next";
+    const list = [];
+
+    let i = 1, j = 1, comps = 0, jumps = 0;
+
+    list.push({
+      i: 1,
+      j: 1,
+      shift: 0,
+      status: "init",
+      jumpFrom: null,
+      jumpTo: null,
+      comps: 0,
+      jumps: 0,
+      foundAt: null,
+      title: `开始 KMP 匹配（依据 ${tableName}[]）`,
+      desc: `主串长度 n=${n}，模式串长度 m=${m}。初始指针 i=1、j=1，对齐起始位置 1。`
+    });
+
+    while (i <= n && j <= m) {
+      if (j === 0) {
+        i++;
+        j = 1;
+        list.push({
+          i,
+          j,
+          shift: i - j,
+          status: "shift1",
+          jumpFrom: null,
+          jumpTo: null,
+          comps,
+          jumps,
+          foundAt: null,
+          title: `j=0 → 主串 i 右移到 ${i}，j 重置为 1`,
+          desc: `当 j 跳回 0 时，表示模式串第 1 位都无法与当前主串字符匹配，双指针同时 +1（i=${i}, j=1）。`
+        });
+        if (i > n) break;
+      }
+
+      comps++;
+      const eq = S[i - 1] === P[j - 1];
+      if (eq) {
+        list.push({
+          i,
+          j,
+          shift: i - j,
+          status: "match",
+          jumpFrom: null,
+          jumpTo: null,
+          comps,
+          jumps,
+          foundAt: null,
+          title: `匹配成功：S[${i}]='${S[i - 1]}' == P[${j}]='${P[j - 1]}'`,
+          desc: `当前位相等！i 与 j 同时右移（主串指针 i 从不回退）。已连续匹配 ${j} 个字符。`
+        });
+        i++;
+        j++;
+        if (j > m) {
+          const pos = i - m;
+          list.push({
+            i: i - 1,
+            j: m,
+            shift: pos - 1,
+            status: "found",
+            jumpFrom: null,
+            jumpTo: null,
+            comps,
+            jumps,
+            foundAt: pos,
+            title: `模式匹配成功！起始位序 = ${pos}`,
+            desc: `模式串 P 全部 ${m} 个字符均匹配成功，返回 1-indexed 位置 i - m = ${pos}。总计比较 ${comps} 次，跳转 ${jumps} 次。`
+          });
+          break;
+        }
+      } else {
+        const nextJ = table[j];
+        list.push({
+          i,
+          j,
+          shift: i - j,
+          status: "mismatch",
+          jumpFrom: j,
+          jumpTo: nextJ,
+          comps,
+          jumps,
+          foundAt: null,
+          title: `失配！S[${i}]='${S[i - 1]}' ≠ P[${j}]='${P[j - 1]}'`,
+          desc: `主串指针 i=${i} 保持原地不动！查表得 ${tableName}[${j}] = ${nextJ}，模式串指针 j 将跳转至 ${nextJ}。`
+        });
+        jumps++;
+        const oldJ = j;
+        j = nextJ;
+        if (j > 0) {
+          list.push({
+            i,
+            j,
+            shift: i - j,
+            status: "jumped",
+            jumpFrom: oldJ,
+            jumpTo: j,
+            comps,
+            jumps,
+            foundAt: null,
+            title: `模式串右滑对齐：j 从 ${oldJ} → ${j}（i=${i} 不变）`,
+            desc: `模式串向右滑动了 ${oldJ - j} 格，直接跳过已确认匹配的前缀 P[1..${j - 1}]，下一步比较 S[${i}] 与 P[${j}]。`
+          });
+        } else {
+          list.push({
+            i,
+            j: 0,
+            shift: i,
+            status: "jumped",
+            jumpFrom: oldJ,
+            jumpTo: 0,
+            comps,
+            jumps,
+            foundAt: null,
+            title: `j 跳至 0（${tableName}[${oldJ}]=0）`,
+            desc: `当前位失配且无可用前缀，下一步将把主串指针 i 推进到 ${i + 1}，并把 j 重置为 1。`
+          });
+        }
+      }
+    }
+
+    if (list[list.length - 1].status !== "found") {
+      list.push({
+        i: n,
+        j: Math.min(j, m),
+        shift: Math.max(0, n - m),
+        status: "fail",
+        jumpFrom: null,
+        jumpTo: null,
+        comps,
+        jumps,
+        foundAt: null,
+        title: "匹配结束：主串中不存在模式串 P",
+        desc: `主串指针 i 已越过末尾（i=${n + 1} > n），返回 0（匹配失败）。总计比较 ${comps} 次，跳转 ${jumps} 次。`
+      });
+    }
+
+    return list;
+  }
+
+  function renderTable(step) {
+    const m = strP.length;
+    const nextArr = currentMode === "next" ? step.next : computedNext;
+    const nvArr = currentMode === "next" ? step.nextval : computedNextval;
+    const hi = currentMode === "next" ? step.highlightCell : null;
+    const activeJ = currentMode === "match" && (step.status === "mismatch" || step.status === "jumped") ? step.jumpFrom : null;
+
+    let html = "<table><tr><th>位序 j</th>";
+    for (let idx = 1; idx <= m; idx++) html += `<th>${idx}</th>`;
+    html += "</tr><tr><th>模式 P[j]</th>";
+    for (let idx = 1; idx <= m; idx++) html += `<td><strong>${strP[idx - 1]}</strong></td>`;
+    html += "</tr><tr><th>next[j]</th>";
+    for (let idx = 1; idx <= m; idx++) {
+      const val = nextArr[idx] === null || nextArr[idx] === undefined ? "–" : nextArr[idx];
+      const cls = (hi && hi.row === "next" && hi.idx === idx) || (activeJ === idx && matchArrayType === "next") ? "cell-hi" : "";
+      html += `<td class="${cls}">${val}</td>`;
+    }
+    html += "</tr><tr><th>nextval[j]</th>";
+    for (let idx = 1; idx <= m; idx++) {
+      const val = nvArr[idx] === null || nvArr[idx] === undefined ? "–" : nvArr[idx];
+      let cls = "";
+      if ((hi && hi.row === "nextval" && hi.idx === idx) || (activeJ === idx && matchArrayType === "nextval")) {
+        cls = "cell-opt";
+      } else if (val !== "–" && nextArr[idx] !== null && val !== nextArr[idx]) {
+        cls = "cell-opt";
+      }
+      html += `<td class="${cls}">${val}</td>`;
+    }
+    html += "</tr></table>";
+    liveTableWrap.innerHTML = html;
+  }
+
+  function renderNextSvg(step) {
+    const m = strP.length;
+    gridLayer.innerHTML = "";
+    arcLayer.innerHTML = "";
+    ptrLayer.innerHTML = "";
+
+    svgModeTitle.textContent = step.phase === "nextval" ? "阶段 ②：优化求解 nextval[] 数组" : "阶段 ①：递推求解 next[] 数组";
+    svgAuxText.textContent = `模式串 P = "${strP}" (m=${m})`;
+
+    const boxW = Math.min(44, Math.floor(390 / Math.max(m, 1)));
+    const gap = 5;
+    const totalW = m * boxW + (m - 1) * gap;
+    const startX = (460 - totalW) / 2;
+    const rowY = 82;
+    const nextY = 148;
+    const nvY = 198;
+
+    // Row labels
+    gridLayer.appendChild(el("text", { x: Math.max(8, startX - 8), y: rowY + 21, "text-anchor": "end", "font-size": "11", "font-weight": "700", fill: "#475569" }, "P"));
+    gridLayer.appendChild(el("text", { x: Math.max(8, startX - 8), y: nextY + 20, "text-anchor": "end", "font-size": "10.5", "font-weight": "700", fill: "#0369a1" }, "next"));
+    gridLayer.appendChild(el("text", { x: Math.max(8, startX - 8), y: nvY + 20, "text-anchor": "end", "font-size": "10.5", "font-weight": "700", fill: "#6d28d9" }, "nval"));
+
+    const cxAt = (idx) => startX + (idx - 1) * (boxW + gap) + boxW / 2;
+
+    for (let idx = 1; idx <= m; idx++) {
+      const x = startX + (idx - 1) * (boxW + gap);
+      const cx = x + boxW / 2;
+
+      // Index label
+      gridLayer.appendChild(el("text", { x: cx, y: rowY - 8, "text-anchor": "middle", "font-size": "10.5", "font-weight": "700", fill: "#64748b" }, String(idx)));
+
+      // Determine P cell color
+      let fill = "#ffffff";
+      let stroke = "#cbd5e1";
+      let textFill = "#0f172a";
+
+      if (step.phase === "next" && step.prefixLen > 0) {
+        if (idx >= 1 && idx <= step.prefixLen) {
+          fill = "#fef3c7"; stroke = "#d97706";
+        }
+        if (idx >= step.j - step.prefixLen && idx <= step.j - 1) {
+          fill = "#fef3c7"; stroke = "#d97706";
+        }
+      }
+
+      if (idx === step.j || (step.k > 0 && idx === step.k)) {
+        if (step.status === "match") {
+          fill = "#d1fae5"; stroke = "#059669"; textFill = "#065f46";
+        } else if (step.status === "mismatch" || step.status === "jump") {
+          fill = "#ffe4e6"; stroke = "#e11d48"; textFill = "#9f1239";
+        } else if (step.status === "opt-inherit") {
+          fill = "#ede9fe"; stroke = "#7c3aed"; textFill = "#5b21b6";
+        } else {
+          fill = "#e0f2fe"; stroke = "#0284c7"; textFill = "#0369a1";
+        }
+      }
+
+      gridLayer.appendChild(el("rect", { x, y: rowY, width: boxW, height: 34, rx: 7, fill, stroke, "stroke-width": stroke === "#cbd5e1" ? "1.2" : "2" }));
+      gridLayer.appendChild(el("text", { x: cx, y: rowY + 22, "text-anchor": "middle", "font-size": "15", "font-weight": "800", fill: textFill, "font-family": "ui-monospace, monospace" }, strP[idx - 1]));
+
+      // next[] cell
+      const nVal = step.next[idx];
+      const nHi = step.highlightCell && step.highlightCell.row === "next" && step.highlightCell.idx === idx;
+      gridLayer.appendChild(el("rect", {
+        x, y: nextY, width: boxW, height: 30, rx: 6,
+        fill: nHi ? "#e0f2fe" : "#f8fafc",
+        stroke: nHi ? "#0284c7" : "#e2e8f0",
+        "stroke-width": nHi ? "2" : "1"
+      }));
+      gridLayer.appendChild(el("text", {
+        x: cx, y: nextY + 20, "text-anchor": "middle", "font-size": "13", "font-weight": "800",
+        fill: nVal === null ? "#cbd5e1" : (nHi ? "#0369a1" : "#0f172a"),
+        "font-family": "ui-monospace, monospace"
+      }, nVal === null ? "·" : String(nVal)));
+
+      // nextval[] cell
+      const nvVal = step.nextval[idx];
+      const nvHi = step.highlightCell && step.highlightCell.row === "nextval" && step.highlightCell.idx === idx;
+      const isDiff = nvVal !== null && nVal !== null && nvVal !== nVal;
+      gridLayer.appendChild(el("rect", {
+        x, y: nvY, width: boxW, height: 30, rx: 6,
+        fill: nvHi || isDiff ? "#ede9fe" : "#f8fafc",
+        stroke: nvHi ? "#7c3aed" : (isDiff ? "#c4b5fd" : "#e2e8f0"),
+        "stroke-width": nvHi ? "2" : "1"
+      }));
+      gridLayer.appendChild(el("text", {
+        x: cx, y: nvY + 20, "text-anchor": "middle", "font-size": "13", "font-weight": "800",
+        fill: nvVal === null ? "#cbd5e1" : (nvHi || isDiff ? "#6d28d9" : "#334155"),
+        "font-family": "ui-monospace, monospace"
+      }, nvVal === null ? "·" : String(nvVal)));
+    }
+
+    // Pointers
+    if (step.j >= 1 && step.j <= m) {
+      const xj = cxAt(step.j);
+      ptrLayer.appendChild(el("text", { x: xj, y: rowY - 22, "text-anchor": "middle", "font-size": "11", "font-weight": "800", fill: "#0284c7" }, `j=${step.j}`));
+    }
+    if (step.k >= 1 && step.k <= m) {
+      const xk = cxAt(step.k);
+      ptrLayer.appendChild(el("text", { x: xk, y: rowY + 49, "text-anchor": "middle", "font-size": "11", "font-weight": "800", fill: "#d97706" }, step.phase === "nextval" ? `next=${step.k}` : `k=${step.k}`));
+    }
+
+    // Jump / Inheritance Arc
+    if (step.jumpFrom && step.jumpTo !== null) {
+      const x1 = cxAt(step.jumpFrom);
+      const x2 = step.jumpTo === 0 ? startX - 10 : cxAt(step.jumpTo);
+      const isOpt = step.phase === "nextval";
+      const yBase = isOpt ? nvY + 32 : rowY - 3;
+      const yCtrl = isOpt ? nvY + 56 : rowY - 34;
+      const d = `M ${x1} ${yBase} Q ${(x1 + x2) / 2} ${yCtrl} ${x2} ${yBase}`;
+      arcLayer.appendChild(el("path", {
+        d, fill: "none",
+        stroke: isOpt ? "#7c3aed" : "#e11d48",
+        "stroke-width": "2.2",
+        "marker-end": isOpt ? "url(#arrowPurple)" : "url(#arrowRose)",
+        class: "arc-flow"
+      }));
+    }
+
+    // Signal dot
+    let dotX = cxAt(Math.max(1, Math.min(m, step.j)));
+    let dotY = rowY + 17;
+    let dotColor = "#0284c7";
+    if (step.highlightCell) {
+      dotX = cxAt(step.highlightCell.idx);
+      dotY = step.highlightCell.row === "next" ? nextY + 15 : nvY + 15;
+      dotColor = step.highlightCell.row === "nextval" ? "#7c3aed" : "#059669";
+    } else if (step.status === "mismatch" || step.status === "jump") {
+      dotColor = "#e11d48";
+    } else if (step.status === "match") {
+      dotColor = "#059669";
+    }
+    signalGroup.style.display = "block";
+    signalHalo.setAttribute("cx", dotX);
+    signalHalo.setAttribute("cy", dotY);
+    signalHalo.setAttribute("fill", dotColor);
+    signalDot.setAttribute("cx", dotX);
+    signalDot.setAttribute("cy", dotY);
+    signalDot.setAttribute("fill", dotColor);
+
+    // Stats
+    statLbl1.textContent = "当前指针";
+    statVal1.textContent = step.phase === "nextval" ? `j=${step.j}` : `j=${step.j}, k=${step.k}`;
+    statLbl2.textContent = "字符比较";
+    statVal2.textContent = String(step.comps);
+    statLbl3.textContent = step.phase === "nextval" ? "优化命中" : "回退次数";
+    statVal3.textContent = String(step.jumps);
+  }
+
+  function renderMatchSvg(step) {
+    const n = strS.length;
+    const m = strP.length;
+    gridLayer.innerHTML = "";
+    arcLayer.innerHTML = "";
+    ptrLayer.innerHTML = "";
+
+    const tblName = matchArrayType === "nextval" ? "nextval[]" : "next[]";
+    svgModeTitle.textContent = `模式：KMP 匹配过程（使用 ${tblName}）`;
+    svgAuxText.textContent = `主串 i=${step.i}（不回溯） · 模式串 j=${step.j}`;
+
+    const maxCols = Math.max(n, step.shift + m);
+    const boxW = Math.min(34, Math.floor(404 / Math.max(maxCols, 1)) - 3);
+    const gap = 3;
+    const totalW = maxCols * boxW + (maxCols - 1) * gap;
+    const startX = Math.max(32, (460 - totalW) / 2);
+
+    const sY = 78;
+    const pY = 148;
+    const cxCol = (col1Based) => startX + (col1Based - 1) * (boxW + gap) + boxW / 2;
+
+    // Labels
+    gridLayer.appendChild(el("text", { x: startX - 8, y: sY + 21, "text-anchor": "end", "font-size": "12", "font-weight": "800", fill: "#0f172a" }, "S"));
+    gridLayer.appendChild(el("text", { x: startX - 8, y: pY + 21, "text-anchor": "end", "font-size": "12", "font-weight": "800", fill: "#0369a1" }, "P"));
+
+    // Draw S[1..n]
+    for (let idx = 1; idx <= n; idx++) {
+      const x = startX + (idx - 1) * (boxW + gap);
+      const cx = x + boxW / 2;
+      gridLayer.appendChild(el("text", { x: cx, y: sY - 7, "text-anchor": "middle", "font-size": "9.5", "font-weight": "700", fill: "#64748b" }, String(idx)));
+
+      let fill = "#ffffff", stroke = "#cbd5e1", tFill = "#0f172a";
+      if (step.status === "found" && idx >= step.foundAt && idx < step.foundAt + m) {
+        fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46";
+      } else if (idx >= step.shift + 1 && idx < step.i) {
+        fill = "#ecfdf5"; stroke = "#6ee7b7"; tFill = "#047857";
+      } else if (idx === step.i && step.status !== "fail") {
+        if (step.status === "match") { fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46"; }
+        else if (step.status === "mismatch") { fill = "#ffe4e6"; stroke = "#e11d48"; tFill = "#9f1239"; }
+        else { fill = "#e0f2fe"; stroke = "#0284c7"; tFill = "#0369a1"; }
+      }
+
+      gridLayer.appendChild(el("rect", { x, y: sY, width: boxW, height: 32, rx: 6, fill, stroke, "stroke-width": stroke === "#cbd5e1" ? "1.1" : "2" }));
+      gridLayer.appendChild(el("text", { x: cx, y: sY + 21, "text-anchor": "middle", "font-size": "14", "font-weight": "800", fill: tFill, "font-family": "ui-monospace, monospace" }, strS[idx - 1]));
+    }
+
+    // Draw P[1..m] shifted by step.shift
+    for (let idx = 1; idx <= m; idx++) {
+      const col = step.shift + idx;
+      const x = startX + (col - 1) * (boxW + gap);
+      const cx = x + boxW / 2;
+
+      let fill = "#f8fafc", stroke = "#cbd5e1", tFill = "#334155";
+      if (step.status === "found") {
+        fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46";
+      } else if (idx < step.j) {
+        fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46";
+      } else if (idx === step.j && step.status !== "fail") {
+        if (step.status === "match") { fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46"; }
+        else if (step.status === "mismatch") { fill = "#ffe4e6"; stroke = "#e11d48"; tFill = "#9f1239"; }
+        else { fill = "#e0f2fe"; stroke = "#0284c7"; tFill = "#0369a1"; }
+      }
+
+      gridLayer.appendChild(el("rect", { x, y: pY, width: boxW, height: 32, rx: 6, fill, stroke, "stroke-width": stroke === "#cbd5e1" ? "1.1" : "2" }));
+      gridLayer.appendChild(el("text", { x: cx, y: pY + 21, "text-anchor": "middle", "font-size": "14", "font-weight": "800", fill: tFill, "font-family": "ui-monospace, monospace" }, strP[idx - 1]));
+      gridLayer.appendChild(el("text", { x: cx, y: pY + 45, "text-anchor": "middle", "font-size": "9.5", "font-weight": "700", fill: "#64748b" }, String(idx)));
+    }
+
+    // Pointer i above S
+    if (step.i >= 1 && step.i <= n) {
+      const xi = cxCol(step.i);
+      ptrLayer.appendChild(el("text", { x: xi, y: sY - 22, "text-anchor": "middle", "font-size": "11.5", "font-weight": "800", fill: "#0284c7" }, `i=${step.i}`));
+      ptrLayer.appendChild(el("line", { x1: xi, y1: sY - 19, x2: xi, y2: sY - 15, stroke: "#0284c7", "stroke-width": "2" }));
+    }
+
+    // Pointer j below P
+    if (step.j >= 1 && step.j <= m) {
+      const xj = cxCol(step.shift + step.j);
+      ptrLayer.appendChild(el("text", { x: xj, y: pY + 62, "text-anchor": "middle", "font-size": "11.5", "font-weight": "800", fill: "#7c3aed" }, `j=${step.j}`));
+    }
+
+    // Vertical comparison connector & signal dot
+    if (step.i >= 1 && step.i <= n && step.j >= 1 && step.j <= m && step.status !== "fail") {
+      const xi = cxCol(step.i);
+      const colColor = step.status === "match" || step.status === "found" ? "#059669" : (step.status === "mismatch" ? "#e11d48" : "#0284c7");
+      arcLayer.appendChild(el("line", { x1: xi, y1: sY + 34, x2: xi, y2: pY - 2, stroke: colColor, "stroke-width": "2", "stroke-dasharray": "4 3" }));
+
+      signalGroup.style.display = "block";
+      signalHalo.setAttribute("cx", xi);
+      signalHalo.setAttribute("cy", (sY + 32 + pY) / 2);
+      signalHalo.setAttribute("fill", colColor);
+      signalDot.setAttribute("cx", xi);
+      signalDot.setAttribute("cy", (sY + 32 + pY) / 2);
+      signalDot.setAttribute("fill", colColor);
+    } else {
+      signalGroup.style.display = "none";
+    }
+
+    // Mismatch jump arc
+    if (step.status === "mismatch" && step.jumpFrom !== null && step.jumpTo !== null) {
+      const xFrom = cxCol(step.shift + step.jumpFrom);
+      const xTo = step.jumpTo === 0 ? startX + step.shift * (boxW + gap) - 8 : cxCol(step.shift + step.jumpTo);
+      const d = `M ${xFrom} ${pY + 36} Q ${(xFrom + xTo) / 2} ${pY + 76} ${xTo} ${pY + 36}`;
+      arcLayer.appendChild(el("path", {
+        d, fill: "none",
+        stroke: "#e11d48",
+        "stroke-width": "2.2",
+        "marker-end": "url(#arrowRose)",
+        class: "arc-flow"
+      }));
+      arcLayer.appendChild(el("text", {
+        x: (xFrom + xTo) / 2, y: pY + 76, "text-anchor": "middle", "font-size": "10.5", "font-weight": "800", fill: "#e11d48"
+      }, `${matchArrayType}[${step.jumpFrom}]=${step.jumpTo}`));
+    }
+
+    // Bottom info pill inside SVG
+    const pillText = step.status === "found"
+      ? `匹配成功！起始位序：${step.foundAt}（共比较 ${step.comps} 次）`
+      : `对齐偏移量 shift = i - j = ${step.shift}（主串 i 绝不左移）`;
+    gridLayer.appendChild(el("rect", { x: 20, y: 236, width: 420, height: 24, rx: 7, fill: step.status === "found" ? "#d1fae5" : "#f8fafc", stroke: step.status === "found" ? "#6ee7b7" : "#e2e8f0" }));
+    gridLayer.appendChild(el("text", { x: 230, y: 252, "text-anchor": "middle", "font-size": "11", "font-weight": "700", fill: step.status === "found" ? "#065f46" : "#475569" }, pillText));
+
+    // Stats
+    statLbl1.textContent = "当前指针 (i, j)";
+    statVal1.textContent = `(${step.i}, ${step.j})`;
+    statLbl2.textContent = "累计比较次数";
+    statVal2.textContent = String(step.comps);
+    statLbl3.textContent = "模式串跳转";
+    statVal3.textContent = String(step.jumps);
+  }
+
+  function render() {
+    const step = steps[curStep];
+    if (!step) return;
+
+    stepBadge.textContent = `步骤 ${curStep + 1} / ${steps.length}`;
+    const pct = steps.length > 1 ? (curStep / (steps.length - 1)) * 100 : 100;
+    progressFill.style.width = `${pct}%`;
+
+    explainTitle.textContent = step.title;
+    explainText.textContent = step.desc;
+
+    btnPrev.disabled = curStep === 0;
+    btnNext.disabled = curStep === steps.length - 1;
+
+    if (currentMode === "next") {
+      renderNextSvg(step);
+    } else {
+      renderMatchSvg(step);
+    }
+    renderTable(step);
+  }
+
+  function stopAuto() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    btnPlay.textContent = "自动播放";
+  }
+
+  function rebuild() {
+    stopAuto();
+    const res = computeArrays(strP);
+    computedNext = res.next;
+    computedNextval = res.nextval;
+
+    tableToggleBar.style.display = currentMode === "match" ? "flex" : "none";
+    steps = currentMode === "next"
+      ? buildNextSteps(strP)
+      : buildMatchSteps(strS, strP, matchArrayType);
+    curStep = 0;
+    render();
+  }
+
+  // Event Listeners
+  document.getElementById("modeTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".mode-tab");
+    if (!btn) return;
+    document.querySelectorAll(".mode-tab").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentMode = btn.dataset.mode;
+    rebuild();
+  });
+
+  [useNextBtn, useNextvalBtn].forEach((btn) => {
+    btn.addEventListener("click", () => {
+      useNextBtn.classList.toggle("active", btn === useNextBtn);
+      useNextvalBtn.classList.toggle("active", btn === useNextvalBtn);
+      matchArrayType = btn.dataset.arr;
+      rebuild();
+    });
+  });
+
+  btnPrev.addEventListener("click", () => {
+    stopAuto();
+    if (curStep > 0) { curStep--; render(); }
+  });
+
+  btnNext.addEventListener("click", () => {
+    stopAuto();
+    if (curStep < steps.length - 1) { curStep++; render(); }
+  });
+
+  btnReset.addEventListener("click", () => {
+    stopAuto();
+    curStep = 0;
+    render();
+  });
+
+  btnPlay.addEventListener("click", () => {
+    if (timer) {
+      stopAuto();
+      return;
+    }
+    if (curStep >= steps.length - 1) curStep = 0;
+    btnPlay.textContent = "暂停";
+    timer = setInterval(() => {
+      if (curStep < steps.length - 1) {
+        curStep++;
+        render();
+      } else {
+        stopAuto();
+      }
+    }, speedMs);
+  });
+
+  btnApply.addEventListener("click", () => {
+    const s = inputS.value.trim().replace(/\s+/g, "");
+    const p = inputP.value.trim().replace(/\s+/g, "");
+    if (s.length < 2 || p.length < 2) {
+      labTip.textContent = "请输入长度不少于 2 的主串 S 与模式串 P。";
+      return;
+    }
+    if (p.length > s.length) {
+      labTip.textContent = "模式串 P 的长度不能超过主串 S，请调整后再试。";
+      return;
+    }
+    strS = s;
+    strP = p;
+    labTip.textContent = `已应用：S = "${strS}"，P = "${strP}"。可切换模式查看 next/nextval 构造与匹配过程！`;
+    rebuild();
+  });
+
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      strS = btn.dataset.s;
+      strP = btn.dataset.p;
+      inputS.value = strS;
+      inputP.value = strP;
+      labTip.textContent = `已加载预设：S = "${strS}"，P = "${strP}"。`;
+      rebuild();
+    });
+  });
+
+  speedSlider.addEventListener("input", () => {
+    speedMs = Number(speedSlider.value);
+    speedVal.textContent = `${speedMs}ms`;
+    if (timer) {
+      stopAuto();
+      btnPlay.click();
+    }
+  });
+
+  // Init
+  rebuild();
+})();
+</script>
+</body>
+</html>

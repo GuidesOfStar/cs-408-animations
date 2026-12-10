@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 计算机网络：TCP 拥塞控制（慢开始/拥塞避免/快重传/快恢复）动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 18.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle { font-size: 13px; color: var(--muted); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px 4px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  @keyframes pulseRing {
+    0%, 100% { r: 6; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .pulse-halo { animation: pulseRing 1.05s ease-in-out infinite; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .stat-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 14px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--blue);
+  }
+  .stat-lbl {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.2s ease;
+  }
+
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.warn {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    border-left-color: var(--rose);
+  }
+  .explain-box.fast {
+    background: #f5f3ff;
+    border-color: #ddd6fe;
+    border-left-color: var(--purple);
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-box.warn .explain-title { color: #be123c; }
+  .explain-box.fast .explain-title { color: #6d28d9; }
+  .explain-text { font-size: 12.8px; color: #1e293b; }
+
+  .btn-row { display: flex; gap: 8px; }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.7; background: #e2e8f0; color: #0f172a; }
+
+  .math-card-inner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .math-pass {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--amber);
+  }
+  .inject-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .inject-btn {
+    border-radius: 10px;
+    padding: 9px 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.08s ease;
+  }
+  .inject-btn:active { transform: scale(0.97); }
+  .btn-timeout {
+    background: #ffe4e6;
+    color: #be123c;
+    border-color: #fda4af;
+  }
+  .btn-fast {
+    background: #ede9fe;
+    color: #6d28d9;
+    border-color: #c4b5fd;
+  }
+  .btn-default {
+    background: #f1f5f9;
+    color: #334155;
+    border-color: #cbd5e1;
+    grid-column: span 2;
+  }
+  .event-log {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.8px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: #334155;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="badge">考研 408 · 计算机网络 · 传输层</div>
+    <h1>TCP 拥塞控制（慢开始 / 拥塞避免 / 快重传 / 快恢复）</h1>
+    <div class="subtitle">逐轮次追踪 cwnd 与 ssthresh 动态曲线，随时注入超时或 3 个冗余 ACK 实验</div>
+  </div>
+
+  <!-- Chart Card -->
+  <div class="card">
+    <div class="card-title">
+      <span>📈 cwnd - 传输轮次 (RTT) 动态曲线</span>
+      <span class="step-counter" id="stepCounter">轮次 0 / 22</span>
+    </div>
+
+    <div class="stage-wrap">
+      <svg id="ccSvg" viewBox="0 0 480 285" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#0284c7;"></span>慢开始 (×2)</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#059669;"></span>拥塞避免 (+1)</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#e11d48;"></span>超时回1</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#7c3aed;"></span>快恢复(减半)</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#d97706;"></span>ssthresh 阈值</span>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="statRound">0</div>
+        <div class="stat-lbl">当前轮次</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statCwnd" style="color:var(--green);">1</div>
+        <div class="stat-lbl">cwnd (MSS)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statSsthresh" style="color:var(--amber);">16</div>
+        <div class="stat-lbl">ssthresh</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statPhase" style="font-size:12px;color:var(--purple);">慢开始</div>
+        <div class="stat-lbl">当前阶段</div>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle">初始化</div>
+      <div class="explain-text" id="explainText">准备开始。</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="ctrl-btn btn-prev" id="btnPrev" onclick="prevStep()">◀ 上一轮</button>
+      <button class="ctrl-btn btn-next" id="btnNext" onclick="nextStep()">下一轮 ▶</button>
+      <button class="ctrl-btn btn-play" id="btnPlay" onclick="togglePlay()">自动播放</button>
+      <button class="ctrl-btn btn-reset" id="btnReset" onclick="resetStep()">重播</button>
+    </div>
+  </div>
+
+  <!-- Mental Math & 408 Tips -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧮 408 经典整数心算与易错陷阱</span>
+    </div>
+    <div class="math-card-inner">
+      <div><strong>经典 408 推导（初始 cwnd=1, ssthresh=16）：</strong></div>
+      <div class="math-pass">
+        • <b>慢开始</b>（轮 0→4）：1 → 2 → 4 → 8 → <b>16</b>（达到 ssthresh，转拥塞避免）<br>
+        • <b>拥塞避免</b>（轮 4→12）：16 → 17 → … → <b>24</b>（每轮线性 +1）<br>
+        • <b>💥 轮 12 超时</b>：ssthresh = ⌊24/2⌋ = <b>12</b>，cwnd 骤降为 <b>1</b><br>
+        • <b>慢开始再启</b>（轮 13→16）：1 → 2 → 4 → 8 → <b>12</b>（注意：min(8×2, 12)=12！）<br>
+        • <b>⚡ 轮 20 遇 3-DUP-ACK</b>：ssthresh = ⌊16/2⌋ = <b>8</b>，cwnd = <b>8</b>（直接线性+1！）
+      </div>
+      <div style="font-size:12.4px;color:#475569;">
+        <strong>💡 408 必背公式：</strong>发送窗口 <code style="font-weight:700;color:#0284c7;">swnd = min(rwnd, cwnd)</code>（同时受接收方流量控制与网络拥塞控制限制）。
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Sandbox -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧪 交互实验台：自定义 ssthresh 与事件注入</span>
+    </div>
+    <div class="sandbox-panel">
+      <div class="slider-row">
+        <span>初始 ssthresh 阈值：<strong id="initSsthreshVal" style="color:var(--amber);">16</strong> MSS</span>
+        <input type="range" id="ssthreshSlider" min="8" max="20" step="2" value="16" oninput="changeInitSsthresh(this.value)" />
+      </div>
+
+      <div class="inject-grid">
+        <button class="inject-btn btn-timeout" onclick="injectEvent('timeout')">💥 当前轮次触发超时</button>
+        <button class="inject-btn btn-fast" onclick="injectEvent('fast')">⚡ 当前轮次触发 3-DUP-ACK</button>
+        <button class="inject-btn btn-default" onclick="restoreClassic()">🔄 恢复 408 经典默认曲线 (轮12超时 / 轮20快恢复)</button>
+      </div>
+
+      <div class="event-log" id="eventLog"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const MAX_ROUNDS = 22;
+  let initSsthresh = 16;
+  // Map of round -> 'timeout' | 'fast'
+  let events = { 12: "timeout", 20: "fast" };
+  let curRound = 0;
+  let playTimer = null;
+
+  function simulate() {
+    const data = [];
+    let cwnd = 1;
+    let ssthresh = initSsthresh;
+    let phase = "慢开始";
+    let evType = null;
+
+    data.push({
+      r: 0, cwnd, ssthresh, phase: "慢开始", segType: "ss",
+      title: `轮次 0（初始）：cwnd = 1, ssthresh = ${ssthresh}`,
+      text: `连接刚建立，cwnd 从 1 MSS 起步，慢开始门限 ssthresh = ${ssthresh}。每经过 1 个 RTT，cwnd 翻倍。`
+    });
+
+    for (let r = 1; r <= MAX_ROUNDS; r++) {
+      const prev = data[r - 1];
+      let nextCwnd = prev.cwnd;
+      let nextSs = prev.ssthresh;
+      let segType = "ss";
+      let title = "";
+      let text = "";
+
+      if (events[r - 1] === "timeout") {
+        // Event occurred after sending round r-1
+        nextSs = Math.max(2, Math.floor(prev.cwnd / 2));
+        nextCwnd = 1;
+        phase = "超时→慢开始";
+        segType = "timeout";
+        title = `💥 轮次 ${r - 1}→${r} 发生超时 (Timeout)！`;
+        text = `网络严重拥塞！ssthresh 更新为 ⌊${prev.cwnd}/2⌋ = ${nextSs}，cwnd 瞬间清回 1 MSS，重新开始慢开始！`;
+      } else if (events[r - 1] === "fast") {
+        nextSs = Math.max(2, Math.floor(prev.cwnd / 2));
+        nextCwnd = nextSs;
+        phase = "快恢复→拥塞避免";
+        segType = "fast";
+        title = `⚡ 轮次 ${r - 1}→${r} 收到 3 个冗余 ACK（快重传 + 快恢复）！`;
+        text = `立即快重传丢失报文段；ssthresh = ⌊${prev.cwnd}/2⌋ = ${nextSs}，cwnd 直接置为 ${nextCwnd}（不回 1），随后进入拥塞避免线性 +1！`;
+      } else if (prev.cwnd < prev.ssthresh) {
+        const doubled = prev.cwnd * 2;
+        if (doubled >= prev.ssthresh) {
+          nextCwnd = prev.ssthresh;
+          phase = "到达阈值→拥塞避免";
+          segType = "ss";
+          title = `轮次 ${r}：慢开始触及 ssthresh = ${prev.ssthresh}`,
+          text = doubled > prev.ssthresh
+            ? `原翻倍值为 ${doubled}，超过门限 ${prev.ssthresh}，按 408 规则取 min(${doubled}, ${prev.ssthresh}) = ${nextCwnd}，下轮转入拥塞避免！`
+            : `cwnd 从 ${prev.cwnd} 翻倍至 ${nextCwnd}，恰好等于 ssthresh，下轮起转为拥塞避免（线性 +1）。`;
+        } else {
+          nextCwnd = doubled;
+          phase = "慢开始";
+          segType = "ss";
+          title = `轮次 ${r}：慢开始指数增长 (cwnd = ${prev.cwnd} → ${nextCwnd})`;
+          text = `cwnd < ssthresh (${prev.ssthresh})，处于慢开始阶段，经过 1 个 RTT 后 cwnd 翻倍为 ${nextCwnd} MSS。`;
+        }
+      } else {
+        nextCwnd = prev.cwnd + 1;
+        phase = "拥塞避免";
+        segType = "ca";
+        title = `轮次 ${r}：拥塞避免线性增长 (cwnd = ${prev.cwnd} → ${nextCwnd})`;
+        text = `cwnd ≥ ssthresh (${prev.ssthresh})，处于拥塞避免阶段（加法增大），每经过 1 个 RTT 仅 +1 MSS。`;
+      }
+
+      data.push({ r, cwnd: nextCwnd, ssthresh: nextSs, phase, segType, title, text });
+    }
+    return data;
+  }
+
+  function svgEl(tag, attrs, textContent) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (textContent !== undefined) el.textContent = textContent;
+    return el;
+  }
+
+  function renderSVG(data) {
+    const svg = document.getElementById("ccSvg");
+    svg.innerHTML = "";
+
+    const padL = 40, padR = 18, padT = 22, padB = 34;
+    const W = 480 - padL - padR;
+    const H = 285 - padT - padB;
+    const maxY = Math.max(26, ...data.map(d => d.cwnd)) + 2;
+
+    const xOf = r => padL + (r / MAX_ROUNDS) * W;
+    const yOf = v => padT + H - (v / maxY) * H;
+
+    // Horizontal grid lines
+    const yTicks = [0, 4, 8, 12, 16, 20, 24];
+    yTicks.forEach(v => {
+      if (v > maxY) return;
+      const y = yOf(v);
+      svg.appendChild(svgEl("line", { x1: padL, y1: y, x2: padL + W, y2: y, stroke: v === 0 ? "#94a3b8" : "#f1f5f9", "stroke-width": v === 0 ? 1.5 : 1 }));
+      svg.appendChild(svgEl("text", { x: padL - 6, y: y + 4, "text-anchor": "end", "font-size": 10, "font-family": "ui-monospace, monospace", fill: "#64748b" }, String(v)));
+    });
+
+    // Vertical grid & X ticks
+    for (let r = 0; r <= MAX_ROUNDS; r += 2) {
+      const x = xOf(r);
+      svg.appendChild(svgEl("line", { x1: x, y1: padT, x2: x, y2: padT + H, stroke: r === 0 ? "#94a3b8" : "#f8fafc", "stroke-width": r === 0 ? 1.5 : 1 }));
+      svg.appendChild(svgEl("text", { x, y: padT + H + 15, "text-anchor": "middle", "font-size": 10, "font-family": "ui-monospace, monospace", fill: "#64748b" }, String(r)));
+    }
+
+    // Axis titles
+    svg.appendChild(svgEl("text", { x: 8, y: 14, "font-size": 10.5, "font-weight": 700, fill: "#475569" }, "cwnd (MSS)"));
+    svg.appendChild(svgEl("text", { x: padL + W / 2, y: 280, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#475569" }, "传输轮次 (RTT)"));
+
+    // Draw ssthresh step line up to curRound (and faint preview after)
+    for (let i = 0; i < MAX_ROUNDS; i++) {
+      const x1 = xOf(i), x2 = xOf(i + 1);
+      const y1 = yOf(data[i].ssthresh);
+      const active = i < curRound;
+      svg.appendChild(svgEl("line", {
+        x1, y1, x2, y2: y1,
+        stroke: "#d97706",
+        "stroke-width": active ? 1.8 : 1.1,
+        "stroke-dasharray": "5 4",
+        opacity: active ? 0.9 : 0.3
+      }));
+    }
+
+    // Current ssthresh horizontal label
+    const curSst = data[curRound].ssthresh;
+    svg.appendChild(svgEl("text", {
+      x: padL + W - 2, y: yOf(curSst) - 5, "text-anchor": "end",
+      "font-size": 10, "font-weight": 800, fill: "#b45309"
+    }, `ssthresh = ${curSst}`));
+
+    // Faint full trajectory preview
+    let fullPts = data.map(d => `${xOf(d.r)},${yOf(d.cwnd)}`).join(" ");
+    svg.appendChild(svgEl("polyline", { points: fullPts, fill: "none", stroke: "#e2e8f0", "stroke-width": 2 }));
+
+    // Colored segments up to curRound
+    const segColors = { ss: "#0284c7", ca: "#059669", timeout: "#e11d48", fast: "#7c3aed" };
+    for (let i = 1; i <= curRound; i++) {
+      const p0 = data[i - 1], p1 = data[i];
+      const c = segColors[p1.segType] || "#0284c7";
+      svg.appendChild(svgEl("line", {
+        x1: xOf(p0.r), y1: yOf(p0.cwnd),
+        x2: xOf(p1.r), y2: yOf(p1.cwnd),
+        stroke: c,
+        "stroke-width": 3,
+        "stroke-linecap": "round"
+      }));
+    }
+
+    // Nodes up to curRound
+    for (let i = 0; i <= curRound; i++) {
+      const p = data[i];
+      const c = i === 0 ? "#0284c7" : (segColors[p.segType] || "#0284c7");
+      svg.appendChild(svgEl("circle", { cx: xOf(p.r), cy: yOf(p.cwnd), r: 3.2, fill: "#ffffff", stroke: c, "stroke-width": 1.8 }));
+    }
+
+    // Event annotations (timeout / 3-DUP-ACK)
+    Object.keys(events).forEach(k => {
+      const er = parseInt(k, 10);
+      if (er >= 0 && er < MAX_ROUNDS) {
+        const pt = data[er];
+        const isTimeout = events[k] === "timeout";
+        const bx = xOf(er);
+        const by = yOf(pt.cwnd) - 12;
+        const lbl = isTimeout ? "💥超时" : "⚡3-ACK";
+        svg.appendChild(svgEl("text", {
+          x: bx, y: Math.max(16, by), "text-anchor": "middle",
+          "font-size": 9.5, "font-weight": 800,
+          fill: isTimeout ? "#e11d48" : "#7c3aed"
+        }, lbl));
+      }
+    });
+
+    // Active glowing pulse dot at curRound
+    const cur = data[curRound];
+    const cx = xOf(cur.r), cy = yOf(cur.cwnd);
+    const activeColor = curRound === 0 ? "#0284c7" : (segColors[cur.segType] || "#0284c7");
+    svg.appendChild(svgEl("circle", { cx, cy, r: 9, fill: activeColor, opacity: 0.28, class: "pulse-halo" }));
+    svg.appendChild(svgEl("circle", { cx, cy, r: 5, fill: activeColor, stroke: "#ffffff", "stroke-width": 1.8 }));
+
+    // Value bubble above active dot
+    const bY = cy > 45 ? cy - 15 : cy + 20;
+    svg.appendChild(svgEl("rect", { x: cx - 18, y: bY - 11, width: 36, height: 16, rx: 8, fill: "#0f172a" }));
+    svg.appendChild(svgEl("text", { x: cx, y: bY + 1, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, "font-family": "ui-monospace, monospace", fill: "#ffffff" }, String(cur.cwnd)));
+  }
+
+  function render() {
+    const data = simulate();
+    if (curRound > MAX_ROUNDS) curRound = MAX_ROUNDS;
+    if (curRound < 0) curRound = 0;
+    const cur = data[curRound];
+
+    renderSVG(data);
+
+    document.getElementById("stepCounter").textContent = `轮次 ${curRound} / ${MAX_ROUNDS}`;
+    document.getElementById("statRound").textContent = String(curRound);
+    document.getElementById("statCwnd").textContent = String(cur.cwnd);
+    document.getElementById("statSsthresh").textContent = String(cur.ssthresh);
+    document.getElementById("statPhase").textContent = cur.phase.split("→")[0];
+    document.getElementById("progressFill").style.width = ((curRound / MAX_ROUNDS) * 100) + "%";
+
+    const exBox = document.getElementById("explainBox");
+    exBox.className = cur.segType === "timeout" ? "explain-box warn" : (cur.segType === "fast" ? "explain-box fast" : "explain-box");
+    document.getElementById("explainTitle").textContent = cur.title;
+    document.getElementById("explainText").textContent = cur.text;
+
+    document.getElementById("btnPrev").disabled = curRound === 0;
+    document.getElementById("btnNext").disabled = curRound === MAX_ROUNDS;
+
+    const evKeys = Object.keys(events).map(Number).sort((a, b) => a - b);
+    const logText = evKeys.length === 0
+      ? "当前无拥塞事件注入（纯增长）"
+      : "已配置的拥塞事件：" + evKeys.map(r => `轮次${r}→${events[r] === "timeout" ? "💥超时" : "⚡3-DUP-ACK"}`).join(" ｜ ");
+    document.getElementById("eventLog").textContent = logText;
+  }
+
+  function stopPlay() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+      document.getElementById("btnPlay").textContent = "自动播放";
+    }
+  }
+
+  window.changeInitSsthresh = function(val) {
+    stopPlay();
+    initSsthresh = parseInt(val, 10);
+    document.getElementById("initSsthreshVal").textContent = initSsthresh;
+    render();
+  };
+
+  window.injectEvent = function(type) {
+    stopPlay();
+    const targetR = curRound >= MAX_ROUNDS ? MAX_ROUNDS - 1 : curRound;
+    events[targetR] = type;
+    curRound = Math.min(MAX_ROUNDS, targetR + 1);
+    render();
+  };
+
+  window.restoreClassic = function() {
+    stopPlay();
+    initSsthresh = 16;
+    document.getElementById("ssthreshSlider").value = 16;
+    document.getElementById("initSsthreshVal").textContent = "16";
+    events = { 12: "timeout", 20: "fast" };
+    curRound = 0;
+    render();
+  };
+
+  window.nextStep = function() {
+    if (curRound < MAX_ROUNDS) { curRound++; render(); } else { stopPlay(); }
+  };
+
+  window.prevStep = function() {
+    stopPlay();
+    if (curRound > 0) { curRound--; render(); }
+  };
+
+  window.resetStep = function() {
+    stopPlay();
+    curRound = 0;
+    render();
+  };
+
+  window.togglePlay = function() {
+    if (playTimer) {
+      stopPlay();
+    } else {
+      if (curRound >= MAX_ROUNDS) curRound = 0;
+      render();
+      document.getElementById("btnPlay").textContent = "暂停";
+      playTimer = setInterval(() => {
+        if (curRound < MAX_ROUNDS) { curRound++; render(); } else { stopPlay(); }
+      }, 950);
+    }
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

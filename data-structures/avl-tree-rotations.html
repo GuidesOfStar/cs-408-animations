@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：AVL 平衡二叉树四种旋转（LL/RR/LR/RL）动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --card-inner: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 7px 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .mode-tab:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .mode-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  @keyframes pulseRing {
+    0%, 100% { r: 6; opacity: 0.9; }
+    50% { r: 11; opacity: 0.2; }
+  }
+  .pulse-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+  @keyframes unbalPulse {
+    0%, 100% { r: 21; opacity: 0.55; }
+    50% { r: 27; opacity: 0.12; }
+  }
+  .unbal-halo {
+    animation: unbalPulse 1.2s ease-in-out infinite;
+  }
+  @keyframes dashMove {
+    to { stroke-dashoffset: -20; }
+  }
+  .arc-flow {
+    stroke-dasharray: 5 5;
+    animation: dashMove 0.65s linear infinite;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+
+  /* Telemetry */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 14.5px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--blue);
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Progress Bar */
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.25s ease;
+  }
+
+  /* Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-text {
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.7; background: #e2e8f0; color: #0f172a; }
+
+  /* Mental Math Box */
+  .math-card-inner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .math-pass {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #0f172a;
+    line-height: 1.7;
+  }
+  .pill-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-right: 4px;
+  }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  th, td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  tr.row-active {
+    background: #eff6ff;
+    font-weight: 700;
+  }
+
+  /* Sandbox */
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .input-row {
+    display: flex;
+    gap: 6px;
+  }
+  .input-row input[type="number"] {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  .input-row input[type="number"]:focus {
+    outline: 2px solid #bae6fd;
+    border-color: var(--blue);
+    background: #ffffff;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .preset-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+  }
+  .preset-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: #f0f9ff;
+  }
+  .sandbox-log {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid var(--purple);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    color: #1e293b;
+  }
+  .rot-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 6px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+  .sandbox-meta {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构 · 平衡二叉树 (AVL)</span>
+    <h1>AVL 平衡二叉树四种旋转（LL / RR / LR / RL）动画</h1>
+    <div class="subtitle">实时平衡因子 BF = 左高 - 右高 · 最小失衡子树定位 · 四大旋转动态图解</div>
+  </div>
+
+  <!-- 模块一：四大旋转分步交互演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>四大旋转分步演示</span>
+      <span class="step-counter" id="stepCounter">步骤 1 / 4</span>
+    </div>
+
+    <div class="mode-tabs" id="modeTabs">
+      <button class="mode-tab active" data-mode="LL">① LL 右单旋</button>
+      <button class="mode-tab" data-mode="RR">② RR 左单旋</button>
+      <button class="mode-tab" data-mode="LR">③ LR 先左后右</button>
+      <button class="mode-tab" data-mode="RL">④ RL 先右后左</button>
+    </div>
+
+    <div class="stage-wrap">
+      <svg id="demoSvg" viewBox="0 0 500 265" aria-label="AVL树旋转交互示意图"></svg>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#059669"></span>新插入节点</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#e11d48"></span>最小失衡根 |BF|=2</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#d97706"></span>旋转核心 / 升任新根</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#7c3aed"></span>易主子树</span>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="statType">LL 右单旋</div>
+        <div class="stat-lbl">当前旋转型</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statUnbal" style="color:#059669">无失衡</div>
+        <div class="stat-lbl">最小失衡根</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statInorder" style="font-size:12px;color:#334155">10,20,25,30,40</div>
+        <div class="stat-lbl">中序遍历(恒有序)</div>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="explain-box">
+      <div class="explain-title" id="explainTitle">步骤说明</div>
+      <div class="explain-text" id="explainText">加载中...</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="ctrl-btn btn-prev" id="btnPrev">上一步</button>
+      <button class="ctrl-btn btn-next" id="btnNext">下一步</button>
+      <button class="ctrl-btn btn-play" id="btnPlay">自动播放</button>
+      <button class="ctrl-btn btn-reset" id="btnReset">重播</button>
+    </div>
+  </div>
+
+  <!-- 模块二：考研 408 极简心算口诀 -->
+  <div class="card">
+    <div class="card-title">
+      <span>408 极简心算口诀与判别表</span>
+      <span class="pill-tag" style="background:#dbeafe;color:#1d4ed8">考场秒杀</span>
+    </div>
+    <div class="math-card-inner">
+      <div>
+        <span class="pill-tag" style="background:#fef3c7;color:#b45309">平衡因子</span>
+        <strong>BF(v) = H(左子树) - H(右子树)</strong>；任意节点必须满足 <strong>|BF| ≤ 1</strong>（只允许 -1, 0, +1）。
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>类型</th>
+              <th>插入位置(相对失衡根A)</th>
+              <th>BF 特征</th>
+              <th>旋转口诀</th>
+            </tr>
+          </thead>
+          <tbody id="ruleTableBody">
+            <tr data-row="LL" class="row-active">
+              <td><strong>LL</strong></td>
+              <td>左孩子的左子树</td>
+              <td>A:+2, B:+1</td>
+              <td>对 A <strong>右单旋</strong></td>
+            </tr>
+            <tr data-row="RR">
+              <td><strong>RR</strong></td>
+              <td>右孩子的右子树</td>
+              <td>A:-2, B:-1</td>
+              <td>对 A <strong>左单旋</strong></td>
+            </tr>
+            <tr data-row="LR">
+              <td><strong>LR</strong></td>
+              <td>左孩子的右子树</td>
+              <td>A:+2, B:-1</td>
+              <td><strong>先左旋 B，再右旋 A</strong></td>
+            </tr>
+            <tr data-row="RL">
+              <td><strong>RL</strong></td>
+              <td>右孩子的左子树</td>
+              <td>A:-2, B:+1</td>
+              <td><strong>先右旋 B，再左旋 A</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="math-pass">
+        <strong>① 记忆口诀：</strong>LL 右旋、RR 左旋、LR 先左后右、RL 先右后左。<br/>
+        <strong>② 找准对象：</strong>只调整距新节点<strong>最近</strong>的 |BF|=2 节点（最小不平衡子树）。<br/>
+        <strong>③ 绝杀心算：</strong>把失衡路径上的 3 个核心节点 (A, B, C) 按大小排序，旋转后<strong>中位数</strong>必定升为这棵子树的新根，其余两节点分居左右，子树按中序顺序重新挂接！
+      </div>
+    </div>
+  </div>
+
+  <!-- 模块三：交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>交互实验台：实时 AVL 插入与自动旋转</span>
+      <span class="pill-tag" style="background:#ede9fe;color:#6d28d9">动手验证</span>
+    </div>
+
+    <div class="sandbox-panel">
+      <div class="stage-wrap" style="margin-bottom:0">
+        <svg id="sandboxSvg" viewBox="0 0 500 245" aria-label="实时AVL树画布"></svg>
+      </div>
+
+      <div class="sandbox-meta">
+        <span id="sbMetaInorder">中序遍历: (空)</span>
+        <span id="sbMetaHeight">树高: 0 | 节点数: 0</span>
+      </div>
+
+      <div class="sandbox-log" id="sandboxLog">
+        <span class="rot-badge" id="sbRotBadge">就绪</span>
+        <span id="sbLogText">输入整数逐个插入，系统将自动检测 LL / RR / LR / RL 失衡并执行旋转！</span>
+      </div>
+
+      <div class="input-row">
+        <input type="number" id="sbInput" placeholder="输入整数，如 15" min="-99" max="999" />
+        <button class="ctrl-btn btn-next" id="sbInsertBtn" style="flex:0.55">插入节点</button>
+        <button class="ctrl-btn btn-prev" id="sbClearBtn" style="flex:0.42">清空</button>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" id="sbPresetLL">触发 LL (30,20,10)</button>
+        <button class="preset-btn" id="sbPresetRR">触发 RR (10,20,30)</button>
+        <button class="preset-btn" id="sbPresetLR">触发 LR (30,10,20)</button>
+        <button class="preset-btn" id="sbPresetRL">触发 RL (10,30,20)</button>
+      </div>
+      <button class="preset-btn" id="sbPreset408" style="width:100%;border-color:#7c3aed;color:#6d28d9;background:#f5f3ff">
+        一键演示 408 经典综合序列：15 → 3 → 7 → 10 → 9 → 8
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+   * 1. 二叉树辅助计算与通用 AVL SVG 渲染器（带实时 BF 徽章）
+   * ========================================================= */
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function el(tag, attrs, text) {
+    var node = document.createElementNS(SVG_NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+          node.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) {
+      node.textContent = String(text);
+    }
+    return node;
+  }
+
+  function calcHeight(node) {
+    if (!node) return 0;
+    return 1 + Math.max(calcHeight(node.left), calcHeight(node.right));
+  }
+
+  function calcBF(node) {
+    if (!node) return 0;
+    return calcHeight(node.left) - calcHeight(node.right);
+  }
+
+  function getInorder(node, out) {
+    out = out || [];
+    if (!node) return out;
+    getInorder(node.left, out);
+    out.push(node.val);
+    getInorder(node.right, out);
+    return out;
+  }
+
+  function countNodes(node) {
+    if (!node) return 0;
+    return 1 + countNodes(node.left) + countNodes(node.right);
+  }
+
+  function layoutBST(root, svgW, svgH) {
+    if (!root) return { posMap: {}, list: [] };
+    var h = calcHeight(root);
+    var topY = h <= 2 ? 62 : 42;
+    var levelGap = h <= 1 ? 0 : Math.min(64, Math.floor((svgH - 82) / (h - 1)));
+    var posMap = {};
+    var list = [];
+
+    function assign(node, depth, xMin, xMax) {
+      if (!node) return;
+      var cx = (xMin + xMax) / 2;
+      var cy = topY + depth * levelGap;
+      var item = {
+        node: node,
+        x: cx,
+        y: cy,
+        bf: calcBF(node)
+      };
+      posMap[String(node.val)] = item;
+      list.push(item);
+      assign(node.left, depth + 1, xMin, cx);
+      assign(node.right, depth + 1, cx, xMax);
+    }
+
+    assign(root, 0, 26, svgW - 26);
+    return { posMap: posMap, list: list };
+  }
+
+  var NODE_PALETTE = {
+    normal:   { fill: '#ffffff', stroke: '#475569', text: '#0f172a' },
+    inserted: { fill: '#d1fae5', stroke: '#059669', text: '#065f46' },
+    unbal:    { fill: '#ffe4e6', stroke: '#e11d48', text: '#9f1239' },
+    pivot:    { fill: '#fef3c7', stroke: '#d97706', text: '#92400e' },
+    subtree:  { fill: '#ede9fe', stroke: '#7c3aed', text: '#5b21b6' }
+  };
+
+  function renderAvlSvg(svgEl, root, opts) {
+    opts = opts || {};
+    var svgW = 500;
+    var svgH = opts.svgH || 265;
+    svgEl.innerHTML = '';
+
+    var defs = el('defs');
+    var colors = {
+      amber: '#d97706',
+      purple: '#7c3aed',
+      blue: '#0284c7',
+      rose: '#e11d48',
+      green: '#059669'
+    };
+    for (var cname in colors) {
+      if (Object.prototype.hasOwnProperty.call(colors, cname)) {
+        var marker = el('marker', {
+          id: (opts.prefix || 'avl') + '-arr-' + cname,
+          viewBox: '0 0 10 10',
+          refX: '8',
+          refY: '5',
+          markerWidth: '6',
+          markerHeight: '6',
+          orient: 'auto-start-reverse'
+        });
+        marker.appendChild(el('path', { d: 'M 0 1 L 10 5 L 0 9 z', fill: colors[cname] }));
+        defs.appendChild(marker);
+      }
+    }
+    svgEl.appendChild(defs);
+
+    if (!root) {
+      svgEl.appendChild(el('text', {
+        x: svgW / 2,
+        y: svgH / 2,
+        'text-anchor': 'middle',
+        fill: '#94a3b8',
+        'font-size': '14',
+        'font-weight': '600'
+      }, '当前 AVL 树为空，请输入整数或点击下方预设序列'));
+      return null;
+    }
+
+    var layout = layoutBST(root, svgW, svgH);
+    var posMap = layout.posMap;
+    var list = layout.list;
+    var nodeStates = opts.nodeStates || {};
+    var nodeLabels = opts.nodeLabels || {};
+    var activeEdges = opts.activeEdges || [];
+    var R = 18;
+
+    var edgeGroup = el('g');
+    var nodeGroup = el('g');
+    var overlayGroup = el('g');
+    svgEl.appendChild(edgeGroup);
+    svgEl.appendChild(nodeGroup);
+    svgEl.appendChild(overlayGroup);
+
+    // 1. 连线
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      var kids = [p.node.left, p.node.right];
+      for (var k = 0; k < kids.length; k++) {
+        var child = kids[k];
+        if (!child) continue;
+        var cp = posMap[String(child.val)];
+        var edgeKey = p.node.val + '->' + child.val;
+        var isAct = activeEdges.indexOf(edgeKey) !== -1;
+        edgeGroup.appendChild(el('line', {
+          x1: p.x.toFixed(1),
+          y1: p.y.toFixed(1),
+          x2: cp.x.toFixed(1),
+          y2: cp.y.toFixed(1),
+          stroke: isAct ? '#0284c7' : '#94a3b8',
+          'stroke-width': isAct ? '2.6' : '1.8'
+        }));
+      }
+    }
+
+    // 2. 节点 + 实时 BF 徽章
+    for (var j = 0; j < list.length; j++) {
+      var item = list[j];
+      var vKey = String(item.node.val);
+      var isUnbal = Math.abs(item.bf) >= 2;
+      var stKey = nodeStates[vKey] || (isUnbal ? 'unbal' : 'normal');
+      var pal = NODE_PALETTE[stKey] || NODE_PALETTE.normal;
+
+      if (isUnbal) {
+        nodeGroup.appendChild(el('circle', {
+          cx: item.x.toFixed(1),
+          cy: item.y.toFixed(1),
+          r: '22',
+          fill: '#e11d48',
+          opacity: '0.25',
+          'class': 'unbal-halo'
+        }));
+      }
+
+      nodeGroup.appendChild(el('circle', {
+        cx: item.x.toFixed(1),
+        cy: item.y.toFixed(1),
+        r: String(R),
+        fill: pal.fill,
+        stroke: pal.stroke,
+        'stroke-width': stKey === 'normal' ? '2' : '2.6'
+      }));
+
+      nodeGroup.appendChild(el('text', {
+        x: item.x.toFixed(1),
+        y: (item.y + 4.5).toFixed(1),
+        'text-anchor': 'middle',
+        fill: pal.text,
+        'font-size': '13.5',
+        'font-weight': '800',
+        'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace'
+      }, item.node.val));
+
+      // BF 徽章（右上角胶囊）
+      var bfText = (item.bf > 0 ? '+' : '') + item.bf;
+      var bx = item.x + 15;
+      var by = item.y - 16;
+      var bfBg = isUnbal ? '#e11d48' : (item.bf === 0 ? '#059669' : '#0284c7');
+      nodeGroup.appendChild(el('rect', {
+        x: (bx - 11).toFixed(1),
+        y: (by - 8).toFixed(1),
+        width: '22',
+        height: '15',
+        rx: '7.5',
+        fill: bfBg,
+        stroke: '#ffffff',
+        'stroke-width': '1.2'
+      }));
+      nodeGroup.appendChild(el('text', {
+        x: bx.toFixed(1),
+        y: (by + 3).toFixed(1),
+        'text-anchor': 'middle',
+        fill: '#ffffff',
+        'font-size': '9.5',
+        'font-weight': '800',
+        'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace'
+      }, bfText));
+
+      // 角色小标签（如 A(失衡根)、B、C）
+      if (nodeLabels[vKey]) {
+        var lbl = nodeLabels[vKey];
+        overlayGroup.appendChild(el('text', {
+          x: (item.x - 24).toFixed(1),
+          y: (item.y - 10).toFixed(1),
+          'text-anchor': 'end',
+          fill: lbl.color || '#d97706',
+          'font-size': '10.5',
+          'font-weight': '800'
+        }, lbl.text));
+      }
+    }
+
+    // 3. 旋转弧线箭头
+    if (opts.arcs && opts.arcs.length > 0) {
+      for (var a = 0; a < opts.arcs.length; a++) {
+        var arc = opts.arcs[a];
+        var p1 = posMap[String(arc.from)];
+        var p2 = posMap[String(arc.to)];
+        if (!p1 || !p2) continue;
+        var x1 = p1.x + (arc.dx1 || 0);
+        var y1 = p1.y + (arc.dy1 || 0);
+        var x2 = p2.x + (arc.dx2 || 0);
+        var y2 = p2.y + (arc.dy2 || 0);
+        var mx = (x1 + x2) / 2 + (arc.curveX || 0);
+        var my = (y1 + y2) / 2 + (arc.curveY || -24);
+        var cname2 = arc.colorName || 'amber';
+        var strokeHex = colors[cname2] || '#d97706';
+
+        overlayGroup.appendChild(el('path', {
+          d: 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' Q ' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1),
+          fill: 'none',
+          stroke: strokeHex,
+          'stroke-width': '2.3',
+          'class': 'arc-flow',
+          'marker-end': 'url(#' + (opts.prefix || 'avl') + '-arr-' + cname2 + ')'
+        }));
+
+        if (arc.label) {
+          overlayGroup.appendChild(el('text', {
+            x: mx.toFixed(1),
+            y: (my - 5).toFixed(1),
+            'text-anchor': 'middle',
+            fill: strokeHex,
+            'font-size': '10.5',
+            'font-weight': '800'
+          }, arc.label));
+        }
+      }
+    }
+
+    // 4. 动态光点
+    if (opts.pulsePath && opts.pulsePath.length > 0) {
+      var pts = [];
+      for (var pp = 0; pp < opts.pulsePath.length; pp++) {
+        var pt = posMap[String(opts.pulsePath[pp])];
+        if (pt) pts.push({ x: pt.x, y: pt.y });
+      }
+      if (pts.length > 0) {
+        var dotColor = opts.pulseColor || '#0284c7';
+        var halo = el('circle', {
+          cx: pts[0].x.toFixed(1),
+          cy: pts[0].y.toFixed(1),
+          r: '7',
+          fill: dotColor,
+          opacity: '0.32',
+          'class': 'pulse-halo'
+        });
+        var core = el('circle', {
+          cx: pts[0].x.toFixed(1),
+          cy: pts[0].y.toFixed(1),
+          r: '4.8',
+          fill: dotColor,
+          stroke: '#ffffff',
+          'stroke-width': '1.6'
+        });
+        overlayGroup.appendChild(halo);
+        overlayGroup.appendChild(core);
+        return { pts: pts, halo: halo, core: core };
+      }
+    }
+    return null;
+  }
+
+  function n(val, left, right) {
+    return { val: val, left: left || null, right: right || null };
+  }
+
+  /* =========================================================
+   * 2. 四种旋转模式的分步教学数据（LL / RR / LR / RL）
+   * ========================================================= */
+  var MODES = {
+    LL: {
+      label: 'LL 右单旋',
+      steps: [
+        {
+          unbal: '无失衡',
+          unbalColor: '#059669',
+          title: 'Step 1：初始平衡树（所有节点 |BF| ≤ 1）',
+          text: '根节点 30 的左子树高 2、右子树高 1，平衡因子 BF(30) = 2 - 1 = +1，整棵树处于合法的 AVL 平衡状态。',
+          tree: n(30, n(20, n(10), n(25)), n(40)),
+          nodeStates: {},
+          nodeLabels: { '30': { text: 'A', color: '#0284c7' }, '20': { text: 'B', color: '#0284c7' } },
+          pulsePath: [30],
+          pulseColor: '#0284c7'
+        },
+        {
+          unbal: '节点 30 (+2)',
+          unbalColor: '#e11d48',
+          title: 'Step 2：插入 5（左孩子的左子树）→ 节点 30 失衡（LL 型）',
+          text: '插入 5 到 10 的左侧，沿路径回溯更新 BF：10(+1) → 20(+1) → 30(+2)！30 成为最小不平衡子树根。因为插在 A(30) 左孩子 B(20) 的左子树，判定为 LL 型！',
+          tree: n(30, n(20, n(10, n(5), null), n(25)), n(40)),
+          nodeStates: { '5': 'inserted', '30': 'unbal', '20': 'pivot', '25': 'subtree' },
+          nodeLabels: { '30': { text: 'A(失衡)', color: '#e11d48' }, '20': { text: 'B(轴心)', color: '#d97706' } },
+          activeEdges: ['30->20', '20->10', '10->5'],
+          arcs: [
+            { from: 20, to: 30, dy1: -12, dy2: -12, curveX: -14, curveY: -22, colorName: 'amber', label: '右单旋上提' },
+            { from: 25, to: 30, dx1: 10, dy2: 14, curveX: 28, curveY: 16, colorName: 'purple', label: '25易主挂30左' }
+          ],
+          pulsePath: [5, 10, 20, 30],
+          pulseColor: '#e11d48'
+        },
+        {
+          unbal: '右旋执行中',
+          unbalColor: '#d97706',
+          title: 'Step 3：执行 LL 右单旋（B 上位，A 降右，BR 易主）',
+          text: 'B(20) 顺时针右旋升为新根，旧根 A(30) 降为 20 的右孩子；20 原来的右孩子 25 顺势易主，挂接为 30 的左孩子！',
+          tree: n(20, n(10, n(5), null), n(30, n(25), n(40))),
+          nodeStates: { '20': 'pivot', '30': 'pivot', '25': 'subtree', '5': 'inserted' },
+          nodeLabels: { '20': { text: '新根 B', color: '#d97706' }, '25': { text: '易主', color: '#7c3aed' } },
+          activeEdges: ['20->30', '30->25'],
+          pulsePath: [30, 20],
+          pulseColor: '#d97706'
+        },
+        {
+          unbal: '已平衡',
+          unbalColor: '#059669',
+          title: 'Step 4：平衡恢复！验证所有 BF 与中序遍历',
+          text: '旋转后所有节点 |BF| ≤ 1（20:0, 10:+1, 30:0），且中序遍历仍为 5, 10, 20, 25, 30, 40，BST 有序性分毫不差！',
+          tree: n(20, n(10, n(5), null), n(30, n(25), n(40))),
+          nodeStates: { '20': 'inserted' },
+          nodeLabels: { '20': { text: '平衡完成', color: '#059669' } },
+          pulsePath: [20],
+          pulseColor: '#059669'
+        }
+      ]
+    },
+    RR: {
+      label: 'RR 左单旋',
+      steps: [
+        {
+          unbal: '无失衡',
+          unbalColor: '#059669',
+          title: 'Step 1：初始平衡树（右侧略深）',
+          text: '根节点 20 的左子树高 1、右子树高 2，BF(20) = 1 - 2 = -1，树处于平衡状态。',
+          tree: n(20, n(10), n(30, n(25), n(40))),
+          nodeStates: {},
+          nodeLabels: { '20': { text: 'A', color: '#0284c7' }, '30': { text: 'B', color: '#0284c7' } },
+          pulsePath: [20],
+          pulseColor: '#0284c7'
+        },
+        {
+          unbal: '节点 20 (-2)',
+          unbalColor: '#e11d48',
+          title: 'Step 2：插入 50（右孩子的右子树）→ 节点 20 失衡（RR 型）',
+          text: '插入 50 到 40 的右侧，回溯更新 BF：40(-1) → 30(-1) → 20(-2)！新节点插在 A(20) 右孩子 B(30) 的右子树，判定为 RR 型！',
+          tree: n(20, n(10), n(30, n(25), n(40, null, n(50)))),
+          nodeStates: { '50': 'inserted', '20': 'unbal', '30': 'pivot', '25': 'subtree' },
+          nodeLabels: { '20': { text: 'A(失衡)', color: '#e11d48' }, '30': { text: 'B(轴心)', color: '#d97706' } },
+          activeEdges: ['20->30', '30->40', '40->50'],
+          arcs: [
+            { from: 30, to: 20, dy1: -12, dy2: -12, curveX: 14, curveY: -22, colorName: 'amber', label: '左单旋上提' },
+            { from: 25, to: 20, dx1: -10, dy2: 14, curveX: -28, curveY: 16, colorName: 'purple', label: '25易主挂20右' }
+          ],
+          pulsePath: [50, 40, 30, 20],
+          pulseColor: '#e11d48'
+        },
+        {
+          unbal: '左旋执行中',
+          unbalColor: '#d97706',
+          title: 'Step 3：执行 RR 左单旋（B 上位，A 降左，BL 易主）',
+          text: 'B(30) 逆时针左旋升为新根，旧根 A(20) 降为 30 的左孩子；30 原来的左孩子 25 易主，挂接为 20 的右孩子！',
+          tree: n(30, n(20, n(10), n(25)), n(40, null, n(50))),
+          nodeStates: { '30': 'pivot', '20': 'pivot', '25': 'subtree', '50': 'inserted' },
+          nodeLabels: { '30': { text: '新根 B', color: '#d97706' }, '25': { text: '易主', color: '#7c3aed' } },
+          activeEdges: ['30->20', '20->25'],
+          pulsePath: [20, 30],
+          pulseColor: '#d97706'
+        },
+        {
+          unbal: '已平衡',
+          unbalColor: '#059669',
+          title: 'Step 4：平衡恢复！中序遍历保持严格递增',
+          text: '旋转后所有节点 |BF| ≤ 1（30:0, 20:0, 40:-1），中序遍历仍为 10, 20, 25, 30, 40, 50！',
+          tree: n(30, n(20, n(10), n(25)), n(40, null, n(50))),
+          nodeStates: { '30': 'inserted' },
+          nodeLabels: { '30': { text: '平衡完成', color: '#059669' } },
+          pulsePath: [30],
+          pulseColor: '#059669'
+        }
+      ]
+    },
+    LR: {
+      label: 'LR 先左后右',
+      steps: [
+        {
+          unbal: '无失衡',
+          unbalColor: '#059669',
+          title: 'Step 1：初始平衡树（A=30, B=10, C=20）',
+          text: '根节点 30 的 BF = +1，左孩子 10 的 BF = 0，右子树 40 的 BF = 0，整棵树平衡。',
+          tree: n(30, n(10, n(5), n(20)), n(40)),
+          nodeStates: {},
+          nodeLabels: { '30': { text: 'A', color: '#0284c7' }, '10': { text: 'B', color: '#0284c7' }, '20': { text: 'C', color: '#0284c7' } },
+          pulsePath: [30],
+          pulseColor: '#0284c7'
+        },
+        {
+          unbal: '节点 30 (+2)',
+          unbalColor: '#e11d48',
+          title: 'Step 2：插入 15（左孩子的右子树）→ 触发 LR 型失衡！',
+          text: '15 插入到 20 的左侧。回溯发现 30 的 BF = +2、10 的 BF = -1（异号！）。新节点在 A(30) 左孩子 B(10) 的右子树，属于 LR 型，需“先左旋 B，再右旋 A”！',
+          tree: n(30, n(10, n(5), n(20, n(15), null)), n(40)),
+          nodeStates: { '15': 'inserted', '30': 'unbal', '10': 'pivot', '20': 'pivot' },
+          nodeLabels: { '30': { text: 'A(+2)', color: '#e11d48' }, '10': { text: 'B(-1)', color: '#d97706' }, '20': { text: 'C', color: '#d97706' } },
+          activeEdges: ['30->10', '10->20', '20->15'],
+          arcs: [
+            { from: 20, to: 10, dy1: -10, dy2: -10, curveX: 10, curveY: -22, colorName: 'amber', label: '①先左旋B(10)' }
+          ],
+          pulsePath: [15, 20, 10, 30],
+          pulseColor: '#e11d48'
+        },
+        {
+          unbal: '节点 30 (+2)',
+          unbalColor: '#d97706',
+          title: 'Step 3：第 1 旋 —— 对 B(10) 左单旋，化为标准 LL 型！',
+          text: 'C(20) 左旋顶替 10 成为 30 的左孩子，10 降为 20 的左孩子，20 原左孩子 15 易主挂为 10 的右孩子。此时 30→20→10 呈一条向左直线（标准 LL 型）！',
+          tree: n(30, n(20, n(10, n(5), n(15)), null), n(40)),
+          nodeStates: { '30': 'unbal', '20': 'pivot', '10': 'pivot', '15': 'subtree' },
+          nodeLabels: { '30': { text: 'A(+2)', color: '#e11d48' }, '20': { text: 'C(新轴)', color: '#d97706' } },
+          activeEdges: ['30->20', '20->10', '10->15'],
+          arcs: [
+            { from: 20, to: 30, dy1: -12, dy2: -12, curveX: -12, curveY: -22, colorName: 'amber', label: '②再右旋A(30)' }
+          ],
+          pulsePath: [10, 20, 30],
+          pulseColor: '#d97706'
+        },
+        {
+          unbal: '右旋执行中',
+          unbalColor: '#d97706',
+          title: 'Step 4：第 2 旋 —— 对 A(30) 右单旋，中位数 20 登顶！',
+          text: 'C(20) 顺时针右旋升为整棵树的新根，A(30) 降为 20 的右孩子。注意：(10, 20, 30) 的中位数 20 最终成了新根！',
+          tree: n(20, n(10, n(5), n(15)), n(30, null, n(40))),
+          nodeStates: { '20': 'pivot', '10': 'pivot', '30': 'pivot', '15': 'subtree' },
+          nodeLabels: { '20': { text: '新根 C', color: '#d97706' } },
+          activeEdges: ['20->10', '20->30'],
+          pulsePath: [30, 20],
+          pulseColor: '#d97706'
+        },
+        {
+          unbal: '已平衡',
+          unbalColor: '#059669',
+          title: 'Step 5：LR 双旋完成！全树平衡且中序不变',
+          text: '最终所有节点 |BF| ≤ 1（20:0, 10:0, 30:-1），中序遍历仍为 5, 10, 15, 20, 30, 40！',
+          tree: n(20, n(10, n(5), n(15)), n(30, null, n(40))),
+          nodeStates: { '20': 'inserted' },
+          nodeLabels: { '20': { text: '平衡完成', color: '#059669' } },
+          pulsePath: [20],
+          pulseColor: '#059669'
+        }
+      ]
+    },
+    RL: {
+      label: 'RL 先右后左',
+      steps: [
+        {
+          unbal: '无失衡',
+          unbalColor: '#059669',
+          title: 'Step 1：初始平衡树（A=10, B=30, C=20）',
+          text: '根节点 10 的 BF = -1，右孩子 30 的 BF = 0，整棵树处于平衡状态。',
+          tree: n(10, n(5), n(30, n(20), n(40))),
+          nodeStates: {},
+          nodeLabels: { '10': { text: 'A', color: '#0284c7' }, '30': { text: 'B', color: '#0284c7' }, '20': { text: 'C', color: '#0284c7' } },
+          pulsePath: [10],
+          pulseColor: '#0284c7'
+        },
+        {
+          unbal: '节点 10 (-2)',
+          unbalColor: '#e11d48',
+          title: 'Step 2：插入 25（右孩子的左子树）→ 触发 RL 型失衡！',
+          text: '25 插入到 20 的右侧。回溯发现 10 的 BF = -2、30 的 BF = +1（异号！）。新节点在 A(10) 右孩子 B(30) 的左子树，判定为 RL 型，需“先右旋 B，再左旋 A”！',
+          tree: n(10, n(5), n(30, n(20, null, n(25)), n(40))),
+          nodeStates: { '25': 'inserted', '10': 'unbal', '30': 'pivot', '20': 'pivot' },
+          nodeLabels: { '10': { text: 'A(-2)', color: '#e11d48' }, '30': { text: 'B(+1)', color: '#d97706' }, '20': { text: 'C', color: '#d97706' } },
+          activeEdges: ['10->30', '30->20', '20->25'],
+          arcs: [
+            { from: 20, to: 30, dy1: -10, dy2: -10, curveX: -10, curveY: -22, colorName: 'amber', label: '①先右旋B(30)' }
+          ],
+          pulsePath: [25, 20, 30, 10],
+          pulseColor: '#e11d48'
+        },
+        {
+          unbal: '节点 10 (-2)',
+          unbalColor: '#d97706',
+          title: 'Step 3：第 1 旋 —— 对 B(30) 右单旋，化为标准 RR 型！',
+          text: 'C(20) 右旋顶替 30 成为 10 的右孩子，30 降为 20 的右孩子，20 原右孩子 25 易主挂为 30 的左孩子。此时 10→20→30 呈一条向右直线（标准 RR 型）！',
+          tree: n(10, n(5), n(20, null, n(30, n(25), n(40)))),
+          nodeStates: { '10': 'unbal', '20': 'pivot', '30': 'pivot', '25': 'subtree' },
+          nodeLabels: { '10': { text: 'A(-2)', color: '#e11d48' }, '20': { text: 'C(新轴)', color: '#d97706' } },
+          activeEdges: ['10->20', '20->30', '30->25'],
+          arcs: [
+            { from: 20, to: 10, dy1: -12, dy2: -12, curveX: 12, curveY: -22, colorName: 'amber', label: '②再左旋A(10)' }
+          ],
+          pulsePath: [30, 20, 10],
+          pulseColor: '#d97706'
+        },
+        {
+          unbal: '左旋执行中',
+          unbalColor: '#d97706',
+          title: 'Step 4：第 2 旋 —— 对 A(10) 左单旋，中位数 20 登顶！',
+          text: 'C(20) 逆时针左旋升为整棵树的新根，A(10) 降为 20 的左孩子。同样是 (10, 20, 30) 的中位数 20 升任新根！',
+          tree: n(20, n(10, n(5), null), n(30, n(25), n(40))),
+          nodeStates: { '20': 'pivot', '10': 'pivot', '30': 'pivot', '25': 'subtree' },
+          nodeLabels: { '20': { text: '新根 C', color: '#d97706' } },
+          activeEdges: ['20->10', '20->30'],
+          pulsePath: [10, 20],
+          pulseColor: '#d97706'
+        },
+        {
+          unbal: '已平衡',
+          unbalColor: '#059669',
+          title: 'Step 5：RL 双旋完成！全树平衡且中序不变',
+          text: '所有节点 |BF| ≤ 1（20:0, 10:+1, 30:0），中序遍历仍为 5, 10, 20, 25, 30, 40！',
+          tree: n(20, n(10, n(5), null), n(30, n(25), n(40))),
+          nodeStates: { '20': 'inserted' },
+          nodeLabels: { '20': { text: '平衡完成', color: '#059669' } },
+          pulsePath: [20],
+          pulseColor: '#059669'
+        }
+      ]
+    }
+  };
+
+  /* =========================================================
+   * 3. 演示区控制器与光点动画
+   * ========================================================= */
+  var curMode = 'LL';
+  var curStep = 0;
+  var playTimer = null;
+  var animFrame = null;
+
+  var demoSvg = document.getElementById('demoSvg');
+  var stepCounter = document.getElementById('stepCounter');
+  var statType = document.getElementById('statType');
+  var statUnbal = document.getElementById('statUnbal');
+  var statInorder = document.getElementById('statInorder');
+  var progressFill = document.getElementById('progressFill');
+  var explainTitle = document.getElementById('explainTitle');
+  var explainText = document.getElementById('explainText');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var btnPlay = document.getElementById('btnPlay');
+  var btnReset = document.getElementById('btnReset');
+  var modeTabs = document.getElementById('modeTabs').querySelectorAll('.mode-tab');
+  var ruleRows = document.getElementById('ruleTableBody').querySelectorAll('tr');
+
+  function animatePulse(pulseInfo) {
+    if (animFrame) cancelAnimationFrame(animFrame);
+    if (!pulseInfo || pulseInfo.pts.length < 2) return;
+    var pts = pulseInfo.pts;
+    var startTime = performance.now();
+    var segDur = 340;
+    var totalDur = segDur * (pts.length - 1);
+
+    function tick(now) {
+      var elapsed = now - startTime;
+      var t = Math.min(1, elapsed / totalDur);
+      var scaled = t * (pts.length - 1);
+      var idx = Math.min(pts.length - 2, Math.floor(scaled));
+      var localT = scaled - idx;
+      var ease = localT < 0.5 ? 2 * localT * localT : 1 - Math.pow(-2 * localT + 2, 2) / 2;
+      var x = pts[idx].x + (pts[idx + 1].x - pts[idx].x) * ease;
+      var y = pts[idx].y + (pts[idx + 1].y - pts[idx].y) * ease;
+      pulseInfo.halo.setAttribute('cx', x.toFixed(1));
+      pulseInfo.halo.setAttribute('cy', y.toFixed(1));
+      pulseInfo.core.setAttribute('cx', x.toFixed(1));
+      pulseInfo.core.setAttribute('cy', y.toFixed(1));
+      if (t < 1) {
+        animFrame = requestAnimationFrame(tick);
+      }
+    }
+    animFrame = requestAnimationFrame(tick);
+  }
+
+  function renderDemo() {
+    var modeObj = MODES[curMode];
+    var steps = modeObj.steps;
+    var st = steps[curStep];
+
+    stepCounter.textContent = '步骤 ' + (curStep + 1) + ' / ' + steps.length;
+    statType.textContent = modeObj.label;
+    statUnbal.textContent = st.unbal;
+    statUnbal.style.color = st.unbalColor;
+    statInorder.textContent = getInorder(st.tree).join(',');
+    progressFill.style.width = (((curStep + 1) / steps.length) * 100).toFixed(1) + '%';
+    explainTitle.textContent = st.title;
+    explainText.textContent = st.text;
+
+    btnPrev.disabled = curStep === 0;
+    btnNext.disabled = curStep === steps.length - 1;
+
+    for (var i = 0; i < modeTabs.length; i++) {
+      modeTabs[i].classList.toggle('active', modeTabs[i].getAttribute('data-mode') === curMode);
+    }
+    for (var r = 0; r < ruleRows.length; r++) {
+      ruleRows[r].classList.toggle('row-active', ruleRows[r].getAttribute('data-row') === curMode);
+    }
+
+    var pulseInfo = renderAvlSvg(demoSvg, st.tree, {
+      prefix: 'demo',
+      svgH: 265,
+      nodeStates: st.nodeStates,
+      nodeLabels: st.nodeLabels,
+      activeEdges: st.activeEdges,
+      arcs: st.arcs,
+      pulsePath: st.pulsePath,
+      pulseColor: st.pulseColor
+    });
+    animatePulse(pulseInfo);
+  }
+
+  function stopAutoPlay() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+      btnPlay.textContent = '自动播放';
+    }
+  }
+
+  btnPrev.addEventListener('click', function () {
+    stopAutoPlay();
+    if (curStep > 0) { curStep--; renderDemo(); }
+  });
+  btnNext.addEventListener('click', function () {
+    stopAutoPlay();
+    var len = MODES[curMode].steps.length;
+    if (curStep < len - 1) { curStep++; renderDemo(); }
+  });
+  btnReset.addEventListener('click', function () {
+    stopAutoPlay();
+    curStep = 0;
+    renderDemo();
+  });
+  btnPlay.addEventListener('click', function () {
+    if (playTimer) {
+      stopAutoPlay();
+      return;
+    }
+    var len = MODES[curMode].steps.length;
+    if (curStep === len - 1) curStep = 0;
+    renderDemo();
+    btnPlay.textContent = '暂停播放';
+    playTimer = setInterval(function () {
+      var maxLen = MODES[curMode].steps.length;
+      if (curStep < maxLen - 1) {
+        curStep++;
+        renderDemo();
+      } else {
+        stopAutoPlay();
+      }
+    }, 1900);
+  });
+
+  for (var m = 0; m < modeTabs.length; m++) {
+    modeTabs[m].addEventListener('click', function () {
+      stopAutoPlay();
+      curMode = this.getAttribute('data-mode');
+      curStep = 0;
+      renderDemo();
+    });
+  }
+
+  /* =========================================================
+   * 4. 交互实验台：实时 AVL 树插入 + 自动检测旋转类型
+   * ========================================================= */
+  var sbRoot = null;
+  var sbLastEvent = { badge: '就绪', color: '#0369a1', bg: '#e0f2fe', text: '输入整数逐个插入，系统将自动检测 LL / RR / LR / RL 失衡并执行旋转！' };
+  var sbStates = {};
+
+  function rotateRight(y) {
+    var x = y.left;
+    var T2 = x.right;
+    x.right = y;
+    y.left = T2;
+    return x;
+  }
+
+  function rotateLeft(x) {
+    var y = x.right;
+    var T2 = y.left;
+    y.left = x;
+    x.right = T2;
+    return y;
+  }
+
+  function containsVal(node, val) {
+    if (!node) return false;
+    if (val === node.val) return true;
+    return val < node.val ? containsVal(node.left, val) : containsVal(node.right, val);
+  }
+
+  function avlInsert(node, val, info) {
+    if (!node) {
+      return n(val);
+    }
+    if (val < node.val) {
+      node.left = avlInsert(node.left, val, info);
+    } else if (val > node.val) {
+      node.right = avlInsert(node.right, val, info);
+    } else {
+      return node;
+    }
+
+    var bf = calcBF(node);
+
+    // LL
+    if (bf > 1 && val < node.left.val) {
+      info.rot = 'LL';
+      info.unbalVal = node.val;
+      info.newRootVal = node.left.val;
+      return rotateRight(node);
+    }
+    // RR
+    if (bf < -1 && val > node.right.val) {
+      info.rot = 'RR';
+      info.unbalVal = node.val;
+      info.newRootVal = node.right.val;
+      return rotateLeft(node);
+    }
+    // LR
+    if (bf > 1 && val > node.left.val) {
+      info.rot = 'LR';
+      info.unbalVal = node.val;
+      info.newRootVal = node.left.right.val;
+      node.left = rotateLeft(node.left);
+      return rotateRight(node);
+    }
+    // RL
+    if (bf < -1 && val < node.right.val) {
+      info.rot = 'RL';
+      info.unbalVal = node.val;
+      info.newRootVal = node.right.left.val;
+      node.right = rotateRight(node.right);
+      return rotateLeft(node);
+    }
+
+    return node;
+  }
+
+  var sandboxSvg = document.getElementById('sandboxSvg');
+  var sbMetaInorder = document.getElementById('sbMetaInorder');
+  var sbMetaHeight = document.getElementById('sbMetaHeight');
+  var sbRotBadge = document.getElementById('sbRotBadge');
+  var sbLogText = document.getElementById('sbLogText');
+  var sbInput = document.getElementById('sbInput');
+
+  function renderSandbox() {
+    renderAvlSvg(sandboxSvg, sbRoot, {
+      prefix: 'sb',
+      svgH: 245,
+      nodeStates: sbStates
+    });
+    var inArr = getInorder(sbRoot);
+    sbMetaInorder.textContent = '中序遍历: ' + (inArr.length ? inArr.join(', ') : '(空)');
+    sbMetaHeight.textContent = '树高: ' + calcHeight(sbRoot) + ' | 节点数: ' + countNodes(sbRoot);
+    sbRotBadge.textContent = sbLastEvent.badge;
+    sbRotBadge.style.color = sbLastEvent.color;
+    sbRotBadge.style.background = sbLastEvent.bg;
+    sbLogText.textContent = sbLastEvent.text;
+  }
+
+  function insertIntoSandbox(val) {
+    if (containsVal(sbRoot, val)) {
+      sbLastEvent = {
+        badge: '已存在',
+        color: '#64748b',
+        bg: '#f1f5f9',
+        text: '关键字 ' + val + ' 已在树中，AVL 树不允许插入重复值。'
+      };
+      renderSandbox();
+      return;
+    }
+    if (countNodes(sbRoot) >= 15) {
+      sbLastEvent = {
+        badge: '上限提示',
+        color: '#b45309',
+        bg: '#fef3c7',
+        text: '为保证手机端清晰浏览，实验台最多支持 15 个节点，请点击「清空」重新测试。'
+      };
+      renderSandbox();
+      return;
+    }
+
+    var info = { rot: null, unbalVal: null, newRootVal: null };
+    sbRoot = avlInsert(sbRoot, val, info);
+    sbStates = {};
+    sbStates[String(val)] = 'inserted';
+
+    if (!info.rot) {
+      sbLastEvent = {
+        badge: '无需旋转',
+        color: '#065f46',
+        bg: '#d1fae5',
+        text: '插入 ' + val + ' 后所有节点满足 |BF| ≤ 1，保持平衡。'
+      };
+    } else {
+      sbStates[String(info.newRootVal)] = 'pivot';
+      var descMap = {
+        LL: 'LL 右单旋',
+        RR: 'RR 左单旋',
+        LR: 'LR 先左后右双旋',
+        RL: 'RL 先右后左双旋'
+      };
+      sbLastEvent = {
+        badge: '触发 ' + info.rot,
+        color: '#9f1239',
+        bg: '#ffe4e6',
+        text: '插入 ' + val + ' 导致节点 ' + info.unbalVal + ' 失衡（|BF|=2），自动执行【' + descMap[info.rot] + '】，节点 ' + info.newRootVal + ' 升为子树新根！'
+      };
+    }
+    renderSandbox();
+  }
+
+  function runPreset(arr, label) {
+    sbRoot = null;
+    sbStates = {};
+    var lastInfo = null;
+    for (var i = 0; i < arr.length; i++) {
+      var info = { rot: null, unbalVal: null, newRootVal: null };
+      sbRoot = avlInsert(sbRoot, arr[i], info);
+      if (info.rot) lastInfo = { val: arr[i], info: info };
+    }
+    if (lastInfo) {
+      sbStates[String(lastInfo.val)] = 'inserted';
+      sbStates[String(lastInfo.info.newRootVal)] = 'pivot';
+      sbLastEvent = {
+        badge: label,
+        color: '#6d28d9',
+        bg: '#ede9fe',
+        text: '依次插入 [' + arr.join(', ') + ']，末次触发 ' + lastInfo.info.rot + ' 旋转（失衡根 ' + lastInfo.info.unbalVal + ' → 新根 ' + lastInfo.info.newRootVal + '）。可继续插入新节点！'
+      };
+    } else {
+      sbLastEvent = {
+        badge: label,
+        color: '#0369a1',
+        bg: '#e0f2fe',
+        text: '已载入序列 [' + arr.join(', ') + ']。'
+      };
+    }
+    renderSandbox();
+  }
+
+  document.getElementById('sbInsertBtn').addEventListener('click', function () {
+    var val = parseInt(sbInput.value, 10);
+    if (isNaN(val)) {
+      sbLastEvent = { badge: '输入无效', color: '#9f1239', bg: '#ffe4e6', text: '请输入一个有效的整数！' };
+      renderSandbox();
+      return;
+    }
+    sbInput.value = '';
+    insertIntoSandbox(val);
+  });
+
+  sbInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      document.getElementById('sbInsertBtn').click();
+    }
+  });
+
+  document.getElementById('sbClearBtn').addEventListener('click', function () {
+    sbRoot = null;
+    sbStates = {};
+    sbLastEvent = {
+      badge: '已清空',
+      color: '#475569',
+      bg: '#f1f5f9',
+      text: 'AVL 树已清空，请输入整数逐个插入观察实时 BF 变化与自动旋转！'
+    };
+    renderSandbox();
+  });
+
+  document.getElementById('sbPresetLL').addEventListener('click', function () { runPreset([30, 20, 10], 'LL 样例'); });
+  document.getElementById('sbPresetRR').addEventListener('click', function () { runPreset([10, 20, 30], 'RR 样例'); });
+  document.getElementById('sbPresetLR').addEventListener('click', function () { runPreset([30, 10, 20], 'LR 样例'); });
+  document.getElementById('sbPresetRL').addEventListener('click', function () { runPreset([10, 30, 20], 'RL 样例'); });
+  document.getElementById('sbPreset408').addEventListener('click', function () { runPreset([15, 3, 7, 10, 9, 8], '408 综合'); });
+
+  // 初始化
+  renderDemo();
+  runPreset([15, 3, 7, 10, 9, 8], '408 综合');
+})();
+</script>
+</body>
+</html>

@@ -1,46 +1,37 @@
 # CS 408 交互式动画图解库
 
-按 **数据结构、操作系统、计算机组成原理、计算机网络** 四大核心课程分类整理的点击交互式 HTML 动画，通过 GitHub Pages 公网托管，任何人都可以在浏览器中直接打开并交互体验。
+按 **数据结构、操作系统、计算机组成原理、计算机网络** 四大核心课程分类整理的点击交互式 HTML 动画（全套纯白背景、手机单列适配），通过 GitHub Pages 公网托管，任何人都可以在浏览器中直接打开并交互体验。
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 目录结构
+## 在线直达链接（共 19 个交互动画）
 
-```text
-cs-408-animations/
-├── index.html                                            # 在线分类导航首页
-├── data-structures/                                      # 数据结构
-│   ├── expression-stack-conversion.html                  # 前/中/后缀表达式栈转换与求值动画
-│   └── sorting-algorithms-visualizer.html                # 常见排序算法分步交互动画图解（408 七大排序）
-├── operating-systems/                                    # 操作系统
-│   ├── disk-sector-and-cluster.html                      # 磁盘“扇区”与“簇”交互式动画演示
-│   ├── spooling-bidirectional-architecture.html          # SPOOLing 完整双向架构与三程序动态图解
-│   └── spooling-step-by-step.html                        # SPOOLing（假脱机技术）分步交互图解
-├── computer-organization/                                # 计算机组成原理
-│   ├── multilevel-cache-explorer.html                    # 多级 Cache 命中与效率计算交互动画
-│   ├── raid-01-vs-raid-10.html                           # RAID 01 与 RAID 10 命名顺序与分步数据写入动画
-│   └── raid-6-dual-parity.html                           # RAID 6 双重校验（P+Q）全动画
-└── computer-networks/                                    # 计算机网络
-```
-
-## 在线直达链接
-
-### 数据结构 (`data-structures/`)
+### 数据结构 (`data-structures/` · 7 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
 - [前 / 中 / 后缀表达式栈转换与求值动画](https://guidesofstar.github.io/cs-408-animations/data-structures/expression-stack-conversion.html)
+- [KMP 模式匹配与 next / nextval 数组交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/kmp-pattern-matching.html)
+- [二叉树四种遍历与中序线索化交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/binary-tree-traversal-and-threading.html)
+- [Dijkstra 单源最短路径交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/dijkstra-shortest-path.html)
+- [B 树插入分裂与删除合并交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/b-tree-operations.html)
+- [AVL 平衡二叉树四种旋转（LL / RR / LR / RL）动画](https://guidesofstar.github.io/cs-408-animations/data-structures/avl-tree-rotations.html)
 
-### 操作系统 (`operating-systems/`)
+### 操作系统 (`operating-systems/` · 4 个)
 - [SPOOLing（假脱机技术）分步交互图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
 - [SPOOLing 完整双向架构与三程序动态图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-bidirectional-architecture.html)
 - [磁盘“扇区”与“簇”交互式动画演示](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-sector-and-cluster.html)
+- [银行家算法与安全性检查交互动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/bankers-algorithm-deadlock.html)
 
-### 计算机组成原理 (`computer-organization/`)
+### 计算机组成原理 (`computer-organization/` · 4 个)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)
 - [RAID 01 与 RAID 10 命名顺序与分步数据写入动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-01-vs-raid-10.html)
 - [RAID 6 双重校验（P+Q）全动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-6-dual-parity.html)
+- [IEEE 754 单精度浮点数编码交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/ieee754-floating-point.html)
 
-### 计算机网络 (`computer-networks/`)
-> 暂无内容，后续补充。
+### 计算机网络 (`computer-networks/` · 4 个)
+- [TCP 三次握手与四次挥手交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-handshake-and-teardown.html)
+- [停等、GBN 与 SR 滑动窗口交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/sliding-window-and-arq.html)
+- [TCP 拥塞控制（慢开始 / 拥塞避免 / 快重传 / 快恢复）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-congestion-control.html)
+- [IPv4 子网划分、CIDR 聚合与最长前缀匹配转发动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/ipv4-subnetting-and-lpm.html)
 
 ## 命名规范
 - 所有目录和文件均采用 **小写英文 + 连字符 (`kebab-case`)**，避免中文和空格导致的 URL 转义问题，方便分享与长期维护。

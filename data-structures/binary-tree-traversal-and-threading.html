@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：二叉树四种遍历与中序线索化交互动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --card-inner: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    flex: none;
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .mode-tab:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .mode-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  /* Progress */
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.2s ease;
+  }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .node-g {
+    cursor: pointer;
+  }
+  .signal-dot {
+    transition: cx 0.28s cubic-bezier(0.22, 1, 0.36, 1), cy 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .pulse-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+  @keyframes dashMove {
+    to { stroke-dashoffset: -20; }
+  }
+  .arc-flow {
+    stroke-dasharray: 5 4;
+    animation: dashMove 0.75s linear infinite;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* Live Sequence & Aux Structure */
+  .live-strips {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .strip-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .strip-header {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-height: 26px;
+    align-items: center;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 25px;
+    padding: 0 7px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+  }
+  .chip-visited {
+    background: var(--green-soft);
+    border-color: #6ee7b7;
+    color: #065f46;
+  }
+  .chip-aux {
+    background: var(--blue-soft);
+    border-color: #7dd3fc;
+    color: #0369a1;
+  }
+  .chip-thread {
+    background: var(--purple-soft);
+    border-color: #c4b5fd;
+    color: #6d28d9;
+  }
+  .chip-empty {
+    font-size: 11.5px;
+    color: #94a3b8;
+  }
+
+  /* Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-text {
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.65; background: #e2e8f0; color: #0f172a; }
+
+  /* Mental Math Box */
+  .math-card-inner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+  }
+  .math-pass {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 7px;
+    font-size: 12px;
+    color: #0f172a;
+    line-height: 1.68;
+  }
+  .pill-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-right: 4px;
+  }
+  .rule-list {
+    margin-top: 8px;
+    padding-left: 16px;
+    font-size: 12.6px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* Sandbox */
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .shape-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .shape-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+    text-align: center;
+  }
+  .shape-btn.active {
+    background: var(--blue-soft);
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+  .inspector-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12.5px;
+  }
+  .inspector-title {
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+  .node-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .pick-btn {
+    width: 30px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 800;
+    font-family: ui-monospace, monospace;
+    cursor: pointer;
+  }
+  .pick-btn.active {
+    background: var(--purple);
+    border-color: var(--purple);
+    color: #ffffff;
+  }
+  .inspect-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .inspect-cell {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .inspect-cell strong {
+    color: var(--purple);
+    font-family: ui-monospace, monospace;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--blue);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构 · 树与二叉树</span>
+    <h1>二叉树四种遍历与中序线索化交互动画</h1>
+    <div class="subtitle">NLR / LNR / LRN / BFS 栈与队列追踪 · 中序线索虚线指针（ltag / rtag）动态构造</div>
+  </div>
+
+  <!-- 模块一：分步动画演示区 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 动态二叉树与指针轨迹图</span>
+      <span class="step-counter" id="stepBadge">步骤 1 / 1</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs" id="modeTabs">
+      <button class="mode-tab active" data-mode="preorder">① 前序 (NLR)</button>
+      <button class="mode-tab" data-mode="inorder">② 中序 (LNR)</button>
+      <button class="mode-tab" data-mode="postorder">③ 后序 (LRN)</button>
+      <button class="mode-tab" data-mode="levelorder">④ 层序 (BFS)</button>
+      <button class="mode-tab" data-mode="threading">⑤ 中序线索二叉树</button>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- SVG 画布 -->
+    <div class="stage-wrap">
+      <svg id="treeSvg" viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" aria-label="二叉树遍历与线索化画布">
+        <defs>
+          <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+          </marker>
+          <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+          </marker>
+        </defs>
+
+        <!-- 顶部状态条 -->
+        <rect x="6" y="4" width="448" height="24" rx="7" fill="#f8fafc" stroke="#e2e8f0" />
+        <text id="svgModeTitle" x="16" y="20" font-size="11" font-weight="700" fill="#0369a1">前序遍历 (NLR)：根 → 左 → 右</text>
+        <text id="svgAuxText" x="444" y="20" text-anchor="end" font-size="10.5" font-weight="600" fill="#64748b">点击任意结点可查前驱后继</text>
+
+        <!-- 树边层 -->
+        <g id="edgeLayer"></g>
+        <!-- 线索虚线层 -->
+        <g id="threadLayer"></g>
+        <!-- 结点层 -->
+        <g id="nodeLayer"></g>
+        <!-- 指针标签层 -->
+        <g id="ptrLayer"></g>
+
+        <!-- 信号光点 -->
+        <g id="signalGroup" style="display:none;">
+          <circle id="signalHalo" cx="0" cy="0" r="9" fill="#0284c7" opacity="0.25" class="pulse-halo signal-dot" />
+          <circle id="signalDot" cx="0" cy="0" r="4.8" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" class="signal-dot" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 图例 -->
+    <div class="legend">
+      <span class="legend-item"><i class="legend-dot" style="background:#cbd5e1;"></i>未访问</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#0284c7;"></i>当前访问 p</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#059669;"></i>已输出</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#7c3aed;"></i>前驱线索 ltag=1</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#d97706;"></i>后继线索 rtag=1</span>
+    </div>
+
+    <!-- 实时遍历序列与辅助数据结构 -->
+    <div class="live-strips">
+      <div class="strip-box">
+        <div class="strip-header">
+          <span>实时输出序列</span>
+          <span id="seqCount" style="color:var(--green);">0 / 7</span>
+        </div>
+        <div class="chip-row" id="outputChips"></div>
+      </div>
+      <div class="strip-box">
+        <div class="strip-header">
+          <span id="auxTitle">辅助调用栈 (Stack，右端为栈顶)</span>
+          <span id="auxSub" style="color:var(--blue);">深度 0</span>
+        </div>
+        <div class="chip-row" id="auxChips"></div>
+      </div>
+    </div>
+
+    <!-- 分步讲解 -->
+    <div class="explain-box">
+      <div class="explain-title" id="explainTitle">准备就绪</div>
+      <div class="explain-text" id="explainText">点击“下一步”观察光点如何沿树枝移动并完成遍历或线索化。</div>
+    </div>
+
+    <!-- 步进控制 -->
+    <div class="btn-row">
+      <button class="ctrl-btn btn-prev" id="btnPrev">上一步</button>
+      <button class="ctrl-btn btn-next" id="btnNext">下一步</button>
+      <button class="ctrl-btn btn-play" id="btnPlay">自动播放</button>
+      <button class="ctrl-btn btn-reset" id="btnReset">重播</button>
+    </div>
+  </div>
+
+  <!-- 模块二：心算示例与 408 必背规律 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 极简心算与 408 核心规律</span>
+      <span class="badge" style="margin:0;">高频必考</span>
+    </div>
+    <div class="math-card-inner">
+      <div>
+        <span class="pill-tag" style="background:var(--blue-soft);color:var(--blue);">满二叉树心算</span>
+        根为 <strong>A</strong>，左子树 <strong>B(D, E)</strong>，右子树 <strong>C(F, G)</strong>（共 7 个结点）
+      </div>
+      <div class="math-pass">
+        前序 (NLR): A B D E C F G   ← 根在最前<br/>
+        中序 (LNR): D B E A F C G   ← 根在中间分左右<br/>
+        后序 (LRN): D E B F G C A   ← 根在最后<br/>
+        层序 (BFS): A B C D E F G   ← 队列逐层出队
+      </div>
+      <ul class="rule-list">
+        <li><strong>确定唯一二叉树：</strong>必须包含<strong>中序序列</strong>！「前+中」、「后+中」、「层+中」均可唯一确定一棵二叉树；仅靠「前+后」无法唯一确定（只能判断祖先-子孙关系）。</li>
+        <li><strong>空链域公式（必背）：</strong>含 <code>n</code> 个结点的二叉链表共有 <code>2n</code> 个指针域，其中 <code>n - 1</code> 条树枝占 <code>n - 1</code> 个，故恒有 <strong><code>n + 1</code> 个空链域</strong>可用于存放线索（例如 7 结点树有 8 个空链域）。</li>
+        <li><strong>线索标志含义：</strong><code>ltag=0</code> 指左孩子，<code>ltag=1</code> 指<strong>前驱</strong>；<code>rtag=0</code> 指右孩子，<code>rtag=1</code> 指<strong>后继</strong>。中序线索化最后必须补上 <code>pre→rchild = NULL, pre→rtag = 1</code>。</li>
+        <li><strong>前驱/后继速查：</strong>中序线索树中，若 <code>rtag=1</code> 则右链直接是后继；若 <code>rtag=0</code> 则后继是<strong>右子树的最左下结点</strong>。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 模块三：底部交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 交互实验台（切换树形与前驱/后继查询）</span>
+    </div>
+    <div class="sandbox-panel">
+      <div class="shape-row" id="shapeRow">
+        <button class="shape-btn active" data-shape="full">满二叉树 (7结点)</button>
+        <button class="shape-btn" data-shape="asym">408 经典不对称树</button>
+        <button class="shape-btn" data-shape="left">左斜树 (5结点)</button>
+      </div>
+
+      <div class="inspector-box">
+        <div class="inspector-title">点击树中结点或下方按钮，查询中序前驱 / 后继与线索标志：</div>
+        <div class="node-picker" id="nodePicker"></div>
+        <div class="inspect-grid" id="inspectGrid"></div>
+      </div>
+
+      <div class="slider-row">
+        <span>自动播放速度</span>
+        <input type="range" id="speedSlider" min="250" max="1400" step="50" value="750" />
+        <span id="speedVal" style="font-family:monospace;font-weight:700;min-width:52px;text-align:right;">750ms</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+
+  // Tree definitions
+  const TREES = {
+    full: {
+      name: "满二叉树",
+      root: "A",
+      nodes: {
+        A: { id: "A", left: "B", right: "C", x: 230, y: 62 },
+        B: { id: "B", left: "D", right: "E", x: 125, y: 126 },
+        C: { id: "C", left: "F", right: "G", x: 335, y: 126 },
+        D: { id: "D", left: null, right: null, x: 72, y: 196 },
+        E: { id: "E", left: null, right: null, x: 178, y: 196 },
+        F: { id: "F", left: null, right: null, x: 282, y: 196 },
+        G: { id: "G", left: null, right: null, x: 388, y: 196 }
+      }
+    },
+    asym: {
+      name: "408 经典不对称树",
+      root: "A",
+      nodes: {
+        A: { id: "A", left: "B", right: "C", x: 230, y: 56 },
+        B: { id: "B", left: "D", right: "E", x: 132, y: 114 },
+        C: { id: "C", left: null, right: "F", x: 335, y: 114 },
+        D: { id: "D", left: null, right: null, x: 76, y: 174 },
+        E: { id: "E", left: "G", right: null, x: 190, y: 174 },
+        F: { id: "F", left: null, right: null, x: 386, y: 174 },
+        G: { id: "G", left: null, right: null, x: 152, y: 226 }
+      }
+    },
+    left: {
+      name: "左斜树",
+      root: "A",
+      nodes: {
+        A: { id: "A", left: "B", right: null, x: 356, y: 54 },
+        B: { id: "B", left: "C", right: null, x: 292, y: 96 },
+        C: { id: "C", left: "D", right: null, x: 228, y: 138 },
+        D: { id: "D", left: "E", right: null, x: 164, y: 180 },
+        E: { id: "E", left: null, right: null, x: 100, y: 222 }
+      }
+    }
+  };
+
+  let currentShape = "full";
+  let currentMode = "preorder";
+  let selectedInspectId = "A";
+  let steps = [];
+  let curStep = 0;
+  let timer = null;
+  let speedMs = 750;
+
+  // DOM refs
+  const stepBadge = document.getElementById("stepBadge");
+  const progressFill = document.getElementById("progressFill");
+  const svgModeTitle = document.getElementById("svgModeTitle");
+  const svgAuxText = document.getElementById("svgAuxText");
+  const edgeLayer = document.getElementById("edgeLayer");
+  const threadLayer = document.getElementById("threadLayer");
+  const nodeLayer = document.getElementById("nodeLayer");
+  const ptrLayer = document.getElementById("ptrLayer");
+  const signalGroup = document.getElementById("signalGroup");
+  const signalHalo = document.getElementById("signalHalo");
+  const signalDot = document.getElementById("signalDot");
+  const outputChips = document.getElementById("outputChips");
+  const seqCount = document.getElementById("seqCount");
+  const auxTitle = document.getElementById("auxTitle");
+  const auxSub = document.getElementById("auxSub");
+  const auxChips = document.getElementById("auxChips");
+  const explainTitle = document.getElementById("explainTitle");
+  const explainText = document.getElementById("explainText");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const nodePicker = document.getElementById("nodePicker");
+  const inspectGrid = document.getElementById("inspectGrid");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedVal = document.getElementById("speedVal");
+
+  function el(tag, attrs, text) {
+    const node = document.createElementNS(NS, tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function getTree() {
+    return TREES[currentShape];
+  }
+
+  function getInorderSequence(tree) {
+    const seq = [];
+    function dfs(id) {
+      if (!id) return;
+      dfs(tree.nodes[id].left);
+      seq.push(id);
+      dfs(tree.nodes[id].right);
+    }
+    dfs(tree.root);
+    return seq;
+  }
+
+  // Step builders
+  function buildTraversalSteps(tree, mode) {
+    const list = [];
+    const visited = [];
+    const total = Object.keys(tree.nodes).length;
+
+    if (mode === "levelorder") {
+      const queue = [tree.root];
+      list.push({
+        current: tree.root,
+        pre: null,
+        visited: [],
+        aux: queue.slice(),
+        threads: [],
+        tags: {},
+        title: `初始化层序队列：根结点 ${tree.root} 入队`,
+        desc: `层序遍历 (BFS) 使用先进先出队列（Queue），先将根结点 ${tree.root} 放入队尾。`
+      });
+
+      while (queue.length > 0) {
+        const u = queue.shift();
+        visited.push(u);
+        const node = tree.nodes[u];
+        const pushed = [];
+        if (node.left) { queue.push(node.left); pushed.push(node.left); }
+        if (node.right) { queue.push(node.right); pushed.push(node.right); }
+        list.push({
+          current: u,
+          pre: null,
+          visited: visited.slice(),
+          aux: queue.slice(),
+          threads: [],
+          tags: {},
+          title: `出队并访问 ${u}${pushed.length ? ` → 孩子 ${pushed.join("、")} 入队` : "（无孩子）"}`,
+          desc: pushed.length
+            ? `队头 ${u} 出队并加入遍历结果；按先左后右顺序将其孩子 [${pushed.join(", ")}] 依次入队。`
+            : `队头 ${u} 出队并加入遍历结果；${u} 是叶子结点，无新结点入队。`
+        });
+      }
+      list.push({
+        current: null,
+        pre: null,
+        visited: visited.slice(),
+        aux: [],
+        threads: [],
+        tags: {},
+        title: `层序遍历完成！（共 ${total} 个结点）`,
+        desc: `队列为空，遍历结束。最终层序序列：${visited.join(" → ")}。`
+      });
+      return list;
+    }
+
+    if (mode === "threading") {
+      const threads = []; // { from, to, type: 'pred' | 'succ' }
+      const tags = {};
+      Object.keys(tree.nodes).forEach((k) => { tags[k] = { ltag: 0, rtag: 0 }; });
+      let pre = null;
+
+      list.push({
+        current: tree.root,
+        pre: null,
+        visited: [],
+        aux: [],
+        threads: [],
+        tags: JSON.parse(JSON.stringify(tags)),
+        title: "开始中序线索化：pre = NULL",
+        desc: `按中序 (LNR) 顺序访问每个结点 p，并用 pre 记录刚刚访问过的前驱结点。空左链连前驱（ltag=1），空右链连后继（rtag=1）。`
+      });
+
+      function threadDfs(id) {
+        if (!id) return;
+        const node = tree.nodes[id];
+        threadDfs(node.left);
+
+        visited.push(id);
+        let actions = [];
+
+        if (!node.left) {
+          tags[id].ltag = 1;
+          threads.push({ from: id, to: pre, type: "pred" });
+          actions.push(`${id} 左链为空 → ltag=1，前驱指向 ${pre || "NULL"}`);
+        }
+        if (pre && !tree.nodes[pre].right) {
+          tags[pre].rtag = 1;
+          threads.push({ from: pre, to: id, type: "succ" });
+          actions.push(`前驱 ${pre} 右链为空 → rtag=1，后继指向 ${id}`);
+        }
+
+        const oldPre = pre;
+        pre = id;
+        const threadLabels = threads.map((t) => `${t.from}→${t.to || "∅"}(${t.type === "pred" ? "前" : "后"})`);
+        list.push({
+          current: id,
+          pre: oldPre,
+          visited: visited.slice(),
+          aux: threadLabels.slice(-6),
+          threads: threads.map((t) => ({ ...t })),
+          tags: JSON.parse(JSON.stringify(tags)),
+          title: `中序访问 p=${id}（pre=${oldPre || "NULL"}）`,
+          desc: actions.length
+            ? actions.join("；") + `。随后更新 pre = ${id}。`
+            : `${id} 的左链非空且前驱 ${oldPre || "NULL"} 的右链也非空，暂不加线索；更新 pre = ${id}。`
+        });
+
+        threadDfs(node.right);
+      }
+
+      threadDfs(tree.root);
+
+      // Finalize last node's right thread
+      if (pre && !tree.nodes[pre].right) {
+        tags[pre].rtag = 1;
+        threads.push({ from: pre, to: null, type: "succ" });
+      }
+      const finalLabels = threads.map((t) => `${t.from}→${t.to || "∅"}(${t.type === "pred" ? "前" : "后"})`);
+      list.push({
+        current: pre,
+        pre: pre,
+        visited: visited.slice(),
+        aux: finalLabels.slice(-6),
+        threads: threads.map((t) => ({ ...t })),
+        tags: JSON.parse(JSON.stringify(tags)),
+        title: `收尾处理最后一个结点 ${pre}：rtag=1, rchild=NULL`,
+        desc: `中序线索化完成！共利用了 ${threads.length} 个空链域（正好满足 n+1 = ${total + 1} 条空链域规律）。点击树中任意结点可验证前驱与后继！`
+      });
+
+      return list;
+    }
+
+    // Recursive DFS: preorder / inorder / postorder
+    const stack = [];
+    const modeLabel = mode === "preorder" ? "前序 (NLR)" : (mode === "inorder" ? "中序 (LNR)" : "后序 (LRN)");
+    list.push({
+      current: tree.root,
+      pre: null,
+      visited: [],
+      aux: [tree.root],
+      threads: [],
+      tags: {},
+      title: `开始 ${modeLabel} 遍历：从根结点 ${tree.root} 出发`,
+      desc: `调用栈压入根结点 ${tree.root}。观察光点如何沿递归路径深入左子树、回溯并访问右子树。`
+    });
+
+    function dfs(id) {
+      if (!id) return;
+      const node = tree.nodes[id];
+      stack.push(id);
+
+      if (mode === "preorder") {
+        visited.push(id);
+        list.push({
+          current: id,
+          pre: null,
+          visited: visited.slice(),
+          aux: stack.slice(),
+          threads: [],
+          tags: {},
+          title: `访问并输出 ${id}（根优先）`,
+          desc: `前序遵循「根→左→右」：首次到达 ${id} 即刻输出，接着优先深入其左子树${node.left ? ` (${node.left})` : "（空）"}。`
+        });
+      } else {
+        list.push({
+          current: id,
+          pre: null,
+          visited: visited.slice(),
+          aux: stack.slice(),
+          threads: [],
+          tags: {},
+          title: `递归进入 ${id}（暂不输出）`,
+          desc: `${modeLabel} 需先完成左子树遍历，将 ${id} 保留在调用栈中，向其左孩子${node.left ? ` ${node.left}` : "（空）"}探索。`
+        });
+      }
+
+      dfs(node.left);
+
+      if (mode === "inorder") {
+        visited.push(id);
+        list.push({
+          current: id,
+          pre: null,
+          visited: visited.slice(),
+          aux: stack.slice(),
+          threads: [],
+          tags: {},
+          title: `左子树完成 → 输出 ${id}`,
+          desc: `中序遵循「左→根→右」：${id} 的左子树已全部访问完毕，现在输出 ${id}，随后转向右子树${node.right ? ` (${node.right})` : "（空）"}。`
+        });
+      }
+
+      dfs(node.right);
+
+      if (mode === "postorder") {
+        visited.push(id);
+        list.push({
+          current: id,
+          pre: null,
+          visited: visited.slice(),
+          aux: stack.slice(),
+          threads: [],
+          tags: {},
+          title: `左右子树均完成 → 输出 ${id}`,
+          desc: `后序遵循「左→右→根」：${id} 的左右子树都已访问完毕，输出 ${id} 并从调用栈弹出。`
+        });
+      }
+
+      stack.pop();
+    }
+
+    dfs(tree.root);
+
+    list.push({
+      current: null,
+      pre: null,
+      visited: visited.slice(),
+      aux: [],
+      threads: [],
+      tags: {},
+      title: `${modeLabel} 遍历完成！`,
+      desc: `调用栈已清空，全部 ${total} 个结点访问完毕。最终序列：${visited.join(" → ")}。`
+    });
+
+    return list;
+  }
+
+  function renderInspector() {
+    const tree = getTree();
+    const seq = getInorderSequence(tree);
+    if (!tree.nodes[selectedInspectId]) selectedInspectId = tree.root;
+
+    // Render picker pills
+    nodePicker.innerHTML = "";
+    Object.keys(tree.nodes).forEach((id) => {
+      const btn = document.createElement("button");
+      btn.className = "pick-btn" + (id === selectedInspectId ? " active" : "");
+      btn.textContent = id;
+      btn.addEventListener("click", () => {
+        selectedInspectId = id;
+        renderInspector();
+        render();
+      });
+      nodePicker.appendChild(btn);
+    });
+
+    const idx = seq.indexOf(selectedInspectId);
+    const pred = idx > 0 ? seq[idx - 1] : "NULL (首结点)";
+    const succ = idx < seq.length - 1 ? seq[idx + 1] : "NULL (尾结点)";
+    const node = tree.nodes[selectedInspectId];
+    const ltag = node.left ? "0 (左孩子 " + node.left + ")" : "1 (前驱线索)";
+    const rtag = node.right ? "0 (右孩子 " + node.right + ")" : "1 (后继线索)";
+
+    inspectGrid.innerHTML = `
+      <div class="inspect-cell">中序前驱：<strong>${pred}</strong></div>
+      <div class="inspect-cell">中序后继：<strong>${succ}</strong></div>
+      <div class="inspect-cell">ltag：<strong>${ltag}</strong></div>
+      <div class="inspect-cell">rtag：<strong>${rtag}</strong></div>
+    `;
+  }
+
+  function render() {
+    const tree = getTree();
+    const step = steps[curStep];
+    if (!step) return;
+
+    const total = Object.keys(tree.nodes).length;
+    stepBadge.textContent = `步骤 ${curStep + 1} / ${steps.length}`;
+    const pct = steps.length > 1 ? (curStep / (steps.length - 1)) * 100 : 100;
+    progressFill.style.width = `${pct}%`;
+
+    const modeTitles = {
+      preorder: "前序遍历 (NLR)：根 → 左 → 右",
+      inorder: "中序遍历 (LNR)：左 → 根 → 右",
+      postorder: "后序遍历 (LRN)：左 → 右 → 根",
+      levelorder: "层序遍历 (BFS)：借助队列逐层扩展",
+      threading: "中序线索化：利用 n+1 个空链域存前驱/后继"
+    };
+    svgModeTitle.textContent = modeTitles[currentMode];
+    svgAuxText.textContent = `${tree.name} · 选查结点: ${selectedInspectId}`;
+
+    explainTitle.textContent = step.title;
+    explainText.textContent = step.desc;
+    btnPrev.disabled = curStep === 0;
+    btnNext.disabled = curStep === steps.length - 1;
+
+    // Render SVG
+    edgeLayer.innerHTML = "";
+    threadLayer.innerHTML = "";
+    nodeLayer.innerHTML = "";
+    ptrLayer.innerHTML = "";
+
+    // 1. Solid edges
+    Object.values(tree.nodes).forEach((n) => {
+      [n.left, n.right].forEach((childId) => {
+        if (!childId) return;
+        const c = tree.nodes[childId];
+        const isActiveEdge = (step.current === childId && step.aux.includes(n.id));
+        edgeLayer.appendChild(el("line", {
+          x1: n.x, y1: n.y, x2: c.x, y2: c.y,
+          stroke: isActiveEdge ? "#0284c7" : "#cbd5e1",
+          "stroke-width": isActiveEdge ? "2.6" : "2"
+        }));
+      });
+    });
+
+    // 2. Threading dashed arrows
+    if (currentMode === "threading" && step.threads.length > 0) {
+      step.threads.forEach((t) => {
+        const fromN = tree.nodes[t.from];
+        if (!t.to) {
+          // Draw short stub to NULL
+          const dx = t.type === "pred" ? -28 : 28;
+          const x2 = fromN.x + dx;
+          const y2 = fromN.y + 14;
+          threadLayer.appendChild(el("line", {
+            x1: fromN.x + (t.type === "pred" ? -14 : 14), y1: fromN.y + 8,
+            x2, y2,
+            stroke: t.type === "pred" ? "#7c3aed" : "#d97706",
+            "stroke-width": "1.6",
+            "stroke-dasharray": "3 3"
+          }));
+          threadLayer.appendChild(el("text", {
+            x: x2 + (t.type === "pred" ? -4 : 4), y: y2 + 4,
+            "text-anchor": t.type === "pred" ? "end" : "start",
+            "font-size": "9.5", "font-weight": "700",
+            fill: t.type === "pred" ? "#7c3aed" : "#d97706"
+          }, "∅"));
+          return;
+        }
+        const toN = tree.nodes[t.to];
+        const mx = (fromN.x + toN.x) / 2;
+        const my = (fromN.y + toN.y) / 2;
+        const offset = t.type === "pred" ? -26 : 26;
+        const cx = mx + offset;
+        const cy = my + (t.type === "pred" ? -12 : 14);
+        const isPred = t.type === "pred";
+        const d = `M ${fromN.x} ${fromN.y} Q ${cx} ${cy} ${toN.x} ${toN.y}`;
+        threadLayer.appendChild(el("path", {
+          d,
+          fill: "none",
+          stroke: isPred ? "#7c3aed" : "#d97706",
+          "stroke-width": "1.8",
+          "marker-end": isPred ? "url(#arrowPurple)" : "url(#arrowAmber)",
+          class: "arc-flow",
+          opacity: "0.85"
+        }));
+      });
+    }
+
+    // 3. Nodes
+    Object.values(tree.nodes).forEach((n) => {
+      const isCur = step.current === n.id;
+      const isVisited = step.visited.includes(n.id);
+      const isSelected = selectedInspectId === n.id;
+
+      let fill = "#ffffff";
+      let stroke = "#94a3b8";
+      let textFill = "#0f172a";
+      let sw = "1.8";
+
+      if (isCur) {
+        fill = "#0284c7"; stroke = "#0369a1"; textFill = "#ffffff"; sw = "2.6";
+      } else if (isVisited) {
+        fill = "#d1fae5"; stroke = "#059669"; textFill = "#065f46"; sw = "2.2";
+      }
+
+      const g = el("g", { class: "node-g" });
+      if (isSelected) {
+        g.appendChild(el("circle", {
+          cx: n.x, cy: n.y, r: 22,
+          fill: "none", stroke: "#7c3aed", "stroke-width": "1.8", "stroke-dasharray": "4 3"
+        }));
+      }
+      g.appendChild(el("circle", { cx: n.x, cy: n.y, r: 17, fill, stroke, "stroke-width": sw }));
+      g.appendChild(el("text", {
+        x: n.x, y: n.y + 5, "text-anchor": "middle",
+        "font-size": "14", "font-weight": "800", fill: textFill,
+        "font-family": "ui-monospace, monospace"
+      }, n.id));
+
+      // ltag / rtag mini badges in threading mode
+      if (currentMode === "threading" && step.tags[n.id]) {
+        const tg = step.tags[n.id];
+        g.appendChild(el("text", {
+          x: n.x - 19, y: n.y - 12, "text-anchor": "end",
+          "font-size": "9", "font-weight": "800",
+          fill: tg.ltag ? "#7c3aed" : "#94a3b8"
+        }, `L${tg.ltag}`));
+        g.appendChild(el("text", {
+          x: n.x + 19, y: n.y - 12, "text-anchor": "start",
+          "font-size": "9", "font-weight": "800",
+          fill: tg.rtag ? "#d97706" : "#94a3b8"
+        }, `R${tg.rtag}`));
+      }
+
+      g.addEventListener("click", () => {
+        selectedInspectId = n.id;
+        renderInspector();
+        render();
+      });
+      nodeLayer.appendChild(g);
+    });
+
+    // 4. Signal dot & pointers
+    if (step.current && tree.nodes[step.current]) {
+      const curN = tree.nodes[step.current];
+      signalGroup.style.display = "block";
+      signalHalo.setAttribute("cx", curN.x);
+      signalHalo.setAttribute("cy", curN.y);
+      signalDot.setAttribute("cx", curN.x);
+      signalDot.setAttribute("cy", curN.y);
+
+      ptrLayer.appendChild(el("text", {
+        x: curN.x, y: curN.y - 23, "text-anchor": "middle",
+        "font-size": "10.5", "font-weight": "800", fill: "#0284c7"
+      }, "p"));
+    } else {
+      signalGroup.style.display = "none";
+    }
+
+    if (currentMode === "threading" && step.pre && tree.nodes[step.pre]) {
+      const preN = tree.nodes[step.pre];
+      ptrLayer.appendChild(el("text", {
+        x: preN.x, y: preN.y + 30, "text-anchor": "middle",
+        "font-size": "10.5", "font-weight": "800", fill: "#7c3aed"
+      }, "pre"));
+    }
+
+    // 5. Output chips & Aux chips
+    seqCount.textContent = `${step.visited.length} / ${total}`;
+    outputChips.innerHTML = step.visited.length
+      ? step.visited.map((v) => `<span class="chip chip-visited">${v}</span>`).join("")
+      : `<span class="chip-empty">尚未输出结点</span>`;
+
+    if (currentMode === "levelorder") {
+      auxTitle.textContent = "辅助队列 (Queue，左队头 → 右队尾)";
+      auxSub.textContent = `队内 ${step.aux.length} 个`;
+    } else if (currentMode === "threading") {
+      auxTitle.textContent = "已建立线索（最近 6 条）";
+      auxSub.textContent = `共 ${step.threads.length} 条线索`;
+    } else {
+      auxTitle.textContent = "递归调用栈 (Stack，右端为栈顶)";
+      auxSub.textContent = `栈深 ${step.aux.length}`;
+    }
+
+    const chipCls = currentMode === "threading" ? "chip chip-thread" : "chip chip-aux";
+    auxChips.innerHTML = step.aux.length
+      ? step.aux.map((v) => `<span class="${chipCls}">${v}</span>`).join("")
+      : `<span class="chip-empty">空</span>`;
+  }
+
+  function stopAuto() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    btnPlay.textContent = "自动播放";
+  }
+
+  function rebuild() {
+    stopAuto();
+    const tree = getTree();
+    steps = buildTraversalSteps(tree, currentMode);
+    curStep = 0;
+    renderInspector();
+    render();
+  }
+
+  // Events
+  document.getElementById("modeTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest(".mode-tab");
+    if (!btn) return;
+    document.querySelectorAll(".mode-tab").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentMode = btn.dataset.mode;
+    rebuild();
+  });
+
+  document.getElementById("shapeRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".shape-btn");
+    if (!btn) return;
+    document.querySelectorAll(".shape-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentShape = btn.dataset.shape;
+    selectedInspectId = getTree().root;
+    rebuild();
+  });
+
+  btnPrev.addEventListener("click", () => {
+    stopAuto();
+    if (curStep > 0) { curStep--; render(); }
+  });
+
+  btnNext.addEventListener("click", () => {
+    stopAuto();
+    if (curStep < steps.length - 1) { curStep++; render(); }
+  });
+
+  btnReset.addEventListener("click", () => {
+    stopAuto();
+    curStep = 0;
+    render();
+  });
+
+  btnPlay.addEventListener("click", () => {
+    if (timer) { stopAuto(); return; }
+    if (curStep >= steps.length - 1) curStep = 0;
+    btnPlay.textContent = "暂停";
+    timer = setInterval(() => {
+      if (curStep < steps.length - 1) {
+        curStep++;
+        render();
+      } else {
+        stopAuto();
+      }
+    }, speedMs);
+  });
+
+  speedSlider.addEventListener("input", () => {
+    speedMs = Number(speedSlider.value);
+    speedVal.textContent = `${speedMs}ms`;
+    if (timer) {
+      stopAuto();
+      btnPlay.click();
+    }
+  });
+
+  // Init
+  rebuild();
+})();
+</script>
+</body>
+</html>

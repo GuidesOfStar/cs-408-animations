@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 计算机网络：TCP 三次握手与四次挥手交互动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --card-inner: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .mode-tab:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .mode-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  @keyframes pulseRing {
+    0%, 100% { r: 6; opacity: 0.9; }
+    50% { r: 11; opacity: 0.2; }
+  }
+  .pulse-halo {
+    animation: pulseRing 1.05s ease-in-out infinite;
+  }
+  @keyframes dashMove {
+    to { stroke-dashoffset: -20; }
+  }
+  .flow-line {
+    stroke-dasharray: 6 4;
+    animation: dashMove 0.65s linear infinite;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--blue);
+    word-break: break-word;
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.2s ease;
+  }
+
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.warn {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    border-left-color: var(--rose);
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-box.warn .explain-title {
+    color: #be123c;
+  }
+  .explain-text {
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.7; background: #e2e8f0; color: #0f172a; }
+
+  .math-card-inner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .math-pass {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+  .exam-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .exam-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.6px;
+    color: #334155;
+  }
+  .exam-q {
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 2px;
+  }
+  .pill-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 5px;
+    margin-right: 4px;
+  }
+
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .input-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 4px;
+  }
+  .input-group input[type="number"] {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  .input-group input[type="number"]:focus {
+    outline: 2px solid #bae6fd;
+    border-color: var(--blue);
+    background: #ffffff;
+  }
+  .fault-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fault-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+  .fault-btn.active {
+    background: #fff1f2;
+    border-color: var(--rose);
+    color: #be123c;
+    font-weight: 700;
+  }
+  .fault-btn.active.normal {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #047857;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.8px;
+    text-align: center;
+  }
+  th, td {
+    padding: 6px 5px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  td.mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="badge">考研 408 · 计算机网络 · 传输层</div>
+    <h1>TCP 三次握手与四次挥手交互动画</h1>
+    <div class="subtitle">点击逐步推进，观察客户端/服务器状态机变迁、seq/ack 序号心算及丢包重传</div>
+  </div>
+
+  <!-- Interactive Animation Card -->
+  <div class="card">
+    <div class="card-title">
+      <span>📡 动态时序交互图</span>
+      <span class="step-counter" id="stepCounter">步骤 1 / 5</span>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabHandshake" onclick="switchMode('handshake')">① 三次握手（建立连接）</button>
+      <button class="mode-tab" id="tabTeardown" onclick="switchMode('teardown')">② 四次挥手（释放连接）</button>
+    </div>
+
+    <div class="stage-wrap">
+      <svg id="seqSvg" viewBox="0 0 480 355" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="statClientState">CLOSED</div>
+        <div class="stat-lbl">Client 状态</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statPacket" style="color:var(--purple);">待发送</div>
+        <div class="stat-lbl">当前报文标志</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statServerState" style="color:var(--green);">LISTEN</div>
+        <div class="stat-lbl">Server 状态</div>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle">初始化</div>
+      <div class="explain-text" id="explainText">准备开始。</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="ctrl-btn btn-prev" id="btnPrev" onclick="prevStep()">◀ 上一步</button>
+      <button class="ctrl-btn btn-next" id="btnNext" onclick="nextStep()">下一步 ▶</button>
+      <button class="ctrl-btn btn-play" id="btnPlay" onclick="togglePlay()">自动播放</button>
+      <button class="ctrl-btn btn-reset" id="btnReset" onclick="resetStep()">重播</button>
+    </div>
+  </div>
+
+  <!-- Mental Math & 408 Exam Points -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧮 简单整数心算与 408 高频考点</span>
+    </div>
+    <div class="math-card-inner">
+      <div><strong>序号心算黄金法则：</strong><span style="color:var(--blue);font-weight:700;">SYN=1</span> 和 <span style="color:var(--rose);font-weight:700;">FIN=1</span> 即使不携带应用层数据，也各消耗 <strong>1 个序号</strong>；纯 ACK 报文（不带数据）<strong>不消耗序号</strong>！</div>
+      <div class="math-pass" id="mentalMathBox"></div>
+    </div>
+    <ul class="exam-list" style="margin-top:10px;">
+      <li class="exam-item">
+        <div class="exam-q"><span class="pill-tag" style="background:var(--blue-soft);color:var(--blue);">必考1</span>为什么不能用“两次握手”建立连接？</div>
+        <div>防止<strong>已失效的连接请求报文段</strong>（因网络滞留迟到）突然到达服务器。若是两次握手，服务器发完确认就立刻分配资源进入 ESTABLISHED，但客户端忽略该确认，导致服务器白白等待、浪费资源。</div>
+      </li>
+      <li class="exam-item">
+        <div class="exam-q"><span class="pill-tag" style="background:var(--amber-soft);color:var(--amber);">必考2</span>为什么客户端在 TIME-WAIT 必须等待 2MSL？</div>
+        <div>① <strong>保证最后一个 ACK 能到达服务器</strong>：若该 ACK 丢失，服务器超时重传 FIN，客户端可在 2MSL 内收到并重发 ACK；② <strong>使本连接产生的所有旧报文段从网络中消失</strong>，避免干扰下次新连接。</div>
+      </li>
+      <li class="exam-item">
+        <div class="exam-q"><span class="pill-tag" style="background:var(--purple-soft);color:var(--purple);">必考3</span>第三次握手能否携带应用层数据？</div>
+        <div><strong>可以！</strong>前两次握手（SYN 报文）规定不能携带数据，但第三次握手（客户端已处于 ESTABLISHED）可以顺带携带数据，此时若携带 N 字节数据，下一个报文 seq 将增加 N。</div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Interactive Sandbox -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧪 交互实验台：自定义 ISN 与异常丢包模拟</span>
+    </div>
+    <div class="sandbox-panel">
+      <div class="input-grid">
+        <div class="input-group">
+          <label for="inputX">Client 初始序号 ISN x</label>
+          <input type="number" id="inputX" value="100" min="0" max="9999" step="10" onchange="applySandbox()" />
+        </div>
+        <div class="input-group">
+          <label for="inputY">Server 初始序号 ISN y</label>
+          <input type="number" id="inputY" value="200" min="0" max="9999" step="10" onchange="applySandbox()" />
+        </div>
+      </div>
+
+      <div class="fault-row">
+        <button class="fault-btn active normal" id="faultNone" onclick="setFault('none')">✅ 正常无丢包流程（标准 408 教材）</button>
+        <button class="fault-btn" id="faultHsAck" onclick="setFault('hs_ack_lost')">💥 模拟第 3 次握手 ACK 丢失（观察 Server 重传 SYN+ACK）</button>
+        <button class="fault-btn" id="faultTdAck" onclick="setFault('td_ack_lost')">💥 模拟第 4 次挥手 ACK 丢失（触发 2MSL 内重传 FIN）</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>序号</th>
+              <th>方向</th>
+              <th>标志位</th>
+              <th>seq</th>
+              <th>ack</th>
+            </tr>
+          </thead>
+          <tbody id="sandboxTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  let mode = "handshake"; // 'handshake' | 'teardown'
+  let fault = "none";     // 'none' | 'hs_ack_lost' | 'td_ack_lost'
+  let isnX = 100;
+  let isnY = 200;
+  let curStep = 0;
+  let playTimer = null;
+
+  function buildSteps() {
+    const x = isnX;
+    const y = isnY;
+    const u = x + 1;
+    const v = y + 1;
+    const w = v + 50; // Server sends 50 bytes during CLOSE-WAIT
+
+    if (mode === "handshake") {
+      if (fault === "hs_ack_lost") {
+        return [
+          {
+            cState: "CLOSED", sState: "LISTEN", pkt: "准备建立", warn: false,
+            title: "初始状态：Server 监听端口",
+            text: `Server 已创建传输控制块 TCB 并进入 LISTEN 状态；Client 选定初始序号 ISN x = ${x}，Server 预备 ISN y = ${y}。`,
+            arrows: []
+          },
+          {
+            cState: "SYN-SENT", sState: "LISTEN", pkt: "SYN=1", warn: false,
+            title: "第 1 次握手：Client 发送连接请求 SYN",
+            text: `Client 发送 SYN=1, seq=${x}（不携带数据，但消耗 1 个序号），状态变为 SYN-SENT。`,
+            arrows: [
+              { from: "C", to: "S", y1: 88, y2: 122, label: `① SYN=1, seq=${x}`, color: "#0284c7", active: true, lost: false }
+            ]
+          },
+          {
+            cState: "SYN-SENT", sState: "SYN-RCVD", pkt: "SYN=1, ACK=1", warn: false,
+            title: "第 2 次握手：Server 回复 SYN+ACK",
+            text: `Server 收到后进入 SYN-RCVD，回复 SYN=1, ACK=1, seq=${y}, ack=${x+1}（确认收到 ${x}，期望下次发 ${x+1}）。`,
+            arrows: [
+              { from: "C", to: "S", y1: 88, y2: 122, label: `① SYN=1, seq=${x}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 138, y2: 172, label: `② SYN=1, ACK=1, seq=${y}, ack=${x+1}`, color: "#059669", active: true, lost: false }
+            ]
+          },
+          {
+            cState: "ESTABLISHED", sState: "SYN-RCVD", pkt: "ACK 丢失!", warn: true,
+            title: "💥 第 3 次握手 ACK 在网络中丢失！",
+            text: `Client 发出 ACK=1, seq=${x+1}, ack=${y+1} 后直接进入 ESTABLISHED，但该报文在中途丢失！Server 停留在 SYN-RCVD 苦等。`,
+            arrows: [
+              { from: "C", to: "S", y1: 88, y2: 122, label: `① SYN=1, seq=${x}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 138, y2: 172, label: `② SYN=1, ACK=1, seq=${y}, ack=${x+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "C", to: "S", y1: 188, y2: 214, label: `③ ACK=1, seq=${x+1}, ack=${y+1} (丢失)`, color: "#e11d48", active: true, lost: true }
+            ]
+          },
+          {
+            cState: "ESTABLISHED", sState: "SYN-RCVD", pkt: "重传 SYN+ACK", warn: true,
+            title: "Server 超时重传 SYN+ACK",
+            text: `Server 的超时计时器到期，重新发送 SYN=1, ACK=1, seq=${y}, ack=${x+1}。`,
+            arrows: [
+              { from: "C", to: "S", y1: 88, y2: 122, label: `① SYN=1, seq=${x}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 138, y2: 172, label: `② SYN=1, ACK=1, seq=${y}, ack=${x+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "C", to: "S", y1: 188, y2: 214, label: `③ ACK 丢失`, color: "#fca5a5", active: false, lost: true },
+              { from: "S", to: "C", y1: 235, y2: 268, label: `重传 SYN=1, ACK=1, seq=${y}, ack=${x+1}`, color: "#d97706", active: true, lost: false }
+            ]
+          },
+          {
+            cState: "ESTABLISHED", sState: "ESTABLISHED", pkt: "重发 ACK=1", warn: false,
+            title: "Client 重发 ACK，双方成功建立连接",
+            text: `Client 再次回复 ACK=1, seq=${x+1}, ack=${y+1}（纯 ACK 不消耗序号，seq 仍为 ${x+1}）。Server 收到后进入 ESTABLISHED！`,
+            arrows: [
+              { from: "C", to: "S", y1: 88, y2: 122, label: `① SYN=1, seq=${x}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 138, y2: 172, label: `② SYN=1, ACK=1, seq=${y}, ack=${x+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "C", to: "S", y1: 188, y2: 214, label: `③ ACK 丢失`, color: "#fca5a5", active: false, lost: true },
+              { from: "S", to: "C", y1: 235, y2: 268, label: `重传 SYN+ACK, seq=${y}, ack=${x+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "C", to: "S", y1: 284, y2: 318, label: `补发 ACK=1, seq=${x+1}, ack=${y+1}`, color: "#7c3aed", active: true, lost: false }
+            ]
+          }
+        ];
+      }
+
+      return [
+        {
+          cState: "CLOSED", sState: "LISTEN", pkt: "准备建立", warn: false,
+          title: "初始状态：Server 处于 LISTEN",
+          text: `Server 被动打开并监听端口；Client 准备主动打开，初始序号 ISN x = ${x}，Server 预备 ISN y = ${y}。`,
+          arrows: []
+        },
+        {
+          cState: "SYN-SENT", sState: "LISTEN", pkt: "SYN=1", warn: false,
+          title: "第 1 次握手：Client → Server (SYN)",
+          text: `Client 发送 SYN=1, seq=${x}。注意 SYN 报文不能携带数据，但逻辑上消耗 1 个序号。Client 进入 SYN-SENT。`,
+          arrows: [
+            { from: "C", to: "S", y1: 95, y2: 140, label: `① SYN=1, seq=${x}`, color: "#0284c7", active: true, lost: false }
+          ]
+        },
+        {
+          cState: "SYN-SENT", sState: "SYN-RCVD", pkt: "SYN=1, ACK=1", warn: false,
+          title: "第 2 次握手：Server → Client (SYN+ACK)",
+          text: `Server 同意连接并分配缓存，回复 SYN=1, ACK=1, seq=${y}, ack=${x+1}。SYN 同样消耗 1 个序号。Server 进入 SYN-RCVD。`,
+          arrows: [
+            { from: "C", to: "S", y1: 95, y2: 140, label: `① SYN=1, seq=${x}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 162, y2: 208, label: `② SYN=1, ACK=1, seq=${y}, ack=${x+1}`, color: "#059669", active: true, lost: false }
+          ]
+        },
+        {
+          cState: "ESTABLISHED", sState: "SYN-RCVD", pkt: "ACK=1", warn: false,
+          title: "第 3 次握手：Client → Server (ACK)",
+          text: `Client 收到后进入 ESTABLISHED，发送 ACK=1, seq=${x+1}, ack=${y+1}。纯 ACK 不消耗序号，若携带数据则消耗数据字节数。`,
+          arrows: [
+            { from: "C", to: "S", y1: 95, y2: 140, label: `① SYN=1, seq=${x}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 162, y2: 208, label: `② SYN=1, ACK=1, seq=${y}, ack=${x+1}`, color: "#94a3b8", active: false, lost: false },
+            { from: "C", to: "S", y1: 230, y2: 276, label: `③ ACK=1, seq=${x+1}, ack=${y+1}`, color: "#7c3aed", active: true, lost: false }
+          ]
+        },
+        {
+          cState: "ESTABLISHED", sState: "ESTABLISHED", pkt: "连接已建立", warn: false,
+          title: "🎉 握手完成：双方均为 ESTABLISHED",
+          text: `Server 收到第 3 次握手 ACK 后也进入 ESTABLISHED。全双工可靠传输通道正式开启！`,
+          arrows: [
+            { from: "C", to: "S", y1: 95, y2: 140, label: `① SYN=1, seq=${x}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 162, y2: 208, label: `② SYN=1, ACK=1, seq=${y}, ack=${x+1}`, color: "#94a3b8", active: false, lost: false },
+            { from: "C", to: "S", y1: 230, y2: 276, label: `③ ACK=1, seq=${x+1}, ack=${y+1}`, color: "#059669", active: false, lost: false }
+          ]
+        }
+      ];
+    } else {
+      // Teardown mode
+      if (fault === "td_ack_lost") {
+        return [
+          {
+            cState: "ESTABLISHED", sState: "ESTABLISHED", pkt: "准备释放", warn: false,
+            title: "数据传输完毕，Client 发起主动关闭",
+            text: `假设当前 Client 待发序号 u=${u}，Server 待发序号 v=${v}。Client 准备发送 FIN 释放连接。`,
+            arrows: []
+          },
+          {
+            cState: "FIN-WAIT-1", sState: "CLOSE-WAIT", pkt: "FIN=1", warn: false,
+            title: "第 1 & 2 次挥手：FIN 与 ACK",
+            text: `Client 发 FIN=1, seq=${u} 进入 FIN-WAIT-1；Server 回 ACK=1, seq=${v}, ack=${u+1} 进入 CLOSE-WAIT，Client 收到后进入 FIN-WAIT-2。`,
+            arrows: [
+              { from: "C", to: "S", y1: 82, y2: 112, label: `① FIN=1, seq=${u}`, color: "#0284c7", active: false, lost: false },
+              { from: "S", to: "C", y1: 122, y2: 152, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#059669", active: true, lost: false }
+            ]
+          },
+          {
+            cState: "FIN-WAIT-2", sState: "LAST-ACK", pkt: "FIN=1, ACK=1", warn: false,
+            title: "第 3 次挥手：Server 发完剩余数据后发 FIN",
+            text: `Server 在 CLOSE-WAIT 发完剩余 50B 数据（序号来到 w=${w}），随后发送 FIN=1, ACK=1, seq=${w}, ack=${u+1}，进入 LAST-ACK。`,
+            arrows: [
+              { from: "C", to: "S", y1: 82, y2: 112, label: `① FIN=1, seq=${u}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 122, y2: 152, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 168, y2: 198, label: `③ FIN=1, ACK=1, seq=${w}, ack=${u+1}`, color: "#d97706", active: true, lost: false }
+            ]
+          },
+          {
+            cState: "TIME-WAIT", sState: "LAST-ACK", pkt: "最后ACK丢失!", warn: true,
+            title: "💥 第 4 次挥手 ACK 丢失！Client 进入 2MSL 等待",
+            text: `Client 回复 ACK=1, seq=${u+1}, ack=${w+1} 后进入 TIME-WAIT（启动 2MSL 计时器），但该 ACK 在途中丢失！Server 未收到，仍停在 LAST-ACK。`,
+            arrows: [
+              { from: "C", to: "S", y1: 82, y2: 112, label: `① FIN=1, seq=${u}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 122, y2: 152, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 168, y2: 198, label: `③ FIN=1, ACK=1, seq=${w}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "C", to: "S", y1: 210, y2: 232, label: `④ ACK=1, seq=${u+1}, ack=${w+1} (丢失)`, color: "#e11d48", active: true, lost: true }
+            ]
+          },
+          {
+            cState: "TIME-WAIT", sState: "LAST-ACK", pkt: "重传 FIN+ACK", warn: true,
+            title: "2MSL 发挥作用：Server 超时重传 FIN",
+            text: `幸好 Client 还在 TIME-WAIT！Server 超时重传 FIN=1, ACK=1, seq=${w}, ack=${u+1}，Client 成功收到并重置 2MSL 计时器。`,
+            arrows: [
+              { from: "C", to: "S", y1: 82, y2: 112, label: `① FIN=1, seq=${u}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 122, y2: 152, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 168, y2: 198, label: `③ FIN=1, ACK=1, seq=${w}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "C", to: "S", y1: 210, y2: 232, label: `④ ACK 丢失`, color: "#fca5a5", active: false, lost: true },
+              { from: "S", to: "C", y1: 248, y2: 276, label: `重传 FIN=1, ACK=1, seq=${w}, ack=${u+1}`, color: "#d97706", active: true, lost: false }
+            ]
+          },
+          {
+            cState: "CLOSED", sState: "CLOSED", pkt: "补发 ACK → CLOSED", warn: false,
+            title: "Client 补发 ACK，双方安全 CLOSED",
+            text: `Client 补发 ACK=1, seq=${u+1}, ack=${w+1}。Server 收到立即 CLOSED；Client 等满 2MSL 后也安全进入 CLOSED！`,
+            arrows: [
+              { from: "C", to: "S", y1: 82, y2: 112, label: `① FIN=1, seq=${u}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 122, y2: 152, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "S", to: "C", y1: 168, y2: 198, label: `③ FIN=1, ACK=1, seq=${w}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+              { from: "C", to: "S", y1: 210, y2: 232, label: `④ ACK 丢失`, color: "#fca5a5", active: false, lost: true },
+              { from: "S", to: "C", y1: 248, y2: 276, label: `重传 FIN+ACK`, color: "#94a3b8", active: false, lost: false },
+              { from: "C", to: "S", y1: 290, y2: 320, label: `补发 ACK=1, seq=${u+1}, ack=${w+1}`, color: "#059669", active: true, lost: false }
+            ]
+          }
+        ];
+      }
+
+      return [
+        {
+          cState: "ESTABLISHED", sState: "ESTABLISHED", pkt: "准备释放", warn: false,
+          title: "初始状态：双方处于 ESTABLISHED",
+          text: `数据传输完毕，Client 待发序号 u=${u}，Server 待发序号 v=${v}。TCP 为全双工，两个方向需分别关闭。`,
+          arrows: []
+        },
+        {
+          cState: "FIN-WAIT-1", sState: "ESTABLISHED", pkt: "FIN=1", warn: false,
+          title: "第 1 次挥手：Client → Server (FIN)",
+          text: `Client 发送 FIN=1, seq=${u}（消耗 1 个序号），停止发送数据但仍可接收数据，进入 FIN-WAIT-1。`,
+          arrows: [
+            { from: "C", to: "S", y1: 88, y2: 124, label: `① FIN=1, seq=${u}`, color: "#0284c7", active: true, lost: false }
+          ]
+        },
+        {
+          cState: "FIN-WAIT-2", sState: "CLOSE-WAIT", pkt: "ACK=1", warn: false,
+          title: "第 2 次挥手：Server → Client (ACK)",
+          text: `Server 回复 ACK=1, seq=${v}, ack=${u+1} 并进入 CLOSE-WAIT（半关闭状态，Server 还可继续发完剩余 50B 数据）。Client 收到后进入 FIN-WAIT-2。`,
+          arrows: [
+            { from: "C", to: "S", y1: 88, y2: 124, label: `① FIN=1, seq=${u}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 142, y2: 178, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#059669", active: true, lost: false }
+          ]
+        },
+        {
+          cState: "FIN-WAIT-2", sState: "LAST-ACK", pkt: "FIN=1, ACK=1", warn: false,
+          title: "第 3 次挥手：Server → Client (FIN+ACK)",
+          text: `Server 发完剩余 50B 数据（序号变为 w=${w}），发送 FIN=1, ACK=1, seq=${w}, ack=${u+1}（FIN 消耗 1 序号），进入 LAST-ACK。`,
+          arrows: [
+            { from: "C", to: "S", y1: 88, y2: 124, label: `① FIN=1, seq=${u}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 142, y2: 178, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 198, y2: 234, label: `③ FIN=1, ACK=1, seq=${w}, ack=${u+1}`, color: "#d97706", active: true, lost: false }
+          ]
+        },
+        {
+          cState: "TIME-WAIT", sState: "CLOSED", pkt: "ACK=1", warn: false,
+          title: "第 4 次挥手：Client → Server (ACK)",
+          text: `Client 发出 ACK=1, seq=${u+1}, ack=${w+1}，进入 TIME-WAIT 并启动 2MSL 计时器。Server 收到 ACK 后立即进入 CLOSED！`,
+          arrows: [
+            { from: "C", to: "S", y1: 88, y2: 124, label: `① FIN=1, seq=${u}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 142, y2: 178, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 198, y2: 234, label: `③ FIN=1, ACK=1, seq=${w}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+            { from: "C", to: "S", y1: 254, y2: 290, label: `④ ACK=1, seq=${u+1}, ack=${w+1}`, color: "#7c3aed", active: true, lost: false }
+          ]
+        },
+        {
+          cState: "CLOSED", sState: "CLOSED", pkt: "2MSL 到期", warn: false,
+          title: "🎉 2MSL 等待结束：Client 进入 CLOSED",
+          text: `经过 2MSL（最长报文段寿命的 2 倍）后，Client 释放 TCB 进入 CLOSED。连接彻底释放！`,
+          arrows: [
+            { from: "C", to: "S", y1: 88, y2: 124, label: `① FIN=1, seq=${u}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 142, y2: 178, label: `② ACK=1, seq=${v}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+            { from: "S", to: "C", y1: 198, y2: 234, label: `③ FIN=1, ACK=1, seq=${w}, ack=${u+1}`, color: "#94a3b8", active: false, lost: false },
+            { from: "C", to: "S", y1: 254, y2: 290, label: `④ ACK=1, seq=${u+1}, ack=${w+1}`, color: "#059669", active: false, lost: false }
+          ],
+          show2MSL: true
+        }
+      ];
+    }
+  }
+
+  function svgEl(tag, attrs, textContent) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (textContent !== undefined) el.textContent = textContent;
+    return el;
+  }
+
+  function renderSVG(step) {
+    const svg = document.getElementById("seqSvg");
+    svg.innerHTML = "";
+
+    // Defs for arrowheads
+    const defs = svgEl("defs", {});
+    const colors = ["#0284c7", "#059669", "#7c3aed", "#d97706", "#e11d48", "#94a3b8", "#fca5a5"];
+    colors.forEach((c, idx) => {
+      const m = svgEl("marker", {
+        id: "arr_" + idx,
+        viewBox: "0 0 10 10",
+        refX: "8", refY: "5",
+        markerWidth: "6", markerHeight: "6",
+        orient: "auto-start-reverse"
+      });
+      m.appendChild(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: c }));
+      defs.appendChild(m);
+    });
+    svg.appendChild(defs);
+
+    const colorIdx = c => {
+      const i = colors.indexOf(c);
+      return i >= 0 ? i : 0;
+    };
+
+    const cx = 92;
+    const sx = 388;
+
+    // Header boxes: Client & Server
+    svg.appendChild(svgEl("rect", { x: 24, y: 10, width: 136, height: 42, rx: 10, fill: "#eff6ff", stroke: "#0284c7", "stroke-width": 1.6 }));
+    svg.appendChild(svgEl("text", { x: cx, y: 28, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#0369a1" }, "Client (客户端)"));
+    svg.appendChild(svgEl("text", { x: cx, y: 44, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, "font-family": "ui-monospace, monospace", fill: "#0284c7" }, step.cState));
+
+    svg.appendChild(svgEl("rect", { x: 320, y: 10, width: 136, height: 42, rx: 10, fill: "#ecfdf5", stroke: "#059669", "stroke-width": 1.6 }));
+    svg.appendChild(svgEl("text", { x: sx, y: 28, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#047857" }, "Server (服务器)"));
+    svg.appendChild(svgEl("text", { x: sx, y: 44, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, "font-family": "ui-monospace, monospace", fill: "#059669" }, step.sState));
+
+    // Vertical Timelines
+    svg.appendChild(svgEl("line", { x1: cx, y1: 52, x2: cx, y2: 342, stroke: "#cbd5e1", "stroke-width": 2.5, "stroke-dasharray": "5 4" }));
+    svg.appendChild(svgEl("line", { x1: sx, y1: 52, x2: sx, y2: 342, stroke: "#cbd5e1", "stroke-width": 2.5, "stroke-dasharray": "5 4" }));
+    svg.appendChild(svgEl("text", { x: cx, y: 352, "text-anchor": "middle", "font-size": 10, fill: "#94a3b8" }, "时间 t ↓"));
+    svg.appendChild(svgEl("text", { x: sx, y: 352, "text-anchor": "middle", "font-size": 10, fill: "#94a3b8" }, "时间 t ↓"));
+
+    // 2MSL Bracket if TIME-WAIT or show2MSL
+    if (step.cState === "TIME-WAIT" || step.show2MSL) {
+      svg.appendChild(svgEl("rect", { x: 24, y: 254, width: 58, height: 68, rx: 6, fill: "#fef3c7", stroke: "#d97706", "stroke-width": 1.2 }));
+      svg.appendChild(svgEl("text", { x: 53, y: 283, "text-anchor": "middle", "font-size": 10, "font-weight": 800, fill: "#b45309" }, "等待"));
+      svg.appendChild(svgEl("text", { x: 53, y: 298, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#b45309" }, "2MSL"));
+    }
+
+    // Arrows
+    step.arrows.forEach(a => {
+      const xStart = a.from === "C" ? cx + 4 : sx - 4;
+      const xEndFull = a.to === "S" ? sx - 6 : cx + 6;
+      const xEnd = a.lost ? (xStart + xEndFull) / 2 + (a.from === "C" ? 18 : -18) : xEndFull;
+      const yEnd = a.lost ? (a.y1 + a.y2) / 2 + 4 : a.y2;
+
+      const lineAttrs = {
+        x1: xStart, y1: a.y1, x2: xEnd, y2: yEnd,
+        stroke: a.color,
+        "stroke-width": a.active ? 2.8 : 1.8
+      };
+      if (!a.lost) {
+        lineAttrs["marker-end"] = `url(#arr_${colorIdx(a.color)})`;
+      }
+      if (a.active && !a.lost) {
+        lineAttrs["class"] = "flow-line";
+      }
+      svg.appendChild(svgEl("line", lineAttrs));
+
+      // Lost X mark
+      if (a.lost) {
+        svg.appendChild(svgEl("circle", { cx: xEnd, cy: yEnd, r: 9, fill: "#ffe4e6", stroke: "#e11d48", "stroke-width": 1.6 }));
+        svg.appendChild(svgEl("text", { x: xEnd, y: yEnd + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#e11d48" }, "✕"));
+      }
+
+      // Label pill above midpoint
+      const midX = (xStart + xEnd) / 2;
+      const midY = (a.y1 + yEnd) / 2 - 8;
+      const pillW = Math.min(256, a.label.length * 7.2 + 18);
+      svg.appendChild(svgEl("rect", {
+        x: midX - pillW / 2, y: midY - 12, width: pillW, height: 18, rx: 9,
+        fill: a.active ? "#ffffff" : "#f8fafc",
+        stroke: a.active ? a.color : "#e2e8f0",
+        "stroke-width": a.active ? 1.4 : 1
+      }));
+      svg.appendChild(svgEl("text", {
+        x: midX, y: midY + 1, "text-anchor": "middle",
+        "font-size": 10.5, "font-weight": a.active ? 800 : 600,
+        "font-family": "ui-monospace, SFMono-Regular, Menlo, monospace",
+        fill: a.active ? a.color : "#64748b"
+      }, a.label));
+
+      // Animated glowing signal dot on active arrow
+      if (a.active) {
+        const dotX = a.lost ? xEnd : xStart + (xEnd - xStart) * 0.72;
+        const dotY = a.lost ? yEnd : a.y1 + (yEnd - a.y1) * 0.72;
+        svg.appendChild(svgEl("circle", { cx: dotX, cy: dotY, r: 8, fill: a.color, opacity: 0.28, class: "pulse-halo" }));
+        svg.appendChild(svgEl("circle", { cx: dotX, cy: dotY, r: 4.5, fill: a.color, stroke: "#ffffff", "stroke-width": 1.5 }));
+      }
+    });
+  }
+
+  function updateMentalMathAndTable() {
+    const x = isnX, y = isnY, u = x + 1, v = y + 1, w = v + 50;
+    const mathBox = document.getElementById("mentalMathBox");
+    const tbody = document.getElementById("sandboxTableBody");
+
+    if (mode === "handshake") {
+      mathBox.innerHTML =
+        `设 Client ISN x = <b>${x}</b>，Server ISN y = <b>${y}</b>：<br>` +
+        `① Client→Server: SYN=1, seq = <b>${x}</b>（消耗 1 序号）<br>` +
+        `② Server→Client: SYN=1, ACK=1, seq = <b>${y}</b>, ack = ${x}+1 = <b>${x+1}</b><br>` +
+        `③ Client→Server: ACK=1, seq = <b>${x+1}</b>, ack = ${y}+1 = <b>${y+1}</b>`;
+
+      const rows = [
+        ["① 握手1", "C → S", "SYN=1", `${x}`, "-"],
+        ["② 握手2", "S → C", "SYN=1, ACK=1", `${y}`, `${x+1}`],
+        ["③ 握手3", "C → S", fault === "hs_ack_lost" ? "ACK=1 (丢失→补发)" : "ACK=1", `${x+1}`, `${y+1}`]
+      ];
+      tbody.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="mono">${r[3]}</td><td class="mono">${r[4]}</td></tr>`).join("");
+    } else {
+      mathBox.innerHTML =
+        `握手后 Client u = <b>${u}</b>，Server v = <b>${v}</b>（半关闭发 50B 后 w = <b>${w}</b>）：<br>` +
+        `① Client→Server: FIN=1, seq = <b>${u}</b>（消耗 1 序号）<br>` +
+        `② Server→Client: ACK=1, seq = <b>${v}</b>, ack = ${u}+1 = <b>${u+1}</b><br>` +
+        `③ Server→Client: FIN=1, ACK=1, seq = <b>${w}</b>, ack = <b>${u+1}</b><br>` +
+        `④ Client→Server: ACK=1, seq = <b>${u+1}</b>, ack = ${w}+1 = <b>${w+1}</b>`;
+
+      const rows = [
+        ["① 挥手1", "C → S", "FIN=1", `${u}`, "-"],
+        ["② 挥手2", "S → C", "ACK=1", `${v}`, `${u+1}`],
+        ["③ 挥手3", "S → C", "FIN=1, ACK=1", `${w}`, `${u+1}`],
+        ["④ 挥手4", "C → S", fault === "td_ack_lost" ? "ACK=1 (丢失→2MSL重传)" : "ACK=1", `${u+1}`, `${w+1}`]
+      ];
+      tbody.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="mono">${r[3]}</td><td class="mono">${r[4]}</td></tr>`).join("");
+    }
+  }
+
+  function render() {
+    const steps = buildSteps();
+    if (curStep >= steps.length) curStep = steps.length - 1;
+    if (curStep < 0) curStep = 0;
+    const st = steps[curStep];
+
+    renderSVG(st);
+    document.getElementById("stepCounter").textContent = `步骤 ${curStep + 1} / ${steps.length}`;
+    document.getElementById("statClientState").textContent = st.cState;
+    document.getElementById("statServerState").textContent = st.sState;
+    document.getElementById("statPacket").textContent = st.pkt;
+
+    const pct = steps.length > 1 ? (curStep / (steps.length - 1)) * 100 : 100;
+    document.getElementById("progressFill").style.width = pct + "%";
+
+    const exBox = document.getElementById("explainBox");
+    exBox.className = st.warn ? "explain-box warn" : "explain-box";
+    document.getElementById("explainTitle").textContent = st.title;
+    document.getElementById("explainText").textContent = st.text;
+
+    document.getElementById("btnPrev").disabled = curStep === 0;
+    document.getElementById("btnNext").disabled = curStep === steps.length - 1;
+
+    updateMentalMathAndTable();
+  }
+
+  function stopPlay() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+      document.getElementById("btnPlay").textContent = "自动播放";
+    }
+  }
+
+  window.switchMode = function(newMode) {
+    stopPlay();
+    mode = newMode;
+    document.getElementById("tabHandshake").classList.toggle("active", mode === "handshake");
+    document.getElementById("tabTeardown").classList.toggle("active", mode === "teardown");
+    if (mode === "handshake" && fault === "td_ack_lost") setFaultUI("none");
+    if (mode === "teardown" && fault === "hs_ack_lost") setFaultUI("none");
+    curStep = 0;
+    render();
+  };
+
+  function setFaultUI(f) {
+    fault = f;
+    document.getElementById("faultNone").classList.toggle("active", f === "none");
+    document.getElementById("faultHsAck").classList.toggle("active", f === "hs_ack_lost");
+    document.getElementById("faultTdAck").classList.toggle("active", f === "td_ack_lost");
+  }
+
+  window.setFault = function(f) {
+    stopPlay();
+    setFaultUI(f);
+    if (f === "hs_ack_lost") {
+      mode = "handshake";
+      document.getElementById("tabHandshake").classList.add("active");
+      document.getElementById("tabTeardown").classList.remove("active");
+    } else if (f === "td_ack_lost") {
+      mode = "teardown";
+      document.getElementById("tabHandshake").classList.remove("active");
+      document.getElementById("tabTeardown").classList.add("active");
+    }
+    curStep = 0;
+    render();
+  };
+
+  window.applySandbox = function() {
+    const vx = parseInt(document.getElementById("inputX").value, 10);
+    const vy = parseInt(document.getElementById("inputY").value, 10);
+    isnX = isNaN(vx) ? 100 : Math.max(0, Math.min(9999, vx));
+    isnY = isNaN(vy) ? 200 : Math.max(0, Math.min(9999, vy));
+    render();
+  };
+
+  window.nextStep = function() {
+    const steps = buildSteps();
+    if (curStep < steps.length - 1) {
+      curStep++;
+      render();
+    } else {
+      stopPlay();
+    }
+  };
+
+  window.prevStep = function() {
+    stopPlay();
+    if (curStep > 0) {
+      curStep--;
+      render();
+    }
+  };
+
+  window.resetStep = function() {
+    stopPlay();
+    curStep = 0;
+    render();
+  };
+
+  window.togglePlay = function() {
+    if (playTimer) {
+      stopPlay();
+    } else {
+      const steps = buildSteps();
+      if (curStep >= steps.length - 1) curStep = 0;
+      render();
+      document.getElementById("btnPlay").textContent = "暂停";
+      playTimer = setInterval(() => {
+        const s = buildSteps();
+        if (curStep < s.length - 1) {
+          curStep++;
+          render();
+        } else {
+          stopPlay();
+        }
+      }, 1600);
+    }
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

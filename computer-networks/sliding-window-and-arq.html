@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 计算机网络：停等、GBN 与 SR 滑动窗口交互动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 7px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .mode-tab:hover { border-color: var(--blue); color: var(--blue); }
+  .mode-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px 6px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  @keyframes pulseRing {
+    0%, 100% { r: 6; opacity: 0.9; }
+    50% { r: 11; opacity: 0.2; }
+  }
+  .pulse-halo { animation: pulseRing 1.05s ease-in-out infinite; }
+  @keyframes dashMove {
+    to { stroke-dashoffset: -20; }
+  }
+  .flow-line {
+    stroke-dasharray: 5 4;
+    animation: dashMove 0.65s linear infinite;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 14px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--blue);
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.2s ease;
+  }
+
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.warn {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    border-left-color: var(--rose);
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-box.warn .explain-title { color: #be123c; }
+  .explain-text { font-size: 12.8px; color: #1e293b; }
+
+  .btn-row { display: flex; gap: 8px; }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.7; background: #e2e8f0; color: #0f172a; }
+
+  .table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  th, td {
+    padding: 7px 5px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  tr.row-active {
+    background: #eff6ff;
+    font-weight: 700;
+  }
+
+  .math-card-inner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+  }
+  .math-pass {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .loss-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .loss-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+  }
+  .loss-btn.active {
+    background: #fff1f2;
+    border-color: var(--rose);
+    color: #be123c;
+    font-weight: 700;
+  }
+  .loss-btn.active.ok {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #047857;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--blue);
+  }
+  .compare-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 12.5px;
+    color: #1e293b;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="badge">考研 408 · 计算机网络 · 数据链路层</div>
+    <h1>停等、GBN 与 SR 滑动窗口交互动画</h1>
+    <div class="subtitle">直观对比三种 ARQ 协议的窗口滑动、丢包超时重传与接收方缓存机制</div>
+  </div>
+
+  <!-- Main Visualizer -->
+  <div class="card">
+    <div class="card-title">
+      <span>🪟 滑动窗口与帧传输动态图</span>
+      <span class="step-counter" id="stepCounter">步骤 1 / 6</span>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab" id="tabSW" onclick="switchProto('SW')">① 停等 (SW)</button>
+      <button class="mode-tab active" id="tabGBN" onclick="switchProto('GBN')">② 后退N帧 (GBN)</button>
+      <button class="mode-tab" id="tabSR" onclick="switchProto('SR')">③ 选择重传 (SR)</button>
+    </div>
+
+    <div class="stage-wrap">
+      <svg id="winSvg" viewBox="0 0 480 285" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><span class="legend-dot" style="background:#059669;"></span>已确认/交付</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#d97706;"></span>已发待确认</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#7c3aed;"></span>乱序缓存(SR)</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#e11d48;"></span>丢失/重传</span>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="statWT">W_T = 4</div>
+        <div class="stat-lbl">发送窗口大小</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statWR" style="color:var(--purple);">W_R = 1</div>
+        <div class="stat-lbl">接收窗口大小</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statRetx" style="color:var(--rose);">0 帧</div>
+        <div class="stat-lbl">累计重传帧数</div>
+      </div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle">初始化</div>
+      <div class="explain-text" id="explainText">准备开始。</div>
+    </div>
+
+    <div class="btn-row">
+      <button class="ctrl-btn btn-prev" id="btnPrev" onclick="prevStep()">◀ 上一步</button>
+      <button class="ctrl-btn btn-next" id="btnNext" onclick="nextStep()">下一步 ▶</button>
+      <button class="ctrl-btn btn-play" id="btnPlay" onclick="togglePlay()">自动播放</button>
+      <button class="ctrl-btn btn-reset" id="btnReset" onclick="resetStep()">重播</button>
+    </div>
+  </div>
+
+  <!-- 408 Formulas & Mental Math -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧮 408 核心公式与整数心算</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>协议</th>
+            <th>发送窗口 W_T</th>
+            <th>接收窗口 W_R</th>
+            <th>确认方式</th>
+            <th>乱序帧处理</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="rowSW">
+            <td>停等 SW</td>
+            <td>1</td>
+            <td>1</td>
+            <td>逐帧确认</td>
+            <td>无乱序</td>
+          </tr>
+          <tr id="rowGBN" class="row-active">
+            <td>GBN</td>
+            <td>1 ~ 2^n - 1</td>
+            <td>1</td>
+            <td>累积确认</td>
+            <td>直接丢弃</td>
+          </tr>
+          <tr id="rowSR">
+            <td>SR</td>
+            <td>≤ 2^(n-1)</td>
+            <td>≤ 2^(n-1)</td>
+            <td>逐帧确认</td>
+            <td>先缓存再交付</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="math-card-inner">
+      <div><strong>通用窗口约束：</strong><span style="font-family:ui-monospace,monospace;font-weight:700;color:var(--blue);">W_T + W_R ≤ 2^n</span>（n 为帧序号比特数，如 n=3 时共 8 个序号 0~7，GBN 最大 W_T=7，SR 最大 W_T=W_R=4）。</div>
+      <div class="math-pass" id="utilMathBox"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Sandbox -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧪 交互实验台：丢包注入与窗口大小对比</span>
+    </div>
+    <div class="sandbox-panel">
+      <div style="font-size:12.5px;font-weight:700;color:#475569;">选择模拟丢包场景：</div>
+      <div class="loss-tabs">
+        <button class="loss-btn" id="lossNone" onclick="setLoss(-1)">✅ 无丢包</button>
+        <button class="loss-btn active" id="loss2" onclick="setLoss(2)">💥 2号帧丢失</button>
+        <button class="loss-btn" id="loss3" onclick="setLoss(3)">💥 3号帧丢失</button>
+      </div>
+
+      <div class="slider-row">
+        <span>窗口大小 W (GBN/SR): <strong id="winSizeVal" style="color:var(--blue);">4</strong></span>
+        <input type="range" id="winSlider" min="2" max="4" value="4" oninput="setWinSize(this.value)" />
+      </div>
+
+      <div class="compare-box" id="compareBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  let proto = "GBN"; // 'SW' | 'GBN' | 'SR'
+  let lostFrame = 2; // -1 (none), 2, 3
+  let winSize = 4;   // 2..4 for GBN/SR
+  let curStep = 0;
+  let playTimer = null;
+
+  function buildSteps() {
+    const W = proto === "SW" ? 1 : winSize;
+    const WR = proto === "SR" ? winSize : 1;
+    const steps = [];
+
+    if (proto === "SW") {
+      // Stop-and-Wait: send 0, 1, 2 (maybe lost), 3
+      const sAcked = [];
+      const rDeliv = [];
+      steps.push({
+        wt: 1, wr: 1, sBase: 0, rBase: 0, sAcked: [], sSent: [], rDeliv: [], rBuf: [],
+        retx: 0, warn: false, flights: [],
+        title: "初始状态：停等协议 W_T = 1, W_R = 1",
+        text: "停等协议每发送 1 帧就必须停下来等待 ACK，信道利用率最低，但实现最简单。"
+      });
+
+      let retxCount = 0;
+      const total = 4;
+      for (let f = 0; f < total; f++) {
+        if (f === lostFrame) {
+          steps.push({
+            wt: 1, wr: 1, sBase: f, rBase: f, sAcked: [...sAcked], sSent: [f], rDeliv: [...rDeliv], rBuf: [],
+            retx: retxCount, warn: true,
+            flights: [{ dir: "down", idx: f, label: `帧 ${f} 丢失!`, lost: true, color: "#e11d48" }],
+            title: `💥 发送帧 ${f}，但中途丢失！`,
+            text: `发送方发出帧 ${f} 后启动超时计时器。由于帧 ${f} 丢失，接收方收不到，不会发送 ACK。`
+          });
+          retxCount++;
+          steps.push({
+            wt: 1, wr: 1, sBase: f, rBase: f, sAcked: [...sAcked], sSent: [f], rDeliv: [...rDeliv], rBuf: [],
+            retx: retxCount, warn: true,
+            flights: [{ dir: "down", idx: f, label: `超时重传 帧 ${f}`, lost: false, color: "#d97706" }],
+            title: `⏱ 超时重传帧 ${f}`,
+            text: `超时计时器到期，发送方重传帧 ${f}。此次成功到达接收方！`
+          });
+        } else {
+          steps.push({
+            wt: 1, wr: 1, sBase: f, rBase: f, sAcked: [...sAcked], sSent: [f], rDeliv: [...rDeliv], rBuf: [],
+            retx: retxCount, warn: false,
+            flights: [{ dir: "down", idx: f, label: `发送 帧 ${f}`, lost: false, color: "#0284c7" }],
+            title: `发送方发送帧 ${f}`,
+            text: `发送窗口只允许发送帧 ${f}，发出后等待确认。`
+          });
+        }
+        rDeliv.push(f);
+        sAcked.push(f);
+        steps.push({
+          wt: 1, wr: 1, sBase: f + 1, rBase: f + 1, sAcked: [...sAcked], sSent: [], rDeliv: [...rDeliv], rBuf: [],
+          retx: retxCount, warn: false,
+          flights: [{ dir: "up", idx: f, label: `ACK ${f}`, lost: false, color: "#059669" }],
+          title: `接收方交付帧 ${f} 并回 ACK ${f}，窗口右移 1 格`,
+          text: `发送方收到 ACK ${f}，发送窗口与接收窗口同步向前滑动至帧 ${f + 1}。`
+        });
+      }
+      return steps;
+    }
+
+    if (proto === "GBN") {
+      // GBN: send 0, 1 first (slide to 2), then send window starting at 2 (2 .. 2+W-1)
+      steps.push({
+        wt: W, wr: 1, sBase: 0, rBase: 0, sAcked: [], sSent: [], rDeliv: [], rBuf: [],
+        retx: 0, warn: false, flights: [],
+        title: `初始状态：GBN (W_T = ${W}, W_R = 1)`,
+        text: `发送方可连续发送最多 ${W} 帧而无需等待 ACK；接收窗口 W_R 恒为 1，必须按序接收！`
+      });
+
+      // Step 1: Send 0, 1 smoothly
+      steps.push({
+        wt: W, wr: 1, sBase: 0, rBase: 0, sAcked: [], sSent: [0, 1], rDeliv: [], rBuf: [],
+        retx: 0, warn: false,
+        flights: [
+          { dir: "down", idx: 0, label: "帧 0", lost: false, color: "#0284c7" },
+          { dir: "down", idx: 1, label: "帧 1", lost: false, color: "#0284c7" }
+        ],
+        title: "连续发送帧 0、帧 1",
+        text: "帧 0 和帧 1 按序到达接收方，接收方全部接收并交付上层。"
+      });
+
+      steps.push({
+        wt: W, wr: 1, sBase: 2, rBase: 2, sAcked: [0, 1], sSent: [], rDeliv: [0, 1], rBuf: [],
+        retx: 0, warn: false,
+        flights: [
+          { dir: "up", idx: 1, label: "累积 ACK 1", lost: false, color: "#059669" }
+        ],
+        title: "接收方发送累积确认 ACK 1，窗口滑动至 [2]",
+        text: "GBN 支持累积确认：收到 ACK 1 表示 0 和 1 都已安全送达，发送窗口右移到 2。"
+      });
+
+      const batch = [];
+      for (let i = 0; i < W; i++) batch.push(2 + i);
+
+      if (lostFrame === -1) {
+        steps.push({
+          wt: W, wr: 1, sBase: 2, rBase: 2, sAcked: [0, 1], sSent: batch, rDeliv: [0, 1], rBuf: [],
+          retx: 0, warn: false,
+          flights: batch.map(idx => ({ dir: "down", idx, label: `帧 ${idx}`, lost: false, color: "#0284c7" })),
+          title: `流水线满窗发送：帧 ${batch.join(", ")}`,
+          text: `无丢包情况下，发送方一口气发满窗口内全部 ${W} 帧，信道利用率大幅提升！`
+        });
+        const endIdx = 2 + W - 1;
+        steps.push({
+          wt: W, wr: 1, sBase: 2 + W, rBase: 2 + W, sAcked: [0, 1, ...batch], sSent: [], rDeliv: [0, 1, ...batch], rBuf: [],
+          retx: 0, warn: false,
+          flights: [{ dir: "up", idx: endIdx, label: `累积 ACK ${endIdx}`, lost: false, color: "#059669" }],
+          title: `🎉 累积确认 ACK ${endIdx}，本批全部交付`,
+          text: `所有帧按序到达，接收方回累积 ACK ${endIdx}，窗口顺滑前移。`
+        });
+      } else {
+        // lostFrame is 2 or 3
+        const flights = batch.map(idx => ({
+          dir: "down",
+          idx,
+          label: idx === lostFrame ? `帧 ${idx} 丢失!` : `帧 ${idx}`,
+          lost: idx === lostFrame,
+          color: idx === lostFrame ? "#e11d48" : "#0284c7"
+        }));
+        const beforeLost = batch.filter(i => i < lostFrame);
+        const afterLost = batch.filter(i => i > lostFrame);
+        const newRBase = lostFrame;
+        steps.push({
+          wt: W, wr: 1, sBase: 2, rBase: newRBase, sAcked: [0, 1], sSent: batch,
+          rDeliv: [0, 1, ...beforeLost], rBuf: [],
+          retx: 0, warn: true, flights,
+          title: `💥 发送帧 ${batch.join(", ")}，但【帧 ${lostFrame}】丢失！`,
+          text: beforeLost.length > 0
+            ? `帧 ${beforeLost.join(",")} 成功交付；但帧 ${lostFrame} 丢失！后续到达的帧 ${afterLost.join(",")} 虽无误，但因 W_R=1 不按序，被接收方【全部丢弃】！`
+            : `帧 ${lostFrame} 丢失！后续到达的帧 ${afterLost.join(",")} 虽无差错，但因 GBN 接收窗口 W_R=1，接收方将其【全部丢弃】！`
+        });
+
+        const lastGood = lostFrame - 1;
+        steps.push({
+          wt: W, wr: 1, sBase: lostFrame, rBase: lostFrame,
+          sAcked: [0, 1, ...beforeLost], sSent: [lostFrame, ...afterLost],
+          rDeliv: [0, 1, ...beforeLost], rBuf: [],
+          retx: 0, warn: true,
+          flights: [{ dir: "up", idx: lastGood, label: `重复 ACK ${lastGood}`, lost: false, color: "#d97706" }],
+          title: `接收方丢弃乱序帧，只回重复 ACK ${lastGood}`,
+          text: `接收方苦等帧 ${lostFrame}，只能重发最近按序收到的 ACK ${lastGood}。发送方窗口停在 ${lostFrame} 等待超时。`
+        });
+
+        const retxList = [lostFrame, ...afterLost];
+        steps.push({
+          wt: W, wr: 1, sBase: lostFrame, rBase: lostFrame,
+          sAcked: [0, 1, ...beforeLost], sSent: retxList,
+          rDeliv: [0, 1, ...beforeLost], rBuf: [],
+          retx: retxList.length, warn: true,
+          flights: retxList.map(idx => ({ dir: "down", idx, label: `重传 ${idx}`, lost: false, color: "#d97706" })),
+          title: `⏱ GBN 超时“后退 N 帧”：重传全部 ${retxList.length} 帧！`,
+          text: `帧 ${lostFrame} 超时！GBN 必须把从帧 ${lostFrame} 开始已发的全部 ${retxList.length} 帧（帧 ${retxList.join(", ")}）统统重传一遍！`
+        });
+
+        const endIdx = batch[batch.length - 1];
+        steps.push({
+          wt: W, wr: 1, sBase: 2 + W, rBase: 2 + W,
+          sAcked: [0, 1, ...batch], sSent: [],
+          rDeliv: [0, 1, ...batch], rBuf: [],
+          retx: retxList.length, warn: false,
+          flights: [{ dir: "up", idx: endIdx, label: `累积 ACK ${endIdx}`, lost: false, color: "#059669" }],
+          title: `🎉 重传成功！累积 ACK ${endIdx}，窗口前移`,
+          text: `本次因 1 个帧丢失，GBN 共被迫重传了 ${retxList.length} 帧。切换到 SR 对比看看吧！`
+        });
+      }
+      return steps;
+    }
+
+    // SR Protocol
+    steps.push({
+      wt: W, wr: WR, sBase: 0, rBase: 0, sAcked: [], sSent: [], rDeliv: [], rBuf: [],
+      retx: 0, warn: false, flights: [],
+      title: `初始状态：选择重传 SR (W_T = ${W}, W_R = ${WR})`,
+      text: `SR 接收方也拥有大小为 ${WR} 的接收窗口，可以缓存乱序到达的正确帧，并逐帧发送独立 ACK！`
+    });
+
+    steps.push({
+      wt: W, wr: WR, sBase: 2, rBase: 2, sAcked: [0, 1], sSent: [], rDeliv: [0, 1], rBuf: [],
+      retx: 0, warn: false,
+      flights: [
+        { dir: "up", idx: 0, label: "ACK 0", lost: false, color: "#059669" },
+        { dir: "up", idx: 1, label: "ACK 1", lost: false, color: "#059669" }
+      ],
+      title: "帧 0、帧 1 逐帧确认完毕，窗口滑至 [2]",
+      text: "SR 不使用累积确认，而是对每一帧单独确认。帧 0、1 交付后双方窗口均移至 2。"
+    });
+
+    const batch = [];
+    for (let i = 0; i < W; i++) batch.push(2 + i);
+
+    if (lostFrame === -1) {
+      steps.push({
+        wt: W, wr: WR, sBase: 2, rBase: 2, sAcked: [0, 1], sSent: batch, rDeliv: [0, 1], rBuf: [],
+        retx: 0, warn: false,
+        flights: batch.map(idx => ({ dir: "down", idx, label: `帧 ${idx}`, lost: false, color: "#0284c7" })),
+        title: `流水线发送帧 ${batch.join(", ")}`,
+        text: `无丢包时，${W} 帧全部顺利到达接收窗口。`
+      });
+      steps.push({
+        wt: W, wr: WR, sBase: 2 + W, rBase: 2 + W, sAcked: [0, 1, ...batch], sSent: [], rDeliv: [0, 1, ...batch], rBuf: [],
+        retx: 0, warn: false,
+        flights: batch.map(idx => ({ dir: "up", idx, label: `ACK ${idx}`, lost: false, color: "#059669" })),
+        title: `🎉 逐帧返回 ACK，双方窗口前移`,
+        text: `所有帧均收到独立 ACK，双方窗口滑动至 ${2 + W}。`
+      });
+    } else {
+      const beforeLost = batch.filter(i => i < lostFrame);
+      const afterLost = batch.filter(i => i > lostFrame);
+      const flights = batch.map(idx => ({
+        dir: "down",
+        idx,
+        label: idx === lostFrame ? `帧 ${idx} 丢失!` : `帧 ${idx}`,
+        lost: idx === lostFrame,
+        color: idx === lostFrame ? "#e11d48" : "#0284c7"
+      }));
+
+      steps.push({
+        wt: W, wr: WR, sBase: 2, rBase: lostFrame,
+        sAcked: [0, 1], sSent: batch,
+        rDeliv: [0, 1, ...beforeLost], rBuf: [...afterLost],
+        retx: 0, warn: true, flights,
+        title: `💥 帧 ${lostFrame} 丢失，但 SR 缓存了乱序帧 ${afterLost.join(", ")}！`,
+        text: `关键差异：虽然帧 ${lostFrame} 丢失，但后续帧 ${afterLost.join(", ")} 落在接收窗口 W_R 内，接收方将其【紫色缓存】而不丢弃！`
+      });
+
+      const ackedNow = [...beforeLost, ...afterLost];
+      steps.push({
+        wt: W, wr: WR, sBase: lostFrame, rBase: lostFrame,
+        sAcked: [0, 1, ...ackedNow], sSent: [lostFrame],
+        rDeliv: [0, 1, ...beforeLost], rBuf: [...afterLost],
+        retx: 0, warn: false,
+        flights: ackedNow.map(idx => ({ dir: "up", idx, label: `ACK ${idx}`, lost: false, color: "#7c3aed" })),
+        title: `接收方逐帧回复 ACK ${ackedNow.join(", ")}`,
+        text: `发送方收到这些独立 ACK 后标记对应帧已确认，只需等待缺失的帧 ${lostFrame} 超时。`
+      });
+
+      steps.push({
+        wt: W, wr: WR, sBase: lostFrame, rBase: lostFrame,
+        sAcked: [0, 1, ...ackedNow], sSent: [lostFrame],
+        rDeliv: [0, 1, ...beforeLost], rBuf: [...afterLost],
+        retx: 1, warn: true,
+        flights: [{ dir: "down", idx: lostFrame, label: `仅重传 帧 ${lostFrame}`, lost: false, color: "#d97706" }],
+        title: `⚡ SR 精准“选择重传”：只重传帧 ${lostFrame}（仅 1 帧！）`,
+        text: `帧 ${lostFrame} 独立计时器超时，发送方只重传帧 ${lostFrame} 这 1 帧，极大节省了带宽！`
+      });
+
+      steps.push({
+        wt: W, wr: WR, sBase: 2 + W, rBase: 2 + W,
+        sAcked: [0, 1, ...batch], sSent: [],
+        rDeliv: [0, 1, ...batch], rBuf: [],
+        retx: 1, warn: false,
+        flights: [{ dir: "up", idx: lostFrame, label: `ACK ${lostFrame}`, lost: false, color: "#059669" }],
+        title: `🎉 补齐空缺！连同缓存帧一并交付上层`,
+        text: `帧 ${lostFrame} 到达后，与缓存中的帧 ${afterLost.join(", ")} 拼成连续序列一并交付，双方窗口一次性大幅右移至 ${2 + W}！`
+      });
+    }
+
+    return steps;
+  }
+
+  function svgEl(tag, attrs, textContent) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    if (textContent !== undefined) el.textContent = textContent;
+    return el;
+  }
+
+  function renderSVG(step) {
+    const svg = document.getElementById("winSvg");
+    svg.innerHTML = "";
+
+    const defs = svgEl("defs", {});
+    const colors = ["#0284c7", "#059669", "#7c3aed", "#d97706", "#e11d48"];
+    colors.forEach((c, i) => {
+      const m = svgEl("marker", { id: "a_" + i, viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "6", markerHeight: "6", orient: "auto-start-reverse" });
+      m.appendChild(svgEl("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: c }));
+      defs.appendChild(m);
+    });
+    svg.appendChild(defs);
+    const cIdx = c => Math.max(0, colors.indexOf(c));
+
+    const startX = 36;
+    const cellW = 48;
+    const gap = 4;
+    const sY = 32;
+    const rY = 216;
+    const cellH = 38;
+
+    // Labels
+    svg.appendChild(svgEl("text", { x: 16, y: 20, "font-size": 12, "font-weight": 800, fill: "#0369a1" }, `发送方 (Sender) · 窗口 W_T = ${step.wt}`));
+    svg.appendChild(svgEl("text", { x: 16, y: 274, "font-size": 12, "font-weight": 800, fill: "#6d28d9" }, `接收方 (Receiver) · 窗口 W_R = ${step.wr}`));
+
+    // Sender & Receiver 8 frames (0..7)
+    for (let i = 0; i < 8; i++) {
+      const x = startX + i * (cellW + gap);
+
+      // Sender frame color
+      let sFill = "#f8fafc", sStroke = "#cbd5e1", sText = "#64748b";
+      if (step.sAcked.includes(i)) {
+        sFill = "#d1fae5"; sStroke = "#059669"; sText = "#047857";
+      } else if (step.sSent.includes(i)) {
+        sFill = "#fef3c7"; sStroke = "#d97706"; sText = "#b45309";
+      } else if (i >= step.sBase && i < step.sBase + step.wt) {
+        sFill = "#e0f2fe"; sStroke = "#0284c7"; sText = "#0369a1";
+      }
+      svg.appendChild(svgEl("rect", { x, y: sY, width: cellW, height: cellH, rx: 7, fill: sFill, stroke: sStroke, "stroke-width": 1.6 }));
+      svg.appendChild(svgEl("text", { x: x + cellW / 2, y: sY + 24, "text-anchor": "middle", "font-size": 14, "font-weight": 800, "font-family": "ui-monospace, monospace", fill: sText }, String(i)));
+
+      // Receiver frame color
+      let rFill = "#f8fafc", rStroke = "#cbd5e1", rText = "#64748b";
+      if (step.rDeliv.includes(i)) {
+        rFill = "#d1fae5"; rStroke = "#059669"; rText = "#047857";
+      } else if (step.rBuf.includes(i)) {
+        rFill = "#ede9fe"; rStroke = "#7c3aed"; rText = "#6d28d9";
+      } else if (i >= step.rBase && i < step.rBase + step.wr) {
+        rFill = "#f5f3ff"; rStroke = "#8b5cf6"; rText = "#6d28d9";
+      }
+      svg.appendChild(svgEl("rect", { x, y: rY, width: cellW, height: cellH, rx: 7, fill: rFill, stroke: rStroke, "stroke-width": 1.6 }));
+      svg.appendChild(svgEl("text", { x: x + cellW / 2, y: rY + 24, "text-anchor": "middle", "font-size": 14, "font-weight": 800, "font-family": "ui-monospace, monospace", fill: rText }, String(i)));
+    }
+
+    // Sender Window Highlight Frame
+    if (step.sBase < 8) {
+      const sCount = Math.min(step.wt, 8 - step.sBase);
+      const swX = startX + step.sBase * (cellW + gap) - 4;
+      const swW = sCount * cellW + (sCount - 1) * gap + 8;
+      svg.appendChild(svgEl("rect", { x: swX, y: sY - 5, width: swW, height: cellH + 10, rx: 10, fill: "none", stroke: "#0284c7", "stroke-width": 2.4, "stroke-dasharray": "6 3" }));
+    }
+
+    // Receiver Window Highlight Frame
+    if (step.rBase < 8) {
+      const rCount = Math.min(step.wr, 8 - step.rBase);
+      const rwX = startX + step.rBase * (cellW + gap) - 4;
+      const rwW = rCount * cellW + (rCount - 1) * gap + 8;
+      svg.appendChild(svgEl("rect", { x: rwX, y: rY - 5, width: rwW, height: cellH + 10, rx: 10, fill: "none", stroke: "#7c3aed", "stroke-width": 2.4, "stroke-dasharray": "6 3" }));
+    }
+
+    // Channel Divider hint
+    svg.appendChild(svgEl("line", { x1: 20, y1: 143, x2: 460, y2: 143, stroke: "#f1f5f9", "stroke-width": 1.5, "stroke-dasharray": "4 4" }));
+
+    // Flying Packets / ACKs
+    step.flights.forEach((fl, k) => {
+      const cx = startX + fl.idx * (cellW + gap) + cellW / 2;
+      const yTop = sY + cellH + 8;
+      const yBot = rY - 8;
+      const isDown = fl.dir === "down";
+      const y1 = isDown ? yTop : yBot;
+      const y2 = fl.lost ? (yTop + yBot) / 2 + 4 : (isDown ? yBot : yTop);
+
+      const lineAttrs = {
+        x1: cx, y1: y1, x2: cx, y2: y2,
+        stroke: fl.color,
+        "stroke-width": 2.5,
+        class: fl.lost ? "" : "flow-line"
+      };
+      if (!fl.lost) lineAttrs["marker-end"] = `url(#a_${cIdx(fl.color)})`;
+      svg.appendChild(svgEl("line", lineAttrs));
+
+      // Pulse dot
+      const dotY = fl.lost ? y2 : (y1 + (y2 - y1) * 0.65);
+      svg.appendChild(svgEl("circle", { cx, cy: dotY, r: 7.5, fill: fl.color, opacity: 0.28, class: "pulse-halo" }));
+      svg.appendChild(svgEl("circle", { cx, cy: dotY, r: 4, fill: fl.color, stroke: "#ffffff", "stroke-width": 1.4 }));
+
+      if (fl.lost) {
+        svg.appendChild(svgEl("circle", { cx, cy: y2, r: 9, fill: "#ffe4e6", stroke: "#e11d48", "stroke-width": 1.6 }));
+        svg.appendChild(svgEl("text", { x: cx, y: y2 + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#e11d48" }, "✕"));
+      }
+
+      // Label badge staggered vertically if multiple
+      const lblY = 108 + (k % 3) * 24;
+      const pillW = Math.max(48, fl.label.length * 7.2 + 12);
+      const pillX = Math.max(8, Math.min(472 - pillW, cx - pillW / 2));
+      svg.appendChild(svgEl("rect", { x: pillX, y: lblY - 11, width: pillW, height: 17, rx: 8, fill: "#ffffff", stroke: fl.color, "stroke-width": 1.3 }));
+      svg.appendChild(svgEl("text", { x: pillX + pillW / 2, y: lblY + 1, "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: fl.color }, fl.label));
+    });
+  }
+
+  function updateMathAndSandbox() {
+    const W = proto === "SW" ? 1 : winSize;
+    // Utilization example: T_D = 1 ms, RTT = 4 ms -> T_total = 5 ms
+    const swUtil = Math.round((1 / 5) * 100);
+    const curUtil = Math.min(100, Math.round((W / 5) * 100));
+    document.getElementById("utilMathBox").innerHTML =
+      `信道利用率心算（设发送时延 T_D = 1 ms，往返时延 RTT = 4 ms）：<br>` +
+      `• 停等协议 U = T_D / (T_D + RTT) = 1 / (1 + 4) = <b>${swUtil}%</b><br>` +
+      `• 当前窗口 W_T = <b>${W}</b> 时：U = min(1, ${W}×1 / 5) = <b>${curUtil}%</b>`;
+
+    const gbnRetx = lostFrame === -1 ? 0 : (2 + winSize - lostFrame);
+    const srRetx = lostFrame === -1 ? 0 : 1;
+    document.getElementById("compareBox").innerHTML =
+      lostFrame === -1
+        ? `当前为 <strong>无丢包</strong> 场景，窗口大小 W = <strong>${winSize}</strong>。GBN 与 SR 均无需重传（重传 0 帧），流水线效率一致。`
+        : `当前场景：窗口 W = <strong>${winSize}</strong>，<strong>帧 ${lostFrame} 丢失</strong>：<br>` +
+          `• <strong style="color:#d97706;">GBN (后退N帧)</strong>：必须重传帧 ${lostFrame} 及之后已发的全部帧 → 共重传 <strong style="color:#e11d48;">${gbnRetx} 帧</strong>！<br>` +
+          `• <strong style="color:#7c3aed;">SR (选择重传)</strong>：后续正确帧已缓存，仅重传帧 ${lostFrame} → 共重传 <strong style="color:#059669;">${srRetx} 帧</strong>！`;
+
+    document.getElementById("rowSW").classList.toggle("row-active", proto === "SW");
+    document.getElementById("rowGBN").classList.toggle("row-active", proto === "GBN");
+    document.getElementById("rowSR").classList.toggle("row-active", proto === "SR");
+  }
+
+  function render() {
+    const steps = buildSteps();
+    if (curStep >= steps.length) curStep = steps.length - 1;
+    if (curStep < 0) curStep = 0;
+    const st = steps[curStep];
+
+    renderSVG(st);
+    document.getElementById("stepCounter").textContent = `步骤 ${curStep + 1} / ${steps.length}`;
+    document.getElementById("statWT").textContent = `W_T = ${st.wt}`;
+    document.getElementById("statWR").textContent = `W_R = ${st.wr}`;
+    document.getElementById("statRetx").textContent = `${st.retx} 帧`;
+
+    const pct = steps.length > 1 ? (curStep / (steps.length - 1)) * 100 : 100;
+    document.getElementById("progressFill").style.width = pct + "%";
+
+    const exBox = document.getElementById("explainBox");
+    exBox.className = st.warn ? "explain-box warn" : "explain-box";
+    document.getElementById("explainTitle").textContent = st.title;
+    document.getElementById("explainText").textContent = st.text;
+
+    document.getElementById("btnPrev").disabled = curStep === 0;
+    document.getElementById("btnNext").disabled = curStep === steps.length - 1;
+
+    updateMathAndSandbox();
+  }
+
+  function stopPlay() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+      document.getElementById("btnPlay").textContent = "自动播放";
+    }
+  }
+
+  window.switchProto = function(p) {
+    stopPlay();
+    proto = p;
+    document.getElementById("tabSW").classList.toggle("active", p === "SW");
+    document.getElementById("tabGBN").classList.toggle("active", p === "GBN");
+    document.getElementById("tabSR").classList.toggle("active", p === "SR");
+    curStep = 0;
+    render();
+  };
+
+  window.setLoss = function(f) {
+    stopPlay();
+    lostFrame = f;
+    document.getElementById("lossNone").classList.toggle("active", f === -1);
+    document.getElementById("lossNone").classList.toggle("ok", f === -1);
+    document.getElementById("loss2").classList.toggle("active", f === 2);
+    document.getElementById("loss3").classList.toggle("active", f === 3);
+    curStep = 0;
+    render();
+  };
+
+  window.setWinSize = function(v) {
+    stopPlay();
+    winSize = parseInt(v, 10);
+    document.getElementById("winSizeVal").textContent = winSize;
+    curStep = 0;
+    render();
+  };
+
+  window.nextStep = function() {
+    const steps = buildSteps();
+    if (curStep < steps.length - 1) { curStep++; render(); } else { stopPlay(); }
+  };
+
+  window.prevStep = function() {
+    stopPlay();
+    if (curStep > 0) { curStep--; render(); }
+  };
+
+  window.resetStep = function() {
+    stopPlay();
+    curStep = 0;
+    render();
+  };
+
+  window.togglePlay = function() {
+    if (playTimer) {
+      stopPlay();
+    } else {
+      const steps = buildSteps();
+      if (curStep >= steps.length - 1) curStep = 0;
+      render();
+      document.getElementById("btnPlay").textContent = "暂停";
+      playTimer = setInterval(() => {
+        const s = buildSteps();
+        if (curStep < s.length - 1) { curStep++; render(); } else { stopPlay(); }
+      }, 1500);
+    }
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

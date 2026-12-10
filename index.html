@@ -244,11 +244,11 @@
         按数据结构、操作系统、计算机组成原理、计算机网络四大核心课程分类整理的点击交互式 HTML 动画，打开浏览器即可直接演练。
       </p>
       <div class="tabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (8)</button>
-        <button class="tab" data-filter="data-structures">数据结构 (2)</button>
-        <button class="tab" data-filter="operating-systems">操作系统 (3)</button>
-        <button class="tab" data-filter="computer-organization">计算机组成原理 (3)</button>
-        <button class="tab" data-filter="computer-networks">计算机网络 (0)</button>
+        <button class="tab active" data-filter="all">全部 (19)</button>
+        <button class="tab" data-filter="data-structures">数据结构 (7)</button>
+        <button class="tab" data-filter="operating-systems">操作系统 (4)</button>
+        <button class="tab" data-filter="computer-organization">计算机组成原理 (4)</button>
+        <button class="tab" data-filter="computer-networks">计算机网络 (4)</button>
       </div>
     </header>
 
@@ -277,6 +277,61 @@
             </div>
             <div class="card-footer">
               <span class="filename">expression-stack-conversion.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+
+          <a class="card" href="./data-structures/kmp-pattern-matching.html">
+            <div>
+              <div class="card-title">KMP 模式匹配与 next / nextval 数组</div>
+              <div class="card-desc">408 1-indexed 口径演示 next/nextval 推导与主串指针不回溯滑动匹配，支持自定义串。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">kmp-pattern-matching.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+
+          <a class="card" href="./data-structures/binary-tree-traversal-and-threading.html">
+            <div>
+              <div class="card-title">二叉树四种遍历与中序线索化</div>
+              <div class="card-desc">覆盖前/中/后/层序遍历栈与队列追踪，以及中序线索二叉树 ltag/rtag 虚线前驱后继。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">binary-tree-traversal-and-threading.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+
+          <a class="card" href="./data-structures/dijkstra-shortest-path.html">
+            <div>
+              <div class="card-title">Dijkstra 单源最短路径算法</div>
+              <div class="card-desc">带权有向图动态光点松弛，同步更新 final[] / dist[] / path[] 三表并支持切换源点与改权。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">dijkstra-shortest-path.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+
+          <a class="card" href="./data-structures/b-tree-operations.html">
+            <div>
+              <div class="card-title">B 树插入分裂与删除合并</div>
+              <div class="card-desc">演示 3 阶/4 阶 B 树关键字插入上溢分裂、删除下溢借位与合并，支持实时插删实验。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">b-tree-operations.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+
+          <a class="card" href="./data-structures/avl-tree-rotations.html">
+            <div>
+              <div class="card-title">AVL 平衡二叉树四种旋转（LL/RR/LR/RL）</div>
+              <div class="card-desc">实时标注平衡因子 BF 与最小不平衡子树，分步演示四种旋转动画并支持自由插入节点。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">avl-tree-rotations.html</span>
               <span>打开演示 →</span>
             </div>
           </a>
@@ -321,6 +376,17 @@
               <span>打开演示 →</span>
             </div>
           </a>
+
+          <a class="card" href="./operating-systems/bankers-algorithm-deadlock.html">
+            <div>
+              <div class="card-title">银行家算法与安全性检查</div>
+              <div class="card-desc">动态扫描 Max/Alloc/Need 矩阵与 Work 向量，逐步构造安全序列并支持自定义资源请求试探。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">bankers-algorithm-deadlock.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
         </div>
       </section>
 
@@ -362,6 +428,17 @@
               <span>打开演示 →</span>
             </div>
           </a>
+
+          <a class="card" href="./computer-organization/ieee754-floating-point.html">
+            <div>
+              <div class="card-title">IEEE 754 单精度浮点数编码拆解</div>
+              <div class="card-desc">分步拆解 32 位 S / E(移码+127) / M(隐含1) 编码与十六进制转换，支持任意十进制实时实验。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">ieee754-floating-point.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
         </div>
       </section>
 
@@ -370,7 +447,51 @@
           <h2 class="category-title"><span class="dot dot-cn"></span>计算机网络</h2>
           <span class="category-slug">computer-networks/</span>
         </div>
-        <div class="empty-state">暂无动画，后续上传至 <code>computer-networks/</code> 后可在此展示。</div>
+        <div class="grid">
+          <a class="card" href="./computer-networks/tcp-handshake-and-teardown.html">
+            <div>
+              <div class="card-title">TCP 三次握手与四次挥手</div>
+              <div class="card-desc">时序图动态演示 SYN/ACK/FIN、seq/ack 变化、TCP 状态机与 2MSL 丢包重传实验。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">tcp-handshake-and-teardown.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+
+          <a class="card" href="./computer-networks/sliding-window-and-arq.html">
+            <div>
+              <div class="card-title">停等、GBN 与 SR 滑动窗口协议</div>
+              <div class="card-desc">动态对比发送/接收窗口滑动、丢包超时重传（后退 N 帧 vs 选择重传）与信道利用率公式。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">sliding-window-and-arq.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+
+          <a class="card" href="./computer-networks/tcp-congestion-control.html">
+            <div>
+              <div class="card-title">TCP 拥塞控制（慢开始 / 拥塞避免 / 快恢复）</div>
+              <div class="card-desc">动态 cwnd / ssthresh 折线图逐轮演进，支持任意轮次注入超时或 3 个冗余 ACK 观察曲线变化。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">tcp-congestion-control.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+
+          <a class="card" href="./computer-networks/ipv4-subnetting-and-lpm.html">
+            <div>
+              <div class="card-title">IPv4 子网划分、CIDR 聚合与最长前缀匹配</div>
+              <div class="card-desc">按位与比特对齐可视化、路由表最长前缀匹配查找与交互式 /24~/30 子网计算器。</div>
+            </div>
+            <div class="card-footer">
+              <span class="filename">ipv4-subnetting-and-lpm.html</span>
+              <span>打开演示 →</span>
+            </div>
+          </a>
+        </div>
       </section>
     </main>
 

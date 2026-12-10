@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：Dijkstra 单源最短路径交互动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --card-inner: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Progress */
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.2s ease;
+  }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  .signal-dot {
+    transition: cx 0.28s cubic-bezier(0.22, 1, 0.36, 1), cy 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .pulse-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+  @keyframes dashMove {
+    to { stroke-dashoffset: -20; }
+  }
+  .arc-flow {
+    stroke-dasharray: 6 4;
+    animation: dashMove 0.65s linear infinite;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* Telemetry */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 15.5px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--blue);
+  }
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* 3-Row Table */
+  .table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.2px;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  th, td {
+    padding: 7px 5px;
+    border-bottom: 1px solid #f1f5f9;
+    border-right: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  }
+  .cell-final {
+    background: var(--green-soft);
+    color: #065f46;
+    font-weight: 800;
+  }
+  .cell-updated {
+    background: var(--amber-soft);
+    color: #b45309;
+    font-weight: 800;
+  }
+  .cell-cur {
+    background: var(--blue-soft);
+    color: #0369a1;
+    font-weight: 800;
+  }
+
+  /* Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-text {
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.65; background: #e2e8f0; color: #0f172a; }
+
+  /* Mental Math Box */
+  .math-card-inner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+  }
+  .math-pass {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 7px;
+    font-size: 11.8px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+  .pill-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-right: 4px;
+  }
+  .rule-list {
+    margin-top: 8px;
+    padding-left: 16px;
+    font-size: 12.6px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* Sandbox */
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .section-lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  .src-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .src-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 4px;
+    font-size: 12.5px;
+    font-weight: 800;
+    font-family: ui-monospace, monospace;
+    color: #334155;
+    cursor: pointer;
+  }
+  .src-btn.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .preset-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 6px;
+    font-size: 11.8px;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+  }
+  .preset-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: #f0f9ff;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--blue);
+  }
+  .lab-tip {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构 · 图与最短路径</span>
+    <h1>Dijkstra 单源最短路径交互动画</h1>
+    <div class="subtitle">实时联动 final[] / dist[] / path[] 三行核心表 · 松弛光点与最短路径树高亮</div>
+  </div>
+
+  <!-- 模块一：分步动画演示区 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 动态带权有向图与松弛轨迹</span>
+      <span class="step-counter" id="stepBadge">步骤 1 / 1</span>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- SVG 画布 -->
+    <div class="stage-wrap">
+      <svg id="graphSvg" viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" aria-label="Dijkstra 最短路径画布">
+        <defs>
+          <marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+          </marker>
+          <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+          </marker>
+          <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+          </marker>
+          <marker id="arrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+          </marker>
+        </defs>
+
+        <!-- 顶部状态条 -->
+        <rect x="6" y="4" width="448" height="24" rx="7" fill="#f8fafc" stroke="#e2e8f0" />
+        <text id="svgTitleText" x="16" y="20" font-size="11" font-weight="700" fill="#0369a1">源点：V0 · 贪心选最小 dist[] 顶点</text>
+        <text id="svgAuxText" x="444" y="20" text-anchor="end" font-size="10.5" font-weight="600" fill="#64748b">5 顶点带权有向图</text>
+
+        <g id="edgeLayer"></g>
+        <g id="nodeLayer"></g>
+
+        <!-- 信号光点 -->
+        <g id="signalGroup" style="display:none;">
+          <circle id="signalHalo" cx="0" cy="0" r="9" fill="#d97706" opacity="0.28" class="pulse-halo signal-dot" />
+          <circle id="signalDot" cx="0" cy="0" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1.5" class="signal-dot" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 图例 -->
+    <div class="legend">
+      <span class="legend-item"><i class="legend-dot" style="background:#0284c7;"></i>当前选中 u</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#059669;"></i>已确定 final=T</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#d97706;"></i>正在松弛 / 更新</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#cbd5e1;"></i>未确定顶点</span>
+    </div>
+
+    <!-- 实时指标 -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-val" id="statPick">V0</div>
+        <div class="stat-lbl">当前扩展顶点</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statFinal" style="color:var(--green);">1 / 5</div>
+        <div class="stat-lbl">已确定顶点数</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="statRelax" style="color:var(--amber);">0</div>
+        <div class="stat-lbl">累计松弛更新</div>
+      </div>
+    </div>
+
+    <!-- 实时 final[] / dist[] / path[] 三行核心表 -->
+    <div class="table-wrap" id="stateTableWrap"></div>
+
+    <!-- 分步讲解 -->
+    <div class="explain-box">
+      <div class="explain-title" id="explainTitle">准备就绪</div>
+      <div class="explain-text" id="explainText">点击“下一步”观察 Dijkstra 如何每轮选出最小 dist 顶点并松弛出边。</div>
+    </div>
+
+    <!-- 步进控制 -->
+    <div class="btn-row">
+      <button class="ctrl-btn btn-prev" id="btnPrev">上一步</button>
+      <button class="ctrl-btn btn-next" id="btnNext">下一步</button>
+      <button class="ctrl-btn btn-play" id="btnPlay">自动播放</button>
+      <button class="ctrl-btn btn-reset" id="btnReset">重播</button>
+    </div>
+  </div>
+
+  <!-- 模块二：整数心算与 408 考点 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场整数手算与必背要点</span>
+      <span class="badge" style="margin:0;">O(|V|²) 必考</span>
+    </div>
+    <div class="math-card-inner">
+      <div>
+        <span class="pill-tag" style="background:var(--blue-soft);color:var(--blue);">手算推演</span>
+        默认图以 <strong>V0</strong> 为源点，每轮从未确定顶点选最小 <code>dist</code>：
+      </div>
+      <div class="math-pass">
+        初始  : dist=[0, 10, ∞, ∞, 5]   选 V4(5)<br/>
+        第1轮 : 经 V4 松弛 → V1:5+3=8, V2:5+9=14, V3:5+2=7  选 V3(7)<br/>
+        第2轮 : 经 V3 松弛 → V2:7+6=13 &lt; 14 (更新!)         选 V1(8)<br/>
+        第3轮 : 经 V1 松弛 → V2:8+1=9  &lt; 13 (再更新!)       选 V2(9)<br/>
+        结果  : V0→V4(5), V0→V4→V3(7), V0→V4→V1(8), V0→V4→V1→V2(9)
+      </div>
+      <ul class="rule-list">
+        <li><strong>核心三数组：</strong><code>final[i]</code> 标记是否已找到最短路；<code>dist[i]</code> 存当前最短路径长度；<code>path[i]</code> 存路径上的直接前驱（逆推即可还原完整路径）。</li>
+        <li><strong>为什么不适用于负权边？</strong>Dijkstra 采用贪心策略，一旦将某顶点标记为 <code>final=true</code> 就永不再修改。若后续存在负权边，可能经由更远顶点绕回得到更短路径，从而导致结果错误。</li>
+        <li><strong>时间复杂度：</strong>朴素数组实现共 <code>|V|-1</code> 轮，每轮找最小值与扫描邻边各 <code>O(|V|)</code>，总时间复杂度为 <strong><code>O(|V|²)</code></strong>（使用小根堆优化可达 <code>O(|E| log |V|)</code>）。</li>
+        <li><strong>三大最短路径对比：</strong>无权图单源用 <strong>BFS</strong>；非负权单源用 <strong>Dijkstra</strong>；多源（允许负权边但无负环）用 <strong>Floyd</strong>（<code>O(|V|³)</code>）。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 模块三：底部交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 交互实验台（切换源点与动态调权）</span>
+    </div>
+    <div class="sandbox-panel">
+      <div>
+        <div class="section-lbl">选择源点（起点）：</div>
+        <div class="src-row" id="srcRow">
+          <button class="src-btn active" data-src="0">V0</button>
+          <button class="src-btn" data-src="1">V1</button>
+          <button class="src-btn" data-src="2">V2</button>
+          <button class="src-btn" data-src="3">V3</button>
+          <button class="src-btn" data-src="4">V4</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-lbl">权值预设方案：</div>
+        <div class="preset-row" id="presetRow">
+          <button class="preset-btn" data-preset="classic">① 408 经典图</button>
+          <button class="preset-btn" data-preset="direct">② V0→V1 直连更优</button>
+          <button class="preset-btn" data-preset="detour">③ 多级绕路反超</button>
+        </div>
+      </div>
+
+      <div class="slider-row">
+        <span>调整边 <strong>V0→V1</strong> 权值</span>
+        <input type="range" id="weightSlider" min="1" max="20" step="1" value="10" />
+        <span id="weightVal" style="font-family:monospace;font-weight:800;color:var(--blue);min-width:30px;text-align:right;">10</span>
+      </div>
+
+      <div class="slider-row">
+        <span>自动播放速度</span>
+        <input type="range" id="speedSlider" min="250" max="1400" step="50" value="750" />
+        <span id="speedVal" style="font-family:monospace;font-weight:700;min-width:52px;text-align:right;">750ms</span>
+      </div>
+
+      <div class="lab-tip" id="labTip">
+        试试把边 <strong>V0→V1</strong> 的权值调小到 <code>4</code>（低于 <code>V0→V4→V1</code> 的 5+3=8），观察最短路径树如何瞬间改变！
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const INF = 999999;
+
+  // Vertex positions (5 vertices V0..V4)
+  const NODES = [
+    { id: 0, label: "V0", x: 64, y: 140 },
+    { id: 1, label: "V1", x: 194, y: 68 },
+    { id: 2, label: "V2", x: 344, y: 68 },
+    { id: 3, label: "V3", x: 394, y: 178 },
+    { id: 4, label: "V4", x: 194, y: 206 }
+  ];
+
+  // Base edge list
+  function makeEdges(preset) {
+    if (preset === "direct") {
+      return [
+        { u: 0, v: 1, w: 4 },
+        { u: 0, v: 4, w: 6 },
+        { u: 1, v: 2, w: 2 },
+        { u: 1, v: 4, w: 3 },
+        { u: 4, v: 1, w: 5 },
+        { u: 4, v: 2, w: 9 },
+        { u: 4, v: 3, w: 2 },
+        { u: 2, v: 3, w: 4 },
+        { u: 3, v: 2, w: 6 }
+      ];
+    }
+    if (preset === "detour") {
+      return [
+        { u: 0, v: 1, w: 15 },
+        { u: 0, v: 4, w: 2 },
+        { u: 1, v: 2, w: 1 },
+        { u: 1, v: 4, w: 3 },
+        { u: 4, v: 1, w: 2 },
+        { u: 4, v: 2, w: 12 },
+        { u: 4, v: 3, w: 3 },
+        { u: 2, v: 3, w: 2 },
+        { u: 3, v: 2, w: 4 }
+      ];
+    }
+    // classic 408 / CLRS
+    return [
+      { u: 0, v: 1, w: 10 },
+      { u: 0, v: 4, w: 5 },
+      { u: 1, v: 2, w: 1 },
+      { u: 1, v: 4, w: 2 },
+      { u: 4, v: 1, w: 3 },
+      { u: 4, v: 2, w: 9 },
+      { u: 4, v: 3, w: 2 },
+      { u: 2, v: 3, w: 4 },
+      { u: 3, v: 2, w: 6 }
+    ];
+  }
+
+  let edges = makeEdges("classic");
+  let sourceId = 0;
+  let steps = [];
+  let curStep = 0;
+  let timer = null;
+  let speedMs = 750;
+
+  // DOM refs
+  const stepBadge = document.getElementById("stepBadge");
+  const progressFill = document.getElementById("progressFill");
+  const svgTitleText = document.getElementById("svgTitleText");
+  const svgAuxText = document.getElementById("svgAuxText");
+  const edgeLayer = document.getElementById("edgeLayer");
+  const nodeLayer = document.getElementById("nodeLayer");
+  const signalGroup = document.getElementById("signalGroup");
+  const signalHalo = document.getElementById("signalHalo");
+  const signalDot = document.getElementById("signalDot");
+  const statPick = document.getElementById("statPick");
+  const statFinal = document.getElementById("statFinal");
+  const statRelax = document.getElementById("statRelax");
+  const stateTableWrap = document.getElementById("stateTableWrap");
+  const explainTitle = document.getElementById("explainTitle");
+  const explainText = document.getElementById("explainText");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const btnPlay = document.getElementById("btnPlay");
+  const btnReset = document.getElementById("btnReset");
+  const weightSlider = document.getElementById("weightSlider");
+  const weightVal = document.getElementById("weightVal");
+  const speedSlider = document.getElementById("speedSlider");
+  const speedVal = document.getElementById("speedVal");
+  const labTip = document.getElementById("labTip");
+
+  function el(tag, attrs, text) {
+    const node = document.createElementNS(NS, tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function fmtDist(d) {
+    return d >= INF ? "∞" : String(d);
+  }
+
+  function buildDijkstraSteps(src, edgeList) {
+    const n = NODES.length;
+    const finalArr = new Array(n).fill(false);
+    const dist = new Array(n).fill(INF);
+    const path = new Array(n).fill(-1);
+    const list = [];
+    let relaxCount = 0;
+
+    // Initialize from source
+    dist[src] = 0;
+    finalArr[src] = true;
+    edgeList.forEach((e) => {
+      if (e.u === src && e.w < dist[e.v]) {
+        dist[e.v] = e.w;
+        path[e.v] = src;
+      }
+    });
+
+    list.push({
+      finalArr: finalArr.slice(),
+      dist: dist.slice(),
+      path: path.slice(),
+      currentU: src,
+      activeEdge: null,
+      updatedV: null,
+      newlyFinal: src,
+      relaxCount: 0,
+      title: `初始化源点 V${src}：final[${src}] = true, dist[${src}] = 0`,
+      desc: `将源点 V${src} 的所有直接出边权值写入 dist[] 并记录前驱 path[] = ${src}，其余不可达顶点距离暂设为 ∞。`
+    });
+
+    for (let round = 1; round < n; round++) {
+      // Find unfinalized vertex with minimum dist
+      let u = -1;
+      let minD = INF;
+      for (let i = 0; i < n; i++) {
+        if (!finalArr[i] && dist[i] < minD) {
+          minD = dist[i];
+          u = i;
+        }
+      }
+      if (u === -1) break;
+
+      finalArr[u] = true;
+      list.push({
+        finalArr: finalArr.slice(),
+        dist: dist.slice(),
+        path: path.slice(),
+        currentU: u,
+        activeEdge: null,
+        updatedV: null,
+        newlyFinal: u,
+        relaxCount,
+        title: `第 ${round} 轮选点：确定 V${u}（最小 dist[${u}] = ${minD}）`,
+        desc: `在所有未确定顶点中，V${u} 的当前最短距离最小（${minD}）。标记 final[${u}] = true，接下来扫描 V${u} 的所有出边尝试松弛。`
+      });
+
+      const outEdges = edgeList.filter((e) => e.u === u);
+      for (const e of outEdges) {
+        const v = e.v;
+        if (finalArr[v]) continue;
+        const cand = dist[u] + e.w;
+        const oldD = dist[v];
+        if (cand < oldD) {
+          dist[v] = cand;
+          path[v] = u;
+          relaxCount++;
+          list.push({
+            finalArr: finalArr.slice(),
+            dist: dist.slice(),
+            path: path.slice(),
+            currentU: u,
+            activeEdge: { u, v, w: e.w, success: true },
+            updatedV: v,
+            newlyFinal: null,
+            relaxCount,
+            title: `松弛成功！V${u}→V${v}：${dist[u]} + ${e.w} = ${cand} < ${fmtDist(oldD)}`,
+            desc: `经由 V${u} 到达 V${v} 更近！更新 dist[${v}] = ${cand}，前驱 path[${v}] = ${u}。`
+          });
+        } else {
+          list.push({
+            finalArr: finalArr.slice(),
+            dist: dist.slice(),
+            path: path.slice(),
+            currentU: u,
+            activeEdge: { u, v, w: e.w, success: false },
+            updatedV: null,
+            newlyFinal: null,
+            relaxCount,
+            title: `检查 V${u}→V${v}：${dist[u]} + ${e.w} = ${cand} ≥ ${fmtDist(oldD)}`,
+            desc: `不比当前记录的 dist[${v}] = ${fmtDist(oldD)} 更短，保持原值不变。`
+          });
+        }
+      }
+    }
+
+    // Build summary of paths
+    const summaryParts = [];
+    for (let i = 0; i < n; i++) {
+      if (i === src) continue;
+      summaryParts.push(`V${i}:${fmtDist(dist[i])}`);
+    }
+    list.push({
+      finalArr: finalArr.slice(),
+      dist: dist.slice(),
+      path: path.slice(),
+      currentU: null,
+      activeEdge: null,
+      updatedV: null,
+      newlyFinal: null,
+      relaxCount,
+      title: `Dijkstra 算法完成！（源点 V${src}）`,
+      desc: `所有可达顶点的最短路径树已确定（绿色高亮边）。各点最短距离：${summaryParts.join("，")}。`
+    });
+
+    return list;
+  }
+
+  function hasReverseEdge(u, v) {
+    return edges.some((e) => e.u === v && e.v === u);
+  }
+
+  function computeEdgeGeom(uNode, vNode, curved) {
+    const dx = vNode.x - uNode.x;
+    const dy = vNode.y - uNode.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const r = 19;
+
+    const sx = uNode.x + ux * r;
+    const sy = uNode.y + uy * r;
+    const ex = vNode.x - ux * (r + 3);
+    const ey = vNode.y - uy * (r + 3);
+
+    if (!curved) {
+      return {
+        d: `M ${sx} ${sy} L ${ex} ${ey}`,
+        lx: (sx + ex) / 2,
+        ly: (sy + ey) / 2,
+        dotX: (sx + ex) / 2,
+        dotY: (sy + ey) / 2
+      };
+    }
+    // Offset perpendicular to edge direction so bidirectional pairs separate cleanly
+    const nx = -uy;
+    const ny = ux;
+    const offset = 20;
+    const cx = (sx + ex) / 2 + nx * offset;
+    const cy = (sy + ey) / 2 + ny * offset;
+    // Midpoint on quadratic Bezier at t=0.5
+    const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
+    const my = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+    return {
+      d: `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`,
+      lx: mx,
+      ly: my,
+      dotX: mx,
+      dotY: my
+    };
+  }
+
+  function renderTable(step) {
+    const n = NODES.length;
+    let html = "<table><tr><th>顶点</th>";
+    for (let i = 0; i < n; i++) html += `<th>V${i}</th>`;
+    html += "</tr><tr><th>final[]</th>";
+    for (let i = 0; i < n; i++) {
+      const cls = step.newlyFinal === i ? "cell-cur" : (step.finalArr[i] ? "cell-final" : "");
+      html += `<td class="${cls}">${step.finalArr[i] ? "T" : "F"}</td>`;
+    }
+    html += "</tr><tr><th>dist[]</th>";
+    for (let i = 0; i < n; i++) {
+      const cls = step.updatedV === i ? "cell-updated" : (step.currentU === i ? "cell-cur" : "");
+      html += `<td class="${cls}">${fmtDist(step.dist[i])}</td>`;
+    }
+    html += "</tr><tr><th>path[]</th>";
+    for (let i = 0; i < n; i++) {
+      const cls = step.updatedV === i ? "cell-updated" : "";
+      const pVal = step.path[i] === -1 ? "-1" : `V${step.path[i]}`;
+      html += `<td class="${cls}">${pVal}</td>`;
+    }
+    html += "</tr></table>";
+    stateTableWrap.innerHTML = html;
+  }
+
+  function render() {
+    const step = steps[curStep];
+    if (!step) return;
+
+    stepBadge.textContent = `步骤 ${curStep + 1} / ${steps.length}`;
+    const pct = steps.length > 1 ? (curStep / (steps.length - 1)) * 100 : 100;
+    progressFill.style.width = `${pct}%`;
+
+    svgTitleText.textContent = `源点：V${sourceId} · Dijkstra 最短路径树`;
+    svgAuxText.textContent = step.currentU !== null ? `当前扩展：V${step.currentU}` : "算法已完成";
+
+    const finalCnt = step.finalArr.filter(Boolean).length;
+    statPick.textContent = step.currentU !== null ? `V${step.currentU}` : "完成";
+    statFinal.textContent = `${finalCnt} / ${NODES.length}`;
+    statRelax.textContent = String(step.relaxCount);
+
+    explainTitle.textContent = step.title;
+    explainText.textContent = step.desc;
+    btnPrev.disabled = curStep === 0;
+    btnNext.disabled = curStep === steps.length - 1;
+
+    renderTable(step);
+
+    // Draw SVG
+    edgeLayer.innerHTML = "";
+    nodeLayer.innerHTML = "";
+
+    let dotTarget = null;
+    let dotColor = "#0284c7";
+
+    // 1. Edges
+    edges.forEach((e) => {
+      const uN = NODES[e.u];
+      const vN = NODES[e.v];
+      const curved = hasReverseEdge(e.u, e.v);
+      const geom = computeEdgeGeom(uN, vN, curved);
+
+      const isActive = step.activeEdge && step.activeEdge.u === e.u && step.activeEdge.v === e.v;
+      const isTreeEdge = step.path[e.v] === e.u;
+
+      let stroke = "#cbd5e1";
+      let sw = "1.8";
+      let marker = "url(#arrGray)";
+      let cls = "";
+
+      if (isActive) {
+        stroke = step.activeEdge.success ? "#d97706" : "#e11d48";
+        sw = "2.8";
+        marker = step.activeEdge.success ? "url(#arrAmber)" : "url(#arrRose)";
+        cls = "arc-flow";
+        dotTarget = { x: geom.dotX, y: geom.dotY };
+        dotColor = stroke;
+      } else if (isTreeEdge) {
+        stroke = "#059669";
+        sw = "2.5";
+        marker = "url(#arrGreen)";
+      }
+
+      edgeLayer.appendChild(el("path", {
+        d: geom.d,
+        fill: "none",
+        stroke,
+        "stroke-width": sw,
+        "marker-end": marker,
+        class: cls
+      }));
+
+      // Weight badge
+      const badgeW = e.w >= 10 ? 22 : 18;
+      edgeLayer.appendChild(el("rect", {
+        x: geom.lx - badgeW / 2,
+        y: geom.ly - 9,
+        width: badgeW,
+        height: 17,
+        rx: 5,
+        fill: isActive ? (step.activeEdge.success ? "#fef3c7" : "#ffe4e6") : (isTreeEdge ? "#d1fae5" : "#ffffff"),
+        stroke: isActive ? stroke : (isTreeEdge ? "#6ee7b7" : "#cbd5e1"),
+        "stroke-width": "1"
+      }));
+      edgeLayer.appendChild(el("text", {
+        x: geom.lx,
+        y: geom.ly + 3.5,
+        "text-anchor": "middle",
+        "font-size": "10.5",
+        "font-weight": "800",
+        "font-family": "ui-monospace, monospace",
+        fill: isActive ? stroke : (isTreeEdge ? "#065f46" : "#334155")
+      }, String(e.w)));
+    });
+
+    // 2. Vertices
+    NODES.forEach((n) => {
+      const isCur = step.currentU === n.id;
+      const isFin = step.finalArr[n.id];
+      const isUpd = step.updatedV === n.id;
+
+      let fill = "#ffffff";
+      let stroke = "#94a3b8";
+      let tFill = "#0f172a";
+      let sw = "1.8";
+
+      if (isCur) {
+        fill = "#0284c7"; stroke = "#0369a1"; tFill = "#ffffff"; sw = "2.6";
+        if (!dotTarget) { dotTarget = { x: n.x, y: n.y }; dotColor = "#0284c7"; }
+      } else if (isUpd) {
+        fill = "#fef3c7"; stroke = "#d97706"; tFill = "#92400e"; sw = "2.5";
+      } else if (isFin) {
+        fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46"; sw = "2.2";
+      }
+
+      nodeLayer.appendChild(el("circle", { cx: n.x, cy: n.y, r: 18, fill, stroke, "stroke-width": sw }));
+      nodeLayer.appendChild(el("text", {
+        x: n.x, y: n.y + 5, "text-anchor": "middle",
+        "font-size": "13.5", "font-weight": "800", fill: tFill,
+        "font-family": "ui-monospace, monospace"
+      }, n.label));
+
+      // Live dist pill below vertex
+      const dTxt = `d=${fmtDist(step.dist[n.id])}`;
+      nodeLayer.appendChild(el("rect", {
+        x: n.x - 19, y: n.y + 21, width: 38, height: 15, rx: 5,
+        fill: isUpd ? "#fef3c7" : "#f8fafc",
+        stroke: isUpd ? "#d97706" : "#e2e8f0"
+      }));
+      nodeLayer.appendChild(el("text", {
+        x: n.x, y: n.y + 32, "text-anchor": "middle",
+        "font-size": "9.8", "font-weight": "800",
+        "font-family": "ui-monospace, monospace",
+        fill: isUpd ? "#b45309" : (isFin ? "#065f46" : "#475569")
+      }, dTxt));
+    });
+
+    // 3. Signal dot
+    if (dotTarget) {
+      signalGroup.style.display = "block";
+      signalHalo.setAttribute("cx", dotTarget.x);
+      signalHalo.setAttribute("cy", dotTarget.y);
+      signalHalo.setAttribute("fill", dotColor);
+      signalDot.setAttribute("cx", dotTarget.x);
+      signalDot.setAttribute("cy", dotTarget.y);
+      signalDot.setAttribute("fill", dotColor);
+    } else {
+      signalGroup.style.display = "none";
+    }
+  }
+
+  function stopAuto() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    btnPlay.textContent = "自动播放";
+  }
+
+  function rebuild() {
+    stopAuto();
+    steps = buildDijkstraSteps(sourceId, edges);
+    curStep = 0;
+    render();
+  }
+
+  // Events
+  btnPrev.addEventListener("click", () => {
+    stopAuto();
+    if (curStep > 0) { curStep--; render(); }
+  });
+
+  btnNext.addEventListener("click", () => {
+    stopAuto();
+    if (curStep < steps.length - 1) { curStep++; render(); }
+  });
+
+  btnReset.addEventListener("click", () => {
+    stopAuto();
+    curStep = 0;
+    render();
+  });
+
+  btnPlay.addEventListener("click", () => {
+    if (timer) { stopAuto(); return; }
+    if (curStep >= steps.length - 1) curStep = 0;
+    btnPlay.textContent = "暂停";
+    timer = setInterval(() => {
+      if (curStep < steps.length - 1) {
+        curStep++;
+        render();
+      } else {
+        stopAuto();
+      }
+    }, speedMs);
+  });
+
+  document.getElementById("srcRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".src-btn");
+    if (!btn) return;
+    document.querySelectorAll(".src-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    sourceId = Number(btn.dataset.src);
+    labTip.textContent = `已切换源点为 V${sourceId}，点击“下一步”或“自动播放”查看单源最短路径推演！`;
+    rebuild();
+  });
+
+  document.getElementById("presetRow").addEventListener("click", (e) => {
+    const btn = e.target.closest(".preset-btn");
+    if (!btn) return;
+    const p = btn.dataset.preset;
+    edges = makeEdges(p);
+    const e01 = edges.find((x) => x.u === 0 && x.v === 1);
+    if (e01) {
+      weightSlider.value = String(e01.w);
+      weightVal.textContent = String(e01.w);
+    }
+    labTip.textContent = `已加载预设：${btn.textContent}（边 V0→V1 权值 = ${e01 ? e01.w : "-"}）。`;
+    rebuild();
+  });
+
+  weightSlider.addEventListener("input", () => {
+    const w = Number(weightSlider.value);
+    weightVal.textContent = String(w);
+    const e01 = edges.find((x) => x.u === 0 && x.v === 1);
+    if (e01) e01.w = w;
+    labTip.textContent = `已将边 V0→V1 权值修改为 ${w}，Dijkstra 推演已实时重算！`;
+    rebuild();
+  });
+
+  speedSlider.addEventListener("input", () => {
+    speedMs = Number(speedSlider.value);
+    speedVal.textContent = `${speedMs}ms`;
+    if (timer) {
+      stopAuto();
+      btnPlay.click();
+    }
+  });
+
+  // Init
+  rebuild();
+})();
+</script>
+</body>
+</html>
