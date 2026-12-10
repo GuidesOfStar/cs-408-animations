@@ -6,17 +6,17 @@
 <title>多级 Cache 命中与效率计算交互动画</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --card: #1e293b;
-    --card-border: #334155;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --cpu: #38bdf8;
-    --l1: #22c55e;
-    --l2: #eab308;
-    --l3: #f97316;
-    --ram: #ef4444;
-    --accent: #6366f1;
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --card-border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --cpu: #0284c7;
+    --l1: #16a34a;
+    --l2: #ca8a04;
+    --l3: #ea580c;
+    --ram: #dc2626;
+    --accent: #4f46e5;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
@@ -36,7 +36,7 @@
     gap: 14px;
   }
   .header {
-    background: linear-gradient(135deg, #1e293b, #0f172a);
+    background: linear-gradient(135deg, #f8fafc, #ffffff);
     border: 1px solid var(--card-border);
     border-radius: 16px;
     padding: 16px;
@@ -46,7 +46,7 @@
     font-size: 1.2rem;
     font-weight: 700;
     margin-bottom: 4px;
-    color: #fff;
+    color: #0f172a;
   }
   .header p {
     font-size: 0.85rem;
@@ -61,7 +61,7 @@
     flex: 1;
     height: 6px;
     border-radius: 99px;
-    background: #334155;
+    background: #e2e8f0;
     transition: background 0.3s;
     cursor: pointer;
   }
@@ -73,7 +73,7 @@
     border: 1px solid var(--card-border);
     border-radius: 16px;
     padding: 16px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
   }
   .step-badge {
     display: inline-block;
@@ -81,7 +81,7 @@
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 99px;
-    background: rgba(56, 189, 248, 0.15);
+    background: #e0f2fe;
     color: var(--cpu);
     margin-bottom: 8px;
   }
@@ -89,12 +89,13 @@
     font-size: 1.05rem;
     font-weight: 700;
     margin-bottom: 8px;
+    color: #0f172a;
   }
   .step-desc {
     font-size: 0.9rem;
-    color: #cbd5e1;
+    color: #334155;
   }
-  .step-desc strong { color: #fff; }
+  .step-desc strong { color: #0f172a; }
 
   /* Architecture Diagram */
   .arch-box {
@@ -109,8 +110,8 @@
     width: 100%;
     border-radius: 12px;
     padding: 10px 14px;
-    border: 2px solid #334155;
-    background: #0f172a;
+    border: 2px solid #e2e8f0;
+    background: #ffffff;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -119,16 +120,16 @@
   }
   .node.active-probe {
     transform: scale(1.02);
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    box-shadow: 0 0 16px rgba(2, 132, 199, 0.25);
     border-color: var(--cpu);
   }
   .node.hit {
     border-color: var(--l1);
-    background: rgba(34, 197, 94, 0.14);
-    box-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
+    background: #f0fdf4;
+    box-shadow: 0 0 16px rgba(22, 163, 74, 0.2);
   }
   .node.miss {
-    border-color: #64748b;
+    border-color: #cbd5e1;
     opacity: 0.72;
   }
   .node-left {
@@ -161,19 +162,20 @@
     font-weight: 700;
     padding: 3px 8px;
     border-radius: 8px;
-    background: #1e293b;
+    background: #f1f5f9;
   }
   .status-text {
     font-size: 0.75rem;
     margin-top: 3px;
     font-weight: 600;
     min-height: 18px;
+    color: #334155;
   }
 
   .connector {
     width: 4px;
     height: 18px;
-    background: #334155;
+    background: #cbd5e1;
     border-radius: 4px;
     position: relative;
     overflow: hidden;
@@ -204,10 +206,10 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin-top: 12px;
-    background: #0f172a;
+    background: #ffffff;
     border-radius: 12px;
     padding: 12px;
-    border: 1px solid #334155;
+    border: 1px solid #e2e8f0;
   }
   .metric-box {
     text-align: center;
@@ -225,20 +227,22 @@
   }
 
   .math-box {
-    background: #0f172a;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
     border-left: 4px solid var(--accent);
     padding: 12px;
     border-radius: 8px;
     margin-top: 10px;
     font-size: 0.86rem;
+    color: #1e293b;
   }
   .math-line {
     font-family: ui-monospace, monospace;
     margin: 4px 0;
-    color: #e2e8f0;
+    color: #1e293b;
   }
   .highlight-num {
-    color: #38bdf8;
+    color: #0284c7;
     font-weight: 700;
   }
 
@@ -265,16 +269,16 @@
     transition: transform 0.1s, opacity 0.2s;
   }
   button:active { transform: scale(0.97); }
-  .btn-primary { background: var(--cpu); color: #0f172a; }
-  .btn-secondary { background: #334155; color: #f8fafc; }
+  .btn-primary { background: var(--cpu); color: #ffffff; }
+  .btn-secondary { background: #e2e8f0; color: #0f172a; }
   .btn-accent { background: var(--accent); color: #fff; }
-  .btn-green { background: var(--l1); color: #052e16; }
+  .btn-green { background: var(--l1); color: #ffffff; }
 
   .slider-group {
-    background: #0f172a;
+    background: #ffffff;
     padding: 10px 12px;
     border-radius: 10px;
-    border: 1px solid #334155;
+    border: 1px solid #e2e8f0;
   }
   .slider-header {
     display: flex;
