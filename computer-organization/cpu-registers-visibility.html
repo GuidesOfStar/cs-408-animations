@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 计算机组成原理：CPU 内部寄存器与“汇编程序员是否可见”动画</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  header {
+    text-align: center;
+    padding: 8px 4px 12px;
+  }
+  .badge-top {
+    display: inline-block;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.35;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #475569;
+  }
+
+  /* Mode Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .tab-btn {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.3;
+    min-height: 48px;
+    transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+  }
+
+  /* Cards */
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .section-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .step-pill {
+    font-size: 11px;
+    font-weight: 700;
+    background: #e0e7ff;
+    color: #3730a3;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Legend */
+  .legend-bar {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .dot-vis {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #16a34a; display: inline-block;
+  }
+  .dot-inv {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: #dc2626; display: inline-block;
+  }
+
+  /* SVG Stage */
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 6px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Narration */
+  .narration-box {
+    background: #ffffff;
+    border-left: 4px solid #16a34a;
+    border-top: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    transition: border-color 0.2s;
+  }
+  .narration-box.inv-border { border-left-color: #dc2626; }
+  .narration-box.mix-border { border-left-color: #2563eb; }
+  .narration-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+  }
+  .narration-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .vis-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .vis-tag.green { background: #dcfce7; color: #166534; }
+  .vis-tag.red { background: #fee2e2; color: #991b1b; }
+  .vis-tag.blue { background: #dbeafe; color: #1e40af; }
+  .narration-text {
+    font-size: 13px;
+    color: #1e293b;
+    line-height: 1.55;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .ctrl-btn {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .ctrl-btn:active { transform: scale(0.97); }
+  .ctrl-btn.primary {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+  .ctrl-btn.playing {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+  }
+  .ctrl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Mode 2: Atlas Chips */
+  .atlas-group-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    margin: 8px 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .atlas-group-title.green { color: #15803d; }
+  .atlas-group-title.red { color: #b91c1c; }
+  .chip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .reg-chip {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 9px 4px;
+    text-align: center;
+    cursor: pointer;
+    min-height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .reg-chip.vis { border-color: #86efac; background: #f0fdf4; }
+  .reg-chip.inv { border-color: #fca5a5; background: #fef2f2; }
+  .reg-chip.selected.vis { border-color: #16a34a; background: #16a34a; color: #ffffff; box-shadow: 0 3px 8px rgba(22,163,74,0.25); }
+  .reg-chip.selected.inv { border-color: #dc2626; background: #dc2626; color: #ffffff; box-shadow: 0 3px 8px rgba(220,38,38,0.25); }
+  .reg-chip-code { font-size: 14px; font-weight: 900; }
+  .reg-chip-sub { font-size: 10.5px; opacity: 0.85; margin-top: 1px; }
+
+  .atlas-detail {
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    margin-top: 4px;
+  }
+  .atlas-detail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+  .atlas-detail-name { font-size: 15px; font-weight: 800; color: #0f172a; }
+  .atlas-detail-body { font-size: 13px; color: #1e293b; line-height: 1.6; }
+  .trap-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: #92400e;
+  }
+
+  /* Mnemonic Card */
+  .mnemonic-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .mne-box {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 10px 11px;
+    font-size: 12.5px;
+  }
+  .mne-box.green { border: 1.5px solid #86efac; }
+  .mne-box.red { border: 1.5px solid #fca5a5; }
+  .mne-title { font-weight: 800; font-size: 13px; margin-bottom: 4px; }
+  .mne-box.green .mne-title { color: #15803d; }
+  .mne-box.red .mne-title { color: #b91c1c; }
+
+  /* Quiz Sandbox */
+  .quiz-stats {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .quiz-card {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .quiz-prompt { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 6px; }
+  .quiz-reg-name { font-size: 24px; font-weight: 900; color: #0f172a; margin-bottom: 4px; }
+  .quiz-reg-cn { font-size: 13px; color: #475569; font-weight: 600; }
+
+  .quiz-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .quiz-btn {
+    border-radius: 11px;
+    padding: 12px 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 50px;
+    border: 2px solid transparent;
+    transition: transform 0.12s;
+  }
+  .quiz-btn:active { transform: scale(0.97); }
+  .quiz-btn.btn-vis { background: #f0fdf4; border-color: #16a34a; color: #15803d; }
+  .quiz-btn.btn-inv { background: #fef2f2; border-color: #dc2626; color: #b91c1c; }
+  .quiz-btn:disabled { opacity: 0.6; cursor: default; }
+
+  .quiz-feedback {
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { border-color: #16a34a; background: #f0fdf4; color: #14532d; }
+  .quiz-feedback.wrong { border-color: #dc2626; background: #fef2f2; color: #7f1d1d; }
+  .quiz-next-btn {
+    width: 100%;
+    margin-top: 8px;
+    background: #0f172a;
+    color: #ffffff;
+    border: none;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    min-height: 42px;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { r: 6.5; opacity: 1; }
+    50% { r: 9.5; opacity: 0.72; }
+  }
+  .pulse-dot { animation: pulseGlow 1s infinite ease-in-out; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge-top">考研 408 · 计算机组成原理 · 中央处理器 CPU</div>
+    <h1>CPU 内部寄存器与“汇编程序员是否可见”</h1>
+    <div class="subtitle">绿=汇编可见 · 红=硬件透明 · 完整指令周期数据通路动画</div>
+  </header>
+
+  <!-- 2 Mode Tabs -->
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tab-cycle" onclick="switchMode('cycle')">① 指令周期数据通路<br>（可见 vs 不可见）</button>
+    <button class="tab-btn" id="tab-atlas" onclick="switchMode('atlas')">② 全景分类图谱<br>（点击寄存器详解）</button>
+  </div>
+
+  <!-- MODE 1: Instruction Cycle Animation -->
+  <div id="panel-cycle" class="card">
+    <div class="section-title">
+      <span>示例指令：<span class="mono">ADD R0, [200]</span>（R0←R0+Mem[200]）</span>
+      <span class="step-pill" id="step-indicator">步骤 1 / 7</span>
+    </div>
+
+    <div class="legend-bar">
+      <span class="legend-item"><span class="dot-vis"></span>🟢 汇编程序员可见</span>
+      <span class="legend-item"><span class="dot-inv"></span>🔴 对程序员透明（不可见）</span>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="cpu-svg" viewBox="0 0 500 355" xmlns="http://www.w3.org/2000/svg" aria-label="CPU内部寄存器与指令周期数据通路动态图">
+        <defs>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- CPU Outer Box -->
+        <rect x="10" y="10" width="480" height="266" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 3"/>
+        <text x="24" y="29" font-size="11.5" font-weight="800" fill="#334155">CPU 内部数据通路（绿色框 = 可见，红色框 = 不可见/透明）</text>
+
+        <!-- Paths / Wires -->
+        <g stroke="#cbd5e1" stroke-width="2.2" fill="none">
+          <!-- PC -> MAR -->
+          <path id="path-pc-mar" d="M 108 70 L 146 70 L 146 198 L 118 198"/>
+          <!-- MAR -> Memory -->
+          <path id="path-mar-mem" d="M 70 236 L 70 296"/>
+          <!-- Memory -> MDR -->
+          <path id="path-mem-mdr" d="M 218 296 L 218 236"/>
+          <!-- MDR -> IR -->
+          <path id="path-mdr-ir" d="M 218 196 L 218 92"/>
+          <!-- IR -> CU -->
+          <path id="path-ir-cu" d="M 262 68 L 308 68"/>
+          <!-- MDR -> Temp -->
+          <path id="path-mdr-tmp" d="M 266 216 L 304 216"/>
+          <!-- GPR -> ALU -->
+          <path id="path-gpr-alu" d="M 380 162 L 424 162 L 424 192"/>
+          <!-- Temp -> ALU -->
+          <path id="path-tmp-alu" d="M 378 216 L 398 216"/>
+          <!-- ALU -> GPR & PSW -->
+          <path id="path-alu-wb" d="M 442 192 L 442 122 L 410 122"/>
+        </g>
+
+        <!-- VISIBLE REGISTERS (GREEN) -->
+        <!-- PC -->
+        <g id="node-pc">
+          <rect id="box-pc" x="24" y="46" width="84" height="44" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+          <text x="66" y="65" font-size="13" font-weight="900" fill="#14532d" text-anchor="middle">🟢 PC</text>
+          <text x="66" y="81" font-size="10.5" font-weight="700" fill="#166534" text-anchor="middle">程序计数器</text>
+        </g>
+
+        <!-- SP / Base-Index (compact reference visible) -->
+        <g id="node-sp">
+          <rect id="box-sp" x="24" y="106" width="84" height="44" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+          <text x="66" y="125" font-size="12" font-weight="900" fill="#14532d" text-anchor="middle">🟢 SP/基址</text>
+          <text x="66" y="141" font-size="10.5" font-weight="700" fill="#166534" text-anchor="middle">堆栈/变址</text>
+        </g>
+
+        <!-- GPR / ACC -->
+        <g id="node-gpr">
+          <rect id="box-gpr" x="304" y="136" width="84" height="44" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+          <text x="346" y="155" font-size="12.5" font-weight="900" fill="#14532d" text-anchor="middle">🟢 GPR/ACC</text>
+          <text x="346" y="171" font-size="10.5" font-weight="700" fill="#166534" text-anchor="middle">通用寄存器R0</text>
+        </g>
+
+        <!-- PSW -->
+        <g id="node-psw">
+          <rect id="box-psw" x="404" y="100" width="76" height="44" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+          <text x="442" y="119" font-size="12.5" font-weight="900" fill="#14532d" text-anchor="middle">🟢 PSW</text>
+          <text x="442" y="135" font-size="10.5" font-weight="700" fill="#166534" text-anchor="middle">状态标志位</text>
+        </g>
+
+        <!-- INVISIBLE REGISTERS (RED) -->
+        <!-- MAR -->
+        <g id="node-mar">
+          <rect id="box-mar" x="24" y="196" width="92" height="42" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+          <text x="70" y="214" font-size="13" font-weight="900" fill="#7f1d1d" text-anchor="middle">🔴 MAR</text>
+          <text x="70" y="230" font-size="10.5" font-weight="700" fill="#991b1b" text-anchor="middle">地址寄存器</text>
+        </g>
+
+        <!-- MDR -->
+        <g id="node-mdr">
+          <rect id="box-mdr" x="172" y="196" width="94" height="42" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+          <text x="219" y="214" font-size="13" font-weight="900" fill="#7f1d1d" text-anchor="middle">🔴 MDR</text>
+          <text x="219" y="230" font-size="10.5" font-weight="700" fill="#991b1b" text-anchor="middle">数据寄存器</text>
+        </g>
+
+        <!-- IR -->
+        <g id="node-ir">
+          <rect id="box-ir" x="174" y="46" width="88" height="44" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+          <text x="218" y="65" font-size="13" font-weight="900" fill="#7f1d1d" text-anchor="middle">🔴 IR</text>
+          <text x="218" y="81" font-size="10.5" font-weight="700" fill="#991b1b" text-anchor="middle">指令寄存器</text>
+        </g>
+
+        <!-- Temp Register -->
+        <g id="node-tmp">
+          <rect id="box-tmp" x="304" y="196" width="74" height="42" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+          <text x="341" y="214" font-size="12" font-weight="900" fill="#7f1d1d" text-anchor="middle">🔴 暂存器</text>
+          <text x="341" y="230" font-size="10.5" font-weight="700" fill="#991b1b" text-anchor="middle">ALU缓冲</text>
+        </g>
+
+        <!-- CU + μPC -->
+        <g id="node-cu">
+          <rect id="box-cu" x="308" y="42" width="172" height="48" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="356" y="63" font-size="12.5" font-weight="900" fill="#1e3a8a" text-anchor="middle">CU 控制器</text>
+          <text x="356" y="79" font-size="10.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">译码/发控制</text>
+          <rect id="box-upc" x="404" y="49" width="70" height="34" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+          <text x="439" y="64" font-size="11.5" font-weight="900" fill="#7f1d1d" text-anchor="middle">🔴 μPC</text>
+          <text x="439" y="77" font-size="10.5" font-weight="700" fill="#991b1b" text-anchor="middle">微程序</text>
+        </g>
+
+        <!-- ALU -->
+        <g id="node-alu">
+          <rect id="box-alu" x="398" y="192" width="82" height="50" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+          <text x="439" y="214" font-size="14" font-weight="900" fill="#1e3a8a" text-anchor="middle">ALU</text>
+          <text x="439" y="231" font-size="10.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">算术逻辑单元</text>
+        </g>
+
+        <!-- Main Memory -->
+        <g id="node-mem">
+          <rect id="box-mem" x="24" y="296" width="242" height="44" rx="10" fill="#ffffff" stroke="#475569" stroke-width="2"/>
+          <text x="145" y="315" font-size="13" font-weight="900" fill="#0f172a" text-anchor="middle">主存 (Memory) + 🔴 Cache</text>
+          <text x="145" y="331" font-size="10.5" font-weight="700" fill="#475569" text-anchor="middle">存放指令(100号)与数据(200号)</text>
+        </g>
+
+        <!-- Phase Badge inside SVG -->
+        <rect x="284" y="298" width="202" height="40" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text id="svg-phase-title" x="385" y="315" font-size="11.5" font-weight="900" fill="#0f172a" text-anchor="middle">阶段：1. 取指 (PC→MAR)</text>
+        <text id="svg-phase-sub" x="385" y="331" font-size="10.5" font-weight="700" fill="#475569" text-anchor="middle">PC=100 → MAR=100</text>
+
+        <!-- Glowing Pulse Dot -->
+        <circle id="cpu-pulse" class="pulse-dot" cx="66" cy="68" r="6.5" fill="#16a34a" stroke="#ffffff" stroke-width="2.2" filter="url(#glow)"/>
+      </svg>
+    </div>
+
+    <div class="narration-box" id="nar-box">
+      <div class="narration-head">
+        <div class="narration-title" id="nar-title">步骤 1：取指开始 — PC → MAR</div>
+        <span class="vis-tag green" id="nar-tag">🟢PC可见 → 🔴MAR不可见</span>
+      </div>
+      <div class="narration-text" id="nar-text"></div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn" id="btn-prev" onclick="prevStep()">◀ 上一步</button>
+      <button class="ctrl-btn primary" id="btn-next" onclick="nextStep()">下一步 ▶</button>
+      <button class="ctrl-btn" id="btn-auto" onclick="toggleAuto()">▶ 自动播放</button>
+      <button class="ctrl-btn" id="btn-reset" onclick="resetStep()">↺ 重播</button>
+    </div>
+  </div>
+
+  <!-- MODE 2: Interactive Register Atlas -->
+  <div id="panel-atlas" class="card" style="display:none;">
+    <div class="section-title">
+      <span>🗺️ CPU 寄存器全景图谱（点击任意一项查看 408 考点）</span>
+    </div>
+
+    <div class="atlas-group-title green">🟢 汇编程序员可见（指令可直接读写或改变）</div>
+    <div class="chip-grid" id="atlas-vis-grid"></div>
+
+    <div class="atlas-group-title red">🔴 对汇编程序员透明/不可见（纯硬件自动流转）</div>
+    <div class="chip-grid" id="atlas-inv-grid"></div>
+
+    <div class="atlas-detail" id="atlas-detail">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- 408 Memory Mnemonic Card -->
+  <div class="card">
+    <div class="section-title">
+      <span>📌 408 必背速记口诀：如何一眼判断“是否可见”？</span>
+    </div>
+    <div class="mnemonic-grid">
+      <div class="mne-box green">
+        <div class="mne-title">🟢 可见（能被汇编指令读写、寻址或跳转改变）</div>
+        <div><strong>PC</strong>（JMP/CALL 改它）、<strong>PSW</strong>（条件跳转查它）、<strong>通用寄存器 R0~Rn / ACC</strong>（MOV/ADD 直接写名字）、<strong>SP</strong>（PUSH/POP 改它）、<strong>基址/变址寄存器</strong>（寻址方式用它）。</div>
+      </div>
+      <div class="mne-box red">
+        <div class="mne-title">🔴 不可见 / 透明（写汇编时绝不会出现它的名字！）</div>
+        <div><strong>MAR</strong>（地址缓冲）、<strong>MDR</strong>（数据缓冲）、<strong>IR</strong>（指令寄存器）、<strong>暂存器</strong>（ALU 输入缓冲）、<strong>微程序计数器 μPC</strong>（控制器内部）、<strong>Cache</strong>（硬件自动映射）。</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Sandbox: 408 Quiz Challenge -->
+  <div class="card">
+    <div class="section-title">
+      <span>🎯 408 真题自测挑战台：它对汇编程序员可见吗？</span>
+      <span class="step-pill">刷题巩固</span>
+    </div>
+
+    <div class="quiz-stats">
+      <span>得分：<strong id="q-score">0</strong> / <strong id="q-total">0</strong></span>
+      <span>连对：<strong id="q-streak" style="color:#16a34a;">0</strong> 🔥</span>
+      <span>正确率：<strong id="q-acc">0%</strong></span>
+    </div>
+
+    <div class="quiz-card">
+      <div class="quiz-prompt">请问下列部件/寄存器对【汇编程序员】是否可见？</div>
+      <div class="quiz-reg-name" id="q-reg-code">IR</div>
+      <div class="quiz-reg-cn" id="q-reg-cn">指令寄存器（Instruction Register）</div>
+    </div>
+
+    <div class="quiz-actions">
+      <button class="quiz-btn btn-vis" id="btn-ans-vis" onclick="answerQuiz(true)">🟢 汇编程序员可见</button>
+      <button class="quiz-btn btn-inv" id="btn-ans-inv" onclick="answerQuiz(false)">🔴 不可见（透明）</button>
+    </div>
+
+    <div class="quiz-feedback" id="q-feedback">
+      <div id="q-fb-text"></div>
+      <button class="quiz-next-btn" onclick="nextQuiz()">下一题 ▶</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const REGISTERS = [
+    {
+      id: 'PC', code: 'PC', cn: '程序计数器 (Program Counter)', visible: true,
+      func: '存放下一条欲执行指令的主存地址，具有自动加 1（加指令字长）功能。',
+      why: '汇编程序员虽不能用 MOV 直接赋值，但可通过 JMP、CALL、RET 等转移指令直接改变 PC 的值，因此 408 标准答案明确判定【可见】！',
+      trap: '超高频陷阱：很多人误以为不能 MOV 写 PC 就不可见——错！转移指令能修改 PC，所以 PC 可见！'
+    },
+    {
+      id: 'GPR', code: 'GPR / ACC', cn: '通用寄存器 / 累加器 (R0~Rn)', visible: true,
+      func: '存放操作数、中间运算结果或地址指针，是汇编指令最常直接指定的寄存器。',
+      why: '指令中直接写 ADD R0, R1 或 MOV AX, 5，程序员可直接读写。',
+      trap: '最典型的可见寄存器；注意区分“通用寄存器”与 ALU 前的“暂存器”（后者不可见）。'
+    },
+    {
+      id: 'PSW', code: 'PSW', cn: '程序状态字寄存器 (标志寄存器)', visible: true,
+      func: '保存 ALU 运算产生的状态标志（OF/CF/ZF/SF）以及中断允许、用户态/核心态等控制位。',
+      why: '条件转移指令（如 JZ/JC/JO）直接检测 PSW 中的标志位，且有专门指令可读写标志位。',
+      trap: '即使部分控制位需特权指令修改，408 统一将 PSW 归为【汇编程序员可见】！'
+    },
+    {
+      id: 'SP', code: 'SP', cn: '堆栈指针寄存器 (Stack Pointer)', visible: true,
+      func: '始终指向主存堆栈的栈顶单元，用于子程序调用与中断保护现场。',
+      why: 'PUSH / POP 指令自动修改 SP，且汇编指令可直接初始化或读写 SP。',
+      trap: '属于专用可见寄存器，和 PC、PSW 一样都在 408 可见名单内。'
+    },
+    {
+      id: 'BASE', code: '基址/变址', cn: '基址寄存器 BR / 变址寄存器 IX', visible: true,
+      func: '用于基址寻址与变址寻址，与形式地址相加形成有效地址 EA。',
+      why: '汇编程序员在编写数组遍历（变址）或程序定位时显式指定使用。',
+      trap: '注：操作系统管理基址寄存器（面向系统），变址寄存器面向用户；但对汇编程序员整体均属于可见范畴。'
+    },
+    {
+      id: 'IR', code: 'IR', cn: '指令寄存器 (Instruction Register)', visible: false,
+      func: '存放当前正在执行的指令，将操作码送给译码器，地址码送去寻址。',
+      why: '取指阶段由硬件自动从 MDR 送入 IR，汇编语言里没有任何指令能读写 IR！',
+      trap: '408 考得最多的对比题：PC 可见，IR 不可见！切记“PC可见，IR透明”。'
+    },
+    {
+      id: 'MAR', code: 'MAR', cn: '存储器地址寄存器 (Memory Address Reg)', visible: false,
+      func: '存放当前欲访问的主存单元地址，驱动地址总线。',
+      why: '访存时由硬件自动将 PC 或有效地址送入 MAR，程序员完全感知不到 MAR 的存在。',
+      trap: '注意：MAR 和 MDR 逻辑上属于主存接口，现代 CPU 中物理上集成在 CPU 内部，均【不可见】！'
+    },
+    {
+      id: 'MDR', code: 'MDR', cn: '存储器数据寄存器 (Memory Data Reg)', visible: false,
+      func: '暂存从主存读出或准备写入主存的数据/指令，连接数据总线。',
+      why: '纯硬件数据缓冲，汇编指令只写主存地址，不写“把数据放到 MDR”。',
+      trap: '和 MAR 成对出现，统称“访存双透明寄存器”。'
+    },
+    {
+      id: 'TMP', code: '暂存器', cn: 'ALU 暂存寄存器 (Temp Register)', visible: false,
+      func: '在单总线 CPU 中，ALU 只有一个输入能直接接总线，另一输入需靠暂存器锁存操作数。',
+      why: '纯硬件微操作级缓冲，一条指令内部临时存放，对汇编程序员完全透明。',
+      trap: '看到“暂存器 / 移位器 / 缓冲寄存器”，直接选【不可见】！'
+    },
+    {
+      id: 'UPC', code: 'μPC', cn: '微程序计数器 (Micro-PC)', visible: false,
+      func: '位于微程序控制器内部，存放下一条要执行的微指令在控存 CM 中的地址。',
+      why: '微指令是硬件设计者固化在 ROM 里的，汇编程序员只能看到机器指令，看不到微程序！',
+      trap: '超级易错对比：PC（程序计数器）可见，但 μPC（微程序计数器）不可见！'
+    },
+    {
+      id: 'CACHE', code: 'Cache', cn: '高速缓冲存储器', visible: false,
+      func: '位于 CPU 与主存之间，利用局部性原理由硬件自动缓存热点主存块。',
+      why: 'Cache 的地址映射、命中判断与替换算法全部由硬件完成，对所有程序员透明！',
+      trap: '408 常把 Cache 与 MAR/MDR/IR 混在一起考“透明性”，记住：Cache 对程序员完全透明（不可见）！'
+    }
+  ];
+
+  const STEPS = [
+    {
+      phase: '阶段 1/7：取指 (PC → MAR)',
+      sub: 'PC=100 送入地址寄存器 MAR',
+      title: '步骤 1：取指开始 — PC → MAR',
+      tag: '🟢PC可见 → 🔴MAR透明', tagClass: 'blue', borderClass: 'mix-border',
+      text: '指令周期开始！<strong>🟢 PC</strong>（可见，当前值=100）将指令地址送到 <strong>🔴 MAR</strong>（不可见，硬件自动接管地址总线），准备访问主存 100 号单元。',
+      pulse: [70, 214], pulseColor: '#dc2626',
+      activeNodes: ['pc', 'mar'], activePaths: ['path-pc-mar']
+    },
+    {
+      phase: '阶段 2/7：读主存 (MAR → 内存 → MDR)',
+      sub: '从主存 100 号读出指令到 MDR',
+      title: '步骤 2：主存读出指令 — MAR → 内存 → MDR',
+      tag: '🔴 全程对程序员透明', tagClass: 'red', borderClass: 'inv-border',
+      text: '地址经 <strong>🔴 MAR</strong> 送达主存（先查 <strong>🔴 Cache</strong>），读出指令 <span class="mono">ADD R0, [200]</span> 放入 <strong>🔴 MDR</strong>。同时 PC 自动 +1 指向下一条指令。',
+      pulse: [219, 214], pulseColor: '#dc2626',
+      activeNodes: ['mar', 'mem', 'mdr'], activePaths: ['path-mar-mem', 'path-mem-mdr']
+    },
+    {
+      phase: '阶段 3/7：装入指令 (MDR → IR)',
+      sub: '指令送入 IR 锁存',
+      title: '步骤 3：装入指令寄存器 — MDR → IR',
+      tag: '🔴 IR 对程序员不可见！', tagClass: 'red', borderClass: 'inv-border',
+      text: '硬件自动将指令从 <strong>🔴 MDR</strong> 送到 <strong>🔴 IR</strong>（指令寄存器）锁存。记住 408 必考对比：<strong>PC 可见，IR 不可见</strong>！',
+      pulse: [218, 68], pulseColor: '#dc2626',
+      activeNodes: ['mdr', 'ir'], activePaths: ['path-mdr-ir']
+    },
+    {
+      phase: '阶段 4/7：译码 (IR → CU / μPC)',
+      sub: 'CU 译码并由 μPC 发出微命令',
+      title: '步骤 4：控制器译码 — IR → CU（含 🔴 μPC）',
+      tag: '🔴 μPC 同样不可见！', tagClass: 'red', borderClass: 'inv-border',
+      text: '<strong>🔴 IR</strong> 将操作码送入控制器 CU 译码。若是微程序控制器，内部的 <strong>🔴 μPC</strong>（微程序计数器）负责顺序发出微命令，对汇编程序员完全透明。',
+      pulse: [439, 66], pulseColor: '#dc2626',
+      activeNodes: ['ir', 'cu', 'upc'], activePaths: ['path-ir-cu']
+    },
+    {
+      phase: '阶段 5/7：取操作数 (内存[200] → MDR → 暂存器)',
+      sub: '数据送入 ALU 暂存器等待',
+      title: '步骤 5：取主存操作数 — MDR → 🔴 暂存器',
+      tag: '🔴 暂存器对程序员不可见', tagClass: 'red', borderClass: 'inv-border',
+      text: '根据指令地址码 200，经 MAR/MDR 从主存取出操作数（如数值 7），送入 ALU 入口的 <strong>🔴 暂存器</strong> 锁存，避免单总线冲突。',
+      pulse: [341, 216], pulseColor: '#dc2626',
+      activeNodes: ['mem', 'mdr', 'tmp'], activePaths: ['path-mem-mdr', 'path-mdr-tmp']
+    },
+    {
+      phase: '阶段 6/7：执行运算 (GPR + 暂存器 → ALU)',
+      sub: 'R0(5) + 暂存器(7) = 12',
+      title: '步骤 6：执行加法 — 🟢 GPR + 🔴 暂存器 → ALU',
+      tag: '🟢 GPR 对程序员可见', tagClass: 'green', borderClass: '',
+      text: '汇编指令显式指定的 <strong>🟢 GPR (R0)</strong>（如值为 5）与 <strong>🔴 暂存器</strong>（值为 7）同时送入 ALU，计算出结果 12！',
+      pulse: [439, 216], pulseColor: '#2563eb',
+      activeNodes: ['gpr', 'tmp', 'alu'], activePaths: ['path-gpr-alu', 'path-tmp-alu']
+    },
+    {
+      phase: '阶段 7/7：写回结果 (ALU → GPR & PSW)',
+      sub: 'R0 ← 12，刷新 PSW 标志位',
+      title: '步骤 7：写回结果与标志 — ALU → 🟢 GPR & 🟢 PSW',
+      tag: '🟢 GPR 与 PSW 均可见！', tagClass: 'green', borderClass: '',
+      text: '运算结果 12 写回 <strong>🟢 GPR (R0)</strong>，同时溢出/零/符号等标志位自动写入 <strong>🟢 PSW</strong>。后续汇编指令可直接读取 R0 或依据 PSW 进行条件跳转！',
+      pulse: [442, 122], pulseColor: '#16a34a',
+      activeNodes: ['alu', 'gpr', 'psw'], activePaths: ['path-alu-wb']
+    }
+  ];
+
+  let curStep = 0;
+  let autoTimer = null;
+  let selectedAtlasId = 'PC';
+
+  function renderStep() {
+    const st = STEPS[curStep];
+    document.getElementById('step-indicator').textContent = `步骤 ${curStep + 1} / ${STEPS.length}`;
+    document.getElementById('svg-phase-title').textContent = st.phase;
+    document.getElementById('svg-phase-sub').textContent = st.sub;
+
+    const narBox = document.getElementById('nar-box');
+    narBox.className = 'narration-box' + (st.borderClass ? ' ' + st.borderClass : '');
+    document.getElementById('nar-title').textContent = st.title;
+    const tagEl = document.getElementById('nar-tag');
+    tagEl.textContent = st.tag;
+    tagEl.className = 'vis-tag ' + st.tagClass;
+    document.getElementById('nar-text').innerHTML = st.text;
+
+    // Reset all paths
+    const allPaths = ['path-pc-mar','path-mar-mem','path-mem-mdr','path-mdr-ir','path-ir-cu','path-mdr-tmp','path-gpr-alu','path-tmp-alu','path-alu-wb'];
+    allPaths.forEach(pid => {
+      const el = document.getElementById(pid);
+      const on = st.activePaths.includes(pid);
+      el.setAttribute('stroke', on ? '#2563eb' : '#cbd5e1');
+      el.setAttribute('stroke-width', on ? '3.5' : '2.2');
+    });
+
+    // Highlight active boxes
+    const boxMap = {
+      pc: ['box-pc', '#dcfce7', '#f0fdf4'],
+      sp: ['box-sp', '#dcfce7', '#f0fdf4'],
+      gpr: ['box-gpr', '#dcfce7', '#f0fdf4'],
+      psw: ['box-psw', '#dcfce7', '#f0fdf4'],
+      mar: ['box-mar', '#fee2e2', '#fef2f2'],
+      mdr: ['box-mdr', '#fee2e2', '#fef2f2'],
+      ir: ['box-ir', '#fee2e2', '#fef2f2'],
+      tmp: ['box-tmp', '#fee2e2', '#fef2f2'],
+      upc: ['box-upc', '#fee2e2', '#fef2f2'],
+      cu: ['box-cu', '#dbeafe', '#eff6ff'],
+      alu: ['box-alu', '#dbeafe', '#eff6ff'],
+      mem: ['box-mem', '#e2e8f0', '#ffffff']
+    };
+    Object.keys(boxMap).forEach(k => {
+      const [id, hiFill, baseFill] = boxMap[k];
+      const el = document.getElementById(id);
+      const active = st.activeNodes.includes(k);
+      el.setAttribute('fill', active ? hiFill : baseFill);
+      el.setAttribute('stroke-width', active ? '3.2' : '1.8');
+    });
+
+    const dot = document.getElementById('cpu-pulse');
+    dot.setAttribute('cx', st.pulse[0]);
+    dot.setAttribute('cy', st.pulse[1]);
+    dot.setAttribute('fill', st.pulseColor);
+
+    document.getElementById('btn-prev').disabled = curStep === 0;
+    document.getElementById('btn-next').disabled = curStep === STEPS.length - 1;
+  }
+
+  window.switchMode = function(mode) {
+    stopAuto();
+    document.getElementById('tab-cycle').classList.toggle('active', mode === 'cycle');
+    document.getElementById('tab-atlas').classList.toggle('active', mode === 'atlas');
+    document.getElementById('panel-cycle').style.display = mode === 'cycle' ? 'block' : 'none';
+    document.getElementById('panel-atlas').style.display = mode === 'atlas' ? 'block' : 'none';
+  };
+
+  window.nextStep = function() {
+    if (curStep < STEPS.length - 1) { curStep++; renderStep(); }
+    else stopAuto();
+  };
+  window.prevStep = function() {
+    stopAuto();
+    if (curStep > 0) { curStep--; renderStep(); }
+  };
+  window.resetStep = function() {
+    stopAuto(); curStep = 0; renderStep();
+  };
+  function stopAuto() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    const btn = document.getElementById('btn-auto');
+    btn.textContent = '▶ 自动播放';
+    btn.classList.remove('playing');
+  }
+  window.toggleAuto = function() {
+    if (autoTimer) { stopAuto(); return; }
+    if (curStep >= STEPS.length - 1) curStep = 0;
+    renderStep();
+    const btn = document.getElementById('btn-auto');
+    btn.textContent = '⏸ 暂停播放';
+    btn.classList.add('playing');
+    autoTimer = setInterval(() => {
+      if (curStep < STEPS.length - 1) { curStep++; renderStep(); }
+      else stopAuto();
+    }, 2000);
+  };
+
+  // Mode 2: Atlas
+  function renderAtlas() {
+    const visGrid = document.getElementById('atlas-vis-grid');
+    const invGrid = document.getElementById('atlas-inv-grid');
+    visGrid.innerHTML = '';
+    invGrid.innerHTML = '';
+
+    REGISTERS.forEach(r => {
+      const btn = document.createElement('button');
+      btn.className = `reg-chip ${r.visible ? 'vis' : 'inv'} ${r.id === selectedAtlasId ? 'selected' : ''}`;
+      btn.innerHTML = `<span class="reg-chip-code">${r.code}</span><span class="reg-chip-sub">${r.visible ? '可见' : '透明'}</span>`;
+      btn.onclick = () => { selectedAtlasId = r.id; renderAtlas(); };
+      (r.visible ? visGrid : invGrid).appendChild(btn);
+    });
+
+    const cur = REGISTERS.find(r => r.id === selectedAtlasId) || REGISTERS[0];
+    document.getElementById('atlas-detail').innerHTML = `
+      <div class="atlas-detail-head">
+        <div class="atlas-detail-name">${cur.code} · ${cur.cn}</div>
+        <span class="vis-tag ${cur.visible ? 'green' : 'red'}">${cur.visible ? '🟢 汇编程序员可见' : '🔴 不可见（透明）'}</span>
+      </div>
+      <div class="atlas-detail-body">
+        <p><strong>核心作用：</strong>${cur.func}</p>
+        <p style="margin-top:5px;"><strong>判定理由：</strong>${cur.why}</p>
+      </div>
+      <div class="trap-box"><strong>⚠️ 408 真题避坑：</strong>${cur.trap}</div>
+    `;
+  }
+
+  // Interactive Sandbox: 408 Flashcard Quiz
+  let qOrder = [];
+  let qPtr = 0;
+  let qScore = 0;
+  let qTotal = 0;
+  let qStreak = 0;
+  let qAnswered = false;
+
+  function shuffleQuiz() {
+    qOrder = REGISTERS.map((_, idx) => idx);
+    for (let i = qOrder.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = qOrder[i]; qOrder[i] = qOrder[j]; qOrder[j] = t;
+    }
+    qPtr = 0;
+  }
+
+  function showCurrentQuiz() {
+    if (qPtr >= qOrder.length) shuffleQuiz();
+    const item = REGISTERS[qOrder[qPtr]];
+    qAnswered = false;
+    document.getElementById('q-reg-code').textContent = item.code;
+    document.getElementById('q-reg-cn').textContent = item.cn;
+    document.getElementById('btn-ans-vis').disabled = false;
+    document.getElementById('btn-ans-inv').disabled = false;
+    const fb = document.getElementById('q-feedback');
+    fb.className = 'quiz-feedback';
+  }
+
+  window.answerQuiz = function(userSaysVisible) {
+    if (qAnswered) return;
+    qAnswered = true;
+    const item = REGISTERS[qOrder[qPtr]];
+    const isCorrect = userSaysVisible === item.visible;
+    qTotal++;
+    if (isCorrect) { qScore++; qStreak++; }
+    else { qStreak = 0; }
+
+    document.getElementById('q-score').textContent = qScore;
+    document.getElementById('q-total').textContent = qTotal;
+    document.getElementById('q-streak').textContent = qStreak;
+    document.getElementById('q-acc').textContent = Math.round((qScore / qTotal) * 100) + '%';
+
+    document.getElementById('btn-ans-vis').disabled = true;
+    document.getElementById('btn-ans-inv').disabled = true;
+
+    const fb = document.getElementById('q-feedback');
+    fb.className = 'quiz-feedback show ' + (isCorrect ? 'correct' : 'wrong');
+    document.getElementById('q-fb-text').innerHTML = `
+      <strong>${isCorrect ? '✅ 回答正确！' : '❌ 回答错误！'}</strong>
+      <strong>${item.code}</strong> 属于 <strong>${item.visible ? '🟢 汇编程序员可见' : '🔴 对程序员透明（不可见）'}</strong>。<br>
+      ${item.why}<br>
+      <span style="opacity:0.9;">💡 408提示：${item.trap}</span>
+    `;
+  };
+
+  window.nextQuiz = function() {
+    qPtr++;
+    showCurrentQuiz();
+  };
+
+  renderStep();
+  renderAtlas();
+  shuffleQuiz();
+  showCurrentQuiz();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 操作系统：PV 操作同步互斥与死锁交互动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 16px 14px 36px;
+  }
+  header {
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 12px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 4px;
+  }
+
+  /* 3 Mode Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    appearance: none;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-btn .tab-pill {
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #475569;
+  }
+  .tab-btn.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+  .tab-btn.active .tab-pill {
+    background: #334155;
+    color: #f8fafc;
+  }
+  .tab-btn.danger-tab.active {
+    background: #be123c;
+    border-color: #be123c;
+    color: #ffffff;
+  }
+  .tab-btn.danger-tab.active .tab-pill {
+    background: #9f1239;
+    color: #ffe4e6;
+  }
+
+  /* Card */
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* SVG Stage */
+  .svg-stage {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 6px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .svg-stage svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Step narration */
+  .step-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    min-height: 82px;
+  }
+  .step-box.ok { border-left-color: #16a34a; }
+  .step-box.warn { border-left-color: #d97706; }
+  .step-box.deadlock {
+    border-left-color: #e11d48;
+    background: #fff1f2;
+    border-color: #fecdd3;
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+  }
+  .step-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .tag-info { background: #dbeafe; color: #1d4ed8; }
+  .tag-ok { background: #dcfce7; color: #15803d; }
+  .tag-warn { background: #fef3c7; color: #b45309; }
+  .tag-dead { background: #e11d48; color: #ffffff; }
+  .step-text {
+    font-size: 13px;
+    color: #0f172a;
+    line-height: 1.5;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    appearance: none;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 11px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ctrl-btn:active { transform: scale(0.97); }
+  .ctrl-btn.primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  .ctrl-btn.playing {
+    background: #e11d48;
+    border-color: #e11d48;
+    color: #ffffff;
+  }
+  .ctrl-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  /* Code & Mental Math */
+  .tip-banner {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #92400e;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .code-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .code-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .code-card h4 {
+    font-size: 12px;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 5px;
+  }
+  .code-pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #0f172a;
+    white-space: pre-wrap;
+  }
+  .hl-sync { color: #2563eb; font-weight: 800; }
+  .hl-mutex { color: #d97706; font-weight: 800; }
+  .math-note {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #1e293b;
+  }
+
+  /* Sandbox */
+  .mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: #e2e8f0;
+    padding: 3px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+  }
+  .sw-btn {
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 8px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .sw-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .sw-btn.active.bad {
+    background: #e11d48;
+    color: #ffffff;
+  }
+
+  .sb-status {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .sb-sem-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .sb-sem {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+  }
+  .sb-sem .val {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .sb-sem .val.neg { color: #e11d48; }
+  .sb-sem .lbl {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 700;
+  }
+  .sb-buf-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .sb-slot {
+    height: 36px;
+    border-radius: 8px;
+    border: 1.5px dashed #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #94a3b8;
+    background: #f8fafc;
+  }
+  .sb-slot.filled {
+    border-style: solid;
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+  .sb-queue {
+    font-size: 12px;
+    color: #475569;
+    padding-top: 6px;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .sb-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .act-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 10px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #ffffff;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .act-btn:active { transform: scale(0.98); }
+  .act-btn.prod { background: #2563eb; }
+  .act-btn.cons { background: #16a34a; }
+  .act-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .act-reset {
+    width: 100%;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+
+  .sb-alert {
+    display: none;
+    background: #fff1f2;
+    border: 1.5px solid #f43f5e;
+    color: #be123c;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .sb-alert.show { display: block; }
+
+  .sb-log {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 10px;
+    max-height: 132px;
+    overflow-y: auto;
+    font-size: 12px;
+    color: #334155;
+  }
+  .sb-log-item {
+    padding: 3px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .sb-log-item:last-child { border-bottom: none; }
+  .sb-log-item.err { color: #be123c; font-weight: 700; }
+  .sb-log-item.ok { color: #15803d; font-weight: 700; }
+
+  @keyframes pulseRing {
+    0% { r: 7; opacity: 0.9; }
+    75% { r: 16; opacity: 0; }
+    100% { r: 16; opacity: 0; }
+  }
+  .pulse-ring {
+    animation: pulseRing 1.25s ease-out infinite;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <span class="badge">考研 408 · 操作系统 · 进程同步与死锁</span>
+    <h1>PV 操作同步互斥与死锁动画</h1>
+    <p class="subtitle">生产者-消费者 / P 顺序写反致死锁 / 读者-写者（读优先）</p>
+  </header>
+
+  <!-- 3 Mode Tabs -->
+  <div class="tabs" id="modeTabs">
+    <button class="tab-btn active" data-mode="pc">
+      <span>① 生产者-消费者（正确顺序）</span>
+      <span class="tab-pill">先同步 后互斥</span>
+    </button>
+    <button class="tab-btn danger-tab" data-mode="deadlock">
+      <span>② P 顺序写反致死锁！</span>
+      <span class="tab-pill">408 高频坑</span>
+    </button>
+    <button class="tab-btn" data-mode="rw">
+      <span>③ 读者-写者（读优先）</span>
+      <span class="tab-pill">count + rw</span>
+    </button>
+  </div>
+
+  <!-- Main Animation Card -->
+  <section class="card">
+    <div class="card-title">
+      <span id="stageTitle">① 生产者-消费者（正确顺序）</span>
+      <span id="stepCounter" style="font-size:12px;color:#64748b;font-weight:700;">0 / 7</span>
+    </div>
+
+    <div class="svg-stage">
+      <svg id="pvSvg" viewBox="0 0 500 320" xmlns="http://www.w3.org/2000/svg" aria-label="PV操作信号量与队列动态图"></svg>
+    </div>
+
+    <div class="step-box" id="stepBox">
+      <div class="step-head">
+        <span id="stepHeading">准备就绪</span>
+        <span class="step-tag tag-info" id="stepTag">初始状态</span>
+      </div>
+      <div class="step-text" id="stepDesc">点击「下一步」观察 P/V 信号量变化、脉冲光点传递及进程阻塞与唤醒。</div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn" id="btnPrev">上一步</button>
+      <button class="ctrl-btn primary" id="btnNext">下一步</button>
+      <button class="ctrl-btn" id="btnAuto">自动播放</button>
+      <button class="ctrl-btn" id="btnReset">重播</button>
+    </div>
+  </section>
+
+  <!-- 408 Mental Math & PV Template -->
+  <section class="card">
+    <div class="card-title">🧠 408 PV 必背模板 &amp; 信号量心算法</div>
+
+    <div class="tip-banner">
+      💡 408 黄金口诀：实现同步的 P 操作必须在互斥 P(mutex) 之前！两个 V 操作不会导致阻塞，顺序可以互换。
+    </div>
+
+    <div class="code-grid">
+      <div class="code-card">
+        <h4>Producer (生产者)</h4>
+        <div class="code-pre"><span class="hl-sync">P(empty);</span>  // 先同步
+<span class="hl-mutex">P(mutex);</span>  // 后互斥
+放入缓冲区;
+<span class="hl-mutex">V(mutex);</span>  // V可互换
+<span class="hl-sync">V(full);</span></div>
+      </div>
+      <div class="code-card">
+        <h4>Consumer (消费者)</h4>
+        <div class="code-pre"><span class="hl-sync">P(full);</span>   // 先同步
+<span class="hl-mutex">P(mutex);</span>  // 后互斥
+从缓冲区取走;
+<span class="hl-mutex">V(mutex);</span>  // V可互换
+<span class="hl-sync">V(empty);</span></div>
+      </div>
+    </div>
+
+    <div class="math-note">
+      <strong>整数心算规则（信号量 S 的物理含义）：</strong><br>
+      • <strong>P(S)</strong>：先执行 <code>S = S - 1</code>；若 <code>S &lt; 0</code>，进程立即阻塞进入 S 的等待队列。<br>
+      • <strong>V(S)</strong>：先执行 <code>S = S + 1</code>；若 <code>S ≤ 0</code>，说明队列中有人在等，立即唤醒队首进程！<br>
+      • <strong>数值解读</strong>：<code>S = +2</code> 表示还有 2 个可用资源；<code>S = -2</code> 表示有 2 个进程正在阻塞等待。
+    </div>
+  </section>
+
+  <!-- Interactive Sandbox -->
+  <section class="card">
+    <div class="card-title">🧪 交互实验台：亲手触发正常同步 vs 死锁</div>
+
+    <div class="mode-switch" id="sbModeSwitch">
+      <button class="sw-btn active" data-order="safe">✅ 正确顺序 (先同步后互斥)</button>
+      <button class="sw-btn" data-order="unsafe">☠️ 写反 P 顺序 (先互斥后同步)</button>
+    </div>
+
+    <div class="sb-alert" id="sbDeadlockAlert">
+      🚨 死锁已触发 (DEADLOCK)！生产者持有 mutex 却阻塞在 empty；消费者等待 mutex 也彻底阻塞！形成循环等待，必须点击「重置实验台」解除。
+    </div>
+
+    <div class="sb-status">
+      <div class="sb-sem-row">
+        <div class="sb-sem">
+          <div class="val" id="sbEmpty">3</div>
+          <div class="lbl">empty (空位)</div>
+        </div>
+        <div class="sb-sem">
+          <div class="val" id="sbFull">0</div>
+          <div class="lbl">full (产品)</div>
+        </div>
+        <div class="sb-sem">
+          <div class="val" id="sbMutex">1</div>
+          <div class="lbl">mutex (互斥锁)</div>
+        </div>
+      </div>
+
+      <div class="sb-buf-row" id="sbBuffer">
+        <div class="sb-slot">空槽 #0</div>
+        <div class="sb-slot">空槽 #1</div>
+        <div class="sb-slot">空槽 #2</div>
+      </div>
+
+      <div class="sb-queue" id="sbQueueText">阻塞队列：无（所有进程可运行）</div>
+    </div>
+
+    <div class="sb-actions">
+      <button class="act-btn prod" id="btnSbProd">＋ 生产 1 件 (Producer)</button>
+      <button class="act-btn cons" id="btnSbCons">－ 消费 1 件 (Consumer)</button>
+    </div>
+    <button class="act-reset" id="btnSbReset">↺ 重置实验台</button>
+
+    <div class="sb-log" id="sbLog"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- Storyboards for 3 Modes ---------- */
+  var MODES = {
+    pc: {
+      title: "① 生产者-消费者（正确顺序：先同步后互斥）",
+      kind: "pc",
+      steps: [
+        {
+          sems: [
+            { name: "empty", val: 3, max: 3, hi: false },
+            { name: "full",  val: 0, max: 3, hi: false },
+            { name: "mutex", val: 1, max: 1, hi: false }
+          ],
+          buf: [null, null, null],
+          ready: ["P1", "C1"],
+          blocked: [],
+          pulse: null,
+          deadlock: false,
+          heading: "初始状态：缓冲区空（容量 = 3）",
+          tag: "初始状态", tagClass: "tag-info", boxClass: "",
+          desc: "信号量初值：empty = 3（空槽数），full = 0（产品数），mutex = 1（缓冲区互斥锁）。P1、C1 在就绪队列。"
+        },
+        {
+          sems: [
+            { name: "empty", val: 2, max: 3, hi: true, op: "P(empty): 3→2" },
+            { name: "full",  val: 0, max: 3, hi: false },
+            { name: "mutex", val: 1, max: 1, hi: false }
+          ],
+          buf: [null, null, null],
+          ready: ["P1 (运行)", "C1"],
+          blocked: [],
+          pulse: { from: "ready", to: "sem0", color: "#2563eb", label: "P(empty)" },
+          deadlock: false,
+          heading: "步骤 1：生产者 P1 先执行同步 P(empty)",
+          tag: "P 操作通过", tagClass: "tag-ok", boxClass: "ok",
+          desc: "empty 从 3 减为 2（≥0），申请到 1 个空缓冲区！注意：此时尚未占用 mutex。"
+        },
+        {
+          sems: [
+            { name: "empty", val: 2, max: 3, hi: false },
+            { name: "full",  val: 0, max: 3, hi: false },
+            { name: "mutex", val: 0, max: 1, hi: true, op: "P(mutex): 1→0" }
+          ],
+          buf: [null, null, null],
+          ready: ["P1 (持锁)", "C1"],
+          blocked: [],
+          pulse: { from: "ready", to: "sem2", color: "#d97706", label: "P(mutex)" },
+          deadlock: false,
+          heading: "步骤 2：生产者 P1 再执行互斥 P(mutex)",
+          tag: "上锁进入临界区", tagClass: "tag-warn", boxClass: "warn",
+          desc: "mutex 从 1 减为 0，P1 成功获得缓冲区独占权，进入临界区准备写入数据。"
+        },
+        {
+          sems: [
+            { name: "empty", val: 2, max: 3, hi: false },
+            { name: "full",  val: 0, max: 3, hi: false },
+            { name: "mutex", val: 1, max: 1, hi: true, op: "V(mutex): 0→1" }
+          ],
+          buf: ["Item A", null, null],
+          ready: ["P1 (释放锁)", "C1"],
+          blocked: [],
+          pulse: { from: "buf0", to: "sem2", color: "#16a34a", label: "写入+V(mutex)" },
+          deadlock: false,
+          heading: "步骤 3：放入 Item A 并执行 V(mutex)",
+          tag: "释放互斥锁", tagClass: "tag-ok", boxClass: "ok",
+          desc: "P1 将 Item A 放入槽位 #0，随即执行 V(mutex)（0→1）释放锁，其他进程可以访问缓冲区了。"
+        },
+        {
+          sems: [
+            { name: "empty", val: 2, max: 3, hi: false },
+            { name: "full",  val: 1, max: 3, hi: true, op: "V(full): 0→1" },
+            { name: "mutex", val: 1, max: 1, hi: false }
+          ],
+          buf: ["Item A", null, null],
+          ready: ["P1", "C1"],
+          blocked: [],
+          pulse: { from: "buf0", to: "sem1", color: "#16a34a", label: "V(full)" },
+          deadlock: false,
+          heading: "步骤 4：生产者 P1 执行 V(full) 通知消费者",
+          tag: "产品 +1", tagClass: "tag-ok", boxClass: "ok",
+          desc: "full 从 0 增为 1，表示缓冲区现有 1 件产品可供消费。两个 V 操作顺序可以互换！"
+        },
+        {
+          sems: [
+            { name: "empty", val: 2, max: 3, hi: false },
+            { name: "full",  val: 0, max: 3, hi: true, op: "P(full): 1→0" },
+            { name: "mutex", val: 0, max: 1, hi: true, op: "P(mutex): 1→0" }
+          ],
+          buf: ["Item A", null, null],
+          ready: ["P1", "C1 (取件)"],
+          blocked: [],
+          pulse: { from: "sem1", to: "buf0", color: "#2563eb", label: "P(full)+P(mutex)" },
+          deadlock: false,
+          heading: "步骤 5：消费者 C1 依次 P(full) → P(mutex)",
+          tag: "消费者进入", tagClass: "tag-info", boxClass: "",
+          desc: "C1 先申请产品 P(full)（1→0），再加锁 P(mutex)（1→0），安全进入临界区读取 Item A。"
+        },
+        {
+          sems: [
+            { name: "empty", val: 3, max: 3, hi: true, op: "V(empty): 2→3" },
+            { name: "full",  val: 0, max: 3, hi: false },
+            { name: "mutex", val: 1, max: 1, hi: true, op: "V(mutex): 0→1" }
+          ],
+          buf: [null, null, null],
+          ready: ["P1", "C1"],
+          blocked: [],
+          pulse: { from: "buf0", to: "sem0", color: "#16a34a", label: "V(mutex)+V(empty)" },
+          deadlock: false,
+          heading: "步骤 6：取出 Item A，执行 V(mutex) 与 V(empty)",
+          tag: "同步完成", tagClass: "tag-ok", boxClass: "ok",
+          desc: "C1 取走产品后释放 mutex(0→1)，并归还空槽 V(empty)(2→3)。缓冲区恢复全空，协作无误！"
+        },
+        {
+          sems: [
+            { name: "empty", val: 3, max: 3, hi: false },
+            { name: "full",  val: -1, max: 3, hi: true, op: "P(full): 0→-1 阻塞!" },
+            { name: "mutex", val: 1, max: 1, hi: false }
+          ],
+          buf: [null, null, null],
+          ready: ["P1"],
+          blocked: ["C1 (等 full)"],
+          pulse: { from: "sem1", to: "blocked", color: "#e11d48", label: "full<0 阻塞C1" },
+          deadlock: false,
+          heading: "步骤 7：空缓冲时 C1 再消费 → 安全阻塞（不死锁）",
+          tag: "安全阻塞", tagClass: "tag-warn", boxClass: "warn",
+          desc: "C1 执行 P(full) 使 full 变为 -1，阻塞进等待队列。由于 C1 没拿 mutex（mutex 仍为 1），P1 仍可生产并 V(full) 唤醒 C1！"
+        }
+      ]
+    },
+
+    deadlock: {
+      title: "② P 顺序写反致死锁！（先 P(mutex) 后 P(empty)）",
+      kind: "pc",
+      steps: [
+        {
+          sems: [
+            { name: "empty", val: 0, max: 3, hi: false },
+            { name: "full",  val: 3, max: 3, hi: false },
+            { name: "mutex", val: 1, max: 1, hi: false }
+          ],
+          buf: ["Item A", "Item B", "Item C"],
+          ready: ["P1 (写反!)", "C1"],
+          blocked: [],
+          pulse: null,
+          deadlock: false,
+          heading: "危险前提：缓冲区已满（3/3），P1 代码写反！",
+          tag: "缓冲区已满", tagClass: "tag-warn", boxClass: "warn",
+          desc: "此时 empty = 0, full = 3, mutex = 1。错误代码让生产者 P1 先执行 P(mutex)，再执行 P(empty)！"
+        },
+        {
+          sems: [
+            { name: "empty", val: 0, max: 3, hi: false },
+            { name: "full",  val: 3, max: 3, hi: false },
+            { name: "mutex", val: 0, max: 1, hi: true, op: "P(mutex): 1→0!" }
+          ],
+          buf: ["Item A", "Item B", "Item C"],
+          ready: ["P1 (已占锁!)", "C1"],
+          blocked: [],
+          pulse: { from: "ready", to: "sem2", color: "#d97706", label: "先抢 P(mutex)" },
+          deadlock: false,
+          heading: "步骤 1：P1 先执行 P(mutex)，成功抱走互斥锁！",
+          tag: "隐患埋下", tagClass: "tag-warn", boxClass: "warn",
+          desc: "因为 mutex=1，P1 顺利将 mutex 减为 0 并独占了锁——哪怕此时缓冲区根本没有空位！"
+        },
+        {
+          sems: [
+            { name: "empty", val: -1, max: 3, hi: true, op: "P(empty): 0→-1 阻塞!" },
+            { name: "full",  val: 3, max: 3, hi: false },
+            { name: "mutex", val: 0, max: 1, hi: true, op: "仍被 P1 持有!" }
+          ],
+          buf: ["Item A", "Item B", "Item C"],
+          ready: ["C1"],
+          blocked: ["P1 (等empty · 抱着mutex!)"],
+          pulse: { from: "sem0", to: "blocked", color: "#e11d48", label: "带锁阻塞!" },
+          deadlock: false,
+          heading: "步骤 2：P1 执行 P(empty) → 0 变 -1，带锁阻塞！",
+          tag: "带锁休眠", tagClass: "tag-dead", boxClass: "warn",
+          desc: "empty=0 减为 -1，P1 被操作系统挂起并放入 empty 阻塞队列——但它把 mutex 锁死死抱在怀里睡觉了！"
+        },
+        {
+          sems: [
+            { name: "empty", val: -1, max: 3, hi: false },
+            { name: "full",  val: 2, max: 3, hi: true, op: "P(full): 3→2" },
+            { name: "mutex", val: 0, max: 1, hi: false }
+          ],
+          buf: ["Item A", "Item B", "Item C"],
+          ready: ["C1 (运行)"],
+          blocked: ["P1 (等empty · 抱着mutex!)"],
+          pulse: { from: "ready", to: "sem1", color: "#2563eb", label: "C1: P(full)" },
+          deadlock: false,
+          heading: "步骤 3：消费者 C1 赶来消费，先执行 P(full)",
+          tag: "准备取件", tagClass: "tag-info", boxClass: "",
+          desc: "缓冲区有 3 件产品，C1 执行 P(full)（3→2）顺利通过，接下来准备加锁取产品。"
+        },
+        {
+          sems: [
+            { name: "empty", val: -1, max: 3, hi: true, op: "P1 等 C1 消费" },
+            { name: "full",  val: 2, max: 3, hi: false },
+            { name: "mutex", val: -1, max: 1, hi: true, op: "P(mutex): 0→-1 阻塞!" }
+          ],
+          buf: ["Item A", "Item B", "Item C"],
+          ready: [],
+          blocked: ["P1 (等empty · 抱mutex)", "C1 (等mutex)"],
+          pulse: { from: "sem2", to: "blocked", color: "#e11d48", label: "DEADLOCK!" },
+          deadlock: true,
+          heading: "步骤 4：C1 执行 P(mutex) 被阻塞 → 彻底死锁！",
+          tag: "☠️ 死锁 DEADLOCK", tagClass: "tag-dead", boxClass: "deadlock",
+          desc: "mutex 从 0 变 -1，C1 阻塞在 mutex 队列！P1 等 C1 消费后 V(empty)，C1 等 P1 释放 V(mutex)——双方循环等待，系统彻底卡死！"
+        }
+      ]
+    },
+
+    rw: {
+      title: "③ 读者-写者问题（读优先：count + rw + mutex）",
+      kind: "rw",
+      steps: [
+        {
+          sems: [
+            { name: "rw (文件锁)", val: 1, max: 1, hi: false },
+            { name: "mutex (护count)", val: 1, max: 1, hi: false },
+            { name: "count (读者数)", val: 0, max: 3, hi: false }
+          ],
+          buf: ["共享文件", "空闲", "可读写"],
+          ready: ["R1", "R2", "W1"],
+          blocked: [],
+          pulse: null,
+          deadlock: false,
+          heading: "初始状态：rw = 1，mutex = 1，count = 0",
+          tag: "读优先模型", tagClass: "tag-info", boxClass: "",
+          desc: "允许多个读者同时读，但写者必须独占文件。规则：第 1 个读者负责 P(rw) 锁住写者，最后 1 个读者负责 V(rw) 解锁。"
+        },
+        {
+          sems: [
+            { name: "rw (文件锁)", val: 0, max: 1, hi: true, op: "第1个读者 P(rw): 1→0" },
+            { name: "mutex (护count)", val: 1, max: 1, hi: false },
+            { name: "count (读者数)", val: 1, max: 3, hi: true, op: "count: 0→1" }
+          ],
+          buf: ["R1 正在读", null, null],
+          ready: ["R2", "W1"],
+          blocked: [],
+          pulse: { from: "ready", to: "sem0", color: "#2563eb", label: "count==0 → P(rw)" },
+          deadlock: false,
+          heading: "步骤 1：第 1 个读者 R1 进入 → 锁住写者！",
+          tag: "R1 加锁读", tagClass: "tag-ok", boxClass: "ok",
+          desc: "R1 在 mutex 保护下发现 count==0，于是执行 P(rw)（1→0）阻止写者进入，再将 count 增至 1，开始读文件。"
+        },
+        {
+          sems: [
+            { name: "rw (文件锁)", val: 0, max: 1, hi: false },
+            { name: "mutex (护count)", val: 1, max: 1, hi: false },
+            { name: "count (读者数)", val: 2, max: 3, hi: true, op: "count: 1→2 (免P(rw))" }
+          ],
+          buf: ["R1 正在读", "R2 正在读", null],
+          ready: ["W1"],
+          blocked: [],
+          pulse: { from: "ready", to: "buf1", color: "#16a34a", label: "并发读!" },
+          deadlock: false,
+          heading: "步骤 2：第 2 个读者 R2 进入 → 无需 P(rw)，并发读！",
+          tag: "多读者并发", tagClass: "tag-ok", boxClass: "ok",
+          desc: "R2 发现 count==1（≠0），跳过 P(rw)，直接 count++ 变为 2。此时 R1、R2 同时并发读取共享文件！"
+        },
+        {
+          sems: [
+            { name: "rw (文件锁)", val: -1, max: 1, hi: true, op: "W1 P(rw): 0→-1 阻塞!" },
+            { name: "mutex (护count)", val: 1, max: 1, hi: false },
+            { name: "count (读者数)", val: 2, max: 3, hi: false }
+          ],
+          buf: ["R1 正在读", "R2 正在读", null],
+          ready: [],
+          blocked: ["W1 (等 rw)"],
+          pulse: { from: "sem0", to: "blocked", color: "#e11d48", label: "写者阻塞" },
+          deadlock: false,
+          heading: "步骤 3：写者 W1 到达执行 P(rw) → 被阻塞！",
+          tag: "写者等待", tagClass: "tag-warn", boxClass: "warn",
+          desc: "W1 执行 P(rw) 使 rw 从 0 变为 -1，阻塞进入 rw 等待队列。只要还有读者在读，写者就无法写入。"
+        },
+        {
+          sems: [
+            { name: "rw (文件锁)", val: -1, max: 1, hi: false },
+            { name: "mutex (护count)", val: 1, max: 1, hi: false },
+            { name: "count (读者数)", val: 1, max: 3, hi: true, op: "count: 2→1 (不解锁)" }
+          ],
+          buf: [null, "R2 正在读", null],
+          ready: [],
+          blocked: ["W1 (等 rw)"],
+          pulse: { from: "buf0", to: "sem2", color: "#d97706", label: "count-- (≠0)" },
+          deadlock: false,
+          heading: "步骤 4：R1 读完离开，但 count 仍为 1 → 不释放 rw",
+          tag: "仍有读者", tagClass: "tag-info", boxClass: "",
+          desc: "R1 离开时将 count 从 2 减为 1（≠0），说明 R2 还在读，因此不执行 V(rw)，W1 继续等待。"
+        },
+        {
+          sems: [
+            { name: "rw (文件锁)", val: 0, max: 1, hi: true, op: "V(rw): -1→0 唤醒W1!" },
+            { name: "mutex (护count)", val: 1, max: 1, hi: false },
+            { name: "count (读者数)", val: 0, max: 3, hi: true, op: "count: 1→0" }
+          ],
+          buf: [null, null, null],
+          ready: ["W1 (被唤醒)"],
+          blocked: [],
+          pulse: { from: "blocked", to: "sem0", color: "#16a34a", label: "count==0 → V(rw)" },
+          deadlock: false,
+          heading: "步骤 5：最后一个读者 R2 离开 → count==0，V(rw) 唤醒 W1！",
+          tag: "唤醒写者", tagClass: "tag-ok", boxClass: "ok",
+          desc: "R2 将 count 减为 0 后，执行 V(rw)（-1→0）立即唤醒阻塞的写者 W1！"
+        },
+        {
+          sems: [
+            { name: "rw (文件锁)", val: 0, max: 1, hi: true, op: "W1 独占写入中" },
+            { name: "mutex (护count)", val: 1, max: 1, hi: false },
+            { name: "count (读者数)", val: 0, max: 3, hi: false }
+          ],
+          buf: ["W1 独占写入中", "读写互斥", "写完 V(rw)"],
+          ready: [],
+          blocked: [],
+          pulse: { from: "sem0", to: "buf0", color: "#2563eb", label: "W1 独占写" },
+          deadlock: false,
+          heading: "步骤 6：W1 独占写文件（注意：读优先可能导致写者饥饿）",
+          tag: "408 考点提示", tagClass: "tag-warn", boxClass: "warn",
+          desc: "W1 独占写完后执行 V(rw) 恢复 rw=1。408 常考：若源源不断有新读者进来，count 永不归零，写者会“饥饿”（解法：加排队信号量 w 实现读写公平）。"
+        }
+      ]
+    }
+  };
+
+  var state = {
+    mode: "pc",
+    step: 0,
+    timer: null
+  };
+
+  /* ---------- Render SVG ---------- */
+  function renderSvg(modeObj, st) {
+    var svg = document.getElementById("pvSvg");
+    var html = [];
+
+    html.push(
+      '<defs>' +
+        '<filter id="pvGlow" x="-50%" y="-50%" width="200%" height="200%">' +
+          '<feGaussianBlur stdDeviation="2.8" result="b"/>' +
+          '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+        '</filter>' +
+      '</defs>'
+    );
+
+    // Deadlock background tint
+    if (st.deadlock) {
+      html.push('<rect x="4" y="4" width="492" height="312" rx="10" fill="#fff1f2" stroke="#f43f5e" stroke-width="2.5"/>');
+    }
+
+    // 1. Semaphore Gauges Row (y = 14..94)
+    html.push('<text x="16" y="20" font-size="11.5" font-weight="800" fill="#475569">信号量 / 计数器状态（&lt;0 表示有进程阻塞等待）</text>');
+
+    var semCoords = [
+      { x: 16,  cx: 91  },
+      { x: 175, cx: 250 },
+      { x: 334, cx: 409 }
+    ];
+    var semW = 150, semH = 66, semY = 28;
+
+    for (var i = 0; i < 3; i++) {
+      var s = st.sems[i];
+      var sx = semCoords[i].x;
+      var scx = semCoords[i].cx;
+      var fill = "#f8fafc";
+      var stroke = "#cbd5e1";
+      var sw = 1.4;
+      var valCol = "#0f172a";
+
+      if (s.val < 0) {
+        fill = "#fff1f2"; stroke = "#e11d48"; sw = 2.4; valCol = "#be123c";
+      } else if (s.hi) {
+        fill = "#eff6ff"; stroke = "#2563eb"; sw = 2.2; valCol = "#1d4ed8";
+      }
+
+      html.push(
+        '<rect x="' + sx + '" y="' + semY + '" width="' + semW + '" height="' + semH + '" rx="10" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>' +
+        '<text x="' + scx + '" y="' + (semY + 18) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">' + s.name + '</text>' +
+        '<text x="' + scx + '" y="' + (semY + 44) + '" text-anchor="middle" font-size="22" font-weight="800" fill="' + valCol + '">' + s.val + '</text>' +
+        '<text x="' + scx + '" y="' + (semY + 59) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (s.val < 0 ? '#be123c' : '#64748b') + '">' + (s.op ? s.op : (s.val < 0 ? "队列阻塞中" : "正常")) + '</text>'
+      );
+    }
+
+    // 2. Buffer / Shared Resource Area (y = 114..194)
+    var bufTitle = modeObj.kind === "rw" ? "共享文件访问槽（支持多读者并发 / 写者独占）" : "共享缓冲区 Buffer（容量 = 3 槽位）";
+    html.push('<text x="16" y="114" font-size="11.5" font-weight="800" fill="#475569">' + bufTitle + '</text>');
+    html.push('<rect x="16" y="122" width="468" height="66" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>');
+
+    var slotW = 140, slotGap = 12, slotStartX = 28, slotY = 132;
+    var bufCenters = [];
+    for (var b = 0; b < 3; b++) {
+      var bx = slotStartX + b * (slotW + slotGap);
+      bufCenters.push({ x: bx + slotW / 2, y: slotY + 23 });
+      var item = st.buf[b];
+      var bFill = item ? "#eff6ff" : "#ffffff";
+      var bStroke = item ? "#2563eb" : "#cbd5e1";
+      var bDash = item ? "" : ' stroke-dasharray="4 3"';
+      var bTxt = item ? item : ("空槽 #" + b);
+      var bCol = item ? "#1d4ed8" : "#94a3b8";
+
+      if (st.deadlock && item) {
+        bFill = "#ffe4e6"; bStroke = "#e11d48"; bCol = "#be123c";
+      }
+
+      html.push(
+        '<rect x="' + bx + '" y="' + slotY + '" width="' + slotW + '" height="46" rx="8" fill="' + bFill + '" stroke="' + bStroke + '" stroke-width="1.8"' + bDash + '/>' +
+        '<text x="' + (bx + slotW / 2) + '" y="' + (slotY + 28) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="' + bCol + '">' + bTxt + '</text>'
+      );
+    }
+
+    // 3. Ready & Blocked Queues (y = 212..304)
+    html.push(
+      '<rect x="16" y="212" width="224" height="92" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>' +
+      '<text x="28" y="232" font-size="11.5" font-weight="800" fill="#15803d">就绪 / 运行队列 (Ready)</text>'
+    );
+    if (st.ready.length === 0) {
+      html.push('<text x="128" y="268" text-anchor="middle" font-size="12" font-weight="700" fill="#94a3b8">（空：无可运行进程）</text>');
+    } else {
+      for (var r = 0; r < st.ready.length; r++) {
+        var ry = 242 + r * 20;
+        html.push(
+          '<rect x="28" y="' + (ry - 1) + '" width="200" height="18" rx="5" fill="#ffffff" stroke="#bbf7d0"/>' +
+          '<text x="128" y="' + (ry + 12) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#166534">' + st.ready[r] + '</text>'
+        );
+      }
+    }
+
+    var blkFill = st.blocked.length > 0 ? "#fff1f2" : "#f8fafc";
+    var blkStroke = st.blocked.length > 0 ? "#f43f5e" : "#cbd5e1";
+    html.push(
+      '<rect x="260" y="212" width="224" height="92" rx="12" fill="' + blkFill + '" stroke="' + blkStroke + '" stroke-width="' + (st.deadlock ? 2.6 : 1.5) + '"/>' +
+      '<text x="272" y="232" font-size="11.5" font-weight="800" fill="' + (st.blocked.length > 0 ? '#be123c' : '#64748b') + '">阻塞等待队列 (Blocked)</text>'
+    );
+    if (st.blocked.length === 0) {
+      html.push('<text x="372" y="268" text-anchor="middle" font-size="12" font-weight="700" fill="#94a3b8">（无阻塞进程）</text>');
+    } else {
+      for (var k = 0; k < st.blocked.length; k++) {
+        var ky = 244 + k * 24;
+        html.push(
+          '<rect x="272" y="' + ky + '" width="200" height="20" rx="5" fill="#ffffff" stroke="#fda4af"/>' +
+          '<text x="372" y="' + (ky + 14) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#be123c">' + st.blocked[k] + '</text>'
+        );
+      }
+    }
+
+    // 4. Signal Line + Animated Glowing Pulse Dot
+    if (st.pulse) {
+      var anchors = {
+        sem0:    { x: 91,  y: 94  },
+        sem1:    { x: 250, y: 94  },
+        sem2:    { x: 409, y: 94  },
+        buf0:    { x: bufCenters[0].x, y: 155 },
+        buf1:    { x: bufCenters[1].x, y: 155 },
+        ready:   { x: 128, y: 212 },
+        blocked: { x: 372, y: 212 }
+      };
+      var p1 = anchors[st.pulse.from];
+      var p2 = anchors[st.pulse.to];
+      if (p1 && p2) {
+        var mx = (p1.x + p2.x) / 2;
+        var my = (p1.y + p2.y) / 2;
+        html.push(
+          '<line x1="' + p1.x + '" y1="' + p1.y + '" x2="' + p2.x + '" y2="' + p2.y + '" stroke="' + st.pulse.color + '" stroke-width="2.6" stroke-dasharray="5 3"/>' +
+          '<circle cx="' + p2.x + '" cy="' + p2.y + '" r="7" fill="' + st.pulse.color + '" opacity="0.28" class="pulse-ring"/>' +
+          '<circle cx="' + p2.x + '" cy="' + p2.y + '" r="5.5" fill="' + st.pulse.color + '" filter="url(#pvGlow)"/>' +
+          '<rect x="' + (mx - 58) + '" y="' + (my - 11) + '" width="116" height="22" rx="11" fill="' + st.pulse.color + '"/>' +
+          '<text x="' + mx + '" y="' + (my + 4) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">' + st.pulse.label + '</text>'
+        );
+      }
+    }
+
+    // Deadlock stamp overlay
+    if (st.deadlock) {
+      html.push(
+        '<rect x="130" y="140" width="240" height="36" rx="18" fill="#be123c" stroke="#ffffff" stroke-width="2.5"/>' +
+        '<text x="250" y="163" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">☠️ 循环等待 · 系统死锁！</text>'
+      );
+    }
+
+    svg.innerHTML = html.join("");
+  }
+
+  /* ---------- Controller ---------- */
+  function loadMode(mode) {
+    stopAuto();
+    state.mode = mode;
+    state.step = 0;
+    var btns = document.querySelectorAll("#modeTabs .tab-btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-mode") === mode);
+    }
+    renderCurrent();
+  }
+
+  function renderCurrent() {
+    var modeObj = MODES[state.mode];
+    var total = modeObj.steps.length - 1;
+    var st = modeObj.steps[state.step];
+
+    document.getElementById("stageTitle").textContent = modeObj.title;
+    document.getElementById("stepCounter").textContent = state.step + " / " + total;
+    document.getElementById("btnPrev").disabled = state.step <= 0;
+    document.getElementById("btnNext").disabled = state.step >= total;
+
+    var box = document.getElementById("stepBox");
+    box.className = "step-box" + (st.boxClass ? " " + st.boxClass : "");
+    document.getElementById("stepHeading").textContent = st.heading;
+    var tag = document.getElementById("stepTag");
+    tag.textContent = st.tag;
+    tag.className = "step-tag " + st.tagClass;
+    document.getElementById("stepDesc").textContent = st.desc;
+
+    renderSvg(modeObj, st);
+  }
+
+  function stopAuto() {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    var btn = document.getElementById("btnAuto");
+    btn.textContent = "自动播放";
+    btn.classList.remove("playing");
+  }
+
+  function toggleAuto() {
+    var modeObj = MODES[state.mode];
+    if (state.timer) { stopAuto(); return; }
+    if (state.step >= modeObj.steps.length - 1) {
+      state.step = 0;
+      renderCurrent();
+    }
+    var btn = document.getElementById("btnAuto");
+    btn.textContent = "暂停播放";
+    btn.classList.add("playing");
+    state.timer = setInterval(function () {
+      var m = MODES[state.mode];
+      if (state.step < m.steps.length - 1) {
+        state.step++;
+        renderCurrent();
+      } else {
+        stopAuto();
+      }
+    }, 1500);
+  }
+
+  /* ---------- Interactive Sandbox ---------- */
+  var sb = {
+    order: "safe", // safe | unsafe
+    empty: 3,
+    full: 0,
+    mutex: 1,
+    buf: [],
+    itemSeq: 1,
+    blockedP: 0,
+    blockedC: 0,
+    pHoldsMutex: false,
+    cHoldsMutex: false,
+    deadlock: false,
+    logs: []
+  };
+
+  function addLog(msg, cls) {
+    sb.logs.unshift({ msg: msg, cls: cls || "" });
+    if (sb.logs.length > 10) sb.logs.pop();
+  }
+
+  function resetSandbox() {
+    sb.empty = 3;
+    sb.full = 0;
+    sb.mutex = 1;
+    sb.buf = [];
+    sb.itemSeq = 1;
+    sb.blockedP = 0;
+    sb.blockedC = 0;
+    sb.pHoldsMutex = false;
+    sb.cHoldsMutex = false;
+    sb.deadlock = false;
+    sb.logs = [];
+    if (sb.order === "unsafe") {
+      addLog("已切换为「写反 P 顺序」：尝试先点 4 次「生产」塞满并触发带锁阻塞，再点「消费」即可触发死锁！", "err");
+    } else {
+      addLog("已就绪（正确顺序）：点击「生产」或「消费」观察信号量与唤醒机制。", "ok");
+    }
+    renderSandbox();
+  }
+
+  function sbProduce() {
+    if (sb.deadlock) return;
+
+    if (sb.order === "safe") {
+      // Correct order: P(empty) -> P(mutex) -> put -> V(mutex) -> V(full)
+      sb.empty--;
+      if (sb.empty < 0) {
+        sb.blockedP++;
+        addLog("Producer: P(empty) → empty=" + sb.empty + " < 0，缓冲区满，安全阻塞（未占 mutex）。点击「消费」可唤醒！", "err");
+        renderSandbox();
+        return;
+      }
+      var name = "Item #" + (sb.itemSeq++);
+      sb.buf.push(name);
+      sb.full++;
+      if (sb.blockedC > 0 && sb.full <= 0) {
+        sb.blockedC--;
+        var taken = sb.buf.shift();
+        sb.empty++;
+        addLog("Producer 放入 " + name + " 并 V(full) → 立即唤醒阻塞的 Consumer 取走 " + taken + "！", "ok");
+      } else {
+        addLog("Producer: P(empty)→P(mutex)→放入 " + name + "→V(mutex)→V(full)。", "ok");
+      }
+    } else {
+      // Unsafe order: P(mutex) BEFORE P(empty)
+      if (sb.cHoldsMutex) {
+        sb.mutex--;
+        sb.blockedP++;
+        sb.deadlock = true;
+        addLog("☠️ Producer 执行 P(mutex) → mutex=" + sb.mutex + " 阻塞！而 Consumer 抱着 mutex 等 full → 死锁！", "err");
+        renderSandbox();
+        return;
+      }
+      if (sb.pHoldsMutex) {
+        addLog("已有 Producer 抱着 mutex 阻塞在 empty，请点击「消费」观察死锁！", "err");
+        renderSandbox();
+        return;
+      }
+      sb.mutex--; // 1 -> 0
+      sb.empty--;
+      if (sb.empty < 0) {
+        sb.pHoldsMutex = true;
+        sb.blockedP++;
+        addLog("⚠️ Producer 先抢走 mutex(1→0)，再 P(empty) 变成 " + sb.empty + " → 带锁阻塞！现在点「消费」必死锁！", "err");
+        renderSandbox();
+        return;
+      }
+      var nm = "Item #" + (sb.itemSeq++);
+      sb.buf.push(nm);
+      sb.mutex++; // 0 -> 1
+      sb.full++;
+      addLog("Producer (写反顺序)：缓冲区未满，侥幸放入 " + nm + "。继续点生产把缓冲区塞满试试！", "");
+    }
+    renderSandbox();
+  }
+
+  function sbConsume() {
+    if (sb.deadlock) return;
+
+    if (sb.order === "safe") {
+      // Correct order: P(full) -> P(mutex) -> get -> V(mutex) -> V(empty)
+      sb.full--;
+      if (sb.full < 0) {
+        sb.blockedC++;
+        addLog("Consumer: P(full) → full=" + sb.full + " < 0，缓冲区空，安全阻塞（未占 mutex）。点击「生产」可唤醒！", "err");
+        renderSandbox();
+        return;
+      }
+      var got = sb.buf.shift();
+      sb.empty++;
+      if (sb.blockedP > 0 && sb.empty <= 0) {
+        sb.blockedP--;
+        var extra = "Item #" + (sb.itemSeq++);
+        sb.buf.push(extra);
+        sb.full++;
+        addLog("Consumer 取走 " + got + " 并 V(empty) → 立即唤醒阻塞的 Producer 放入 " + extra + "！", "ok");
+      } else {
+        addLog("Consumer: P(full)→P(mutex)→取走 " + got + "→V(mutex)→V(empty)。", "ok");
+      }
+    } else {
+      // Unsafe order: if Producer already holds mutex, Consumer blocks on mutex -> DEADLOCK!
+      if (sb.pHoldsMutex) {
+        sb.full--;
+        sb.mutex--;
+        sb.blockedC++;
+        sb.deadlock = true;
+        addLog("☠️ Consumer 执行 P(mutex) → mutex=" + sb.mutex + " 阻塞！Producer 抱着 mutex 等 empty → 彻底死锁！", "err");
+        renderSandbox();
+        return;
+      }
+      if (sb.cHoldsMutex) {
+        addLog("已有 Consumer 抱着 mutex 阻塞在 full，请点击「生产」观察死锁！", "err");
+        renderSandbox();
+        return;
+      }
+      sb.mutex--;
+      sb.full--;
+      if (sb.full < 0) {
+        sb.cHoldsMutex = true;
+        sb.blockedC++;
+        addLog("⚠️ Consumer 先抢走 mutex(1→0)，再 P(full) 变成 " + sb.full + " → 带锁阻塞！现在点「生产」必死锁！", "err");
+        renderSandbox();
+        return;
+      }
+      var item = sb.buf.shift();
+      sb.mutex++;
+      sb.empty++;
+      addLog("Consumer (写反顺序)：侥幸取走 " + item + "。空缓冲时点消费或满缓冲时点生产即可触发死锁！", "");
+    }
+    renderSandbox();
+  }
+
+  function renderSandbox() {
+    var elE = document.getElementById("sbEmpty");
+    var elF = document.getElementById("sbFull");
+    var elM = document.getElementById("sbMutex");
+    elE.textContent = sb.empty;
+    elF.textContent = sb.full;
+    elM.textContent = sb.mutex;
+    elE.className = "val" + (sb.empty < 0 ? " neg" : "");
+    elF.className = "val" + (sb.full < 0 ? " neg" : "");
+    elM.className = "val" + (sb.mutex < 0 ? " neg" : "");
+
+    var bufEl = document.getElementById("sbBuffer");
+    var slotsHtml = [];
+    for (var i = 0; i < 3; i++) {
+      if (sb.buf[i]) {
+        slotsHtml.push('<div class="sb-slot filled">' + sb.buf[i] + '</div>');
+      } else {
+        slotsHtml.push('<div class="sb-slot">空槽 #' + i + '</div>');
+      }
+    }
+    bufEl.innerHTML = slotsHtml.join("");
+
+    var qParts = [];
+    if (sb.blockedP > 0) qParts.push("Producer ×" + sb.blockedP + (sb.pHoldsMutex ? " (抱着mutex!)" : " (等empty)"));
+    if (sb.blockedC > 0) qParts.push("Consumer ×" + sb.blockedC + (sb.cHoldsMutex ? " (抱着mutex!)" : (sb.deadlock ? " (等mutex!)" : " (等full)")));
+    document.getElementById("sbQueueText").textContent = "阻塞队列：" + (qParts.length ? qParts.join("，") : "无（所有进程可运行）");
+
+    document.getElementById("sbDeadlockAlert").className = "sb-alert" + (sb.deadlock ? " show" : "");
+    document.getElementById("btnSbProd").disabled = sb.deadlock;
+    document.getElementById("btnSbCons").disabled = sb.deadlock;
+
+    var logEl = document.getElementById("sbLog");
+    logEl.innerHTML = sb.logs.map(function (l) {
+      return '<div class="sb-log-item ' + l.cls + '">' + l.msg + '</div>';
+    }).join("");
+  }
+
+  /* ---------- Bindings ---------- */
+  document.getElementById("modeTabs").addEventListener("click", function (e) {
+    var btn = e.target.closest(".tab-btn");
+    if (!btn) return;
+    loadMode(btn.getAttribute("data-mode"));
+  });
+
+  document.getElementById("btnPrev").addEventListener("click", function () {
+    stopAuto();
+    if (state.step > 0) { state.step--; renderCurrent(); }
+  });
+  document.getElementById("btnNext").addEventListener("click", function () {
+    stopAuto();
+    var m = MODES[state.mode];
+    if (state.step < m.steps.length - 1) { state.step++; renderCurrent(); }
+  });
+  document.getElementById("btnAuto").addEventListener("click", toggleAuto);
+  document.getElementById("btnReset").addEventListener("click", function () {
+    stopAuto();
+    state.step = 0;
+    renderCurrent();
+  });
+
+  document.getElementById("sbModeSwitch").addEventListener("click", function (e) {
+    var btn = e.target.closest(".sw-btn");
+    if (!btn) return;
+    sb.order = btn.getAttribute("data-order");
+    var bs = document.querySelectorAll("#sbModeSwitch .sw-btn");
+    for (var i = 0; i < bs.length; i++) {
+      var isAct = bs[i] === btn;
+      bs[i].classList.toggle("active", isAct);
+      bs[i].classList.toggle("bad", isAct && sb.order === "unsafe");
+    }
+    resetSandbox();
+  });
+
+  document.getElementById("btnSbProd").addEventListener("click", sbProduce);
+  document.getElementById("btnSbCons").addEventListener("click", sbConsume);
+  document.getElementById("btnSbReset").addEventListener("click", resetSandbox);
+
+  // Init
+  loadMode("pc");
+  resetSandbox();
+})();
+</script>
+</body>
+</html>

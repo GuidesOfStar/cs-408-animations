@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 操作系统：UNIX 多级混合索引文件分配交互动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --blue: #2563eb;
+    --blue-light: #eff6ff;
+    --blue-border: #bfdbfe;
+    --emerald: #059669;
+    --emerald-light: #ecfdf5;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --rose: #e11d48;
+    --rose-light: #fff1f2;
+  }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .container {
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 16px 14px 36px;
+  }
+  header {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-light);
+    border: 1px solid var(--blue-border);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Mode Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align: center;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tab-btn:active { transform: scale(0.98); }
+  .tab-btn.active {
+    background: var(--blue);
+    color: #ffffff;
+    border-color: var(--blue);
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .io-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--rose-light);
+    color: var(--rose);
+    border: 1px solid #fecdd3;
+    white-space: nowrap;
+  }
+
+  /* SVG Stage */
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 4px;
+    overflow: hidden;
+  }
+  svg#archSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  /* Step Box */
+  .step-box {
+    margin-top: 12px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .step-tag {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--blue);
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--subtle);
+  }
+  .step-desc {
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.55;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .ctrl-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 44px;
+    transition: all 0.15s ease;
+  }
+  .ctrl-btn:active { transform: scale(0.97); }
+  .ctrl-btn.primary {
+    background: var(--blue);
+    color: #ffffff;
+    border-color: var(--blue);
+  }
+  .ctrl-btn.playing {
+    background: var(--amber);
+    color: #ffffff;
+    border-color: var(--amber);
+  }
+  .ctrl-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  /* Mental Math Table */
+  .formula-banner {
+    background: #ffffff;
+    border: 1px dashed var(--blue-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .formula-banner strong { color: var(--blue); }
+  .math-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .math-table th, .math-table td {
+    padding: 8px 6px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .math-table th {
+    background: #f1f5f9;
+    color: var(--muted);
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .math-table tr:last-child td { border-bottom: none; }
+  .math-table tr.hl-row {
+    background: var(--blue-light);
+    font-weight: 700;
+  }
+  .trap-note {
+    margin-top: 10px;
+    background: var(--amber-light);
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #92400e;
+  }
+
+  /* Interactive Sandbox */
+  .sandbox-row {
+    margin-bottom: 12px;
+  }
+  .sandbox-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+  .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pill-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    min-height: 40px;
+    transition: all 0.15s ease;
+  }
+  .pill-btn.active {
+    background: var(--emerald);
+    color: #ffffff;
+    border-color: var(--emerald);
+  }
+  .input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .num-input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 0 12px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    background: #ffffff;
+    outline: none;
+  }
+  .num-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+  .quick-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .quick-btn {
+    appearance: none;
+    border: 1px solid var(--blue-border);
+    background: var(--blue-light);
+    color: var(--blue);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-height: 36px;
+  }
+  .quick-btn:active { transform: scale(0.97); }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .res-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .res-box.full { grid-column: 1 / -1; }
+  .res-k {
+    font-size: 11.5px;
+    color: var(--subtle);
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .res-v {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .res-v.blue { color: var(--blue); }
+  .res-v.emerald { color: var(--emerald); }
+  .res-v.rose { color: var(--rose); }
+  .res-v.purple { color: var(--purple); }
+  .res-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.45;
+  }
+
+  /* SVG animation helpers */
+  .node-rect { transition: stroke 0.25s, fill 0.25s, stroke-width 0.25s; }
+  .wire-path { transition: stroke 0.25s, stroke-width 0.25s, opacity 0.25s; }
+  @keyframes haloPulse {
+    0%, 100% { r: 10; opacity: 0.32; }
+    50% { r: 15; opacity: 0.12; }
+  }
+  .halo-anim { animation: haloPulse 1.1s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <span class="badge">考研 408 · 操作系统 · 文件系统</span>
+    <h1>UNIX 多级混合索引文件分配</h1>
+    <p class="subtitle">13 项索引结点（10 直接 + 1 一级 + 1 二级 + 1 三级）访盘路径与容量精算</p>
+  </header>
+
+  <!-- 4 Mode Tabs -->
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tab0" data-mode="0">① 直接地址（10项）</button>
+    <button class="tab-btn" id="tab1" data-mode="1">② 一级间址</button>
+    <button class="tab-btn" id="tab2" data-mode="2">③ 二级间址</button>
+    <button class="tab-btn" id="tab3" data-mode="3">④ 三级间址</button>
+  </div>
+
+  <!-- Main Animation Card -->
+  <section class="card">
+    <div class="card-title">
+      <span id="stageTitle">① 直接地址寻址路径</span>
+      <span class="io-pill" id="ioBadge">已读盘：0 次</span>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="archSvg" viewBox="0 0 500 310" xmlns="http://www.w3.org/2000/svg" aria-label="UNIX 多级混合索引结构动态示意图">
+        <defs>
+          <marker id="arrowGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#94a3b8"/>
+          </marker>
+          <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669"/>
+          </marker>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Memory vs Disk divider -->
+        <rect x="6" y="8" width="124" height="294" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="68" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">内存 (已调入)</text>
+
+        <rect x="142" y="8" width="352" height="294" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="318" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">外存 / 磁盘（每进一块 = 1 次读盘 I/O）</text>
+
+        <!-- Inode Box -->
+        <rect id="nodeInode" class="node-rect" x="14" y="38" width="108" height="252" rx="8" fill="#ffffff" stroke="#3b82f6" stroke-width="1.8"/>
+        <text x="68" y="57" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">UNIX i 结点</text>
+
+        <!-- iaddr[0..9] -->
+        <rect id="slot0" class="node-rect" x="22" y="68" width="92" height="50" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="68" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">iaddr[0..9]</text>
+        <text x="68" y="106" text-anchor="middle" font-size="10.5" fill="#64748b">直接地址×10</text>
+
+        <!-- iaddr[10] -->
+        <rect id="slot1" class="node-rect" x="22" y="128" width="92" height="44" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="68" y="147" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">iaddr[10]</text>
+        <text x="68" y="163" text-anchor="middle" font-size="10.5" fill="#64748b">一级间址</text>
+
+        <!-- iaddr[11] -->
+        <rect id="slot2" class="node-rect" x="22" y="182" width="92" height="44" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="68" y="201" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">iaddr[11]</text>
+        <text x="68" y="217" text-anchor="middle" font-size="10.5" fill="#64748b">二级间址</text>
+
+        <!-- iaddr[12] -->
+        <rect id="slot3" class="node-rect" x="22" y="236" width="92" height="44" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="68" y="255" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">iaddr[12]</text>
+        <text x="68" y="271" text-anchor="middle" font-size="10.5" fill="#64748b">三级间址</text>
+
+        <!-- Disk Blocks: L1, L2, L3, Data -->
+        <!-- Index Block 1 -->
+        <rect id="nodeIdx1" class="node-rect" x="156" y="128" width="84" height="62" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="198" y="151" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">一级索引块</text>
+        <text x="198" y="168" text-anchor="middle" font-size="10.5" fill="#64748b">1024 项指针</text>
+        <text id="badgeIdx1" x="198" y="184" text-anchor="middle" font-size="10.5" font-weight="700" fill="#94a3b8">第1次读盘</text>
+
+        <!-- Index Block 2 -->
+        <rect id="nodeIdx2" class="node-rect" x="262" y="182" width="84" height="62" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="304" y="205" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">二级索引块</text>
+        <text x="304" y="222" text-anchor="middle" font-size="10.5" fill="#64748b">1024 项指针</text>
+        <text id="badgeIdx2" x="304" y="238" text-anchor="middle" font-size="10.5" font-weight="700" fill="#94a3b8">第2次读盘</text>
+
+        <!-- Index Block 3 -->
+        <rect id="nodeIdx3" class="node-rect" x="368" y="226" width="88" height="62" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="412" y="249" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">三级索引块</text>
+        <text x="412" y="266" text-anchor="middle" font-size="10.5" fill="#64748b">1024 项指针</text>
+        <text id="badgeIdx3" x="412" y="282" text-anchor="middle" font-size="10.5" font-weight="700" fill="#94a3b8">第3次读盘</text>
+
+        <!-- Target Data Block -->
+        <rect id="nodeData" class="node-rect" x="384" y="54" width="98" height="72" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+        <text x="433" y="79" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">目标数据块</text>
+        <text x="433" y="97" text-anchor="middle" font-size="10.5" fill="#64748b">Data Block (4KB)</text>
+        <text id="badgeData" x="433" y="115" text-anchor="middle" font-size="10.5" font-weight="800" fill="#059669">读出文件内容</text>
+
+        <!-- Static faint guide paths -->
+        <path id="wDirect" class="wire-path" d="M 114 93 L 382 90" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+
+        <path id="wS1" class="wire-path" d="M 114 150 L 154 154" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+        <path id="wS2" class="wire-path" d="M 240 154 L 382 96" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+
+        <path id="wD1" class="wire-path" d="M 114 204 L 154 166" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+        <path id="wD2" class="wire-path" d="M 240 166 L 260 206" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+        <path id="wD3" class="wire-path" d="M 346 202 L 424 128" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+
+        <path id="wT1" class="wire-path" d="M 114 258 L 178 192" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+        <path id="wT2" class="wire-path" d="M 240 176 L 260 218" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+        <path id="wT3" class="wire-path" d="M 346 226 L 366 250" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+        <path id="wT4" class="wire-path" d="M 433 224 L 433 128" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrowGray)"/>
+
+        <!-- Animated glowing pulse dot -->
+        <g id="pulseGroup" style="display:none;">
+          <circle id="pulseHalo" class="halo-anim" cx="68" cy="93" r="11" fill="#2563eb" opacity="0.28"/>
+          <circle id="pulseDot" cx="68" cy="93" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="2" filter="url(#glow)"/>
+        </g>
+
+        <!-- Disk I/O Counter Pill inside SVG -->
+        <rect x="156" y="42" width="180" height="32" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+        <text id="svgIoText" x="246" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">读盘计数：0 / 1 次</text>
+      </svg>
+    </div>
+
+    <!-- Step Explanation -->
+    <div class="step-box">
+      <div class="step-head">
+        <span class="step-tag" id="stepTag">步骤 0 · 准备就绪</span>
+        <span class="step-counter" id="stepCounter">0 / 1</span>
+      </div>
+      <div class="step-desc" id="stepDesc">点击「下一步」或「自动播放」，观察信号光点如何从内存中的 i 结点逐级访盘找到目标数据块。</div>
+    </div>
+
+    <!-- Step Controls -->
+    <div class="controls">
+      <button class="ctrl-btn" id="btnPrev">上一步</button>
+      <button class="ctrl-btn primary" id="btnNext">下一步</button>
+      <button class="ctrl-btn" id="btnAuto">自动播放</button>
+      <button class="ctrl-btn" id="btnReset">重播</button>
+    </div>
+  </section>
+
+  <!-- Simple Integer Mental Math Card -->
+  <section class="card">
+    <div class="card-title">
+      <span>408 经典心算速记（盘块 4KB，地址项 4B）</span>
+    </div>
+    <div class="formula-banner">
+      每索引块指针数 <strong>N = 4KB ÷ 4B = 1024 = 2¹⁰</strong><br>
+      心算口诀：<strong>1024 × 4KB = 4MB</strong>，每升一级乘一次 <strong>1024</strong>（MB → GB → TB）！
+    </div>
+    <table class="math-table">
+      <thead>
+        <tr>
+          <th>寻址级别</th>
+          <th>表项数</th>
+          <th>可管盘块数</th>
+          <th>最大容量</th>
+          <th>读盘次数*</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr id="mathRow0" class="hl-row">
+          <td>直接地址</td>
+          <td>10</td>
+          <td>10</td>
+          <td>40 KB</td>
+          <td>1 次</td>
+        </tr>
+        <tr id="mathRow1">
+          <td>一级间址</td>
+          <td>1</td>
+          <td>1024</td>
+          <td>4 MB</td>
+          <td>2 次</td>
+        </tr>
+        <tr id="mathRow2">
+          <td>二级间址</td>
+          <td>1</td>
+          <td>1024²</td>
+          <td>4 GB</td>
+          <td>3 次</td>
+        </tr>
+        <tr id="mathRow3">
+          <td>三级间址</td>
+          <td>1</td>
+          <td>1024³</td>
+          <td>4 TB</td>
+          <td>4 次</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="trap-note">
+      <strong>408 高频陷阱：</strong>上表读盘次数假设<strong> i 结点已在内存</strong>（文件已打开）。若题目说明「i 结点在外存（磁盘）」，则所有读盘次数均需 <strong>+1 次</strong>（先读入 i 结点）！
+    </div>
+  </section>
+
+  <!-- Interactive Sandbox -->
+  <section class="card">
+    <div class="card-title">
+      <span>交互实验台：自定义盘块与逻辑块号计算器</span>
+    </div>
+
+    <div class="sandbox-row">
+      <span class="sandbox-label">1. 选择盘块大小 (Block Size)</span>
+      <div class="pill-group" id="blkGroup">
+        <button class="pill-btn" data-blk="1024">1 KB</button>
+        <button class="pill-btn" data-blk="2048">2 KB</button>
+        <button class="pill-btn active" data-blk="4096">4 KB</button>
+      </div>
+    </div>
+
+    <div class="sandbox-row">
+      <span class="sandbox-label">2. 选择地址项大小 (Pointer Size)</span>
+      <div class="pill-group" id="ptrGroup">
+        <button class="pill-btn" data-ptr="2">2 B</button>
+        <button class="pill-btn active" data-ptr="4">4 B</button>
+      </div>
+    </div>
+
+    <div class="sandbox-row">
+      <span class="sandbox-label">3. 输入逻辑块号（从 0 开始编号）</span>
+      <div class="input-row">
+        <input class="num-input" id="logicalBlkInput" type="number" min="0" step="1" value="5" inputmode="numeric" aria-label="逻辑块号">
+      </div>
+      <div class="quick-pills">
+        <button class="quick-btn" data-val="5">块 #5 (直接)</button>
+        <button class="quick-btn" data-val="50">块 #50 (一级)</button>
+        <button class="quick-btn" data-val="2000">块 #2000 (二级)</button>
+        <button class="quick-btn" data-val="2000000">块 #2000000 (三级)</button>
+      </div>
+    </div>
+
+    <div class="result-grid">
+      <div class="res-box">
+        <div class="res-k">每索引块指针数 N</div>
+        <div class="res-v blue" id="sbN">1024 项</div>
+      </div>
+      <div class="res-box">
+        <div class="res-k">命中寻址级别</div>
+        <div class="res-v emerald" id="sbLevel">直接地址</div>
+      </div>
+      <div class="res-box">
+        <div class="res-k">读盘次数（i结点在内存 / 磁盘）</div>
+        <div class="res-v rose" id="sbIo">1 次 / 2 次</div>
+      </div>
+      <div class="res-box">
+        <div class="res-k">系统支持最大文件长度</div>
+        <div class="res-v purple" id="sbMaxSize">4.00 TB</div>
+      </div>
+      <div class="res-box full">
+        <div class="res-k">精确寻址分解与各级块号区间</div>
+        <div class="res-v" id="sbPath" style="font-size:13.5px;">iaddr[5] → 直接读取数据块</div>
+        <div class="res-sub" id="sbRanges">直接：0~9 ｜ 一级：10~1033 ｜ 二级：1034~1049609 ｜ 三级：1049610~...</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var MODES = [
+    {
+      title: "① 直接地址寻址路径（iaddr[0..9]）",
+      totalIo: 1,
+      slotId: "slot0",
+      wires: ["wDirect"],
+      steps: [
+        {
+          io: 0,
+          tag: "步骤 0 · 查内存 i 结点",
+          desc: "目标逻辑块号在 0~9 之间。i 结点已在内存中，直接定位到 iaddr[0..9] 中的对应表项（0 次读盘）。",
+          nodes: ["nodeInode", "slot0"],
+          wires: [],
+          pulse: { type: "point", x: 68, y: 93, color: "#2563eb" }
+        },
+        {
+          io: 1,
+          tag: "步骤 1 · 直接读数据块（第 1 次读盘）",
+          desc: "根据 iaddr[k] 中的磁盘块号，直接访问外存目标数据块。共需 1 次读盘！适合小于 40KB 的小文件，速度最快。",
+          nodes: ["nodeInode", "slot0", "nodeData"],
+          wires: ["wDirect"],
+          pulse: { type: "wire", id: "wDirect", color: "#059669" }
+        }
+      ]
+    },
+    {
+      title: "② 一级间址寻址路径（iaddr[10]）",
+      totalIo: 2,
+      slotId: "slot1",
+      wires: ["wS1", "wS2"],
+      steps: [
+        {
+          io: 0,
+          tag: "步骤 0 · 查内存 i 结点",
+          desc: "逻辑块号在 10 ~ 1033 之间，落入一级间址范围。读取内存中的 iaddr[10]，获得「一级索引块」的盘块号（0 次读盘）。",
+          nodes: ["nodeInode", "slot1"],
+          wires: [],
+          pulse: { type: "point", x: 68, y: 150, color: "#2563eb" }
+        },
+        {
+          io: 1,
+          tag: "步骤 1 · 读一级索引块（第 1 次读盘）",
+          desc: "访问外存读入「一级索引块」（内含 1024 个数据块指针），查表定位到目标数据块的物理块号。",
+          nodes: ["nodeInode", "slot1", "nodeIdx1"],
+          wires: ["wS1"],
+          pulse: { type: "wire", id: "wS1", color: "#2563eb" }
+        },
+        {
+          io: 2,
+          tag: "步骤 2 · 读目标数据块（第 2 次读盘）",
+          desc: "按索引块查到的物理地址读取目标数据块。共需 2 次读盘（1 次索引块 + 1 次数据块）。",
+          nodes: ["nodeInode", "slot1", "nodeIdx1", "nodeData"],
+          wires: ["wS1", "wS2"],
+          pulse: { type: "wire", id: "wS2", color: "#059669" }
+        }
+      ]
+    },
+    {
+      title: "③ 二级间址寻址路径（iaddr[11]）",
+      totalIo: 3,
+      slotId: "slot2",
+      wires: ["wD1", "wD2", "wD3"],
+      steps: [
+        {
+          io: 0,
+          tag: "步骤 0 · 查内存 i 结点",
+          desc: "逻辑块号在 1034 ~ 1,049,609 之间，落入二级间址。读取内存中的 iaddr[11] 获得一级索引块地址（0 次读盘）。",
+          nodes: ["nodeInode", "slot2"],
+          wires: [],
+          pulse: { type: "point", x: 68, y: 204, color: "#2563eb" }
+        },
+        {
+          io: 1,
+          tag: "步骤 1 · 读一级索引块（第 1 次读盘）",
+          desc: "第 1 次读盘：从磁盘读入一级索引块，通过整除偏移量找到对应二级索引块的盘块号。",
+          nodes: ["nodeInode", "slot2", "nodeIdx1"],
+          wires: ["wD1"],
+          pulse: { type: "wire", id: "wD1", color: "#2563eb" }
+        },
+        {
+          io: 2,
+          tag: "步骤 2 · 读二级索引块（第 2 次读盘）",
+          desc: "第 2 次读盘：从磁盘读入二级索引块，通过取余偏移量找到目标数据块的盘块号。",
+          nodes: ["nodeInode", "slot2", "nodeIdx1", "nodeIdx2"],
+          wires: ["wD1", "wD2"],
+          pulse: { type: "wire", id: "wD2", color: "#7c3aed" }
+        },
+        {
+          io: 3,
+          tag: "步骤 3 · 读目标数据块（第 3 次读盘）",
+          desc: "第 3 次读盘：读取目标数据块内容。总计 3 次读盘（两级索引块 + 数据块），最大可覆盖 4GB！",
+          nodes: ["nodeInode", "slot2", "nodeIdx1", "nodeIdx2", "nodeData"],
+          wires: ["wD1", "wD2", "wD3"],
+          pulse: { type: "wire", id: "wD3", color: "#059669" }
+        }
+      ]
+    },
+    {
+      title: "④ 三级间址寻址路径（iaddr[12]）",
+      totalIo: 4,
+      slotId: "slot3",
+      wires: ["wT1", "wT2", "wT3", "wT4"],
+      steps: [
+        {
+          io: 0,
+          tag: "步骤 0 · 查内存 i 结点",
+          desc: "超大文件（超过 4GB）落入三级间址。读取内存中的 iaddr[12]，定位到一级索引块（0 次读盘）。",
+          nodes: ["nodeInode", "slot3"],
+          wires: [],
+          pulse: { type: "point", x: 68, y: 258, color: "#2563eb" }
+        },
+        {
+          io: 1,
+          tag: "步骤 1 · 读一级索引块（第 1 次读盘）",
+          desc: "第 1 次读盘：读入一级索引块，查出二级索引块号。",
+          nodes: ["nodeInode", "slot3", "nodeIdx1"],
+          wires: ["wT1"],
+          pulse: { type: "wire", id: "wT1", color: "#2563eb" }
+        },
+        {
+          io: 2,
+          tag: "步骤 2 · 读二级索引块（第 2 次读盘）",
+          desc: "第 2 次读盘：读入二级索引块，查出三级索引块号。",
+          nodes: ["nodeInode", "slot3", "nodeIdx1", "nodeIdx2"],
+          wires: ["wT1", "wT2"],
+          pulse: { type: "wire", id: "wT2", color: "#7c3aed" }
+        },
+        {
+          io: 3,
+          tag: "步骤 3 · 读三级索引块（第 3 次读盘）",
+          desc: "第 3 次读盘：读入三级索引块，查出目标数据块的物理块号。",
+          nodes: ["nodeInode", "slot3", "nodeIdx1", "nodeIdx2", "nodeIdx3"],
+          wires: ["wT1", "wT2", "wT3"],
+          pulse: { type: "wire", id: "wT3", color: "#d97706" }
+        },
+        {
+          io: 4,
+          tag: "步骤 4 · 读目标数据块（第 4 次读盘）",
+          desc: "第 4 次读盘：成功读取目标数据块！共需 4 次读盘，支持高达 4TB 级别的超大文件。",
+          nodes: ["nodeInode", "slot3", "nodeIdx1", "nodeIdx2", "nodeIdx3", "nodeData"],
+          wires: ["wT1", "wT2", "wT3", "wT4"],
+          pulse: { type: "wire", id: "wT4", color: "#059669" }
+        }
+      ]
+    }
+  ];
+
+  var ALL_WIRES = ["wDirect", "wS1", "wS2", "wD1", "wD2", "wD3", "wT1", "wT2", "wT3", "wT4"];
+  var ALL_SLOTS = ["slot0", "slot1", "slot2", "slot3"];
+  var ALL_DISK_NODES = ["nodeIdx1", "nodeIdx2", "nodeIdx3", "nodeData"];
+
+  var currentMode = 0;
+  var currentStep = 0;
+  var autoTimer = null;
+  var animFrame = null;
+
+  var stageTitle = document.getElementById("stageTitle");
+  var ioBadge = document.getElementById("ioBadge");
+  var svgIoText = document.getElementById("svgIoText");
+  var stepTag = document.getElementById("stepTag");
+  var stepCounter = document.getElementById("stepCounter");
+  var stepDesc = document.getElementById("stepDesc");
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var btnAuto = document.getElementById("btnAuto");
+  var btnReset = document.getElementById("btnReset");
+  var pulseGroup = document.getElementById("pulseGroup");
+  var pulseDot = document.getElementById("pulseDot");
+  var pulseHalo = document.getElementById("pulseHalo");
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    btnAuto.textContent = "自动播放";
+    btnAuto.classList.remove("playing");
+  }
+
+  function animatePulse(pulseCfg) {
+    if (animFrame) {
+      cancelAnimationFrame(animFrame);
+      animFrame = null;
+    }
+    if (!pulseCfg) {
+      pulseGroup.style.display = "none";
+      return;
+    }
+    pulseGroup.style.display = "block";
+    pulseDot.setAttribute("fill", pulseCfg.color);
+    pulseHalo.setAttribute("fill", pulseCfg.color);
+
+    if (pulseCfg.type === "point") {
+      pulseDot.setAttribute("cx", pulseCfg.x);
+      pulseDot.setAttribute("cy", pulseCfg.y);
+      pulseHalo.setAttribute("cx", pulseCfg.x);
+      pulseHalo.setAttribute("cy", pulseCfg.y);
+      return;
+    }
+
+    var pathEl = document.getElementById(pulseCfg.id);
+    if (!pathEl) return;
+    var totalLen = pathEl.getTotalLength();
+    var duration = 680;
+    var startTs = null;
+
+    function tick(ts) {
+      if (!startTs) startTs = ts;
+      var p = Math.min(1, (ts - startTs) / duration);
+      // easeInOutCubic
+      var ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      var pt = pathEl.getPointAtLength(totalLen * ease);
+      pulseDot.setAttribute("cx", pt.x.toFixed(1));
+      pulseDot.setAttribute("cy", pt.y.toFixed(1));
+      pulseHalo.setAttribute("cx", pt.x.toFixed(1));
+      pulseHalo.setAttribute("cy", pt.y.toFixed(1));
+      if (p < 1) {
+        animFrame = requestAnimationFrame(tick);
+      } else {
+        animFrame = null;
+      }
+    }
+    animFrame = requestAnimationFrame(tick);
+  }
+
+  function render() {
+    var mode = MODES[currentMode];
+    var step = mode.steps[currentStep];
+    var maxStep = mode.steps.length - 1;
+
+    stageTitle.textContent = mode.title;
+    ioBadge.textContent = "已读盘：" + step.io + " 次";
+    svgIoText.textContent = "读盘计数：" + step.io + " / " + mode.totalIo + " 次";
+    stepTag.textContent = step.tag;
+    stepCounter.textContent = currentStep + " / " + maxStep;
+    stepDesc.textContent = step.desc;
+
+    btnPrev.disabled = currentStep === 0;
+    btnNext.disabled = currentStep === maxStep;
+
+    // Highlight math table row
+    for (var r = 0; r < 4; r++) {
+      var row = document.getElementById("mathRow" + r);
+      if (row) row.classList.toggle("hl-row", r === currentMode);
+    }
+
+    // Reset slots
+    ALL_SLOTS.forEach(function (id) {
+      var el = document.getElementById(id);
+      var active = step.nodes.indexOf(id) !== -1;
+      el.setAttribute("fill", active ? "#dbeafe" : "#f8fafc");
+      el.setAttribute("stroke", active ? "#2563eb" : "#cbd5e1");
+      el.setAttribute("stroke-width", active ? "2.2" : "1.2");
+    });
+
+    // Reset disk blocks
+    ALL_DISK_NODES.forEach(function (id) {
+      var el = document.getElementById(id);
+      var active = step.nodes.indexOf(id) !== -1;
+      if (id === "nodeData") {
+        el.setAttribute("fill", active ? "#ecfdf5" : "#ffffff");
+        el.setAttribute("stroke", active ? "#059669" : "#cbd5e1");
+        el.setAttribute("stroke-width", active ? "2.6" : "1.8");
+      } else {
+        el.setAttribute("fill", active ? "#eff6ff" : "#ffffff");
+        el.setAttribute("stroke", active ? "#2563eb" : "#cbd5e1");
+        el.setAttribute("stroke-width", active ? "2.4" : "1.5");
+      }
+    });
+
+    // Reset wires: show mode's wires subtly, dim unrelated wires, highlight active wires
+    ALL_WIRES.forEach(function (id) {
+      var el = document.getElementById(id);
+      var inMode = mode.wires.indexOf(id) !== -1;
+      var active = step.wires.indexOf(id) !== -1;
+      var isFinal = active && (id === "wDirect" || id === "wS2" || id === "wD3" || id === "wT4");
+      if (active) {
+        el.setAttribute("stroke", isFinal ? "#059669" : "#2563eb");
+        el.setAttribute("stroke-width", "3");
+        el.setAttribute("opacity", "1");
+        el.setAttribute("marker-end", isFinal ? "url(#arrowGreen)" : "url(#arrowBlue)");
+      } else if (inMode) {
+        el.setAttribute("stroke", "#94a3b8");
+        el.setAttribute("stroke-width", "2");
+        el.setAttribute("opacity", "0.65");
+        el.setAttribute("marker-end", "url(#arrowGray)");
+      } else {
+        el.setAttribute("stroke", "#e2e8f0");
+        el.setAttribute("stroke-width", "1.4");
+        el.setAttribute("opacity", "0.28");
+        el.setAttribute("marker-end", "url(#arrowGray)");
+      }
+    });
+
+    animatePulse(step.pulse);
+  }
+
+  // Tab switching
+  for (var t = 0; t < 4; t++) {
+    (function (idx) {
+      document.getElementById("tab" + idx).addEventListener("click", function () {
+        stopAuto();
+        currentMode = idx;
+        currentStep = 0;
+        for (var j = 0; j < 4; j++) {
+          document.getElementById("tab" + j).classList.toggle("active", j === idx);
+        }
+        render();
+      });
+    })(t);
+  }
+
+  btnPrev.addEventListener("click", function () {
+    stopAuto();
+    if (currentStep > 0) {
+      currentStep--;
+      render();
+    }
+  });
+
+  btnNext.addEventListener("click", function () {
+    stopAuto();
+    var maxStep = MODES[currentMode].steps.length - 1;
+    if (currentStep < maxStep) {
+      currentStep++;
+      render();
+    }
+  });
+
+  btnReset.addEventListener("click", function () {
+    stopAuto();
+    currentStep = 0;
+    render();
+  });
+
+  btnAuto.addEventListener("click", function () {
+    if (autoTimer) {
+      stopAuto();
+      return;
+    }
+    var maxStep = MODES[currentMode].steps.length - 1;
+    if (currentStep >= maxStep) {
+      currentStep = 0;
+      render();
+    }
+    btnAuto.textContent = "暂停播放";
+    btnAuto.classList.add("playing");
+    autoTimer = setInterval(function () {
+      var mStep = MODES[currentMode].steps.length - 1;
+      if (currentStep < mStep) {
+        currentStep++;
+        render();
+      } else {
+        stopAuto();
+      }
+    }, 1250);
+  });
+
+  // ===== Interactive Sandbox =====
+  var sbBlk = 4096;
+  var sbPtr = 4;
+
+  var blkGroup = document.getElementById("blkGroup");
+  var ptrGroup = document.getElementById("ptrGroup");
+  var logicalBlkInput = document.getElementById("logicalBlkInput");
+  var sbN = document.getElementById("sbN");
+  var sbLevel = document.getElementById("sbLevel");
+  var sbIo = document.getElementById("sbIo");
+  var sbMaxSize = document.getElementById("sbMaxSize");
+  var sbPath = document.getElementById("sbPath");
+  var sbRanges = document.getElementById("sbRanges");
+
+  function formatBytes(bytes) {
+    var units = ["B", "KB", "MB", "GB", "TB", "PB"];
+    var v = bytes;
+    var u = 0;
+    while (v >= 1024 && u < units.length - 1) {
+      v /= 1024;
+      u++;
+    }
+    return (v >= 100 ? v.toFixed(1) : v.toFixed(2)) + " " + units[u];
+  }
+
+  function updateSandbox() {
+    var N = Math.floor(sbBlk / sbPtr);
+    var c0 = 10;
+    var c1 = N;
+    var c2 = N * N;
+    var c3 = N * N * N;
+
+    var end0 = c0 - 1;
+    var end1 = c0 + c1 - 1;
+    var end2 = c0 + c1 + c2 - 1;
+    var end3 = c0 + c1 + c2 + c3 - 1;
+    var totalBlocks = c0 + c1 + c2 + c3;
+
+    var rawVal = parseInt(logicalBlkInput.value, 10);
+    if (isNaN(rawVal) || rawVal < 0) rawVal = 0;
+
+    sbN.textContent = N.toLocaleString() + " 项";
+    sbMaxSize.textContent = formatBytes(totalBlocks * sbBlk);
+
+    var levelText = "";
+    var ioRam = 0;
+    var pathText = "";
+
+    if (rawVal <= end0) {
+      levelText = "① 直接地址";
+      ioRam = 1;
+      pathText = "iaddr[" + rawVal + "] → 直接读取数据块（逻辑块 #" + rawVal + "）";
+    } else if (rawVal <= end1) {
+      var off1 = rawVal - c0;
+      levelText = "② 一级间址";
+      ioRam = 2;
+      pathText = "iaddr[10] → 一级索引块[" + off1 + "] → 数据块";
+    } else if (rawVal <= end2) {
+      var rem2 = rawVal - (c0 + c1);
+      var i1 = Math.floor(rem2 / N);
+      var i2 = rem2 % N;
+      levelText = "③ 二级间址";
+      ioRam = 3;
+      pathText = "iaddr[11] → L1[" + i1 + "] → L2[" + i2 + "] → 数据块";
+    } else if (rawVal <= end3) {
+      var rem3 = rawVal - (c0 + c1 + c2);
+      var j1 = Math.floor(rem3 / (N * N));
+      var jRem = rem3 % (N * N);
+      var j2 = Math.floor(jRem / N);
+      var j3 = jRem % N;
+      levelText = "④ 三级间址";
+      ioRam = 4;
+      pathText = "iaddr[12] → L1[" + j1 + "] → L2[" + j2 + "] → L3[" + j3 + "] → 数据块";
+    } else {
+      levelText = "超出最大文件范围";
+      ioRam = 0;
+      pathText = "块号 #" + rawVal.toLocaleString() + " 超过当前配置最大块号 #" + end3.toLocaleString();
+    }
+
+    sbLevel.textContent = levelText;
+    sbLevel.className = "res-v " + (ioRam === 0 ? "rose" : "emerald");
+    sbIo.textContent = ioRam === 0 ? "无法寻址" : (ioRam + " 次 / " + (ioRam + 1) + " 次");
+    sbPath.textContent = pathText;
+    sbRanges.textContent =
+      "直接: 0~" + end0 +
+      " ｜ 一级: " + c0 + "~" + end1.toLocaleString() +
+      " ｜ 二级: " + (end1 + 1).toLocaleString() + "~" + end2.toLocaleString() +
+      " ｜ 三级上限: " + end3.toLocaleString();
+  }
+
+  blkGroup.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-blk]");
+    if (!btn) return;
+    sbBlk = parseInt(btn.getAttribute("data-blk"), 10);
+    blkGroup.querySelectorAll(".pill-btn").forEach(function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+    updateSandbox();
+  });
+
+  ptrGroup.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-ptr]");
+    if (!btn) return;
+    sbPtr = parseInt(btn.getAttribute("data-ptr"), 10);
+    ptrGroup.querySelectorAll(".pill-btn").forEach(function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+    updateSandbox();
+  });
+
+  logicalBlkInput.addEventListener("input", updateSandbox);
+
+  document.querySelectorAll(".quick-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      logicalBlkInput.value = btn.getAttribute("data-val");
+      updateSandbox();
+    });
+  });
+
+  // Initial render
+  render();
+  updateSandbox();
+})();
+</script>
+</body>
+</html>

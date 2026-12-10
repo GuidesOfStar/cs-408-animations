@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 操作系统：进程调度算法（FCFS / SJF / SRTF / RR / MLFQ）动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --blue: #2563eb;
+    --blue-light: #eff6ff;
+    --blue-border: #bfdbfe;
+    --emerald: #059669;
+    --emerald-light: #ecfdf5;
+    --amber: #d97706;
+    --amber-light: #fffbeb;
+    --purple: #7c3aed;
+    --purple-light: #f5f3ff;
+    --rose: #e11d48;
+    --rose-light: #fff1f2;
+  }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .container {
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 16px 14px 36px;
+  }
+  header {
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-light);
+    border: 1px solid var(--blue-border);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.35;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Mode Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 10px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align: center;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tab-btn:active { transform: scale(0.98); }
+  .tab-btn.active {
+    background: var(--blue);
+    color: #ffffff;
+    border-color: var(--blue);
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.22);
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .time-pill {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--blue-light);
+    color: var(--blue);
+    border: 1px solid var(--blue-border);
+    white-space: nowrap;
+  }
+
+  /* Process Legend */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .leg-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 4px;
+    text-align: center;
+    font-size: 11.5px;
+  }
+  .leg-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .leg-name { font-weight: 800; color: var(--text); }
+  .leg-meta { font-size: 11px; color: var(--subtle); margin-top: 2px; }
+
+  /* SVG Gantt */
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 4px;
+    overflow: hidden;
+  }
+  svg#ganttSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  /* Ready Queue Strip */
+  .rq-bar {
+    margin-top: 10px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 44px;
+  }
+  .rq-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .rq-list {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .rq-chip {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    color: #ffffff;
+  }
+  .rq-empty {
+    font-size: 12px;
+    color: var(--subtle);
+    font-style: italic;
+  }
+
+  /* Step Box */
+  .step-box {
+    margin-top: 10px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .step-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .step-tag { font-size: 12px; font-weight: 800; color: var(--blue); }
+  .step-counter { font-size: 12px; font-weight: 700; color: var(--subtle); }
+  .step-desc { font-size: 13.5px; color: var(--text); line-height: 1.5; }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .ctrl-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 44px;
+    transition: all 0.15s ease;
+  }
+  .ctrl-btn:active { transform: scale(0.97); }
+  .ctrl-btn.primary {
+    background: var(--blue);
+    color: #ffffff;
+    border-color: var(--blue);
+  }
+  .ctrl-btn.playing {
+    background: var(--amber);
+    color: #ffffff;
+    border-color: var(--amber);
+  }
+  .ctrl-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  /* Metrics Table */
+  .formula-banner {
+    background: #ffffff;
+    border: 1px dashed var(--blue-border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .formula-banner strong { color: var(--blue); }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .data-table th, .data-table td {
+    padding: 8px 4px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table th {
+    background: #f1f5f9;
+    color: var(--muted);
+    font-weight: 800;
+    font-size: 11.5px;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr.avg-row {
+    background: var(--blue-light);
+    font-weight: 800;
+    color: var(--blue);
+  }
+  .data-table tr.done-row td { color: var(--text); }
+  .data-table tr.pending-row td { color: #94a3b8; }
+
+  /* Sandbox */
+  .sandbox-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 7px;
+    display: block;
+  }
+  .pill-group {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .pill-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 9px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 42px;
+    transition: all 0.15s ease;
+  }
+  .pill-btn.active {
+    background: var(--emerald);
+    color: #ffffff;
+    border-color: var(--emerald);
+  }
+  .cmp-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .cmp-table th, .cmp-table td {
+    padding: 8px 5px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .cmp-table th {
+    background: #f1f5f9;
+    color: var(--muted);
+    font-weight: 800;
+    font-size: 11.5px;
+  }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table tr.hl-rr {
+    background: var(--emerald-light);
+    font-weight: 800;
+  }
+  .mlfq-note {
+    margin-top: 10px;
+    background: var(--purple-light);
+    border: 1px solid #ddd6fe;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #5b21b6;
+  }
+  @keyframes haloPulse {
+    0%, 100% { r: 8; opacity: 0.35; }
+    50% { r: 13; opacity: 0.12; }
+  }
+  .halo-anim { animation: haloPulse 1.1s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <span class="badge">考研 408 · 操作系统 · 处理机调度</span>
+    <h1>进程调度算法动态甘特图</h1>
+    <p class="subtitle">对比 FCFS / SJF / SRTF / RR 的时间片切换、周转时间与带权周转时间</p>
+  </header>
+
+  <!-- 4 Mode Tabs -->
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tab0" data-mode="0">① FCFS 先来先服务</button>
+    <button class="tab-btn" id="tab1" data-mode="1">② SJF 非抢占短作业</button>
+    <button class="tab-btn" id="tab2" data-mode="2">③ SRTF 抢占式最短剩余</button>
+    <button class="tab-btn" id="tab3" data-mode="3">④ RR 时间片轮转 (q=2)</button>
+  </div>
+
+  <!-- Main Animation Card -->
+  <section class="card">
+    <div class="card-title">
+      <span id="stageTitle">① FCFS 先来先服务</span>
+      <span class="time-pill" id="timeBadge">当前时刻 t = 0</span>
+    </div>
+
+    <!-- 4 Processes Legend -->
+    <div class="legend">
+      <div class="leg-item">
+        <div><span class="leg-dot" style="background:#2563eb;"></span><span class="leg-name">P1</span></div>
+        <div class="leg-meta">到达 0 · 服务 7</div>
+      </div>
+      <div class="leg-item">
+        <div><span class="leg-dot" style="background:#059669;"></span><span class="leg-name">P2</span></div>
+        <div class="leg-meta">到达 2 · 服务 4</div>
+      </div>
+      <div class="leg-item">
+        <div><span class="leg-dot" style="background:#d97706;"></span><span class="leg-name">P3</span></div>
+        <div class="leg-meta">到达 4 · 服务 1</div>
+      </div>
+      <div class="leg-item">
+        <div><span class="leg-dot" style="background:#7c3aed;"></span><span class="leg-name">P4</span></div>
+        <div class="leg-meta">到达 5 · 服务 4</div>
+      </div>
+    </div>
+
+    <!-- Dynamic SVG Gantt Chart -->
+    <div class="svg-wrap">
+      <svg id="ganttSvg" viewBox="0 0 500 182" xmlns="http://www.w3.org/2000/svg" aria-label="进程调度甘特图时间轴">
+        <!-- Background Grid -->
+        <rect x="26" y="34" width="448" height="72" rx="8" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+        <text x="26" y="22" font-size="11.5" font-weight="800" fill="#475569">CPU 甘特图时间轴（t = 0 ~ 16）</text>
+        <text id="svgCpuStatus" x="474" y="22" text-anchor="end" font-size="11.5" font-weight="800" fill="#2563eb">运行中：就绪准备</text>
+
+        <!-- Dynamic Grid lines & labels injected by JS -->
+        <g id="gridLayer"></g>
+        <!-- Dynamic Gantt bars injected by JS -->
+        <g id="barsLayer"></g>
+
+        <!-- Time Axis Line -->
+        <line x1="26" y1="126" x2="474" y2="126" stroke="#94a3b8" stroke-width="2"/>
+        <!-- Dynamic Arrival Markers -->
+        <g id="arrivalLayer"></g>
+
+        <!-- Moving Playhead & Glowing Pulse Dot -->
+        <g id="playheadGroup">
+          <line id="playheadLine" x1="26" y1="32" x2="26" y2="126" stroke="#e11d48" stroke-width="2" stroke-dasharray="4 3"/>
+          <circle id="pulseHalo" class="halo-anim" cx="26" cy="126" r="9" fill="#e11d48" opacity="0.32"/>
+          <circle id="pulseDot" cx="26" cy="126" r="5.5" fill="#e11d48" stroke="#ffffff" stroke-width="1.8"/>
+        </g>
+
+        <!-- Bottom Arrival Legend -->
+        <text x="26" y="168" font-size="10.5" font-weight="700" fill="#64748b">▲ 到达时刻：P1(0) · P2(2) · P3(4) · P4(5)</text>
+        <text id="svgSwitchText" x="474" y="168" text-anchor="end" font-size="10.5" font-weight="700" fill="#475569">上下文切换：0 次</text>
+      </svg>
+    </div>
+
+    <!-- Live Ready Queue Strip -->
+    <div class="rq-bar">
+      <span class="rq-label">就绪队列：</span>
+      <div class="rq-list" id="rqList">
+        <span class="rq-empty">空</span>
+      </div>
+    </div>
+
+    <!-- Step Explanation -->
+    <div class="step-box">
+      <div class="step-head">
+        <span class="step-tag" id="stepTag">时刻 t = 0</span>
+        <span class="step-counter" id="stepCounter">0 / 16</span>
+      </div>
+      <div class="step-desc" id="stepDesc">点击「下一步」或「自动播放」，逐时刻观察 CPU 调度与就绪队列变化。</div>
+    </div>
+
+    <!-- Step Controls -->
+    <div class="controls">
+      <button class="ctrl-btn" id="btnPrev">上一步</button>
+      <button class="ctrl-btn primary" id="btnNext">下一步</button>
+      <button class="ctrl-btn" id="btnAuto">自动播放</button>
+      <button class="ctrl-btn" id="btnReset">重播</button>
+    </div>
+  </section>
+
+  <!-- Live Mental Math Table -->
+  <section class="card">
+    <div class="card-title">
+      <span>408 核心指标实时心算表</span>
+    </div>
+    <div class="formula-banner">
+      周转时间 <strong>T = 完成时间 − 到达时间</strong><br>
+      带权周转时间 <strong>W = T ÷ 服务时间</strong>（越接近 1 越好）
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>进程</th>
+          <th>到达</th>
+          <th>服务</th>
+          <th>完成</th>
+          <th>周转 T</th>
+          <th>带权 W</th>
+        </tr>
+      </thead>
+      <tbody id="metricsBody"></tbody>
+    </table>
+  </section>
+
+  <!-- Interactive Sandbox -->
+  <section class="card">
+    <div class="card-title">
+      <span>交互实验台：调节时间片 q 与四大算法横向对比</span>
+    </div>
+    <span class="sandbox-label">拖动 / 点击切换 RR 时间片大小 q（实时重算对比）：</span>
+    <div class="pill-group" id="qGroup">
+      <button class="pill-btn" data-q="1">q = 1</button>
+      <button class="pill-btn active" data-q="2">q = 2</button>
+      <button class="pill-btn" data-q="3">q = 3</button>
+      <button class="pill-btn" data-q="4">q = 4</button>
+    </div>
+
+    <table class="cmp-table">
+      <thead>
+        <tr>
+          <th>调度算法</th>
+          <th>平均周转 T</th>
+          <th>平均带权 W</th>
+          <th>切换次数</th>
+        </tr>
+      </thead>
+      <tbody id="cmpBody"></tbody>
+    </table>
+
+    <div class="mlfq-note">
+      <strong>408 拓展 · MLFQ（多级反馈队列）：</strong>综合了上述算法优点——新进程入最高优先级队列（小时间片 <code>q=1</code>），未用完即退出（利于短作业）；用完时间片则降级到下一队列（时间片翻倍 <code>q=2, 4...</code>，减少长作业切换开销），兼顾响应时间与吞吐量！
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PROCS = [
+    { id: "P1", arrival: 0, burst: 7, color: "#2563eb" },
+    { id: "P2", arrival: 2, burst: 4, color: "#059669" },
+    { id: "P3", arrival: 4, burst: 1, color: "#d97706" },
+    { id: "P4", arrival: 5, burst: 4, color: "#7c3aed" }
+  ];
+  var TOTAL_TIME = 16;
+  var X0 = 26;
+  var UNIT_W = 28; // 16 * 28 = 448
+
+  function getProc(id) {
+    for (var i = 0; i < PROCS.length; i++) {
+      if (PROCS[i].id === id) return PROCS[i];
+    }
+    return null;
+  }
+
+  // Discrete time-unit simulator for FCFS, SJF, SRTF, RR(q)
+  function simulate(algo, q) {
+    var rem = {};
+    var finish = {};
+    PROCS.forEach(function (p) {
+      rem[p.id] = p.burst;
+      finish[p.id] = null;
+    });
+
+    var timeline = []; // length 16, proc id running during [t, t+1)
+    var snapshots = []; // length 17, state at moment t = 0..16
+    var rq = []; // queue of proc ids
+    var running = null;
+    var sliceUsed = 0;
+    var switches = 0;
+    var prevRan = null;
+
+    function addArrivals(t) {
+      var arrived = [];
+      PROCS.forEach(function (p) {
+        if (p.arrival === t) {
+          rq.push(p.id);
+          arrived.push(p.id);
+        }
+      });
+      return arrived;
+    }
+
+    function pickNext() {
+      if (rq.length === 0) return null;
+      if (algo === "FCFS" || algo === "RR") {
+        return rq.shift();
+      }
+      // SJF or SRTF: pick min remaining time, tie-break by arrival
+      var bestIdx = 0;
+      for (var i = 1; i < rq.length; i++) {
+        var pa = getProc(rq[i]);
+        var pb = getProc(rq[bestIdx]);
+        if (rem[pa.id] < rem[pb.id] || (rem[pa.id] === rem[pb.id] && pa.arrival < pb.arrival)) {
+          bestIdx = i;
+        }
+      }
+      return rq.splice(bestIdx, 1)[0];
+    }
+
+    for (var t = 0; t < TOTAL_TIME; t++) {
+      var events = [];
+      var arrived = addArrivals(t);
+      if (arrived.length > 0) {
+        events.push(arrived.join("、") + " 到达进入就绪队列");
+      }
+
+      // Check RR slice expiry from previous step
+      if (algo === "RR" && running && sliceUsed >= q) {
+        rq.push(running);
+        events.push(running + " 时间片(" + q + ")用完，退回就绪队尾");
+        running = null;
+        sliceUsed = 0;
+      }
+
+      // Check SRTF preemption
+      if (algo === "SRTF" && running && rq.length > 0) {
+        var bestId = rq[0];
+        for (var k = 1; k < rq.length; k++) {
+          if (rem[rq[k]] < rem[bestId]) bestId = rq[k];
+        }
+        if (rem[bestId] < rem[running]) {
+          rq.push(running);
+          events.push(bestId + "(剩" + rem[bestId] + ") 抢占 " + running + "(剩" + rem[running] + ")");
+          running = null;
+        }
+      }
+
+      if (!running) {
+        running = pickNext();
+        sliceUsed = 0;
+        if (running) {
+          if (prevRan && prevRan !== running) {
+            switches++;
+          }
+          events.push("调度 " + running + " 上处理机运行");
+        }
+      }
+
+      // Snapshot BEFORE executing [t, t+1)
+      var snapFinish = {};
+      PROCS.forEach(function (p) { snapFinish[p.id] = finish[p.id]; });
+      var snapRem = {};
+      PROCS.forEach(function (p) { snapRem[p.id] = rem[p.id]; });
+
+      snapshots.push({
+        t: t,
+        running: running,
+        rq: rq.slice(),
+        rem: snapRem,
+        finish: snapFinish,
+        switches: switches,
+        desc: events.length > 0
+          ? ("t=" + t + "：" + events.join("；") + "。")
+          : ("t=" + t + "：" + running + " 继续在 CPU 上运行（剩余时间 " + rem[running] + "）。")
+      });
+
+      // Execute 1 unit [t, t+1)
+      timeline.push(running);
+      prevRan = running;
+      rem[running]--;
+      sliceUsed++;
+
+      if (rem[running] === 0) {
+        finish[running] = t + 1;
+        running = null;
+        sliceUsed = 0;
+      }
+    }
+
+    // Final snapshot at t = 16
+    var endFinish = {};
+    var endRem = {};
+    PROCS.forEach(function (p) {
+      endFinish[p.id] = finish[p.id];
+      endRem[p.id] = 0;
+    });
+    snapshots.push({
+      t: TOTAL_TIME,
+      running: null,
+      rq: [],
+      rem: endRem,
+      finish: endFinish,
+      switches: switches,
+      desc: "t=16：全部 4 个进程均已执行完毕！可对照下方心算表查看平均周转时间与带权周转时间。"
+    });
+
+    // Compute averages
+    var sumT = 0;
+    var sumW = 0;
+    PROCS.forEach(function (p) {
+      var T = finish[p.id] - p.arrival;
+      var W = T / p.burst;
+      sumT += T;
+      sumW += W;
+    });
+
+    return {
+      algo: algo,
+      q: q,
+      timeline: timeline,
+      snapshots: snapshots,
+      finish: finish,
+      avgT: sumT / PROCS.length,
+      avgW: sumW / PROCS.length,
+      switches: switches
+    };
+  }
+
+  var MODES = [
+    { key: "FCFS", label: "① FCFS 先来先服务", q: 2 },
+    { key: "SJF",  label: "② SJF 非抢占短作业", q: 2 },
+    { key: "SRTF", label: "③ SRTF 抢占式最短剩余", q: 2 },
+    { key: "RR",   label: "④ RR 时间片轮转 (q=2)", q: 2 }
+  ];
+
+  var currentMode = 0;
+  var currentT = 0;
+  var sandboxQ = 2;
+  var autoTimer = null;
+  var simCache = null;
+
+  var stageTitle = document.getElementById("stageTitle");
+  var timeBadge = document.getElementById("timeBadge");
+  var svgCpuStatus = document.getElementById("svgCpuStatus");
+  var svgSwitchText = document.getElementById("svgSwitchText");
+  var gridLayer = document.getElementById("gridLayer");
+  var barsLayer = document.getElementById("barsLayer");
+  var arrivalLayer = document.getElementById("arrivalLayer");
+  var playheadLine = document.getElementById("playheadLine");
+  var pulseDot = document.getElementById("pulseDot");
+  var pulseHalo = document.getElementById("pulseHalo");
+  var rqList = document.getElementById("rqList");
+  var stepTag = document.getElementById("stepTag");
+  var stepCounter = document.getElementById("stepCounter");
+  var stepDesc = document.getElementById("stepDesc");
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var btnAuto = document.getElementById("btnAuto");
+  var btnReset = document.getElementById("btnReset");
+  var metricsBody = document.getElementById("metricsBody");
+  var cmpBody = document.getElementById("cmpBody");
+  var qGroup = document.getElementById("qGroup");
+
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (var k in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+        el.setAttribute(k, attrs[k]);
+      }
+    }
+    return el;
+  }
+
+  function initStaticSvg() {
+    gridLayer.innerHTML = "";
+    arrivalLayer.innerHTML = "";
+
+    for (var t = 0; t <= TOTAL_TIME; t++) {
+      var x = X0 + t * UNIT_W;
+      gridLayer.appendChild(svgEl("line", {
+        x1: x, y1: 34, x2: x, y2: 106,
+        stroke: t % 2 === 0 ? "#cbd5e1" : "#e2e8f0",
+        "stroke-width": t % 2 === 0 ? "1" : "0.7"
+      }));
+      // Tick mark on time axis
+      gridLayer.appendChild(svgEl("line", {
+        x1: x, y1: 122, x2: x, y2: 130,
+        stroke: "#64748b", "stroke-width": "1.2"
+      }));
+      if (t % 2 === 0) {
+        var lbl = svgEl("text", {
+          x: x, y: 144, "text-anchor": "middle",
+          "font-size": "10.5", "font-weight": "700", fill: "#475569"
+        });
+        lbl.textContent = String(t);
+        gridLayer.appendChild(lbl);
+      }
+    }
+
+    // Arrival triangles
+    PROCS.forEach(function (p) {
+      var ax = X0 + p.arrival * UNIT_W;
+      var tri = svgEl("polygon", {
+        points: ax + ",112 " + (ax - 4.5) + ",120 " + (ax + 4.5) + ",120",
+        fill: p.color
+      });
+      arrivalLayer.appendChild(tri);
+    });
+  }
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    btnAuto.textContent = "自动播放";
+    btnAuto.classList.remove("playing");
+  }
+
+  function loadModeSim() {
+    var m = MODES[currentMode];
+    var qVal = m.key === "RR" ? sandboxQ : m.q;
+    simCache = simulate(m.key, qVal);
+  }
+
+  function render() {
+    var m = MODES[currentMode];
+    var snap = simCache.snapshots[currentT];
+
+    stageTitle.textContent = m.key === "RR" ? ("④ RR 时间片轮转 (q=" + sandboxQ + ")") : m.label;
+    timeBadge.textContent = "当前时刻 t = " + currentT;
+    svgCpuStatus.textContent = snap.running ? ("运行中：" + snap.running) : (currentT === TOTAL_TIME ? "全部完成" : "空闲");
+    svgSwitchText.textContent = "上下文切换：" + snap.switches + " 次";
+
+    // Render Gantt bars up to currentT (merge contiguous segments for clean labels)
+    barsLayer.innerHTML = "";
+    if (currentT > 0) {
+      var segs = [];
+      var sStart = 0;
+      var sPid = simCache.timeline[0];
+      for (var i = 1; i < currentT; i++) {
+        if (simCache.timeline[i] !== sPid) {
+          segs.push({ pid: sPid, start: sStart, end: i });
+          sStart = i;
+          sPid = simCache.timeline[i];
+        }
+      }
+      segs.push({ pid: sPid, start: sStart, end: currentT });
+
+      segs.forEach(function (seg) {
+        var p = getProc(seg.pid);
+        var bx = X0 + seg.start * UNIT_W + 1;
+        var bw = (seg.end - seg.start) * UNIT_W - 2;
+        barsLayer.appendChild(svgEl("rect", {
+          x: bx, y: 42, width: Math.max(4, bw), height: 56, rx: 5,
+          fill: p.color, opacity: "0.92"
+        }));
+        var txt = svgEl("text", {
+          x: bx + bw / 2, y: 74, "text-anchor": "middle",
+          "font-size": bw < 26 ? "10.5" : "12", "font-weight": "800", fill: "#ffffff"
+        });
+        txt.textContent = seg.pid;
+        barsLayer.appendChild(txt);
+      });
+    }
+
+    // Move playhead & pulse dot
+    var px = X0 + currentT * UNIT_W;
+    playheadLine.setAttribute("x1", px);
+    playheadLine.setAttribute("x2", px);
+    pulseDot.setAttribute("cx", px);
+    pulseHalo.setAttribute("cx", px);
+
+    // Ready queue strip
+    rqList.innerHTML = "";
+    if (snap.rq.length === 0) {
+      var em = document.createElement("span");
+      em.className = "rq-empty";
+      em.textContent = currentT === TOTAL_TIME ? "全部进程已完成" : "当前为空";
+      rqList.appendChild(em);
+    } else {
+      snap.rq.forEach(function (pid) {
+        var p = getProc(pid);
+        var chip = document.createElement("span");
+        chip.className = "rq-chip";
+        chip.style.background = p.color;
+        chip.textContent = pid + " (剩" + snap.rem[pid] + ")";
+        rqList.appendChild(chip);
+      });
+    }
+
+    // Step box
+    stepTag.textContent = "时刻 t = " + currentT;
+    stepCounter.textContent = currentT + " / " + TOTAL_TIME;
+    stepDesc.textContent = snap.desc;
+
+    btnPrev.disabled = currentT === 0;
+    btnNext.disabled = currentT === TOTAL_TIME;
+
+    // Live metrics table
+    metricsBody.innerHTML = "";
+    var doneCount = 0;
+    var sumT = 0;
+    var sumW = 0;
+    PROCS.forEach(function (p) {
+      var tr = document.createElement("tr");
+      var fin = snap.finish[p.id];
+      var isDone = fin !== null;
+      tr.className = isDone ? "done-row" : "pending-row";
+      var tVal = isDone ? (fin - p.arrival) : "—";
+      var wVal = isDone ? ((fin - p.arrival) / p.burst).toFixed(2) : "—";
+      if (isDone) {
+        doneCount++;
+        sumT += (fin - p.arrival);
+        sumW += (fin - p.arrival) / p.burst;
+      }
+      tr.innerHTML =
+        "<td style='font-weight:800;color:" + p.color + ";'>" + p.id + "</td>" +
+        "<td>" + p.arrival + "</td>" +
+        "<td>" + p.burst + "</td>" +
+        "<td>" + (isDone ? fin : "—") + "</td>" +
+        "<td>" + tVal + "</td>" +
+        "<td>" + wVal + "</td>";
+      metricsBody.appendChild(tr);
+    });
+
+    var avgTr = document.createElement("tr");
+    avgTr.className = "avg-row";
+    avgTr.innerHTML =
+      "<td colspan='4'>已完成均值 (" + doneCount + "/4)</td>" +
+      "<td>" + (doneCount > 0 ? (sumT / doneCount).toFixed(2) : "—") + "</td>" +
+      "<td>" + (doneCount > 0 ? (sumW / doneCount).toFixed(2) : "—") + "</td>";
+    metricsBody.appendChild(avgTr);
+  }
+
+  function renderSandbox() {
+    var rows = [
+      { name: "FCFS 先来先服务", sim: simulate("FCFS", 2), isRr: false },
+      { name: "SJF 非抢占短作业", sim: simulate("SJF", 2), isRr: false },
+      { name: "SRTF 抢占式最短剩余", sim: simulate("SRTF", 2), isRr: false },
+      { name: "RR 时间片轮转 (q=" + sandboxQ + ")", sim: simulate("RR", sandboxQ), isRr: true }
+    ];
+    cmpBody.innerHTML = "";
+    rows.forEach(function (r) {
+      var tr = document.createElement("tr");
+      if (r.isRr) tr.className = "hl-rr";
+      tr.innerHTML =
+        "<td style='text-align:left;padding-left:10px;font-weight:700;'>" + r.name + "</td>" +
+        "<td>" + r.sim.avgT.toFixed(2) + "</td>" +
+        "<td>" + r.sim.avgW.toFixed(2) + "</td>" +
+        "<td>" + r.sim.switches + " 次</td>";
+      cmpBody.appendChild(tr);
+    });
+
+    // Keep RR tab label synced with sandboxQ
+    document.getElementById("tab3").textContent = "④ RR 时间片轮转 (q=" + sandboxQ + ")";
+  }
+
+  // Event bindings
+  for (var idx = 0; idx < 4; idx++) {
+    (function (i) {
+      document.getElementById("tab" + i).addEventListener("click", function () {
+        stopAuto();
+        currentMode = i;
+        currentT = 0;
+        for (var j = 0; j < 4; j++) {
+          document.getElementById("tab" + j).classList.toggle("active", j === i);
+        }
+        loadModeSim();
+        render();
+      });
+    })(idx);
+  }
+
+  btnPrev.addEventListener("click", function () {
+    stopAuto();
+    if (currentT > 0) {
+      currentT--;
+      render();
+    }
+  });
+
+  btnNext.addEventListener("click", function () {
+    stopAuto();
+    if (currentT < TOTAL_TIME) {
+      currentT++;
+      render();
+    }
+  });
+
+  btnReset.addEventListener("click", function () {
+    stopAuto();
+    currentT = 0;
+    render();
+  });
+
+  btnAuto.addEventListener("click", function () {
+    if (autoTimer) {
+      stopAuto();
+      return;
+    }
+    if (currentT >= TOTAL_TIME) {
+      currentT = 0;
+      render();
+    }
+    btnAuto.textContent = "暂停播放";
+    btnAuto.classList.add("playing");
+    autoTimer = setInterval(function () {
+      if (currentT < TOTAL_TIME) {
+        currentT++;
+        render();
+      } else {
+        stopAuto();
+      }
+    }, 650);
+  });
+
+  qGroup.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-q]");
+    if (!btn) return;
+    sandboxQ = parseInt(btn.getAttribute("data-q"), 10);
+    qGroup.querySelectorAll(".pill-btn").forEach(function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+    renderSandbox();
+    if (currentMode === 3) {
+      stopAuto();
+      loadModeSim();
+      currentT = Math.min(currentT, TOTAL_TIME);
+      render();
+    }
+  });
+
+  // Boot
+  initStaticSvg();
+  loadModeSim();
+  render();
+  renderSandbox();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 操作系统：页面置换算法（OPT / FIFO / LRU / 改进型 CLOCK）动画</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 16px 14px 36px;
+  }
+  header {
+    margin-bottom: 14px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 12px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: #475569;
+    margin-top: 4px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    appearance: none;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    color: #334155;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 10px 8px;
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab-btn.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+  }
+
+  /* Sub-toggle for FIFO Belady */
+  .sub-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #92400e;
+  }
+  .sub-bar.visible { display: flex; }
+  .pill-group {
+    display: inline-flex;
+    background: #fef3c7;
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .pill-btn {
+    border: none;
+    background: transparent;
+    color: #92400e;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .pill-btn.active {
+    background: #d97706;
+    color: #ffffff;
+  }
+
+  /* Card */
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* SVG Stage */
+  .svg-stage {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .svg-stage svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Step narration */
+  .step-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    min-height: 76px;
+  }
+  .step-box.hit { border-left-color: #16a34a; }
+  .step-box.fault { border-left-color: #e11d48; }
+  .step-box.scan { border-left-color: #d97706; }
+  .step-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+  }
+  .step-tag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .tag-hit { background: #dcfce7; color: #15803d; }
+  .tag-fault { background: #ffe4e6; color: #be123c; }
+  .tag-info { background: #dbeafe; color: #1d4ed8; }
+  .tag-scan { background: #fef3c7; color: #b45309; }
+  .step-text {
+    font-size: 13px;
+    color: #0f172a;
+    line-height: 1.5;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    appearance: none;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 11px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .ctrl-btn:active { transform: scale(0.97); }
+  .ctrl-btn.primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  .ctrl-btn.playing {
+    background: #e11d48;
+    border-color: #e11d48;
+    color: #ffffff;
+  }
+  .ctrl-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  /* Metrics row */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .metric-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .metric-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .metric-val.rose { color: #e11d48; }
+  .metric-val.green { color: #16a34a; }
+  .metric-val.blue { color: #2563eb; }
+  .metric-lbl {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 2px;
+  }
+
+  /* Mental math section */
+  .math-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    color: #1e293b;
+  }
+  .math-box:last-child { margin-bottom: 0; }
+  .math-box h3 {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 6px;
+  }
+  .tbl th, .tbl td {
+    border: 1px solid #e2e8f0;
+    padding: 6px 6px;
+    text-align: left;
+  }
+  .tbl th {
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #334155;
+  }
+
+  /* Sandbox */
+  .sandbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .sandbox-lbl {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .seg-group {
+    display: inline-flex;
+    background: #e2e8f0;
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .seg-btn.active {
+    background: #ffffff;
+    color: #0f172a;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  }
+  .bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .bar-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .bar-track {
+    height: 10px;
+    background: #f1f5f9;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+  }
+  .sandbox-note {
+    margin-top: 10px;
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    font-weight: 600;
+  }
+  .sandbox-note.warn {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    color: #be123c;
+  }
+
+  /* Pulse keyframe */
+  @keyframes pulseRing {
+    0% { r: 7; opacity: 0.9; }
+    70% { r: 15; opacity: 0; }
+    100% { r: 15; opacity: 0; }
+  }
+  .pulse-ring {
+    animation: pulseRing 1.3s ease-out infinite;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <span class="badge">考研 408 · 操作系统 · 虚拟内存管理</span>
+    <h1>页面置换算法交互动画</h1>
+    <p class="subtitle">OPT 最佳 / FIFO（Belady 异常）/ LRU / 改进型 CLOCK (A, M)</p>
+  </header>
+
+  <!-- 4 Mode Tabs -->
+  <div class="tabs" id="modeTabs">
+    <button class="tab-btn active" data-mode="opt">① OPT 最佳</button>
+    <button class="tab-btn" data-mode="fifo">② FIFO（含Belady）</button>
+    <button class="tab-btn" data-mode="lru">③ LRU 最近最久未用</button>
+    <button class="tab-btn" data-mode="clock">④ 改进型 CLOCK</button>
+  </div>
+
+  <!-- FIFO Belady Quick Switch -->
+  <div class="sub-bar" id="fifoSubBar">
+    <span>⚡ Belady 异常演示：增加物理块反而缺页更多！</span>
+    <div class="pill-group" id="fifoFrameGroup">
+      <button class="pill-btn active" data-frames="3">3 块 (9缺页)</button>
+      <button class="pill-btn" data-frames="4">4 块 (10缺页)</button>
+    </div>
+  </div>
+
+  <!-- Animation Card -->
+  <section class="card">
+    <div class="card-title">
+      <span id="stageTitle">① OPT 最佳置换算法（物理块 = 3）</span>
+      <span id="stepCounter" style="font-size:12px;color:#64748b;font-weight:700;">0 / 12</span>
+    </div>
+
+    <div class="metrics">
+      <div class="metric-item">
+        <div class="metric-val rose" id="mFaults">0</div>
+        <div class="metric-lbl" id="mFaultsLbl">缺页次数</div>
+      </div>
+      <div class="metric-item">
+        <div class="metric-val green" id="mHits">0</div>
+        <div class="metric-lbl" id="mHitsLbl">命中次数</div>
+      </div>
+      <div class="metric-item">
+        <div class="metric-val blue" id="mRate">0%</div>
+        <div class="metric-lbl" id="mRateLbl">命中率</div>
+      </div>
+    </div>
+
+    <div class="svg-stage">
+      <svg id="animSvg" viewBox="0 0 500 310" xmlns="http://www.w3.org/2000/svg" aria-label="页面置换动态架构图"></svg>
+    </div>
+
+    <div class="step-box" id="stepBox">
+      <div class="step-head">
+        <span id="stepHeading">准备就绪</span>
+        <span class="step-tag tag-info" id="stepTag">初始状态</span>
+      </div>
+      <div class="step-text" id="stepDesc">点击「下一步」逐步跟踪每一次页面访问、命中判定与淘汰过程。</div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn" id="btnPrev">上一步</button>
+      <button class="ctrl-btn primary" id="btnNext">下一步</button>
+      <button class="ctrl-btn" id="btnAuto">自动播放</button>
+      <button class="ctrl-btn" id="btnReset">重播</button>
+    </div>
+  </section>
+
+  <!-- Mental Math & 408 Exam Points -->
+  <section class="card">
+    <div class="card-title">🧠 408 简单整数心算 &amp; 必背考点</div>
+
+    <div class="math-box">
+      <h3>1. Belady 异常经典整数序列（仅 FIFO 会出现！）</h3>
+      <p>访问序列：<span class="mono">1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5</span>（共 12 次）</p>
+      <p style="margin-top:5px;">
+        • 分配 <strong>3 个物理块</strong>：缺页 <strong>9 次</strong>（仅第 8、9、12 次命中），缺页率 <span class="mono">9/12 = 75%</span><br>
+        • 分配 <strong>4 个物理块</strong>：缺页 <strong>10 次</strong>（仅第 5、6 次命中），缺页率 <span class="mono">10/12 ≈ 83.3%</span><br>
+        • <strong>结论</strong>：OPT 和 LRU 满足堆栈性质，<strong>绝不会</strong>出现 Belady 异常；FIFO 会！
+      </p>
+    </div>
+
+    <div class="math-box">
+      <h3>2. 改进型 CLOCK (A, M) 四轮扫描优先级表</h3>
+      <p>原则：优先淘汰<strong>最近未访问 (A=0)</strong> 且<strong>未修改 (M=0，无需写回磁盘)</strong> 的页面。</p>
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>扫描轮次</th>
+            <th>寻找目标 (A, M)</th>
+            <th>扫描时修改 A?</th>
+            <th>说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>第 1 轮</strong></td>
+            <td><span class="mono">(0, 0)</span></td>
+            <td>不修改</td>
+            <td>最佳淘汰：未用且未改</td>
+          </tr>
+          <tr>
+            <td><strong>第 2 轮</strong></td>
+            <td><span class="mono">(0, 1)</span></td>
+            <td><strong>将跳过页 A→0</strong></td>
+            <td>次佳：未用但需写回</td>
+          </tr>
+          <tr>
+            <td><strong>第 3 轮</strong></td>
+            <td><span class="mono">(0, 0)</span></td>
+            <td>不修改</td>
+            <td>原 (1,0) 已变 (0,0)</td>
+          </tr>
+          <tr>
+            <td><strong>第 4 轮</strong></td>
+            <td><span class="mono">(0, 1)</span></td>
+            <td>必能找到！</td>
+            <td>原 (1,1) 已变 (0,1)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Interactive Sandbox -->
+  <section class="card">
+    <div class="card-title">🧪 交互实验台：OPT / FIFO / LRU 缺页实时对比</div>
+
+    <div class="sandbox-row">
+      <span class="sandbox-lbl">物理块数量：</span>
+      <div class="seg-group" id="sbFrames">
+        <button class="seg-btn active" data-val="3">3 块</button>
+        <button class="seg-btn" data-val="4">4 块</button>
+      </div>
+    </div>
+
+    <div class="sandbox-row">
+      <span class="sandbox-lbl">访问序列预设：</span>
+      <div class="seg-group" id="sbSeq">
+        <button class="seg-btn active" data-val="classic">408 经典序列</button>
+        <button class="seg-btn" data-val="belady">Belady 异常序列</button>
+      </div>
+    </div>
+
+    <div style="font-size:12px;color:#475569;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;">
+      当前序列：<span class="mono" id="sbSeqText">7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3</span>
+    </div>
+
+    <div class="bar-list">
+      <div class="bar-item">
+        <div class="bar-head">
+          <span>OPT 最佳置换（理论下限）</span>
+          <span id="sbOptVal" style="color:#16a34a;">7 次缺页 · 缺页率 58.3%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="sbOptBar" style="width:58%;background:#16a34a;"></div></div>
+      </div>
+
+      <div class="bar-item">
+        <div class="bar-head">
+          <span>LRU 最近最久未用</span>
+          <span id="sbLruVal" style="color:#2563eb;">9 次缺页 · 缺页率 75.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="sbLruBar" style="width:75%;background:#2563eb;"></div></div>
+      </div>
+
+      <div class="bar-item">
+        <div class="bar-head">
+          <span>FIFO 先进先出</span>
+          <span id="sbFifoVal" style="color:#e11d48;">9 次缺页 · 缺页率 75.0%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="sbFifoBar" style="width:75%;background:#e11d48;"></div></div>
+      </div>
+    </div>
+
+    <div class="sandbox-note" id="sbNote">
+      切换「Belady 异常序列」并对比 3 块 vs 4 块，观察 FIFO 缺页数从 9 飙升到 10！
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SEQ_CLASSIC = [7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3];
+  var SEQ_BELADY  = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5];
+
+  var state = {
+    mode: "opt",       // opt | fifo | lru | clock
+    fifoFrames: 3,     // 3 or 4 in FIFO tab
+    step: 0,
+    steps: [],
+    timer: null,
+    sbFrames: 3,
+    sbSeqKey: "classic"
+  };
+
+  /* ---------- Simulation Engine for OPT / FIFO / LRU ---------- */
+  function simulateLinear(algo, seq, frameCount) {
+    var frames = new Array(frameCount).fill(null);
+    var fifoOrder = []; // indices or page arrival order
+    var lastUsed = {};
+    var faults = 0;
+    var hits = 0;
+    var result = [];
+
+    // Step 0: initial empty state
+    result.push({
+      refIdx: -1,
+      refPage: null,
+      frames: frames.slice(),
+      status: "init",
+      hitSlot: -1,
+      faultSlot: -1,
+      evicted: null,
+      faults: 0,
+      hits: 0,
+      heading: "初始状态（物理块 = " + frameCount + "）",
+      tag: "准备就绪",
+      tagClass: "tag-info",
+      boxClass: "",
+      desc: "内存中 " + frameCount + " 个物理块均为空。点击「下一步」开始按序访问 " + seq.length + " 个页面。"
+    });
+
+    for (var i = 0; i < seq.length; i++) {
+      var p = seq[i];
+      var hitIdx = frames.indexOf(p);
+      var evicted = null;
+      var faultSlot = -1;
+      var status = "";
+      var desc = "";
+
+      if (hitIdx !== -1) {
+        hits++;
+        status = "hit";
+        lastUsed[p] = i;
+        desc = "访问页面 " + p + "：已在物理块 #" + (hitIdx + 1) + " 中，直接命中（Hit）！无需置换。";
+      } else {
+        faults++;
+        status = "fault";
+        var emptyIdx = frames.indexOf(null);
+        if (emptyIdx !== -1) {
+          frames[emptyIdx] = p;
+          faultSlot = emptyIdx;
+          fifoOrder.push(emptyIdx);
+          lastUsed[p] = i;
+          desc = "访问页面 " + p + "：缺页（Page Fault）！尚有空闲物理块 #" + (emptyIdx + 1) + "，直接装入。";
+        } else {
+          var victimSlot = 0;
+          var reason = "";
+          if (algo === "opt") {
+            var farthest = -1;
+            for (var s = 0; s < frameCount; s++) {
+              var nextUse = seq.indexOf(frames[s], i + 1);
+              if (nextUse === -1) {
+                victimSlot = s;
+                reason = "页面 " + frames[s] + " 之后不再使用（最远），优先淘汰";
+                break;
+              }
+              if (nextUse > farthest) {
+                farthest = nextUse;
+                victimSlot = s;
+                reason = "页面 " + frames[s] + " 下次使用最远（第 " + (nextUse + 1) + " 步），予以淘汰";
+              }
+            }
+          } else if (algo === "fifo") {
+            victimSlot = fifoOrder.shift();
+            fifoOrder.push(victimSlot);
+            reason = "页面 " + frames[victimSlot] + " 最早进入内存（队首），按先进先出淘汰";
+          } else if (algo === "lru") {
+            var oldestTime = Infinity;
+            for (var k = 0; k < frameCount; k++) {
+              var t = lastUsed[frames[k]];
+              if (t < oldestTime) {
+                oldestTime = t;
+                victimSlot = k;
+              }
+            }
+            reason = "页面 " + frames[victimSlot] + " 最近最久未使用（上次访问在第 " + (oldestTime + 1) + " 步），予以淘汰";
+          }
+          evicted = frames[victimSlot];
+          frames[victimSlot] = p;
+          faultSlot = victimSlot;
+          lastUsed[p] = i;
+          desc = "访问页面 " + p + "：缺页！物理块已满，" + reason + "，将页面 " + p + " 装入块 #" + (victimSlot + 1) + "。";
+        }
+      }
+
+      result.push({
+        refIdx: i,
+        refPage: p,
+        frames: frames.slice(),
+        status: status,
+        hitSlot: hitIdx,
+        faultSlot: faultSlot,
+        evicted: evicted,
+        faults: faults,
+        hits: hits,
+        heading: "第 " + (i + 1) + " 次访问：页面 " + p,
+        tag: status === "hit" ? "命中 HIT" : (evicted !== null ? "缺页 · 淘汰 " + evicted : "缺页 · 装入"),
+        tagClass: status === "hit" ? "tag-hit" : "tag-fault",
+        boxClass: status === "hit" ? "hit" : "fault",
+        desc: desc
+      });
+    }
+    return result;
+  }
+
+  /* ---------- Simulation Steps for 改进型 CLOCK (A, M) ---------- */
+  function buildClockSteps() {
+    // 4 slots clockwise: 0=Top(12h), 1=Right(3h), 2=Bottom(6h), 3=Left(9h)
+    return [
+      {
+        round: 0,
+        ptr: 0,
+        action: "init",
+        slots: [
+          { page: "页1", A: 1, M: 1, state: "normal" },
+          { page: "页2", A: 1, M: 0, state: "normal" },
+          { page: "页3", A: 1, M: 1, state: "normal" },
+          { page: "页4", A: 1, M: 1, state: "normal" }
+        ],
+        checked: 0,
+        evicted: "无",
+        heading: "初始状态：请求调入「页5」发生缺页中断",
+        tag: "准备扫描",
+        tagClass: "tag-info",
+        boxClass: "",
+        desc: "当前 4 个页框均满且访问位 A=1，指针指向「页1」。启动改进型 CLOCK：优先找 (0,0)，其次 (0,1)。"
+      },
+      {
+        round: 1,
+        ptr: 0,
+        action: "scan",
+        slots: [
+          { page: "页1", A: 1, M: 1, state: "checking" },
+          { page: "页2", A: 1, M: 0, state: "normal" },
+          { page: "页3", A: 1, M: 1, state: "normal" },
+          { page: "页4", A: 1, M: 1, state: "normal" }
+        ],
+        checked: 1,
+        evicted: "无",
+        heading: "第 1 轮扫描（找 (0,0)，不改 A）：检查页1",
+        tag: "第1轮 · 跳过",
+        tagClass: "tag-scan",
+        boxClass: "scan",
+        desc: "页1 状态为 (A=1, M=1) ≠ (0,0)。第 1 轮不修改访问位 A，指针顺时针前移。"
+      },
+      {
+        round: 1,
+        ptr: 3,
+        action: "scan",
+        slots: [
+          { page: "页1", A: 1, M: 1, state: "visited" },
+          { page: "页2", A: 1, M: 0, state: "visited" },
+          { page: "页3", A: 1, M: 1, state: "visited" },
+          { page: "页4", A: 1, M: 1, state: "checking" }
+        ],
+        checked: 4,
+        evicted: "无",
+        heading: "第 1 轮扫描结束：未找到 (0,0)",
+        tag: "第1轮失败",
+        tagClass: "tag-scan",
+        boxClass: "scan",
+        desc: "依次扫过页2(1,0)、页3(1,1)、页4(1,1)，均非 (0,0)。第 1 轮失败，指针回到页1，进入第 2 轮！"
+      },
+      {
+        round: 2,
+        ptr: 0,
+        action: "clear",
+        slots: [
+          { page: "页1", A: 0, M: 1, state: "cleared" },
+          { page: "页2", A: 1, M: 0, state: "normal" },
+          { page: "页3", A: 1, M: 1, state: "normal" },
+          { page: "页4", A: 1, M: 1, state: "normal" }
+        ],
+        checked: 5,
+        evicted: "无",
+        heading: "第 2 轮（找 (0,1)，且将跳过页 A→0）：扫页1",
+        tag: "第2轮 · A清零",
+        tagClass: "tag-scan",
+        boxClass: "scan",
+        desc: "页1 原为 (1,1) ≠ (0,1)，将其访问位 A 置 0 → 变为 (0,1)，指针继续顺时针扫描。"
+      },
+      {
+        round: 2,
+        ptr: 1,
+        action: "clear",
+        slots: [
+          { page: "页1", A: 0, M: 1, state: "visited" },
+          { page: "页2", A: 0, M: 0, state: "cleared" },
+          { page: "页3", A: 1, M: 1, state: "normal" },
+          { page: "页4", A: 1, M: 1, state: "normal" }
+        ],
+        checked: 6,
+        evicted: "无",
+        heading: "第 2 轮：扫页2，将 A 置 0",
+        tag: "第2轮 · A清零",
+        tagClass: "tag-scan",
+        boxClass: "scan",
+        desc: "页2 原为 (1,0) ≠ (0,1)，将其访问位 A 置 0 → 变为 (0,0)！（注意：它已成为第 3 轮的完美目标）"
+      },
+      {
+        round: 2,
+        ptr: 3,
+        action: "clear",
+        slots: [
+          { page: "页1", A: 0, M: 1, state: "visited" },
+          { page: "页2", A: 0, M: 0, state: "visited" },
+          { page: "页3", A: 0, M: 1, state: "cleared" },
+          { page: "页4", A: 0, M: 1, state: "cleared" }
+        ],
+        checked: 8,
+        evicted: "无",
+        heading: "第 2 轮扫描结束：所有页 A 已清零",
+        tag: "第2轮失败",
+        tagClass: "tag-scan",
+        boxClass: "scan",
+        desc: "页3、页4 原均为 (1,1)，都被清零为 (0,1)。第 2 轮未找到原本就是 (0,1) 的页，指针回到页1，启动第 3 轮！"
+      },
+      {
+        round: 3,
+        ptr: 0,
+        action: "scan",
+        slots: [
+          { page: "页1", A: 0, M: 1, state: "checking" },
+          { page: "页2", A: 0, M: 0, state: "normal" },
+          { page: "页3", A: 0, M: 1, state: "normal" },
+          { page: "页4", A: 0, M: 1, state: "normal" }
+        ],
+        checked: 9,
+        evicted: "无",
+        heading: "第 3 轮（再次找 (0,0)，不改 A）：跳过页1",
+        tag: "第3轮 · 跳过",
+        tagClass: "tag-scan",
+        boxClass: "scan",
+        desc: "页1 现为 (0,1) ≠ (0,0)（修改过，写回代价高），跳过！指针指向下一个页框「页2」。"
+      },
+      {
+        round: 3,
+        ptr: 1,
+        action: "found",
+        slots: [
+          { page: "页1", A: 0, M: 1, state: "visited" },
+          { page: "页2", A: 0, M: 0, state: "victim" },
+          { page: "页3", A: 0, M: 1, state: "normal" },
+          { page: "页4", A: 0, M: 1, state: "normal" }
+        ],
+        checked: 10,
+        evicted: "页2",
+        heading: "第 3 轮命中 (0,0)：选中「页2」淘汰！",
+        tag: "命中淘汰目标",
+        tagClass: "tag-fault",
+        boxClass: "fault",
+        desc: "页2 现为 (0,0)！未修改 (M=0) 无需写回外存，I/O 开销最低，立即选为淘汰页！"
+      },
+      {
+        round: 3,
+        ptr: 2,
+        action: "replaced",
+        slots: [
+          { page: "页1", A: 0, M: 1, state: "normal" },
+          { page: "页5", A: 1, M: 0, state: "new" },
+          { page: "页3", A: 0, M: 1, state: "normal" },
+          { page: "页4", A: 0, M: 1, state: "normal" }
+        ],
+        checked: 10,
+        evicted: "页2",
+        heading: "置换完成：装入「页5 (1,0)」，指针下移",
+        tag: "置换完成",
+        tagClass: "tag-hit",
+        boxClass: "hit",
+        desc: "淘汰页2 并装入新页「页5 (A=1, M=0)」，扫描指针停在下一个位置「页3」。若第3轮仍无 (0,0)，第4轮必选第一个 (0,1) 并写回磁盘。"
+      }
+    ];
+  }
+
+  /* ---------- Render SVG: OPT / FIFO / LRU ---------- */
+  function renderLinearSvg(stepObj, seq, frameCount) {
+    var svg = document.getElementById("animSvg");
+    var html = [];
+
+    // Defs for glow
+    html.push(
+      '<defs>' +
+        '<filter id="glowBlue" x="-50%" y="-50%" width="200%" height="200%">' +
+          '<feGaussianBlur stdDeviation="3" result="b"/>' +
+          '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+        '</filter>' +
+      '</defs>'
+    );
+
+    // Header label
+    html.push('<text x="16" y="22" font-size="12" font-weight="700" fill="#475569">页面访问序列（当前指针与脉冲光点）</text>');
+
+    // Reference strip (12 boxes across width 500 -> each 37px wide, gap 3px, start x=12)
+    var boxW = 36;
+    var gap = 4;
+    var startX = 12;
+    var stripY = 32;
+    var activeX = -1;
+
+    for (var i = 0; i < seq.length; i++) {
+      var bx = startX + i * (boxW + gap);
+      var isPast = i < stepObj.refIdx;
+      var isCurr = i === stepObj.refIdx;
+      var fill = "#f8fafc";
+      var stroke = "#cbd5e1";
+      var txtFill = "#334155";
+
+      if (isPast) {
+        fill = "#f1f5f9";
+        stroke = "#e2e8f0";
+        txtFill = "#94a3b8";
+      }
+      if (isCurr) {
+        activeX = bx + boxW / 2;
+        if (stepObj.status === "hit") {
+          fill = "#dcfce7"; stroke = "#16a34a"; txtFill = "#15803d";
+        } else {
+          fill = "#ffe4e6"; stroke = "#e11d48"; txtFill = "#be123c";
+        }
+      }
+
+      html.push(
+        '<rect x="' + bx + '" y="' + stripY + '" width="' + boxW + '" height="34" rx="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isCurr ? 2.2 : 1.2) + '"/>' +
+        '<text x="' + (bx + boxW / 2) + '" y="' + (stripY + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="' + txtFill + '">' + seq[i] + '</text>' +
+        '<text x="' + (bx + boxW / 2) + '" y="' + (stripY + 48) + '" text-anchor="middle" font-size="10.5" fill="#94a3b8">' + (i + 1) + '</text>'
+      );
+    }
+
+    // Physical frames area
+    var frameAreaY = 112;
+    html.push('<text x="16" y="102" font-size="12" font-weight="700" fill="#475569">内存物理块（共 ' + frameCount + ' 块）</text>');
+
+    var fW = frameCount === 3 ? 136 : 104;
+    var fGap = frameCount === 3 ? 20 : 14;
+    var totalFW = frameCount * fW + (frameCount - 1) * fGap;
+    var fStartX = (500 - totalFW) / 2;
+    var targetSlot = stepObj.status === "hit" ? stepObj.hitSlot : stepObj.faultSlot;
+
+    // Connecting signal line + pulse dot from current reference to target frame
+    if (activeX > 0 && targetSlot >= 0) {
+      var tx = fStartX + targetSlot * (fW + fGap) + fW / 2;
+      var lineColor = stepObj.status === "hit" ? "#16a34a" : "#e11d48";
+      var midY = 92;
+      html.push(
+        '<path d="M ' + activeX + ' 68 L ' + activeX + ' ' + midY + ' L ' + tx + ' ' + midY + ' L ' + tx + ' ' + (frameAreaY - 4) + '" fill="none" stroke="' + lineColor + '" stroke-width="2.2" stroke-dasharray="5 3"/>' +
+        '<circle cx="' + tx + '" cy="' + (frameAreaY - 4) + '" r="7" fill="' + lineColor + '" opacity="0.25" class="pulse-ring"/>' +
+        '<circle cx="' + tx + '" cy="' + (frameAreaY - 4) + '" r="5" fill="' + lineColor + '" filter="url(#glowBlue)"/>' +
+        '<circle cx="' + activeX + '" cy="68" r="4" fill="' + lineColor + '"/>'
+      );
+    }
+
+    // Draw frames
+    for (var f = 0; f < frameCount; f++) {
+      var fx = fStartX + f * (fW + fGap);
+      var val = stepObj.frames[f];
+      var fFill = "#ffffff";
+      var fStroke = "#cbd5e1";
+      var fSw = 1.5;
+      var badgeTxt = "空闲";
+      var badgeColor = "#94a3b8";
+
+      if (val !== null) {
+        fFill = "#f8fafc";
+        fStroke = "#94a3b8";
+        badgeTxt = "驻留中";
+        badgeColor = "#475569";
+      }
+      if (f === stepObj.hitSlot) {
+        fFill = "#f0fdf4";
+        fStroke = "#16a34a";
+        fSw = 2.6;
+        badgeTxt = "✓ 命中 HIT";
+        badgeColor = "#15803d";
+      } else if (f === stepObj.faultSlot) {
+        fFill = "#fff1f2";
+        fStroke = "#e11d48";
+        fSw = 2.6;
+        badgeTxt = stepObj.evicted !== null ? "↑ 置换新页" : "↓ 缺页装入";
+        badgeColor = "#be123c";
+      }
+
+      html.push(
+        '<rect x="' + fx + '" y="' + frameAreaY + '" width="' + fW + '" height="106" rx="12" fill="' + fFill + '" stroke="' + fStroke + '" stroke-width="' + fSw + '"/>' +
+        '<text x="' + (fx + fW / 2) + '" y="' + (frameAreaY + 22) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748b">物理块 #' + (f + 1) + '</text>' +
+        '<text x="' + (fx + fW / 2) + '" y="' + (frameAreaY + 66) + '" text-anchor="middle" font-size="30" font-weight="800" fill="' + (val === null ? '#cbd5e1' : '#0f172a') + '">' + (val === null ? '—' : val) + '</text>' +
+        '<text x="' + (fx + fW / 2) + '" y="' + (frameAreaY + 92) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + badgeColor + '">' + badgeTxt + '</text>'
+      );
+    }
+
+    // Eviction banner at bottom
+    var footY = 242;
+    if (stepObj.evicted !== null) {
+      html.push(
+        '<rect x="40" y="' + footY + '" width="420" height="46" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>' +
+        '<text x="250" y="' + (footY + 20) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b45309">⚠ 触发页面置换：淘汰页面 ' + stepObj.evicted + ' → 装入页面 ' + stepObj.refPage + '</text>' +
+        '<text x="250" y="' + (footY + 37) + '" text-anchor="middle" font-size="11" fill="#92400e">若被淘汰页面修改位 M=1，需先写回外存（产生额外磁盘 I/O）</text>'
+      );
+    } else if (stepObj.status === "hit") {
+      html.push(
+        '<rect x="40" y="' + footY + '" width="420" height="46" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>' +
+        '<text x="250" y="' + (footY + 28) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#15803d">✅ 页面 ' + stepObj.refPage + ' 命中内存！无需访问外存，直接读写</text>'
+      );
+    } else if (stepObj.status === "fault") {
+      html.push(
+        '<rect x="40" y="' + footY + '" width="420" height="46" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>' +
+        '<text x="250" y="' + (footY + 28) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d4ed8">📥 尚有空闲物理块：直接调入页面 ' + stepObj.refPage + '（冷启动缺页）</text>'
+      );
+    } else {
+      html.push(
+        '<rect x="40" y="' + footY + '" width="420" height="46" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>' +
+        '<text x="250" y="' + (footY + 28) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">点击下方「下一步」或「自动播放」观察置换全过程</text>'
+      );
+    }
+
+    svg.innerHTML = html.join("");
+  }
+
+  /* ---------- Render SVG: 改进型 CLOCK ---------- */
+  function renderClockSvg(stepObj) {
+    var svg = document.getElementById("animSvg");
+    var html = [];
+    var cx = 250, cy = 158, rRing = 96;
+
+    // Angles for 4 slots: 0=Top(-90), 1=Right(0), 2=Bottom(90), 3=Left(180)
+    var slotPos = [
+      { x: 250, y: 46,  ang: -90 },
+      { x: 400, y: 158, ang: 0   },
+      { x: 250, y: 270, ang: 90  },
+      { x: 100, y: 158, ang: 180 }
+    ];
+
+    // Background clock ring
+    html.push(
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + rRing + '" fill="none" stroke="#e2e8f0" stroke-width="3" stroke-dasharray="6 5"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="46" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>'
+    );
+
+    // Round indicator in center
+    var roundLabel = stepObj.round === 0 ? "就绪" : ("第 " + stepObj.round + " 轮");
+    var roundSub = stepObj.round === 1 ? "找 (0,0)" :
+                   stepObj.round === 2 ? "找 (0,1) A→0" :
+                   stepObj.round === 3 ? "再找 (0,0)" : "新页: 页5";
+    var roundCol = stepObj.action === "found" ? "#e11d48" :
+                   stepObj.action === "replaced" ? "#16a34a" : "#1d4ed8";
+
+    // Clock hand pointing to current slot
+    var target = slotPos[stepObj.ptr];
+    var rad = target.ang * Math.PI / 180;
+    var handLen = 78;
+    var hx = cx + Math.cos(rad) * handLen;
+    var hy = cy + Math.sin(rad) * handLen;
+    var handColor = stepObj.action === "found" ? "#e11d48" :
+                    stepObj.action === "clear" ? "#d97706" :
+                    stepObj.action === "replaced" ? "#16a34a" : "#2563eb";
+
+    html.push(
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + hx + '" y2="' + hy + '" stroke="' + handColor + '" stroke-width="4" stroke-linecap="round"/>' +
+      '<circle cx="' + hx + '" cy="' + hy + '" r="7" fill="' + handColor + '" opacity="0.28" class="pulse-ring"/>' +
+      '<circle cx="' + hx + '" cy="' + hy + '" r="5.5" fill="' + handColor + '"/>'
+    );
+
+    // Center hub text (drawn over line base)
+    html.push(
+      '<circle cx="' + cx + '" cy="' + cy + '" r="36" fill="#ffffff" stroke="' + handColor + '" stroke-width="2"/>' +
+      '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-size="13.5" font-weight="800" fill="' + roundCol + '">' + roundLabel + '</text>' +
+      '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">' + roundSub + '</text>'
+    );
+
+    // Clockwise arrow hints
+    html.push(
+      '<text x="342" y="84" font-size="11" font-weight="700" fill="#94a3b8">↻ 顺时针</text>'
+    );
+
+    // 4 Page Slot Cards
+    var cardW = 114, cardH = 56;
+    for (var i = 0; i < 4; i++) {
+      var sl = stepObj.slots[i];
+      var pos = slotPos[i];
+      var rx = pos.x - cardW / 2;
+      var ry = pos.y - cardH / 2;
+
+      var fill = "#ffffff";
+      var stroke = "#cbd5e1";
+      var sw = 1.6;
+      var badge = "(A=" + sl.A + ", M=" + sl.M + ")";
+      var bCol = "#334155";
+
+      if (sl.state === "checking") {
+        fill = "#eff6ff"; stroke = "#2563eb"; sw = 2.5; bCol = "#1d4ed8";
+      } else if (sl.state === "cleared") {
+        fill = "#fffbeb"; stroke = "#d97706"; sw = 2.5; bCol = "#b45309";
+        badge = "A→0 → (" + sl.A + "," + sl.M + ")";
+      } else if (sl.state === "victim") {
+        fill = "#fff1f2"; stroke = "#e11d48"; sw = 2.8; bCol = "#be123c";
+        badge = "✕ 淘汰 (0,0)";
+      } else if (sl.state === "new") {
+        fill = "#f0fdf4"; stroke = "#16a34a"; sw = 2.8; bCol = "#15803d";
+        badge = "✓ 新装入 (1,0)";
+      } else if (sl.state === "visited") {
+        fill = "#f8fafc"; stroke = "#94a3b8"; sw = 1.4; bCol = "#64748b";
+      }
+
+      html.push(
+        '<rect x="' + rx + '" y="' + ry + '" width="' + cardW + '" height="' + cardH + '" rx="10" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>' +
+        '<text x="' + pos.x + '" y="' + (ry + 22) + '" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">' + sl.page + '</text>' +
+        '<text x="' + pos.x + '" y="' + (ry + 42) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + bCol + '">' + badge + '</text>'
+      );
+    }
+
+    svg.innerHTML = html.join("");
+  }
+
+  /* ---------- Controller & UI Sync ---------- */
+  function loadMode(mode) {
+    stopAuto();
+    state.mode = mode;
+    state.step = 0;
+
+    var subBar = document.getElementById("fifoSubBar");
+    subBar.className = "sub-bar" + (mode === "fifo" ? " visible" : "");
+
+    if (mode === "opt") {
+      state.steps = simulateLinear("opt", SEQ_CLASSIC, 3);
+    } else if (mode === "fifo") {
+      state.steps = simulateLinear("fifo", SEQ_BELADY, state.fifoFrames);
+    } else if (mode === "lru") {
+      state.steps = simulateLinear("lru", SEQ_CLASSIC, 3);
+    } else {
+      state.steps = buildClockSteps();
+    }
+
+    // Update tab highlight
+    var btns = document.querySelectorAll("#modeTabs .tab-btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", btns[i].getAttribute("data-mode") === mode);
+    }
+
+    renderCurrent();
+  }
+
+  function renderCurrent() {
+    var total = state.steps.length - 1;
+    var obj = state.steps[state.step];
+
+    document.getElementById("stepCounter").textContent = state.step + " / " + total;
+    document.getElementById("btnPrev").disabled = state.step <= 0;
+    document.getElementById("btnNext").disabled = state.step >= total;
+
+    var stepBox = document.getElementById("stepBox");
+    stepBox.className = "step-box" + (obj.boxClass ? " " + obj.boxClass : "");
+    document.getElementById("stepHeading").textContent = obj.heading;
+    var tagEl = document.getElementById("stepTag");
+    tagEl.textContent = obj.tag;
+    tagEl.className = "step-tag " + obj.tagClass;
+    document.getElementById("stepDesc").textContent = obj.desc;
+
+    if (state.mode === "clock") {
+      document.getElementById("stageTitle").textContent = "④ 改进型 CLOCK (A, M) 环形表盘";
+      document.getElementById("mFaultsLbl").textContent = "当前轮次";
+      document.getElementById("mHitsLbl").textContent = "已扫描页框";
+      document.getElementById("mRateLbl").textContent = "淘汰页面";
+      document.getElementById("mFaults").textContent = obj.round === 0 ? "—" : ("第" + obj.round + "轮");
+      document.getElementById("mHits").textContent = obj.checked + " 次";
+      document.getElementById("mRate").textContent = obj.evicted;
+      renderClockSvg(obj);
+    } else {
+      var seq = state.mode === "fifo" ? SEQ_BELADY : SEQ_CLASSIC;
+      var fc = state.mode === "fifo" ? state.fifoFrames : 3;
+      var titleMap = {
+        opt: "① OPT 最佳置换算法（物理块 = 3）",
+        fifo: "② FIFO 算法 · Belady 序列（物理块 = " + fc + "）",
+        lru: "③ LRU 最近最久未用（物理块 = 3）"
+      };
+      document.getElementById("stageTitle").textContent = titleMap[state.mode];
+      document.getElementById("mFaultsLbl").textContent = "缺页次数";
+      document.getElementById("mHitsLbl").textContent = "命中次数";
+      document.getElementById("mRateLbl").textContent = "命中率";
+      var done = obj.faults + obj.hits;
+      var hitRate = done === 0 ? "0%" : Math.round((obj.hits / done) * 100) + "%";
+      document.getElementById("mFaults").textContent = obj.faults;
+      document.getElementById("mHits").textContent = obj.hits;
+      document.getElementById("mRate").textContent = hitRate;
+      renderLinearSvg(obj, seq, fc);
+    }
+  }
+
+  function stopAuto() {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    var btn = document.getElementById("btnAuto");
+    btn.textContent = "自动播放";
+    btn.classList.remove("playing");
+  }
+
+  function toggleAuto() {
+    if (state.timer) {
+      stopAuto();
+      return;
+    }
+    if (state.step >= state.steps.length - 1) {
+      state.step = 0;
+      renderCurrent();
+    }
+    var btn = document.getElementById("btnAuto");
+    btn.textContent = "暂停播放";
+    btn.classList.add("playing");
+    state.timer = setInterval(function () {
+      if (state.step < state.steps.length - 1) {
+        state.step++;
+        renderCurrent();
+      } else {
+        stopAuto();
+      }
+    }, 1350);
+  }
+
+  /* ---------- Interactive Sandbox ---------- */
+  function countFaults(algo, seq, fc) {
+    var sim = simulateLinear(algo, seq, fc);
+    return sim[sim.length - 1].faults;
+  }
+
+  function updateSandbox() {
+    var seq = state.sbSeqKey === "classic" ? SEQ_CLASSIC : SEQ_BELADY;
+    var fc = state.sbFrames;
+    var total = seq.length;
+
+    document.getElementById("sbSeqText").textContent = seq.join(", ");
+
+    var fOpt  = countFaults("opt",  seq, fc);
+    var fLru  = countFaults("lru",  seq, fc);
+    var fFifo = countFaults("fifo", seq, fc);
+
+    function fmt(f) {
+      return f + " 次缺页 · 缺页率 " + ((f / total) * 100).toFixed(1) + "%";
+    }
+
+    document.getElementById("sbOptVal").textContent  = fmt(fOpt);
+    document.getElementById("sbLruVal").textContent  = fmt(fLru);
+    document.getElementById("sbFifoVal").textContent = fmt(fFifo);
+
+    document.getElementById("sbOptBar").style.width  = Math.round((fOpt / total) * 100) + "%";
+    document.getElementById("sbLruBar").style.width  = Math.round((fLru / total) * 100) + "%";
+    document.getElementById("sbFifoBar").style.width = Math.round((fFifo / total) * 100) + "%";
+
+    var noteEl = document.getElementById("sbNote");
+    if (state.sbSeqKey === "belady" && fc === 4) {
+      noteEl.className = "sandbox-note warn";
+      noteEl.textContent = "🚨 触发 Belady 异常！物理块从 3 块增至 4 块，OPT(7→6) 和 LRU(10→8) 缺页都减少了，唯独 FIFO 从 9 次恶化到了 10 次！";
+    } else if (state.sbSeqKey === "belady" && fc === 3) {
+      noteEl.className = "sandbox-note";
+      noteEl.textContent = "当前 3 块下 FIFO 缺页 9 次。现在点击上方「4 块」，见证 FIFO 缺页反升至 10 次的 Belady 异常！";
+    } else {
+      noteEl.className = "sandbox-note";
+      noteEl.textContent = "在 408 经典序列下（" + fc + " 块），OPT 始终为理论最优下限；增加物理块后三者缺页率均下降。";
+    }
+  }
+
+  /* ---------- Event Bindings ---------- */
+  document.getElementById("modeTabs").addEventListener("click", function (e) {
+    var btn = e.target.closest(".tab-btn");
+    if (!btn) return;
+    loadMode(btn.getAttribute("data-mode"));
+  });
+
+  document.getElementById("fifoFrameGroup").addEventListener("click", function (e) {
+    var btn = e.target.closest(".pill-btn");
+    if (!btn) return;
+    state.fifoFrames = parseInt(btn.getAttribute("data-frames"), 10);
+    var pills = document.querySelectorAll("#fifoFrameGroup .pill-btn");
+    for (var i = 0; i < pills.length; i++) {
+      pills[i].classList.toggle("active", pills[i] === btn);
+    }
+    loadMode("fifo");
+  });
+
+  document.getElementById("btnPrev").addEventListener("click", function () {
+    stopAuto();
+    if (state.step > 0) { state.step--; renderCurrent(); }
+  });
+  document.getElementById("btnNext").addEventListener("click", function () {
+    stopAuto();
+    if (state.step < state.steps.length - 1) { state.step++; renderCurrent(); }
+  });
+  document.getElementById("btnAuto").addEventListener("click", toggleAuto);
+  document.getElementById("btnReset").addEventListener("click", function () {
+    stopAuto();
+    state.step = 0;
+    renderCurrent();
+  });
+
+  document.getElementById("sbFrames").addEventListener("click", function (e) {
+    var btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    state.sbFrames = parseInt(btn.getAttribute("data-val"), 10);
+    var bs = document.querySelectorAll("#sbFrames .seg-btn");
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("active", bs[i] === btn);
+    updateSandbox();
+  });
+
+  document.getElementById("sbSeq").addEventListener("click", function (e) {
+    var btn = e.target.closest(".seg-btn");
+    if (!btn) return;
+    state.sbSeqKey = btn.getAttribute("data-val");
+    var bs = document.querySelectorAll("#sbSeq .seg-btn");
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("active", bs[i] === btn);
+    updateSandbox();
+  });
+
+  // Init
+  loadMode("opt");
+  updateSandbox();
+})();
+</script>
+</body>
+</html>
