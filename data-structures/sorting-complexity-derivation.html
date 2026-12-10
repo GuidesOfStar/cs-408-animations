@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：排序算法最好/最坏时间复杂度推导动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nav-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--blue);
+    text-decoration: none;
+  }
+  .nav-link:hover { text-decoration: underline; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Algo selector */
+  .algo-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .algo-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .algo-tab:hover { border-color: var(--blue); color: var(--blue); }
+  .algo-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  /* Best vs Worst toggle */
+  .case-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .case-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #475569;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .case-btn.active-best {
+    background: var(--green-soft);
+    border-color: var(--green);
+    color: #065f46;
+  }
+  .case-btn.active-worst {
+    background: var(--rose-soft);
+    border-color: var(--rose);
+    color: #9f1239;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+    transition: width 0.2s ease;
+  }
+
+  /* SVG stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dotPulse {
+    0%, 100% { r: 5; opacity: 0.95; }
+    50% { r: 9; opacity: 0.25; }
+  }
+  .pulse-halo { animation: dotPulse 1.1s ease-in-out infinite; }
+
+  /* Live Formula Banner */
+  .formula-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+  .formula-sum {
+    font-weight: 800;
+    color: var(--blue);
+  }
+
+  /* Explain box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-text {
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.65; background: #e2e8f0; color: #0f172a; }
+
+  /* Comparison Cards */
+  .vs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .vs-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .vs-box.best { border-color: #a7f3d0; background: #f0fdf4; }
+  .vs-box.worst { border-color: #fecdd3; background: #fff1f2; }
+  .vs-tag {
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 3px;
+  }
+  .vs-box.best .vs-tag { color: var(--green); }
+  .vs-box.worst .vs-tag { color: var(--rose); }
+  .vs-big {
+    font-size: 18px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .vs-desc {
+    font-size: 12px;
+    color: #334155;
+    line-height: 1.5;
+  }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.8px;
+    text-align: center;
+  }
+  th, td {
+    padding: 7px 5px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  th { background: #f8fafc; color: #475569; font-weight: 700; }
+  tr.row-active { background: #eff6ff; font-weight: 700; }
+  .tag-yes { color: var(--rose); font-weight: 700; }
+  .tag-no { color: var(--green); font-weight: 700; }
+
+  /* Sandbox */
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: #334155;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--blue);
+  }
+  .bar-compare-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bar-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .bar-item-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .bar-track {
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+  .lab-tip {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 排序复杂度本质推导</span>
+    <h1>排序算法最好 / 最坏时间复杂度是怎么来的？</h1>
+    <div class="subtitle">不再死记硬背表格！用逐趟面积图与递归树动画直观推导 O(n)、O(n log n) 与 O(n²)</div>
+    <a class="nav-link" href="./sorting-algorithms-visualizer.html">← 返回七大排序分步动画</a>
+  </div>
+
+  <!-- 模块一：动态复杂度推导画布 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 最好 vs 最坏工作量推导动画</span>
+      <span class="step-counter" id="stepBadge">步骤 1 / 1</span>
+    </div>
+
+    <!-- 7 类排序切换 -->
+    <div class="algo-tabs" id="algoTabs">
+      <button class="algo-tab active" data-algo="insertion">直接插入</button>
+      <button class="algo-tab" data-algo="bubble">冒泡排序</button>
+      <button class="algo-tab" data-algo="selection">简单选择</button>
+      <button class="algo-tab" data-algo="quick">快速排序</button>
+      <button class="algo-tab" data-algo="merge">归并排序</button>
+      <button class="algo-tab" data-algo="heap">堆排序</button>
+      <button class="algo-tab" data-algo="radix">基数排序</button>
+    </div>
+
+    <!-- 最好 / 最坏切换 -->
+    <div class="case-toggle">
+      <button class="case-btn active-best" id="btnBest" onclick="setCase('best')">🟢 最好情况 (Best)</button>
+      <button class="case-btn" id="btnWorst" onclick="setCase('worst')">🔴 最坏情况 (Worst)</button>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- 动态推导 SVG -->
+    <div class="stage-wrap">
+      <svg id="derivSvg" viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" aria-label="时间复杂度推导图">
+        <g id="svgLayer"></g>
+        <g id="signalGroup" style="display:none;">
+          <circle id="signalHalo" cx="0" cy="0" r="8" fill="#0284c7" opacity="0.28" class="pulse-halo" />
+          <circle id="signalDot" cx="0" cy="0" r="4.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 实时累加公式条 -->
+    <div class="formula-box" id="formulaBox">公式推导准备中...</div>
+
+    <!-- 分步解说 -->
+    <div class="explain-box">
+      <div class="explain-title" id="expTitle">准备就绪</div>
+      <div class="explain-text" id="expText">点击“下一步”逐趟/逐层累加工作量，亲眼看到时间复杂度公式是如何推出来的。</div>
+    </div>
+
+    <!-- 步进控制 -->
+    <div class="btn-row" style="margin-bottom:8px;">
+      <button class="ctrl-btn btn-prev" id="prevBtn" onclick="stepBy(-1)">← 上一步</button>
+      <button class="ctrl-btn btn-next" id="nextBtn" onclick="stepBy(1)">下一步 →</button>
+    </div>
+    <div class="btn-row">
+      <button class="ctrl-btn btn-play" id="playBtn" onclick="togglePlay()">▶ 自动播放</button>
+      <button class="ctrl-btn btn-reset" onclick="resetSteps()">↺ 重播</button>
+    </div>
+  </div>
+
+  <!-- 模块二：当前算法最好 vs 最坏心算对比 & 408 敏感性总结 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 简单整数心算（n = 8）与 408 敏感性速查</span>
+    </div>
+
+    <div class="vs-grid">
+      <div class="vs-box best">
+        <div class="vs-tag">🟢 最好情况 (Best)</div>
+        <div class="vs-big" id="vsBestBig">O(n)</div>
+        <div class="vs-desc" id="vsBestDesc">-</div>
+      </div>
+      <div class="vs-box worst">
+        <div class="vs-tag">🔴 最坏情况 (Worst)</div>
+        <div class="vs-big" id="vsWorstBig">O(n²)</div>
+        <div class="vs-desc" id="vsWorstDesc">-</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>排序算法</th>
+            <th>最好</th>
+            <th>最坏</th>
+            <th>受初始序列影响？</th>
+          </tr>
+        </thead>
+        <tbody id="summaryBody">
+          <tr data-row="insertion"><td>直接插入</td><td>O(n)</td><td>O(n²)</td><td class="tag-yes">受影响（越有序越快）</td></tr>
+          <tr data-row="bubble"><td>冒泡排序</td><td>O(n)</td><td>O(n²)</td><td class="tag-yes">受影响（有序1趟结束）</td></tr>
+          <tr data-row="selection"><td>简单选择</td><td>O(n²)</td><td>O(n²)</td><td class="tag-no">比较次数恒定无关</td></tr>
+          <tr data-row="quick"><td>快速排序</td><td>O(n log n)</td><td>O(n²)</td><td class="tag-yes">受影响（有序反而最慢!）</td></tr>
+          <tr data-row="merge"><td>归并排序</td><td>O(n log n)</td><td>O(n log n)</td><td class="tag-no">恒定无关（永远对半分）</td></tr>
+          <tr data-row="heap"><td>堆排序</td><td>O(n log n)</td><td>O(n log n)</td><td class="tag-no">恒定无关（树高固定）</td></tr>
+          <tr data-row="radix"><td>基数排序</td><td>O(d(n+r))</td><td>O(d(n+r))</td><td class="tag-no">恒定无关（固定 d 趟）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：规模 n 增长对比实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 数据规模 n 增长压测台（直观看量级差距）</span>
+    </div>
+    <div class="sandbox-panel">
+      <div class="slider-row">
+        <span>数据规模 <strong>n</strong></span>
+        <input type="range" id="nSlider" min="8" max="100" step="4" value="32" oninput="renderScaleLab()" />
+        <strong id="nLabel" style="min-width:48px;text-align:right;color:var(--blue);">n = 32</strong>
+      </div>
+
+      <div class="case-toggle" style="margin-bottom:0;">
+        <button class="case-btn active-best" id="labBestBtn" onclick="setLabMode('best')">📈 初始正序（最好）</button>
+        <button class="case-btn" id="labWorstBtn" onclick="setLabMode('worst')">📉 初始逆序（最坏）</button>
+      </div>
+
+      <div class="bar-compare-list" id="barCompareList"></div>
+
+      <div class="lab-tip" id="labTip">
+        把滑块拖到 <strong>n = 100</strong>，再切换“初始正序”与“初始逆序”，一眼就能看懂为什么 408 爱考「基本有序时<strong>直接插入</strong>最快、<strong>快排</strong>反而最惨」！
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const ALGOS = {
+    insertion: {
+      name: "直接插入排序",
+      visual: "bars",
+      bestBig: "O(n)",
+      bestDesc: "初始已有序 [1,2..8]：每趟仅比 1 次即停，共 7 次比较（n-1）！",
+      worstBig: "O(n²)",
+      worstDesc: "初始全逆序 [8,7..1]：第 i 趟比 i 次，共 1+2+..+7 = 28 次 = n(n-1)/2！",
+      bestSteps: [
+        { pass: 1, work: 1, label: "插2", title: "第 1 趟（插入 2）：只比较 1 次！", text: "初始正序 [1,2,3,4,5,6,7,8]：2 ≥ 前一位 1，立刻停止无需挪动，本趟工作量 = 1。" },
+        { pass: 2, work: 1, label: "插3", title: "第 2 趟（插入 3）：只比较 1 次！", text: "3 ≥ 2，直接命中位置，本趟工作量 = 1。" },
+        { pass: 3, work: 1, label: "插4", title: "第 3 趟（插入 4）：只比较 1 次！", text: "4 ≥ 3，无需任何元素后移，本趟工作量 = 1。" },
+        { pass: 4, work: 1, label: "插5", title: "第 4 趟（插入 5）：只比较 1 次！", text: "每趟柱子高度都只有 1，拼成一个极薄的扁矩形！" },
+        { pass: 5, work: 1, label: "插6", title: "第 5 趟（插入 6）：只比较 1 次！", text: "继续保持每趟 1 次比较，移动次数为 0。" },
+        { pass: 6, work: 1, label: "插7", title: "第 6 趟（插入 7）：只比较 1 次！", text: "前 6 趟累计仅比较 6 次。" },
+        { pass: 7, work: 1, label: "插8", title: "✅ 最好情况推导完成：总计 n - 1 = O(n)", text: "共 n-1 趟，每趟恒为 1 次比较 → 总工作量 = 1+1+…+1 = n - 1，因此最好时间复杂度为 O(n)！" }
+      ],
+      worstSteps: [
+        { pass: 1, work: 1, label: "插7", title: "第 1 趟（逆序插 7）：需比较 1 次并挪到最前", text: "初始逆序 [8,7,6,5,4,3,2,1]：7 < 8，需要与前面全部 1 个数比较并右移。" },
+        { pass: 2, work: 2, label: "插6", title: "第 2 趟（逆序插 6）：需比较 2 次", text: "6 比前面 [7,8] 都小，必须一路扫到最左端，本趟工作量 = 2。" },
+        { pass: 3, work: 3, label: "插5", title: "第 3 趟（逆序插 5）：需比较 3 次", text: "每次新元素都是当前最小，柱子高度呈等差数列线性升高！" },
+        { pass: 4, work: 4, label: "插4", title: "第 4 趟（逆序插 4）：需比较 4 次", text: "工作量已累加 1+2+3+4 = 10 次，直角三角形轮廓越来越明显。" },
+        { pass: 5, work: 5, label: "插3", title: "第 5 趟（逆序插 3）：需比较 5 次", text: "前面 5 个元素全部向右挪 1 格，本趟比较 5 次。" },
+        { pass: 6, work: 6, label: "插2", title: "第 6 趟（逆序插 2）：需比较 6 次", text: "本趟比较 6 次，累计已达 21 次。" },
+        { pass: 7, work: 7, label: "插1", title: "✅ 最坏情况推导完成：1+2+..+(n-1) = O(n²)", text: "满直角三角形面积 = n(n-1)/2（n=8 时为 28 次），最高次项为 n²/2，故最坏时间复杂度为 O(n²)！" }
+      ]
+    },
+    bubble: {
+      name: "冒泡排序",
+      visual: "bars",
+      bestBig: "O(n)",
+      bestDesc: "初始正序：第 1 趟比 n-1=7 次且零交换，直接触发提前结束！",
+      worstBig: "O(n²)",
+      worstDesc: "初始逆序：每趟都发生交换，共比 7+6+..+1 = 28 次 = n(n-1)/2！",
+      bestSteps: [
+        { pass: 1, work: 7, label: "第1趟", title: "✅ 第 1 趟扫描 n-1 = 7 次，发现零交换直接结束！", text: "初始正序 [1,2,3,4,5,6,7,8]：相邻两两比较 7 次均无需交换，标志位 swapped=false 触发提前终止！总工作量 = n - 1 = O(n)。" }
+      ],
+      worstSteps: [
+        { pass: 1, work: 7, label: "第1趟", title: "第 1 趟（逆序）：相邻比较 7 次把 8 冒到尾", text: "初始逆序 [8,7,6,5,4,3,2,1]：8 一路交换 7 次才冒到下标 7，本趟工作量 = n - 1 = 7。" },
+        { pass: 2, work: 6, label: "第2趟", title: "第 2 趟：比较 6 次把 7 冒到倒数第 2 位", text: "未排序区少 1 个，本趟比较 n - 2 = 6 次。" },
+        { pass: 3, work: 5, label: "第3趟", title: "第 3 趟：比较 5 次把 6 冒到位", text: "柱子呈倒阶梯下降，每趟都要把当前最大数一路交换到右侧。" },
+        { pass: 4, work: 4, label: "第4趟", title: "第 4 趟：比较 4 次", text: "累计 7+6+5+4 = 22 次比较与交换。" },
+        { pass: 5, work: 3, label: "第5趟", title: "第 5 趟：比较 3 次", text: "剩余 4 个元素继续冒泡。" },
+        { pass: 6, work: 2, label: "第6趟", title: "第 6 趟：比较 2 次", text: "剩余 3 个元素继续冒泡。" },
+        { pass: 7, work: 1, label: "第7趟", title: "✅ 最坏推导完成：(n-1)+(n-2)+..+1 = O(n²)", text: "倒三角形总面积 = n(n-1)/2 = 28 次（交换次数也是 n(n-1)/2），因此最坏时间复杂度 O(n²)！" }
+      ]
+    },
+    selection: {
+      name: "简单选择排序",
+      visual: "bars",
+      bestBig: "O(n²)",
+      bestDesc: "即便初始正序，依然必须扫完整个无序区找最小！比较恒为 n(n-1)/2 = 28！",
+      worstBig: "O(n²)",
+      worstDesc: "初始逆序：比较次数仍是 28 次（交换最多 n-1 次），恒为 O(n²)！",
+      bestSteps: [
+        { pass: 1, work: 7, label: "第1趟", title: "第 1 趟（即使已正序）：仍要比较 7 次确认 1 最小", text: "408 必考坑点！简单选择排序“不看是否已有序”，必须把后面 7 个数全部扫一遍才能确定 1 最小！" },
+        { pass: 2, work: 6, label: "第2趟", title: "第 2 趟：仍要比较 6 次", text: "交换次数可以是 0，但比较次数一分不少：n - 2 = 6 次。" },
+        { pass: 3, work: 5, label: "第3趟", title: "第 3 趟：仍要比较 5 次", text: "工作量依然是一个完整的直角三角形！" },
+        { pass: 4, work: 4, label: "第4趟", title: "第 4 趟：仍要比较 4 次", text: "累计 22 次比较。" },
+        { pass: 5, work: 3, label: "第5趟", title: "第 5 趟：仍要比较 3 次", text: "继续扫描无序区。" },
+        { pass: 6, work: 2, label: "第6趟", title: "第 6 趟：仍要比较 2 次", text: "继续扫描无序区。" },
+        { pass: 7, work: 1, label: "第7趟", title: "✅ 最好情况依然是 n(n-1)/2 = O(n²)！", text: "简单选择排序的比较次数与初始序列完全无关，最好和最坏都是 n(n-1)/2 = O(n²)！" }
+      ],
+      worstSteps: [
+        { pass: 1, work: 7, label: "第1趟", title: "第 1 趟（逆序）：比较 7 次找到 1 并交换", text: "扫完 7 次找到最小值 1，与首位交换 1 次（交换次数远少于冒泡）。" },
+        { pass: 2, work: 6, label: "第2趟", title: "第 2 趟：比较 6 次", text: "本趟工作量 6 次。" },
+        { pass: 3, work: 5, label: "第3趟", title: "第 3 趟：比较 5 次", text: "本趟工作量 5 次。" },
+        { pass: 4, work: 4, label: "第4趟", title: "第 4 趟：比较 4 次", text: "本趟工作量 4 次。" },
+        { pass: 5, work: 3, label: "第5趟", title: "第 5 趟：比较 3 次", text: "本趟工作量 3 次。" },
+        { pass: 6, work: 2, label: "第6趟", title: "第 6 趟：比较 2 次", text: "本趟工作量 2 次。" },
+        { pass: 7, work: 1, label: "第7趟", title: "✅ 最坏情况 = n(n-1)/2 = O(n²)", text: "总比较次数恒为 n(n-1)/2 = 28 次，与最好情况一模一样！" }
+      ]
+    },
+    quick: {
+      name: "快速排序",
+      visual: "tree",
+      bestBig: "O(n log n)",
+      bestDesc: "每次枢轴恰好平分数组 → 平衡递归树高 log₂n 层 × 每层 O(n) = O(n log n)！",
+      worstBig: "O(n²)",
+      worstDesc: "初始正序或逆序（选首元素作枢轴）→ 退化成 n-1 层单支斜树 = n(n-1)/2 = O(n²)！",
+      bestLevels: [
+        { nodes: ["8"], work: 8, title: "第 1 层递归（规模 8）：枢轴把数组完美对半分", text: "选到中位数作枢轴，扫描 8 个元素将其分成两个大小为 4 和 3 的均衡子区间。本层总工作量 ≈ n。" },
+        { nodes: ["4", "3"], work: 7, title: "第 2 层递归（4 + 3）：两段并行划分", text: "左右子区间各自对半划分，两段加起来扫描总长度仍 ≤ n！" },
+        { nodes: ["2", "1", "1", "1"], work: 5, title: "第 3 层递归（到达叶子）：仅需 log₂8 = 3 层！", text: "✅ 平衡树高度只有 log₂n 层，每层总扫描量 ≤ n → 总时间 = 层数 × 每层工作量 = O(n log n)！" }
+      ],
+      worstLevels: [
+        { nodes: ["8"], work: 7, title: "第 1 层（初始已有序！）：首元素最小，只能切出 0 和 7", text: "408 头号坑点！初始正序 [1,2..8] 选首元素 1 作枢轴，左侧为空、右侧仍剩 7 个元素，递归树瞬间歪斜！" },
+        { nodes: ["7"], work: 6, title: "第 2 层：只切出 0 和 6（工作量 6）", text: "枢轴 2 又在最左端，右侧仍剩 6 个元素，树变成“糖葫芦”单支斜树！" },
+        { nodes: ["6"], work: 5, title: "第 3 层：只切出 0 和 5（工作量 5）", text: "完全没有享受分治折半的红利，每层只减少 1 个元素！" },
+        { nodes: ["5"], work: 4, title: "第 4 层：只切出 0 和 4（工作量 4）", text: "树高退化为 O(n)，栈空间也随之退化为 O(n)！" },
+        { nodes: ["4"], work: 3, title: "第 5 层：只切出 0 和 3（工作量 3）", text: "继续线性剥皮：7 + 6 + 5 + 4 + 3..." },
+        { nodes: ["3"], work: 2, title: "第 6 层：只切出 0 和 2（工作量 2）", text: "即将触底。" },
+        { nodes: ["2"], work: 1, title: "✅ 最坏推导完成：7+6+5+4+3+2+1 = n(n-1)/2 = O(n²)！", text: "单支斜树高 n-1 层，总比较 = n(n-1)/2 = O(n²)！因此基本有序时普通快排反而最慢！" }
+      ]
+    },
+    merge: {
+      name: "二路归并排序",
+      visual: "tree",
+      bestBig: "O(n log n)",
+      bestDesc: "永远强制对半切分 → 恒为 log₂n 层 × 每层合并 O(n) = O(n log n)！",
+      worstBig: "O(n log n)",
+      worstDesc: "最坏情况依然是对半切分 log₂n 层 × 每层 O(n) = O(n log n)，绝不退化！",
+      bestLevels: [
+        { nodes: ["8"], work: 8, title: "第 1 层合并（4+4 → 8）：每层扫描长度恒为 n = 8", text: "归并排序不管元素大小，永远从正中间一分为二，树永远是完美平衡的！" },
+        { nodes: ["4", "4"], work: 8, title: "第 2 层合并（2+2, 2+2）：两段合并总工作量 = 8", text: "每层所有子段长度之和恒等于 n。" },
+        { nodes: ["2", "2", "2", "2"], work: 8, title: "✅ 最好情况：共 log₂n = 3 层 × 每层 O(n) = O(n log n)", text: "树高恒为 ⌈log₂n⌉，每层归并耗时 O(n)，总时间恒为 O(n log n)！" }
+      ],
+      worstLevels: [
+        { nodes: ["8"], work: 8, title: "第 1 层合并（最坏交替比较）：最多比较 n - 1 = 7 次", text: "即便左右两段大小完全交错（如 [1,3,5,7] 与 [2,4,6,8]），合并仍只需线性扫描一遍 O(n)。" },
+        { nodes: ["4", "4"], work: 8, title: "第 2 层合并：各段交错合并总工作量仍 ≤ n", text: "树形结构与最好情况完全相同，绝不会像快排一样退化成斜树！" },
+        { nodes: ["2", "2", "2", "2"], work: 8, title: "✅ 最坏情况依然 = log₂n × O(n) = O(n log n)！", text: "二路归并排序的最好、平均、最坏时间复杂度全都是 O(n log n)（代价是 O(n) 辅助空间）。" }
+      ]
+    },
+    heap: {
+      name: "堆排序",
+      visual: "bars",
+      bestBig: "O(n log n)",
+      bestDesc: "建堆 O(n) + 弹出 n-1 次每次下坠 O(log n) → 恒为 O(n log n)！",
+      worstBig: "O(n log n)",
+      worstDesc: "完全二叉树高度锁死为 ⌊log₂n⌋+1，每次下坠最多 log₂n 层 → 恒为 O(n log n)！",
+      bestSteps: [
+        { pass: 1, work: 4, label: "建堆", title: "阶段 1：初始建堆（线性时间 O(n)！）", text: "408 必背：自底向上筛选建堆，底层结点多但下坠高度为 0~1，求和收敛于 O(n)（不是 O(n log n)！）。" },
+        { pass: 2, work: 3, label: "弹第1大", title: "弹出第 1 大元素：堆顶下坠最多 ⌊log₂7⌋ = 2~3 层", text: "把堆顶交换到末尾后，新堆顶沿完全二叉树下坠，路径长度不超过树高 log₂n。" },
+        { pass: 3, work: 3, label: "弹第2大", title: "弹出第 2 大元素：下坠 ≤ log₂n", text: "完全二叉树天生绝对平衡，树高锁死在 log₂n。" },
+        { pass: 4, work: 2, label: "弹第3大", title: "弹出第 3 大元素：下坠 ≤ log₂n", text: "每次调整开销都稳定在 O(log n)。" },
+        { pass: 5, work: 2, label: "弹第4大", title: "弹出第 4 大元素：下坠 ≤ log₂n", text: "继续缩小堆规模。" },
+        { pass: 6, work: 2, label: "弹第5~7大", title: "✅ 最好情况 = O(n) + (n-1)·O(log n) = O(n log n)", text: "只要元素互不相同，弹出后新堆顶来自最底层叶结点，必然下坠近树高，故最好也为 O(n log n)！" }
+      ],
+      worstSteps: [
+        { pass: 1, work: 4, label: "建堆", title: "阶段 1：初始建堆 O(n)", text: "完全二叉树形态固定，建堆最坏比较次数不超过 4n，属于 O(n)。" },
+        { pass: 2, work: 3, label: "弹第1大", title: "弹出第 1 大：下坠触底 = log₂n", text: "每次交换后新堆顶一路下坠到最底层，最多比较 2·⌊log₂k⌋ 次。" },
+        { pass: 3, work: 3, label: "弹第2大", title: "弹出第 2 大：下坠触底 = log₂n", text: "完全二叉树绝不退化。" },
+        { pass: 4, work: 3, label: "弹第3大", title: "弹出第 3 大：下坠触底 = log₂n", text: "稳定维持每步 O(log n)。" },
+        { pass: 5, work: 2, label: "弹第4大", title: "弹出第 4 大：下坠触底", text: "堆高随规模缓慢降低。" },
+        { pass: 6, work: 2, label: "弹第5~7大", title: "✅ 最坏情况依然锁死在 O(n log n)！", text: "总工作量 = O(n) + ∑O(log k) = O(n log n)，最坏性能远稳于快排！" }
+      ]
+    },
+    radix: {
+      name: "基数排序 (LSD)",
+      visual: "bars",
+      bestBig: "O(d(n+r))",
+      bestDesc: "固定做 d 趟，每趟 n 次分配 + r 个桶收集，与初始顺序无关！",
+      worstBig: "O(d(n+r))",
+      worstDesc: "最坏情况依然是精确 d 趟分配与收集，恒为 O(d(n+r))！",
+      bestSteps: [
+        { pass: 1, work: 8, label: "个位分配", title: "第 1 趟（个位分配）：扫描全部 n = 8 个元素入桶", text: "无论初始是否有序，必须按个位数字把全部 n 个元素逐一放入 r 个队列，耗时 O(n)。" },
+        { pass: 2, work: 10, label: "个位收集", title: "第 1 趟（个位收集）：串起 r = 10 个队列桶", text: "从 0 号桶扫到 9 号桶收集链表，耗时 O(r)。本趟合计 O(n + r)。" },
+        { pass: 3, work: 8, label: "十位分配", title: "第 2 趟（十位分配）：再次扫描 n = 8 个元素", text: "按十位数字分配进 0~9 号队列，耗时 O(n)。" },
+        { pass: 4, work: 10, label: "十位收集", title: "✅ 最好 = 最坏 = d 趟 × (n + r) = O(d(n + r))！", text: "总趟数 d 由关键字位数决定，与序列是否逆序毫无关系！因此最好、平均、最坏全都是 O(d(n+r))。" }
+      ],
+      worstSteps: [
+        { pass: 1, work: 8, label: "个位分配", title: "第 1 趟（个位分配）：依然精确 O(n)", text: "即便初始全逆序，每个元素依然只看个位入一次桶，绝不增加额外比较！" },
+        { pass: 2, work: 10, label: "个位收集", title: "第 1 趟（个位收集）：依然精确 O(r)", text: "串联 10 个桶耗时 O(r)。" },
+        { pass: 3, work: 8, label: "十位分配", title: "第 2 趟（十位分配）：依然精确 O(n)", text: "按十位再入桶一次。" },
+        { pass: 4, work: 10, label: "十位收集", title: "✅ 最坏情况恒为 O(d(n + r))！", text: "不基于比较、不受初始序列影响，固定 d 趟完成！" }
+      ]
+    }
+  };
+
+  let curAlgo = "insertion";
+  let curCase = "best";
+  let curStep = 0;
+  let playTimer = null;
+  let labMode = "best";
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function getSteps() {
+    const cfg = ALGOS[curAlgo];
+    if (cfg.visual === "tree") {
+      return curCase === "best" ? cfg.bestLevels : cfg.worstLevels;
+    }
+    return curCase === "best" ? cfg.bestSteps : cfg.worstSteps;
+  }
+
+  function renderMain() {
+    const cfg = ALGOS[curAlgo];
+    const steps = getSteps();
+    const s = steps[curStep];
+    const total = steps.length;
+
+    document.getElementById("stepBadge").textContent = `步骤 ${curStep + 1} / ${total}`;
+    document.getElementById("progressFill").style.width = `${((curStep + 1) / total) * 100}%`;
+    document.getElementById("expTitle").textContent = s.title;
+    document.getElementById("expText").textContent = s.text;
+    document.getElementById("prevBtn").disabled = curStep === 0;
+    document.getElementById("nextBtn").disabled = curStep === total - 1;
+
+    // Formula accumulation
+    const accWorks = steps.slice(0, curStep + 1).map(x => x.work);
+    const sumVal = accWorks.reduce((a, b) => a + b, 0);
+    const bigO = curCase === "best" ? cfg.bestBig : cfg.worstBig;
+    const caseTxt = curCase === "best" ? "最好情况" : "最坏情况";
+    document.getElementById("formulaBox").innerHTML =
+      `<div>${cfg.name} · <strong>${caseTxt}</strong>（n = 8）</div>` +
+      `<div>累计工作量 = ${accWorks.join(" + ")} = <span class="formula-sum">${sumVal}</span>` +
+      (curStep === total - 1 ? `  ⇒  <strong>${bigO}</strong>` : `  （推导中...）`) + `</div>`;
+
+    // VS cards & table highlight
+    document.getElementById("vsBestBig").textContent = cfg.bestBig;
+    document.getElementById("vsBestDesc").textContent = cfg.bestDesc;
+    document.getElementById("vsWorstBig").textContent = cfg.worstBig;
+    document.getElementById("vsWorstDesc").textContent = cfg.worstDesc;
+    document.querySelectorAll("#summaryBody tr").forEach(tr => {
+      tr.classList.toggle("row-active", tr.dataset.row === curAlgo);
+    });
+
+    // Draw SVG
+    const layer = document.getElementById("svgLayer");
+    layer.innerHTML = "";
+    const sigGroup = document.getElementById("signalGroup");
+    const themeColor = curCase === "best" ? "#059669" : "#e11d48";
+    const softFill = curCase === "best" ? "#d1fae5" : "#ffe4e6";
+
+    // Top banner
+    layer.appendChild(svgEl("rect", { x: 6, y: 4, width: 448, height: 24, rx: 7, fill: "#f8fafc", stroke: "#e2e8f0" }));
+    layer.appendChild(svgEl("text", { x: 16, y: 20, "font-size": 11, "font-weight": 700, fill: themeColor },
+      `${cfg.name} · ${caseTxt}（目标：${bigO}）`));
+    layer.appendChild(svgEl("text", { x: 444, y: 20, "text-anchor": "end", "font-size": 10.5, "font-weight": 700, fill: "#64748b" },
+      cfg.visual === "tree" ? "递归树层数 × 每层工作量" : "逐趟工作量面积求和"));
+
+    if (cfg.visual === "bars") {
+      const m = steps.length;
+      const maxW = Math.max(...steps.map(x => x.work), 7);
+      const areaW = 390;
+      const gap = 10;
+      const bw = Math.min(48, (areaW - gap * (m - 1)) / m);
+      const startX = (460 - (bw * m + gap * (m - 1))) / 2;
+      const baseY = 212;
+      const maxH = 138;
+
+      // Baseline
+      layer.appendChild(svgEl("line", { x1: 24, y1: baseY, x2: 436, y2: baseY, stroke: "#cbd5e1", "stroke-width": 1.5 }));
+
+      let sigX = 0, sigY = 0;
+      steps.forEach((st, idx) => {
+        const x = startX + idx * (bw + gap);
+        const cx = x + bw / 2;
+        const h = Math.max(18, Math.round((st.work / maxW) * maxH));
+        const y = baseY - h;
+        const reached = idx <= curStep;
+        const isCur = idx === curStep;
+
+        layer.appendChild(svgEl("rect", {
+          x, y, width: bw, height: h, rx: 7,
+          fill: isCur ? themeColor : (reached ? softFill : "#f8fafc"),
+          stroke: reached ? themeColor : "#cbd5e1",
+          "stroke-dasharray": reached ? "" : "3 3",
+          "stroke-width": isCur ? 2 : 1.3
+        }));
+        layer.appendChild(svgEl("text", {
+          x: cx, y: y - 6, "text-anchor": "middle", "font-size": 11.5, "font-weight": 800,
+          fill: reached ? themeColor : "#94a3b8"
+        }, String(st.work)));
+        layer.appendChild(svgEl("text", {
+          x: cx, y: baseY + 16, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700,
+          fill: isCur ? "#0f172a" : "#64748b"
+        }, st.label));
+
+        if (isCur) { sigX = cx; sigY = y - 20; }
+      });
+
+      sigGroup.style.display = "block";
+      document.getElementById("signalDot").setAttribute("cx", sigX);
+      document.getElementById("signalDot").setAttribute("cy", sigY);
+      document.getElementById("signalDot").setAttribute("fill", themeColor);
+      document.getElementById("signalHalo").setAttribute("cx", sigX);
+      document.getElementById("signalHalo").setAttribute("cy", sigY);
+      document.getElementById("signalHalo").setAttribute("fill", themeColor);
+    } else {
+      // Recursion tree visualization (Balanced vs Skewed!)
+      const levels = steps;
+      const numL = levels.length;
+      const topY = 52;
+      const rowH = Math.min(54, 185 / Math.max(numL, 1));
+      const isSkewed = numL > 4;
+
+      let sigX = 230, sigY = topY;
+
+      levels.forEach((lvl, lIdx) => {
+        const y = topY + lIdx * rowH;
+        const reached = lIdx <= curStep;
+        const isCur = lIdx === curStep;
+
+        // Left layer label
+        layer.appendChild(svgEl("text", {
+          x: 16, y: y + 4, "font-size": 10.5, "font-weight": 700,
+          fill: isCur ? themeColor : "#64748b"
+        }, `L${lIdx + 1}`));
+
+        // Right work label
+        layer.appendChild(svgEl("text", {
+          x: 444, y: y + 4, "text-anchor": "end", "font-size": 10.5, "font-weight": 800,
+          fill: reached ? themeColor : "#cbd5e1"
+        }, `本层=${lvl.work}`));
+
+        const nodes = lvl.nodes;
+        const count = nodes.length;
+        const span = 300;
+        const startX = isSkewed ? 85 + lIdx * 34 : 80;
+
+        nodes.forEach((txt, nIdx) => {
+          const cx = isSkewed ? startX : startX + (span / (count + 1)) * (nIdx + 1);
+
+          // Connector from previous level
+          if (lIdx > 0 && reached) {
+            const prevCount = levels[lIdx - 1].nodes.length;
+            const prevIdx = Math.min(prevCount - 1, Math.floor(nIdx / 2));
+            const prevCx = isSkewed ? (85 + (lIdx - 1) * 34) : (80 + (span / (prevCount + 1)) * (prevIdx + 1));
+            const prevY = topY + (lIdx - 1) * rowH;
+            layer.appendChild(svgEl("line", {
+              x1: prevCx, y1: prevY + 12, x2: cx, y2: y - 12,
+              stroke: themeColor, "stroke-width": 1.6, opacity: 0.7
+            }));
+          }
+
+          layer.appendChild(svgEl("rect", {
+            x: cx - 22, y: y - 12, width: 44, height: 24, rx: 7,
+            fill: isCur ? themeColor : (reached ? softFill : "#f8fafc"),
+            stroke: reached ? themeColor : "#cbd5e1",
+            "stroke-dasharray": reached ? "" : "3 3",
+            "stroke-width": isCur ? 2 : 1.2
+          }));
+          layer.appendChild(svgEl("text", {
+            x: cx, y: y + 4, "text-anchor": "middle", "font-size": 11.5, "font-weight": 800,
+            fill: isCur ? "#ffffff" : (reached ? "#0f172a" : "#94a3b8")
+          }, `n=${txt}`));
+
+          if (isCur && nIdx === 0) { sigX = cx; sigY = y - 18; }
+        });
+      });
+
+      sigGroup.style.display = "block";
+      document.getElementById("signalDot").setAttribute("cx", sigX);
+      document.getElementById("signalDot").setAttribute("cy", sigY);
+      document.getElementById("signalDot").setAttribute("fill", themeColor);
+      document.getElementById("signalHalo").setAttribute("cx", sigX);
+      document.getElementById("signalHalo").setAttribute("cy", sigY);
+      document.getElementById("signalHalo").setAttribute("fill", themeColor);
+    }
+  }
+
+  function setCase(c) {
+    stopPlay();
+    curCase = c;
+    curStep = 0;
+    document.getElementById("btnBest").className = "case-btn" + (c === "best" ? " active-best" : "");
+    document.getElementById("btnWorst").className = "case-btn" + (c === "worst" ? " active-worst" : "");
+    renderMain();
+  }
+
+  function stepBy(d) {
+    stopPlay();
+    const maxS = getSteps().length - 1;
+    curStep = Math.max(0, Math.min(maxS, curStep + d));
+    renderMain();
+  }
+
+  function resetSteps() {
+    stopPlay();
+    curStep = 0;
+    renderMain();
+  }
+
+  function stopPlay() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+    document.getElementById("playBtn").textContent = "▶ 自动播放";
+  }
+
+  function togglePlay() {
+    if (playTimer) { stopPlay(); return; }
+    const maxS = getSteps().length - 1;
+    if (curStep >= maxS) { curStep = 0; renderMain(); }
+    document.getElementById("playBtn").textContent = "⏸ 暂停播放";
+    playTimer = setInterval(() => {
+      if (curStep < getSteps().length - 1) {
+        curStep++;
+        renderMain();
+      } else {
+        stopPlay();
+      }
+    }, 850);
+  }
+
+  // Sandbox: Scale n comparison
+  function setLabMode(m) {
+    labMode = m;
+    document.getElementById("labBestBtn").className = "case-btn" + (m === "best" ? " active-best" : "");
+    document.getElementById("labWorstBtn").className = "case-btn" + (m === "worst" ? " active-worst" : "");
+    renderScaleLab();
+  }
+
+  function renderScaleLab() {
+    const n = parseInt(document.getElementById("nSlider").value, 10);
+    document.getElementById("nLabel").textContent = `n = ${n}`;
+    const nlogn = Math.round(n * Math.log2(n));
+    const n2 = Math.round((n * (n - 1)) / 2);
+
+    const rows = [
+      { name: "直接插入排序", val: labMode === "best" ? n - 1 : n2, formula: labMode === "best" ? "O(n)" : "O(n²)", color: labMode === "best" ? "#059669" : "#e11d48" },
+      { name: "冒泡排序", val: labMode === "best" ? n - 1 : n2, formula: labMode === "best" ? "O(n)" : "O(n²)", color: labMode === "best" ? "#059669" : "#e11d48" },
+      { name: "简单选择排序", val: n2, formula: "O(n²) 恒定", color: "#d97706" },
+      { name: "快速排序（选首元素）", val: labMode === "best" ? n2 : n2, formula: "有序/逆序均退化 O(n²)!", color: "#e11d48" },
+      { name: "二路归并排序", val: nlogn, formula: "O(n log n) 恒定", color: "#0284c7" },
+      { name: "堆排序", val: nlogn, formula: "O(n log n) 恒定", color: "#7c3aed" }
+    ];
+    // Note: in labMode === "best" (初始正序!), QuickSort choosing first element actually degrades to O(n²)! That's a famous 408 insight!
+    const maxVal = Math.max(...rows.map(r => r.val), 1);
+    const list = document.getElementById("barCompareList");
+    list.innerHTML = rows.map(r => {
+      const pct = Math.max(4, Math.round((r.val / maxVal) * 100));
+      return `<div class="bar-item">
+        <div class="bar-item-head">
+          <span>${r.name}</span>
+          <span style="color:${r.color};font-family:ui-monospace,monospace;">≈ ${r.val} 次 (${r.formula})</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${r.color};"></div></div>
+      </div>`;
+    }).join("");
+  }
+
+  document.querySelectorAll(".algo-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      stopPlay();
+      document.querySelectorAll(".algo-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      curAlgo = btn.dataset.algo;
+      curStep = 0;
+      renderMain();
+    });
+  });
+
+  renderMain();
+  renderScaleLab();
+</script>
+</body>
+</html>
