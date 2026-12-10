@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 计算机组成原理：TLB 快表、页表与 Cache 联动访存动画</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+    padding: 12px 12px 36px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  /* Header */
+  .header {
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  .badge.warn {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+    margin-bottom: 6px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: #475569;
+  }
+
+  /* Section Card */
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-title .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2563eb;
+    flex-shrink: 0;
+  }
+
+  /* Scenario Tabs */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .scenario-btn {
+    appearance: none;
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: left;
+    line-height: 1.35;
+    cursor: pointer;
+    min-height: 48px;
+    transition: all 0.18s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .scenario-btn .tag-mini {
+    font-size: 11px;
+    font-weight: 500;
+    color: #64748b;
+    margin-top: 2px;
+  }
+
+  .scenario-btn.active {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+    box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+  }
+
+  .scenario-btn.active .tag-mini {
+    color: #2563eb;
+  }
+
+  .scenario-btn.fault.active {
+    border-color: #dc2626;
+    background: #fef2f2;
+    color: #b91c1c;
+    box-shadow: 0 2px 6px rgba(220, 38, 38, 0.12);
+  }
+
+  .scenario-btn.fault.active .tag-mini {
+    color: #dc2626;
+  }
+
+  /* SVG Stage */
+  .svg-wrapper {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 8px 4px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  svg#datapath-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .node-box {
+    fill: #f8fafc;
+    stroke: #cbd5e1;
+    stroke-width: 1.8;
+    transition: fill 0.25s, stroke 0.25s, stroke-width 0.25s;
+  }
+
+  .node-box.active-blue {
+    fill: #eff6ff;
+    stroke: #2563eb;
+    stroke-width: 2.6;
+  }
+
+  .node-box.active-green {
+    fill: #ecfdf5;
+    stroke: #16a34a;
+    stroke-width: 2.6;
+  }
+
+  .node-box.active-amber {
+    fill: #fffbeb;
+    stroke: #d97706;
+    stroke-width: 2.6;
+  }
+
+  .node-box.active-red {
+    fill: #fef2f2;
+    stroke: #dc2626;
+    stroke-width: 2.6;
+  }
+
+  .wire {
+    fill: none;
+    stroke: #cbd5e1;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.25s, stroke-width 0.25s;
+  }
+
+  .wire.active-blue {
+    stroke: #2563eb;
+    stroke-width: 3;
+    stroke-dasharray: 7 5;
+    animation: flowDash 0.85s linear infinite;
+  }
+
+  .wire.active-green {
+    stroke: #16a34a;
+    stroke-width: 3;
+    stroke-dasharray: 7 5;
+    animation: flowDash 0.85s linear infinite;
+  }
+
+  .wire.active-amber {
+    stroke: #d97706;
+    stroke-width: 3;
+    stroke-dasharray: 7 5;
+    animation: flowDash 0.85s linear infinite;
+  }
+
+  .wire.active-red {
+    stroke: #dc2626;
+    stroke-width: 3;
+    stroke-dasharray: 7 5;
+    animation: flowDash 0.85s linear infinite;
+  }
+
+  .wire.visited {
+    stroke: #94a3b8;
+    stroke-width: 2.4;
+  }
+
+  @keyframes flowDash {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+
+  .svg-title {
+    font-size: 13px;
+    font-weight: 700;
+    fill: #0f172a;
+    text-anchor: middle;
+  }
+
+  .svg-sub {
+    font-size: 11px;
+    fill: #475569;
+    text-anchor: middle;
+  }
+
+  .svg-badge-text {
+    font-size: 11px;
+    font-weight: 700;
+    text-anchor: middle;
+  }
+
+  .svg-addr-text {
+    font-size: 11.5px;
+    font-weight: 700;
+    fill: #0f172a;
+    text-anchor: middle;
+  }
+
+  /* Step Narration Box */
+  .step-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 10px;
+    padding: 12px 13px;
+    margin-bottom: 12px;
+  }
+
+  .step-box.green { border-left-color: #16a34a; }
+  .step-box.amber { border-left-color: #d97706; }
+  .step-box.red   { border-left-color: #dc2626; }
+
+  .step-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+  }
+
+  .step-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #2563eb;
+    background: #eff6ff;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .step-box.green .step-pill { color: #15803d; background: #dcfce7; }
+  .step-box.amber .step-pill { color: #b45309; background: #fef3c7; }
+  .step-box.red   .step-pill { color: #b91c1c; background: #fee2e2; }
+
+  .step-cost {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+  }
+
+  .step-heading {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+
+  .step-desc {
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.55;
+  }
+
+  .step-tip {
+    margin-top: 7px;
+    padding: 6px 9px;
+    background: #f8fafc;
+    border-radius: 7px;
+    font-size: 12px;
+    color: #0f172a;
+    border: 1px dashed #cbd5e1;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+
+  .ctrl-btn {
+    appearance: none;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    padding: 6px 4px;
+  }
+
+  .ctrl-btn:active {
+    transform: scale(0.97);
+  }
+
+  .ctrl-btn.primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+
+  .ctrl-btn.playing {
+    background: #d97706;
+    border-color: #d97706;
+    color: #ffffff;
+  }
+
+  .ctrl-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Progress Dots */
+  .progress-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .p-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    transition: all 0.2s;
+  }
+
+  .p-dot.done {
+    background: #93c5fd;
+  }
+
+  .p-dot.current {
+    width: 22px;
+    border-radius: 4px;
+    background: #2563eb;
+  }
+
+  /* Mental Math Section */
+  .bit-bar {
+    display: flex;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid #cbd5e1;
+    margin: 8px 0 10px;
+  }
+
+  .bit-seg {
+    padding: 8px 6px;
+    text-align: center;
+  }
+
+  .bit-vpn {
+    flex: 20;
+    background: #eff6ff;
+    border-right: 1.5px solid #cbd5e1;
+  }
+
+  .bit-off {
+    flex: 12;
+    background: #ecfdf5;
+  }
+
+  .bit-ppn {
+    flex: 20;
+    background: #fffbeb;
+    border-right: 1.5px solid #cbd5e1;
+  }
+
+  .bit-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .bit-val {
+    font-size: 11.5px;
+    color: #475569;
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .math-example {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    color: #334155;
+    margin-bottom: 12px;
+  }
+
+  .math-example strong {
+    color: #0f172a;
+  }
+
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #0f172a;
+  }
+
+  /* Table */
+  .combo-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    font-size: 12px;
+  }
+
+  .combo-table th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 8px 5px;
+    text-align: center;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .combo-table td {
+    padding: 7px 5px;
+    text-align: center;
+    border-bottom: 1px solid #f1f5f9;
+    color: #0f172a;
+  }
+
+  .combo-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .combo-table tr.row-impossible {
+    background: #fef2f2;
+  }
+
+  .pill-ok {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #15803d;
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  .pill-no {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-weight: 700;
+    font-size: 11px;
+  }
+
+  .table-note {
+    font-size: 12px;
+    color: #475569;
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+
+  /* Interactive Sandbox */
+  .toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+
+  .toggle-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .toggle-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .toggle-sub {
+    font-size: 11.5px;
+    color: #64748b;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .seg-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 11px;
+    min-height: 36px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .seg-btn.active-hit {
+    background: #16a34a;
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(22, 163, 74, 0.25);
+  }
+
+  .seg-btn.active-miss {
+    background: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(220, 38, 38, 0.25);
+  }
+
+  .sandbox-result {
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 13px;
+    margin-top: 10px;
+  }
+
+  .sandbox-result.valid {
+    border-color: #16a34a;
+    background: #f0fdf4;
+  }
+
+  .sandbox-result.fault-valid {
+    border-color: #d97706;
+    background: #fffbeb;
+  }
+
+  .sandbox-result.invalid {
+    border-color: #dc2626;
+    background: #fef2f2;
+  }
+
+  .res-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+
+  .res-status {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .sandbox-result.valid .res-status { color: #15803d; }
+  .sandbox-result.fault-valid .res-status { color: #b45309; }
+  .sandbox-result.invalid .res-status { color: #b91c1c; }
+
+  .res-time {
+    font-size: 16px;
+    font-weight: 800;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #0f172a;
+    background: #ffffff;
+    padding: 2px 9px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+  }
+
+  .res-formula {
+    font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin: 6px 0;
+    color: #0f172a;
+    word-break: break-word;
+  }
+
+  .res-explain {
+    font-size: 12.5px;
+    color: #334155;
+    line-height: 1.55;
+  }
+
+  .latency-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 11.5px;
+    color: #475569;
+  }
+
+  .lat-chip {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 3px 7px;
+  }
+
+  .footer-note {
+    text-align: center;
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="badge-row">
+      <span class="badge">考研 408 计组 + OS 交叉必考</span>
+      <span class="badge warn">存储系统联动</span>
+    </div>
+    <h1>TLB 快表、页表与 Cache 联动访存动画</h1>
+    <p class="subtitle">一次 CPU 访存如何串联虚拟地址翻译与高速缓存？点选下方 4 大经典 408 场景，逐步追踪硬件信号流。</p>
+  </div>
+
+  <!-- Main Interactive Stage -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>选择 408 经典访存场景</div>
+
+    <div class="scenario-grid" id="scenario-tabs">
+      <button class="scenario-btn active" data-scene="0">
+        ① TLB命中 + Cache命中
+        <span class="tag-mini">最快路径 · 约 3 ns</span>
+      </button>
+      <button class="scenario-btn" data-scene="1">
+        ② TLB缺失 → 页表命中
+        <span class="tag-mini">回填TLB + Cache命中</span>
+      </button>
+      <button class="scenario-btn" data-scene="2">
+        ③ 页表命中 → Cache缺失
+        <span class="tag-mini">未命中缓存 · 读主存</span>
+      </button>
+      <button class="scenario-btn fault" data-scene="3">
+        ④ 缺页异常 → 调磁盘
+        <span class="tag-mini">必TLB失 &amp; Cache失</span>
+      </button>
+    </div>
+
+    <!-- Dynamic SVG Datapath -->
+    <div class="svg-wrapper">
+      <svg id="datapath-svg" viewBox="0 0 460 448" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+          </marker>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+          <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+          </marker>
+          <filter id="glow-dot" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="3.5" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Wires / Paths -->
+        <!-- CPU -> VA -->
+        <path id="w-cpu-va" class="wire" d="M 230 48 L 230 66" marker-end="url(#arrow-gray)"/>
+        <!-- VA(VPN) -> TLB -->
+        <path id="w-va-tlb" class="wire" d="M 150 100 L 150 114 L 110 114 L 110 128" marker-end="url(#arrow-gray)"/>
+        <!-- TLB miss -> Page Table -->
+        <path id="w-tlb-pt" class="wire" d="M 202 150 L 258 150" marker-end="url(#arrow-gray)"/>
+        <!-- Page Table -> TLB refill -->
+        <path id="w-pt-tlb" class="wire" d="M 258 174 L 202 174" marker-end="url(#arrow-gray)"/>
+        <!-- TLB hit -> PA(PPN) -->
+        <path id="w-tlb-pa" class="wire" d="M 110 192 L 110 206 L 150 206 L 150 220" marker-end="url(#arrow-gray)"/>
+        <!-- Page Table hit -> PA(PPN) -->
+        <path id="w-pt-pa" class="wire" d="M 350 192 L 350 206 L 175 206 L 175 220" marker-end="url(#arrow-gray)"/>
+        <!-- VA(Offset) -> PA(Offset) direct pass -->
+        <path id="w-off-pass" class="wire" d="M 395 83 L 448 83 L 448 237 L 397 237" marker-end="url(#arrow-gray)"/>
+        <!-- PA -> Cache -->
+        <path id="w-pa-cache" class="wire" d="M 150 254 L 150 268 L 110 268 L 110 284" marker-end="url(#arrow-gray)"/>
+        <!-- Cache hit -> CPU (left return bus) -->
+        <path id="w-cache-cpu" class="wire" d="M 18 315 L 8 315 L 8 29 L 128 29" marker-end="url(#arrow-gray)"/>
+        <!-- Cache miss -> Main Memory -->
+        <path id="w-cache-ram" class="wire" d="M 202 305 L 258 305" marker-end="url(#arrow-gray)"/>
+        <!-- Main Memory -> Cache refill -->
+        <path id="w-ram-cache" class="wire" d="M 258 329 L 202 329" marker-end="url(#arrow-gray)"/>
+        <!-- Page Table Fault -> Disk -->
+        <path id="w-pt-disk" class="wire" d="M 442 162 L 453 162 L 453 408 L 372 408" marker-end="url(#arrow-gray)"/>
+        <!-- Disk -> Main Memory (Swap in) -->
+        <path id="w-disk-ram" class="wire" d="M 320 380 L 320 350" marker-end="url(#arrow-gray)"/>
+        <!-- Main Memory -> Page Table (Update valid bit=1) -->
+        <path id="w-ram-pt" class="wire" d="M 412 284 L 412 194" marker-end="url(#arrow-gray)"/>
+
+        <!-- Nodes -->
+        <!-- CPU -->
+        <rect id="n-cpu" class="node-box" x="130" y="10" width="200" height="38" rx="10"/>
+        <text class="svg-title" x="230" y="28">CPU（访存指令）</text>
+        <text class="svg-sub" x="230" y="42">发出 32 位虚拟地址 VA</text>
+
+        <!-- Virtual Address Bar -->
+        <g id="n-va-group">
+          <rect id="n-va-vpn" class="node-box" x="65" y="66" width="190" height="34" rx="7"/>
+          <rect id="n-va-off" class="node-box" x="255" y="66" width="140" height="34" rx="7"/>
+          <text class="svg-addr-text" x="160" y="81">虚页号 VPN (20位)</text>
+          <text class="svg-sub" x="160" y="95">0x00012</text>
+          <text class="svg-addr-text" x="325" y="81">页内偏移 (12位)</text>
+          <text class="svg-sub" x="325" y="95">0x345</text>
+        </g>
+
+        <!-- TLB -->
+        <rect id="n-tlb" class="node-box" x="18" y="128" width="184" height="64" rx="10"/>
+        <text class="svg-title" x="110" y="149">TLB 快表</text>
+        <text class="svg-sub" x="110" y="165">CPU 内部高速相联存储器</text>
+        <text id="lbl-tlb-state" class="svg-badge-text" x="110" y="182" fill="#64748b">待查询 (1 ns)</text>
+
+        <!-- Page Table -->
+        <rect id="n-pt" class="node-box" x="258" y="128" width="184" height="64" rx="10"/>
+        <text class="svg-title" x="350" y="149">主存页表 (慢表)</text>
+        <text class="svg-sub" x="350" y="165">存放在主存 · 查有效位 V</text>
+        <text id="lbl-pt-state" class="svg-badge-text" x="350" y="182" fill="#64748b">待查询 (50 ns)</text>
+
+        <!-- Physical Address Bar -->
+        <g id="n-pa-group">
+          <rect id="n-pa-ppn" class="node-box" x="65" y="220" width="190" height="34" rx="7"/>
+          <rect id="n-pa-off" class="node-box" x="255" y="220" width="140" height="34" rx="7"/>
+          <text class="svg-addr-text" x="160" y="235">物理页框号 PPN</text>
+          <text id="lbl-ppn-val" class="svg-sub" x="160" y="249">待翻译 → 0x0000A</text>
+          <text class="svg-addr-text" x="325" y="235">页内偏移 (不变)</text>
+          <text class="svg-sub" x="325" y="249">0x345</text>
+        </g>
+
+        <!-- Cache -->
+        <rect id="n-cache" class="node-box" x="18" y="284" width="184" height="64" rx="10"/>
+        <text class="svg-title" x="110" y="305">Cache 高速缓存</text>
+        <text class="svg-sub" x="110" y="321">按物理地址 PA 查主存副本</text>
+        <text id="lbl-cache-state" class="svg-badge-text" x="110" y="338" fill="#64748b">待查询 (2 ns)</text>
+
+        <!-- Main Memory -->
+        <rect id="n-ram" class="node-box" x="258" y="284" width="184" height="64" rx="10"/>
+        <text class="svg-title" x="350" y="305">主存 (DRAM)</text>
+        <text class="svg-sub" x="350" y="321">存放数据块与页表</text>
+        <text id="lbl-ram-state" class="svg-badge-text" x="350" y="338" fill="#64748b">待命 (50 ns)</text>
+
+        <!-- Disk -->
+        <rect id="n-disk" class="node-box" x="90" y="380" width="280" height="54" rx="10"/>
+        <text class="svg-title" x="230" y="401">磁盘外存 (Swap / 页面文件)</text>
+        <text class="svg-sub" x="230" y="417">缺页中断 → OS 调页入主存</text>
+        <text id="lbl-disk-state" class="svg-badge-text" x="230" y="430" fill="#64748b"></text>
+
+        <!-- Path Labels (with white pill backing for readability) -->
+        <rect x="206" y="135" width="48" height="16" rx="4" fill="#ffffff"/>
+        <text class="svg-sub" x="230" y="147" style="font-size:10.5px;font-weight:700;">TLB失</text>
+
+        <rect x="206" y="176" width="48" height="15" rx="4" fill="#ffffff"/>
+        <text class="svg-sub" x="230" y="187" style="font-size:10.5px;">回填</text>
+
+        <rect x="205" y="290" width="50" height="16" rx="4" fill="#ffffff"/>
+        <text class="svg-sub" x="230" y="302" style="font-size:10.5px;font-weight:700;">Cache失</text>
+
+        <rect x="205" y="331" width="50" height="15" rx="4" fill="#ffffff"/>
+        <text class="svg-sub" x="230" y="342" style="font-size:10.5px;">调块</text>
+
+        <rect x="424" y="198" width="34" height="16" rx="4" fill="#ffffff"/>
+        <text class="svg-sub" x="441" y="210" style="font-size:10.5px;">直通</text>
+
+        <rect x="285" y="357" width="70" height="16" rx="4" fill="#ffffff"/>
+        <text class="svg-sub" x="320" y="369" style="font-size:10.5px;font-weight:700;">调页入主存</text>
+
+        <!-- Glowing Pulse Dot -->
+        <circle id="pulse-dot" cx="230" cy="29" r="6.5" fill="#2563eb" filter="url(#glow-dot)" opacity="0"/>
+      </svg>
+    </div>
+
+    <!-- Step Narration -->
+    <div id="step-box" class="step-box">
+      <div class="step-meta">
+        <span id="step-pill" class="step-pill">步骤 1 / 4</span>
+        <span id="step-cost" class="step-cost">累计耗时：0 ns</span>
+      </div>
+      <div id="step-heading" class="step-heading">CPU 发出虚拟地址 VA</div>
+      <div id="step-desc" class="step-desc"></div>
+      <div id="step-tip" class="step-tip"></div>
+    </div>
+
+    <!-- Step Controls -->
+    <div class="controls">
+      <button id="btn-prev" class="ctrl-btn">上一步</button>
+      <button id="btn-next" class="ctrl-btn primary">下一步</button>
+      <button id="btn-play" class="ctrl-btn">自动播放</button>
+      <button id="btn-reset" class="ctrl-btn">重播</button>
+    </div>
+
+    <div id="progress-dots" class="progress-dots"></div>
+  </div>
+
+  <!-- Mental Math & 408 Core Rules -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>408 心算速记：地址拆解与组合合法性</div>
+
+    <div class="math-example">
+      <strong>① 32 位虚拟地址 + 4 KB 页面（整数心算）：</strong><br>
+      页面大小 = 4 KB = 2<sup>12</sup> B → <strong>页内偏移固定占 12 位</strong>。<br>
+      虚页号 VPN = 32 - 12 = <strong>20 位</strong>（最多 2<sup>20</sup> = 1M 个虚页）。
+      <div class="bit-bar">
+        <div class="bit-seg bit-vpn">
+          <div class="bit-label">虚页号 VPN (20位)</div>
+          <div class="bit-val">0x00012</div>
+        </div>
+        <div class="bit-seg bit-off">
+          <div class="bit-label">页内偏移 (12位)</div>
+          <div class="bit-val">0x345</div>
+        </div>
+      </div>
+      查表得物理页框号 <span class="mono">PPN = 0x0000A</span>，页内偏移<strong>原封不动</strong>直接拼接：
+      <div class="bit-bar">
+        <div class="bit-seg bit-ppn">
+          <div class="bit-label">物理页框号 PPN</div>
+          <div class="bit-val">0x0000A</div>
+        </div>
+        <div class="bit-seg bit-off">
+          <div class="bit-label">页内偏移 (不变)</div>
+          <div class="bit-val">0x345</div>
+        </div>
+      </div>
+      物理地址 PA = <span class="mono">0x0000A345</span>（十六进制后 3 位正好是 12 位偏移！）。
+    </div>
+
+    <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:#0f172a;">② 408 必考：TLB / 页表 / Cache 组合可能表</div>
+    <table class="combo-table">
+      <thead>
+        <tr>
+          <th>TLB</th>
+          <th>页表(主存)</th>
+          <th>Cache</th>
+          <th>判定与 408 核心原因</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>命中</td>
+          <td>在内存</td>
+          <td>命中</td>
+          <td><span class="pill-ok">可能</span> 最快路径，零访主存</td>
+        </tr>
+        <tr>
+          <td>命中</td>
+          <td>在内存</td>
+          <td>缺失</td>
+          <td><span class="pill-ok">可能</span> 页在主存，但该块未进Cache</td>
+        </tr>
+        <tr>
+          <td>缺失</td>
+          <td>在内存</td>
+          <td>命中</td>
+          <td><span class="pill-ok">可能</span> TLB容量小被替换，数据仍在Cache</td>
+        </tr>
+        <tr>
+          <td>缺失</td>
+          <td>在内存</td>
+          <td>缺失</td>
+          <td><span class="pill-ok">可能</span> 查主存页表后再读主存数据</td>
+        </tr>
+        <tr>
+          <td>缺失</td>
+          <td>缺页</td>
+          <td>缺失</td>
+          <td><span class="pill-ok">可能</span> 缺页异常，OS 从磁盘调页</td>
+        </tr>
+        <tr class="row-impossible">
+          <td>命中</td>
+          <td>缺页</td>
+          <td>任一</td>
+          <td><span class="pill-no">不可能</span> TLB是页表子集，命中必在内存</td>
+        </tr>
+        <tr class="row-impossible">
+          <td>任一</td>
+          <td>缺页</td>
+          <td>命中</td>
+          <td><span class="pill-no">不可能</span> 缺页即不在主存，Cache必无副本</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="table-note">
+      <strong>口诀：</strong>TLB 缺失<strong>不一定</strong>缺页；但<strong>一旦缺页，必然 TLB 缺失 且 Cache 缺失</strong>！
+    </p>
+  </div>
+
+  <!-- Interactive Sandbox -->
+  <div class="card">
+    <div class="card-title"><span class="dot"></span>408 访存组合与耗时实验台</div>
+    <p style="font-size:12.5px;color:#475569;margin-bottom:10px;">
+      自由拨动 3 个硬件状态开关，实时检验组合是否符合 408 硬件逻辑，并心算本次访存总耗时：
+    </p>
+
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <span class="toggle-name">TLB 快表状态</span>
+        <span class="toggle-sub">查快表耗时 1 ns</span>
+      </div>
+      <div class="seg-group">
+        <button id="sb-tlb-hit" class="seg-btn active-hit" data-key="tlb" data-val="hit">命中</button>
+        <button id="sb-tlb-miss" class="seg-btn" data-key="tlb" data-val="miss">缺失</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <span class="toggle-name">页表状态（主存驻留）</span>
+        <span class="toggle-sub">查主存页表 50 ns / 缺页调盘 10000 ns</span>
+      </div>
+      <div class="seg-group">
+        <button id="sb-pt-hit" class="seg-btn active-hit" data-key="pt" data-val="hit">在内存</button>
+        <button id="sb-pt-miss" class="seg-btn" data-key="pt" data-val="miss">缺页</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <span class="toggle-name">Cache 高速缓存状态</span>
+        <span class="toggle-sub">查 Cache 2 ns / 读主存 50 ns</span>
+      </div>
+      <div class="seg-group">
+        <button id="sb-cache-hit" class="seg-btn active-hit" data-key="cache" data-val="hit">命中</button>
+        <button id="sb-cache-miss" class="seg-btn" data-key="cache" data-val="miss">缺失</button>
+      </div>
+    </div>
+
+    <div id="sandbox-result" class="sandbox-result valid">
+      <div class="res-header">
+        <span id="sb-status" class="res-status">合法组合：最快路径</span>
+        <span id="sb-time" class="res-time">3 ns</span>
+      </div>
+      <div id="sb-formula" class="res-formula">1 ns (TLB命中) + 2 ns (Cache命中) = 3 ns</div>
+      <div id="sb-explain" class="res-explain"></div>
+    </div>
+
+    <div class="latency-legend">
+      <span class="lat-chip">TLB: 1 ns</span>
+      <span class="lat-chip">Cache: 2 ns</span>
+      <span class="lat-chip">主存 RAM: 50 ns</span>
+      <span class="lat-chip">磁盘缺页: 10000 ns</span>
+    </div>
+  </div>
+
+  <div class="footer-note">单文件离线版 · 适配 iPhone Safari / 文件 App · 考研 408 计组与 OS 联动复习</div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var SCENARIOS = [
+    {
+      name: '① TLB命中 + Cache命中',
+      steps: [
+        {
+          theme: 'blue',
+          cost: '0 ns',
+          heading: '1. CPU 发出 32 位虚拟地址 VA',
+          desc: 'CPU 执行访存指令，生成虚拟地址 0x00012345。硬件自动拆分为：虚页号 VPN = 0x00012（高 20 位）与页内偏移 Offset = 0x345（低 12 位）。',
+          tip: '408 考点：页内偏移（12位）在虚实地址转换过程中原封不动，直接送往物理地址低位。',
+          nodes: { 'n-cpu': 'active-blue', 'n-va-vpn': 'active-blue', 'n-va-off': 'active-blue' },
+          wires: { 'w-cpu-va': 'active-blue', 'w-off-pass': 'active-blue' },
+          pulsePath: 'w-cpu-va',
+          pulseColor: '#2563eb',
+          labels: { tlb: '待查询 (1 ns)', pt: '无需访问', cache: '待查询 (2 ns)', ram: '无需访问', ppn: '待翻译', disk: '' }
+        },
+        {
+          theme: 'green',
+          cost: '1 ns',
+          heading: '2. 查 TLB 快表 → 命中！',
+          desc: '将 VPN = 0x00012 送入 CPU 内部 TLB 并行相联查找，1 ns 内直接命中！立刻拿到物理页框号 PPN = 0x0000A，完全跳过主存页表。',
+          tip: '408 考点：TLB 命中说明该页一定已在主存中，绝对不可能发生缺页异常。',
+          nodes: { 'n-va-vpn': 'active-blue', 'n-tlb': 'active-green', 'n-pa-ppn': 'active-green', 'n-pa-off': 'active-green' },
+          wires: { 'w-va-tlb': 'visited', 'w-tlb-pa': 'active-green', 'w-off-pass': 'visited' },
+          pulsePath: 'w-tlb-pa',
+          pulseColor: '#16a34a',
+          labels: { tlb: '命中！PPN=0x0000A', pt: '跳过（零访问）', cache: '待查询 (2 ns)', ram: '无需访问', ppn: '0x0000A（已拼接）', disk: '' }
+        },
+        {
+          theme: 'green',
+          cost: '3 ns',
+          heading: '3. 物理地址查 Cache → 命中！返回 CPU',
+          desc: '拼接物理地址 PA = 0x0000A345 送入 Cache，2 ns 命中！所需数据直接通过内部总线送回 CPU，全程 0 次访问主存。',
+          tip: '总耗时 = 1 ns (TLB) + 2 ns (Cache) = 3 ns，这是虚拟存储体系下的理想最快路径！',
+          nodes: { 'n-pa-ppn': 'active-green', 'n-pa-off': 'active-green', 'n-cache': 'active-green', 'n-cpu': 'active-green' },
+          wires: { 'w-pa-cache': 'visited', 'w-cache-cpu': 'active-green' },
+          pulsePath: 'w-cache-cpu',
+          pulseColor: '#16a34a',
+          labels: { tlb: '命中 (1 ns)', pt: '跳过', cache: '命中！返回数据', ram: '无需访问', ppn: '0x0000A', disk: '' }
+        }
+      ]
+    },
+    {
+      name: '② TLB缺失 → 页表命中 → Cache命中',
+      steps: [
+        {
+          theme: 'amber',
+          cost: '1 ns',
+          heading: '1. CPU 发 VA，查 TLB 快表 → 缺失',
+          desc: 'CPU 发出虚拟地址 0x00012345，查 TLB 未找到 VPN = 0x00012（可能因 TLB 容量小刚被替换）。硬件立即转向主存页表。',
+          tip: '408 考点：TLB 缺失完全由硬件（MMU）自动处理，不触发缺页中断！',
+          nodes: { 'n-cpu': 'active-blue', 'n-va-vpn': 'active-blue', 'n-tlb': 'active-amber' },
+          wires: { 'w-cpu-va': 'visited', 'w-va-tlb': 'visited', 'w-tlb-pt': 'active-amber' },
+          pulsePath: 'w-tlb-pt',
+          pulseColor: '#d97706',
+          labels: { tlb: '缺失！(1 ns)', pt: '准备查询...', cache: '待查询 (2 ns)', ram: '待命', ppn: '待翻译', disk: '' }
+        },
+        {
+          theme: 'green',
+          cost: '51 ns',
+          heading: '2. 查主存页表 → 命中，并回填 TLB',
+          desc: '访问主存中的页表（耗时 50 ns），发现该页有效位 V = 1（在主存！），读出 PPN = 0x0000A，同时将该表项回填写入 TLB，供后续访问加速。',
+          tip: '408 考点：TLB 缺失不一定缺页！只要页表有效位 V = 1，页面就在主存中。',
+          nodes: { 'n-pt': 'active-green', 'n-tlb': 'active-blue', 'n-pa-ppn': 'active-green', 'n-pa-off': 'active-green' },
+          wires: { 'w-pt-tlb': 'active-blue', 'w-pt-pa': 'active-green', 'w-off-pass': 'visited' },
+          pulsePath: 'w-pt-pa',
+          pulseColor: '#16a34a',
+          labels: { tlb: '已回填新表项', pt: '命中！V=1 (50 ns)', cache: '待查询 (2 ns)', ram: '待命', ppn: '0x0000A', disk: '' }
+        },
+        {
+          theme: 'green',
+          cost: '53 ns',
+          heading: '3. 拼出 PA 查 Cache → 命中！返回 CPU',
+          desc: '用翻译出的物理地址 PA = 0x0000A345 查 Cache，2 ns 命中！虽然 TLB 缺失了，但数据块依然稳稳躺在 Cache 里，直接返回 CPU。',
+          tip: '总耗时 = 1 ns (TLB失) + 50 ns (主存页表) + 2 ns (Cache中) = 53 ns。TLB 与 Cache 替换相互独立！',
+          nodes: { 'n-pa-ppn': 'active-green', 'n-pa-off': 'active-green', 'n-cache': 'active-green', 'n-cpu': 'active-green' },
+          wires: { 'w-pa-cache': 'visited', 'w-cache-cpu': 'active-green' },
+          pulsePath: 'w-cache-cpu',
+          pulseColor: '#16a34a',
+          labels: { tlb: '已回填', pt: '命中 (50 ns)', cache: '命中！返回数据', ram: '无需读数据', ppn: '0x0000A', disk: '' }
+        }
+      ]
+    },
+    {
+      name: '③ 页表命中 → Cache缺失 → 读主存',
+      steps: [
+        {
+          theme: 'blue',
+          cost: '51 ns',
+          heading: '1. 地址翻译完成（TLB失 → 页表命中）',
+          desc: '查 TLB 缺失（1 ns）后访问主存页表（50 ns），有效位 V = 1 命中，获得 PPN = 0x0000A 并回填 TLB，拼出物理地址 PA = 0x0000A345。',
+          tip: '注：若 TLB 命中也会走相同的后续 Cache 缺失路径，只是省去 50 ns 查页表时间。',
+          nodes: { 'n-pt': 'active-green', 'n-pa-ppn': 'active-blue', 'n-pa-off': 'active-blue' },
+          wires: { 'w-tlb-pt': 'visited', 'w-pt-pa': 'active-blue', 'w-off-pass': 'visited' },
+          pulsePath: 'w-pt-pa',
+          pulseColor: '#2563eb',
+          labels: { tlb: '缺失→已回填', pt: '命中 V=1 (50 ns)', cache: '准备查询...', ram: '待命', ppn: '0x0000A', disk: '' }
+        },
+        {
+          theme: 'amber',
+          cost: '53 ns',
+          heading: '2. 物理地址查 Cache → 缺失！',
+          desc: '硬件用 PA = 0x0000A345 查 Cache（2 ns），标记位未匹配 → Cache 缺失！必须前往主存读取包含该地址的数据块。',
+          tip: '408 考点：Cache 缺失由硬件自动控制，不需要操作系统介入，也不会引发中断。',
+          nodes: { 'n-pa-ppn': 'active-blue', 'n-cache': 'active-amber', 'n-ram': 'active-amber' },
+          wires: { 'w-pa-cache': 'visited', 'w-cache-ram': 'active-amber' },
+          pulsePath: 'w-cache-ram',
+          pulseColor: '#d97706',
+          labels: { tlb: '已回填', pt: '命中 (50 ns)', cache: '缺失！(2 ns)', ram: '准备读数据块', ppn: '0x0000A', disk: '' }
+        },
+        {
+          theme: 'amber',
+          cost: '103 ns',
+          heading: '3. 读主存数据块 → 调入 Cache 并送 CPU',
+          desc: '从主存读取该数据块（50 ns），按块调入 Cache 更新副本，同时将目标字送回 CPU，访存结束。',
+          tip: '总耗时 = 1 (TLB) + 50 (页表) + 2 (Cache判失) + 50 (读主存) = 103 ns（共 2 次访主存）。',
+          nodes: { 'n-ram': 'active-green', 'n-cache': 'active-green', 'n-cpu': 'active-green' },
+          wires: { 'w-ram-cache': 'active-green', 'w-cache-cpu': 'active-green' },
+          pulsePath: 'w-ram-cache',
+          pulseColor: '#16a34a',
+          labels: { tlb: '已回填', pt: '命中 (50 ns)', cache: '已调块更新', ram: '读出数据 (50 ns)', ppn: '0x0000A', disk: '' }
+        }
+      ]
+    },
+    {
+      name: '④ 缺页异常（Page Fault）→ 调磁盘',
+      steps: [
+        {
+          theme: 'red',
+          cost: '51 ns',
+          heading: '1. TLB 缺失 → 查页表发现有效位 V = 0！',
+          desc: '查 TLB 必缺失（1 ns），再查主存页表（50 ns），发现对应表项的有效位 V = 0：该页面根本不在主存中！硬件立即触发“缺页异常”。',
+          tip: '408 必考：缺页异常属于内部异常（故障 Fault），会打断当前指令并转交操作系统处理。',
+          nodes: { 'n-tlb': 'active-amber', 'n-pt': 'active-red' },
+          wires: { 'w-va-tlb': 'visited', 'w-tlb-pt': 'visited', 'w-pt-disk': 'active-red' },
+          pulsePath: 'w-pt-disk',
+          pulseColor: '#dc2626',
+          labels: { tlb: '必然缺失 (1 ns)', pt: 'V=0 缺页异常！', cache: '必然缺失', ram: '无此页面', ppn: '无效（不在主存）', disk: '准备调页...' }
+        },
+        {
+          theme: 'red',
+          cost: '10051 ns',
+          heading: '2. 操作系统介入：从磁盘外存调页入主存',
+          desc: 'OS 缺页处理程序接管 CPU，在磁盘 Swap 区找到该页，通过 I/O 将整页数据读入主存空闲页框（若无空闲则执行页面置换），耗时高达 10000 ns！',
+          tip: '408 考点：缺页处理由软件（OS）完成，磁盘 I/O 耗时比主存慢数个数量级。',
+          nodes: { 'n-disk': 'active-red', 'n-ram': 'active-amber' },
+          wires: { 'w-pt-disk': 'visited', 'w-disk-ram': 'active-red' },
+          pulsePath: 'w-disk-ram',
+          pulseColor: '#dc2626',
+          labels: { tlb: '缺失', pt: '等待更新', cache: '必然缺失', ram: '写入新页框', ppn: '分配 0x0000A', disk: '磁盘 I/O (10000 ns)' }
+        },
+        {
+          theme: 'amber',
+          cost: '10051 ns',
+          heading: '3. OS 更新页表（V 置 1）并重新执行指令',
+          desc: 'OS 将新分配的物理页框号 0x0000A 写入主存页表并置有效位 V = 1（同时按需更新 TLB）。随后返回断点，重新执行刚才那条访存指令。',
+          tip: '408 考点：故障（Fault）类异常返回时，重新执行引发异常的那条指令本身！',
+          nodes: { 'n-ram': 'active-blue', 'n-pt': 'active-green', 'n-pa-ppn': 'active-green', 'n-pa-off': 'active-green' },
+          wires: { 'w-ram-pt': 'active-green', 'w-pt-pa': 'active-blue' },
+          pulsePath: 'w-ram-pt',
+          pulseColor: '#16a34a',
+          labels: { tlb: '准备重访', pt: '已更新 V=1', cache: '仍未命中', ram: '页面已就绪', ppn: '0x0000A', disk: '调页完成' }
+        },
+        {
+          theme: 'green',
+          cost: '10103 ns',
+          heading: '4. 重访主存（Cache 必失）→ 调块返回 CPU',
+          desc: '新调入主存的页不可能提前在 Cache 中，因此查 Cache（2 ns）必然缺失，再从主存读出数据块（50 ns）调入 Cache 并返回 CPU！',
+          tip: '终极结论：缺页 ⇒ 必然 TLB 缺失 且 必然 Cache 缺失！总耗时约 10103 ns。',
+          nodes: { 'n-cache': 'active-amber', 'n-ram': 'active-green', 'n-cpu': 'active-green' },
+          wires: { 'w-cache-ram': 'visited', 'w-ram-cache': 'active-green', 'w-cache-cpu': 'active-green' },
+          pulsePath: 'w-cache-cpu',
+          pulseColor: '#16a34a',
+          labels: { tlb: '已更新', pt: 'V=1 有效', cache: '缺失→已调块', ram: '读出数据 (50 ns)', ppn: '0x0000A', disk: '调页完成' }
+        }
+      ]
+    }
+  ];
+
+  var curScene = 0;
+  var curStep = 0;
+  var autoTimer = null;
+  var pulseRaf = null;
+  var pulseStart = 0;
+
+  var allNodes = ['n-cpu', 'n-va-vpn', 'n-va-off', 'n-tlb', 'n-pt', 'n-pa-ppn', 'n-pa-off', 'n-cache', 'n-ram', 'n-disk'];
+  var allWires = ['w-cpu-va', 'w-va-tlb', 'w-tlb-pt', 'w-pt-tlb', 'w-tlb-pa', 'w-pt-pa', 'w-off-pass', 'w-pa-cache', 'w-cache-cpu', 'w-cache-ram', 'w-ram-cache', 'w-pt-disk', 'w-disk-ram', 'w-ram-pt'];
+
+  var elStepBox = document.getElementById('step-box');
+  var elStepPill = document.getElementById('step-pill');
+  var elStepCost = document.getElementById('step-cost');
+  var elStepHeading = document.getElementById('step-heading');
+  var elStepDesc = document.getElementById('step-desc');
+  var elStepTip = document.getElementById('step-tip');
+  var elDots = document.getElementById('progress-dots');
+  var btnPrev = document.getElementById('btn-prev');
+  var btnNext = document.getElementById('btn-next');
+  var btnPlay = document.getElementById('btn-play');
+  var btnReset = document.getElementById('btn-reset');
+  var pulseDot = document.getElementById('pulse-dot');
+
+  function markerForClass(cls) {
+    if (cls === 'active-blue') return 'url(#arrow-blue)';
+    if (cls === 'active-green') return 'url(#arrow-green)';
+    if (cls === 'active-amber') return 'url(#arrow-amber)';
+    if (cls === 'active-red') return 'url(#arrow-red)';
+    return 'url(#arrow-gray)';
+  }
+
+  function startPulse(pathId, color) {
+    if (pulseRaf) {
+      cancelAnimationFrame(pulseRaf);
+      pulseRaf = null;
+    }
+    var pathEl = document.getElementById(pathId);
+    if (!pathEl || typeof pathEl.getTotalLength !== 'function') {
+      pulseDot.setAttribute('opacity', '0');
+      return;
+    }
+    var totalLen = pathEl.getTotalLength();
+    pulseDot.setAttribute('fill', color || '#2563eb');
+    pulseDot.setAttribute('opacity', '1');
+    pulseStart = performance.now();
+
+    function tick(now) {
+      var dur = 1350;
+      var t = ((now - pulseStart) % dur) / dur;
+      var pt = pathEl.getPointAtLength(t * totalLen);
+      pulseDot.setAttribute('cx', pt.x.toFixed(1));
+      pulseDot.setAttribute('cy', pt.y.toFixed(1));
+      pulseRaf = requestAnimationFrame(tick);
+    }
+    pulseRaf = requestAnimationFrame(tick);
+  }
+
+  function renderStep() {
+    var scene = SCENARIOS[curScene];
+    var st = scene.steps[curStep];
+    var total = scene.steps.length;
+
+    // Reset nodes
+    for (var i = 0; i < allNodes.length; i++) {
+      var nid = allNodes[i];
+      var nel = document.getElementById(nid);
+      if (nel) {
+        nel.setAttribute('class', 'node-box' + (st.nodes[nid] ? ' ' + st.nodes[nid] : ''));
+      }
+    }
+
+    // Reset wires
+    for (var j = 0; j < allWires.length; j++) {
+      var wid = allWires[j];
+      var wel = document.getElementById(wid);
+      if (wel) {
+        var wcls = st.wires[wid] || '';
+        wel.setAttribute('class', 'wire' + (wcls ? ' ' + wcls : ''));
+        wel.setAttribute('marker-end', markerForClass(wcls));
+      }
+    }
+
+    // Labels
+    document.getElementById('lbl-tlb-state').textContent = st.labels.tlb;
+    document.getElementById('lbl-pt-state').textContent = st.labels.pt;
+    document.getElementById('lbl-cache-state').textContent = st.labels.cache;
+    document.getElementById('lbl-ram-state').textContent = st.labels.ram;
+    document.getElementById('lbl-ppn-val').textContent = st.labels.ppn;
+    document.getElementById('lbl-disk-state').textContent = st.labels.disk;
+
+    // Step Box
+    elStepBox.className = 'step-box' + (st.theme !== 'blue' ? ' ' + st.theme : '');
+    elStepPill.textContent = '步骤 ' + (curStep + 1) + ' / ' + total;
+    elStepCost.textContent = '累计耗时：' + st.cost;
+    elStepHeading.textContent = st.heading;
+    elStepDesc.textContent = st.desc;
+    elStepTip.textContent = st.tip;
+
+    // Controls state
+    btnPrev.disabled = (curStep === 0);
+    btnNext.disabled = (curStep === total - 1);
+
+    // Progress dots
+    var dotsHtml = '';
+    for (var d = 0; d < total; d++) {
+      var dcls = d === curStep ? 'p-dot current' : (d < curStep ? 'p-dot done' : 'p-dot');
+      dotsHtml += '<span class="' + dcls + '"></span>';
+    }
+    elDots.innerHTML = dotsHtml;
+
+    // Start pulse dot animation
+    startPulse(st.pulsePath, st.pulseColor);
+  }
+
+  function stopAutoPlay() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    btnPlay.textContent = '自动播放';
+    btnPlay.classList.remove('playing');
+  }
+
+  // Scenario Tabs
+  var tabBtns = document.querySelectorAll('#scenario-tabs .scenario-btn');
+  for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener('click', function() {
+      stopAutoPlay();
+      for (var k = 0; k < tabBtns.length; k++) {
+        tabBtns[k].classList.remove('active');
+      }
+      this.classList.add('active');
+      curScene = parseInt(this.getAttribute('data-scene'), 10);
+      curStep = 0;
+      renderStep();
+    });
+  }
+
+  btnPrev.addEventListener('click', function() {
+    stopAutoPlay();
+    if (curStep > 0) {
+      curStep--;
+      renderStep();
+    }
+  });
+
+  btnNext.addEventListener('click', function() {
+    stopAutoPlay();
+    var total = SCENARIOS[curScene].steps.length;
+    if (curStep < total - 1) {
+      curStep++;
+      renderStep();
+    }
+  });
+
+  btnReset.addEventListener('click', function() {
+    stopAutoPlay();
+    curStep = 0;
+    renderStep();
+  });
+
+  btnPlay.addEventListener('click', function() {
+    if (autoTimer) {
+      stopAutoPlay();
+      return;
+    }
+    var total = SCENARIOS[curScene].steps.length;
+    if (curStep >= total - 1) {
+      curStep = 0;
+      renderStep();
+    }
+    btnPlay.textContent = '暂停播放';
+    btnPlay.classList.add('playing');
+    autoTimer = setInterval(function() {
+      var len = SCENARIOS[curScene].steps.length;
+      if (curStep < len - 1) {
+        curStep++;
+        renderStep();
+      } else {
+        stopAutoPlay();
+      }
+    }, 2400);
+  });
+
+  // Interactive Sandbox
+  var sbState = { tlb: 'hit', pt: 'hit', cache: 'hit' };
+
+  function updateSandbox() {
+    var tlb = sbState.tlb;
+    var pt = sbState.pt;
+    var cache = sbState.cache;
+
+    // Update toggle button styles
+    document.getElementById('sb-tlb-hit').className = 'seg-btn' + (tlb === 'hit' ? ' active-hit' : '');
+    document.getElementById('sb-tlb-miss').className = 'seg-btn' + (tlb === 'miss' ? ' active-miss' : '');
+    document.getElementById('sb-pt-hit').className = 'seg-btn' + (pt === 'hit' ? ' active-hit' : '');
+    document.getElementById('sb-pt-miss').className = 'seg-btn' + (pt === 'miss' ? ' active-miss' : '');
+    document.getElementById('sb-cache-hit').className = 'seg-btn' + (cache === 'hit' ? ' active-hit' : '');
+    document.getElementById('sb-cache-miss').className = 'seg-btn' + (cache === 'miss' ? ' active-miss' : '');
+
+    var box = document.getElementById('sandbox-result');
+    var elStatus = document.getElementById('sb-status');
+    var elTime = document.getElementById('sb-time');
+    var elFormula = document.getElementById('sb-formula');
+    var elExplain = document.getElementById('sb-explain');
+
+    // Check impossible 408 combinations
+    if (tlb === 'hit' && pt === 'miss') {
+      box.className = 'sandbox-result invalid';
+      elStatus.textContent = '❌ 绝对不可能的 408 组合！';
+      elTime.textContent = '非法';
+      elFormula.textContent = '矛盾：TLB 命中 ⇔ 该页必在主存，与“缺页”冲突！';
+      elExplain.textContent = '原理：TLB 快表只是主存页表中“有效项（V=1）”的硬件子集缓存。当页面被换出到磁盘时，操作系统会同步把 TLB 中对应表项置为无效。因此 TLB 命中时绝不可能发生缺页' + (cache === 'hit' ? '（且缺页也绝不可能 Cache 命中）' : '') + '。';
+      return;
+    }
+
+    if (pt === 'miss' && cache === 'hit') {
+      box.className = 'sandbox-result invalid';
+      elStatus.textContent = '❌ 绝对不可能的 408 组合！';
+      elTime.textContent = '非法';
+      elFormula.textContent = '矛盾：缺页（不在主存）⇒ Cache 中绝不可能有副本！';
+      elExplain.textContent = '原理：Cache 仅缓存主存中已有的数据块。既然已经缺页（该页不在主存，而在磁盘上），那么在被换出主存前，其对应 Cache 行早已被作废/写回。所以“缺页 + Cache 命中”绝对不可能出现！';
+      return;
+    }
+
+    // Valid combinations
+    if (tlb === 'hit' && pt === 'hit' && cache === 'hit') {
+      box.className = 'sandbox-result valid';
+      elStatus.textContent = '✅ 合法：最快路径（0 次访主存）';
+      elTime.textContent = '3 ns';
+      elFormula.textContent = '1 (查TLB命中) + 2 (查Cache命中) = 3 ns';
+      elExplain.textContent = 'TLB 直接给出物理页框号，跳过主存页表；物理地址查 Cache 直接命中返回 CPU，性能最高！';
+    } else if (tlb === 'hit' && pt === 'hit' && cache === 'miss') {
+      box.className = 'sandbox-result valid';
+      elStatus.textContent = '✅ 合法：TLB 命中但 Cache 缺失（1 次访主存）';
+      elTime.textContent = '53 ns';
+      elFormula.textContent = '1 (查TLB命中) + 2 (查Cache判失) + 50 (读主存块) = 53 ns';
+      elExplain.textContent = '虚实地址翻译很快（1 ns），但目标数据块不在 Cache 中，需要访问 1 次主存调块入 Cache。';
+    } else if (tlb === 'miss' && pt === 'hit' && cache === 'hit') {
+      box.className = 'sandbox-result valid';
+      elStatus.textContent = '✅ 合法：TLB 缺失但数据仍在 Cache（1 次访主存）';
+      elTime.textContent = '53 ns';
+      elFormula.textContent = '1 (查TLB失) + 50 (查主存页表) + 2 (查Cache命中) = 53 ns';
+      elExplain.textContent = '408 经典考题：TLB 缺失不代表缺页，也不代表 Cache 缺失！花 50 ns 查完主存页表后，数据直接从 Cache 秒出。';
+    } else if (tlb === 'miss' && pt === 'hit' && cache === 'miss') {
+      box.className = 'sandbox-result valid';
+      elStatus.textContent = '✅ 合法：页在主存但双缺失（2 次访主存）';
+      elTime.textContent = '103 ns';
+      elFormula.textContent = '1 (TLB失) + 50 (主存页表) + 2 (Cache判失) + 50 (读主存) = 103 ns';
+      elExplain.textContent = '第 1 次访主存查页表拿物理地址，第 2 次访主存读真正的数据块并调入 Cache，全程硬件完成，无需 OS 介入。';
+    } else if (tlb === 'miss' && pt === 'miss' && cache === 'miss') {
+      box.className = 'sandbox-result fault-valid';
+      elStatus.textContent = '⚠️ 合法：缺页异常（必然三连缺失！）';
+      elTime.textContent = '10103 ns';
+      elFormula.textContent = '1 (TLB失) + 50 (页表V=0) + 10000 (磁盘调页) + 2 (Cache失) + 50 (读主存) = 10103 ns';
+      elExplain.textContent = '408 压轴结论：缺页时必然 TLB 缺失且 Cache 缺失。OS 触发磁盘 I/O 调页耗时极长，是纯硬件访存的数百至数千倍！';
+    }
+  }
+
+  var segBtns = document.querySelectorAll('.seg-btn');
+  for (var s = 0; s < segBtns.length; s++) {
+    segBtns[s].addEventListener('click', function() {
+      var key = this.getAttribute('data-key');
+      var val = this.getAttribute('data-val');
+      sbState[key] = val;
+      updateSandbox();
+    });
+  }
+
+  // Initial render
+  renderStep();
+  updateSandbox();
+})();
+</script>
+</body>
+</html>

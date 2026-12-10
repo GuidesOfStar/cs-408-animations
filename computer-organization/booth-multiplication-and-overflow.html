@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>考研408 计算机组成原理：Booth 补码一位乘与双符号位溢出动画</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --green-border: #a7f3d0;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --purple-border: #ddd6fe;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 14px 12px 36px;
+      background: var(--bg);
+    }
+
+    .header {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+    }
+
+    .badge.purple {
+      background: var(--purple-soft);
+      color: var(--purple);
+      border-color: var(--purple-border);
+    }
+
+    h1 {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Mode Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: var(--card);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      min-height: 44px;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--blue);
+      border-color: var(--blue-border);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card-white {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .step-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* SVG Stage */
+    .svg-wrap {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    svg.diagram {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Step Explanation */
+    .step-desc {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--blue);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      min-height: 76px;
+    }
+
+    .step-desc.ok { border-left-color: var(--green); }
+    .step-desc.warn { border-left-color: var(--amber); }
+    .step-desc.err { border-left-color: var(--red); }
+
+    .step-heading {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .step-body {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+      font-weight: 700;
+      font-size: 0.95em;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    /* Controls */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      min-height: 42px;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--blue);
+      color: #ffffff;
+      border-color: var(--blue);
+    }
+
+    .ctrl-btn.playing {
+      background: var(--amber);
+      color: #ffffff;
+      border-color: var(--amber);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Rule Cheat Sheet */
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .rule-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .rule-item.hl-blue { background: var(--blue-soft); border-color: var(--blue-border); }
+    .rule-item.hl-green { background: var(--green-soft); border-color: var(--green-border); }
+    .rule-item.hl-amber { background: var(--amber-soft); border-color: var(--amber-border); }
+    .rule-item.hl-red { background: var(--red-soft); border-color: var(--red-border); }
+
+    .rule-key {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    /* Mental Math Table */
+    .math-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .kv-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 8px;
+      text-align: center;
+    }
+
+    .kv-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kv-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    table.trace {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    table.trace th {
+      background: #f1f5f9;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 7px 4px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.trace td {
+      padding: 6px 4px;
+      border-bottom: 1px solid #f1f5f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    table.trace tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.trace tr.active-row {
+      background: var(--blue-soft);
+      font-weight: 700;
+    }
+
+    table.trace tr.final-row {
+      background: var(--green-soft);
+      font-weight: 800;
+    }
+
+    .op-cell {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif !important;
+      font-size: 11.5px !important;
+    }
+
+    /* Sandbox */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 42px;
+      text-align: left;
+      line-height: 1.3;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn span {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .preset-btn.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stepper-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+
+    .stepper-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .stepper-ctrl {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-adj {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .step-adj:active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+    }
+
+    .step-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--blue);
+      min-width: 36px;
+      text-align: center;
+    }
+
+    .sandbox-results {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .res-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .res-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .res-main {
+      font-size: 14px;
+      font-weight: 800;
+      margin-top: 3px;
+      color: var(--text);
+    }
+
+    .res-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* SVG Pulse Animation */
+    @keyframes pulseDot {
+      0%, 100% { r: 5; opacity: 1; }
+      50% { r: 7.5; opacity: 0.65; }
+    }
+
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .pulse-dot {
+      animation: pulseDot 1.1s ease-in-out infinite;
+    }
+
+    .flow-line {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.75s linear infinite;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="badge-row">
+        <span class="badge">考研 408 · 计算机组成原理</span>
+        <span class="badge purple">补码一位乘 + 变形补码</span>
+      </div>
+      <h1>Booth 补码一位乘与双符号位溢出动画</h1>
+      <p class="subtitle">点击「下一步」逐步观察寄存器数据通路、算术右移脉冲与双符号位进位判别</p>
+    </header>
+
+    <!-- 2 Core Mode Tabs -->
+    <nav class="mode-tabs" aria-label="核心模式切换">
+      <button type="button" id="tabBooth" class="tab-btn active">① Booth 补码一位乘法</button>
+      <button type="button" id="tabOverflow" class="tab-btn">② 双符号位溢出判断</button>
+    </nav>
+
+    <!-- Main Animation Stage -->
+    <section class="card">
+      <div class="card-title">
+        <span id="stageTitle">Booth 数据通路与寄存器演化</span>
+        <span id="stepPill" class="step-pill">第 1 / 9 步</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="mainSvg" class="diagram" viewBox="0 0 500 340" role="img" aria-label="原理动态架构图"></svg>
+      </div>
+
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill" style="width: 11%;"></div>
+      </div>
+
+      <div id="stepDesc" class="step-desc">
+        <div id="stepHeading" class="step-heading">初始化寄存器</div>
+        <div id="stepBody" class="step-body">加载被乘数、乘数与附加位。</div>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="btnPrev" class="ctrl-btn">上一步</button>
+        <button type="button" id="btnNext" class="ctrl-btn primary">下一步</button>
+        <button type="button" id="btnPlay" class="ctrl-btn">自动播放</button>
+        <button type="button" id="btnReset" class="ctrl-btn">重播</button>
+      </div>
+
+      <!-- Dynamic Rule Legend -->
+      <div id="ruleLegend" class="rule-grid"></div>
+    </section>
+
+    <!-- Classic 408 Mental Math & Trace Card -->
+    <section class="card">
+      <div class="card-title">
+        <span id="mathCardTitle">408 经典整数心算表（当前 X = -5, Y = 3）</span>
+        <button type="button" id="btnLoadClassic" class="step-pill" style="cursor:pointer;">恢复 -5 × 3</button>
+      </div>
+
+      <div class="math-summary" id="mathSummary"></div>
+
+      <div class="table-wrap" id="traceTableWrap"></div>
+    </section>
+
+    <!-- Interactive Sandbox -->
+    <section class="card">
+      <div class="card-title">
+        <span>交互实验台（自定义有符号整数 X, Y ∈ [-7, 7]）</span>
+      </div>
+
+      <div class="preset-grid">
+        <button type="button" class="preset-btn active" data-preset="booth1">
+          -5 × 3 = -15
+          <span>408 经典 Booth 乘例题</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="booth2">
+          -6 × -3 = +18
+          <span>双负数 Booth 乘法</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="ovfPos">
+          5 + 4 = +9（正溢出）
+          <span>双符号位 01 判别</span>
+        </button>
+        <button type="button" class="preset-btn" data-preset="ovfNeg">
+          -5 + -5 = -10（负溢出）
+          <span>双符号位 10 判别</span>
+        </button>
+      </div>
+
+      <div class="input-row">
+        <div class="stepper-box">
+          <div class="stepper-label">
+            <span>整数 X</span>
+            <span id="xBinBadge" class="mono">11011</span>
+          </div>
+          <div class="stepper-ctrl">
+            <button type="button" id="xDec" class="step-adj" aria-label="减小 X">−</button>
+            <span id="xVal" class="step-num">-5</span>
+            <button type="button" id="xInc" class="step-adj" aria-label="增大 X">+</button>
+          </div>
+        </div>
+
+        <div class="stepper-box">
+          <div class="stepper-label">
+            <span>整数 Y</span>
+            <span id="yBinBadge" class="mono">00011</span>
+          </div>
+          <div class="stepper-ctrl">
+            <button type="button" id="yDec" class="step-adj" aria-label="减小 Y">−</button>
+            <span id="yVal" class="step-num">3</span>
+            <button type="button" id="yInc" class="step-adj" aria-label="增大 Y">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sandbox-results">
+        <div class="res-box">
+          <div class="res-title">Booth 乘法结果 (X × Y)</div>
+          <div id="resBoothDec" class="res-main">-5 × 3 = -15</div>
+          <div id="resBoothBin" class="res-sub">[积]补 = 1110001</div>
+        </div>
+        <div class="res-box">
+          <div class="res-title">双符号位加法 (X + Y)</div>
+          <div id="resOvfStatus" class="res-main">无溢出（11 负数）</div>
+          <div id="resOvfBin" class="res-sub">和 = 11 110 (-2)</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      408 考点速记：Booth 乘共 n+1 步（最后一步只加不移位）；双符号位 00 正、11 负、01 正溢、10 负溢（高位符号 S₁ 始终正确）。
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var state = {
+        mode: 'booth', // 'booth' | 'overflow'
+        X: -5,
+        Y: 3,
+        stepIdx: 0,
+        steps: [],
+        boothTrace: [],
+        timer: null,
+        activePreset: 'booth1'
+      };
+
+      // --- Two's complement helpers ---
+      function toTwos(val, bits) {
+        var mask = (1 << bits) - 1;
+        var v = val & mask;
+        var s = v.toString(2);
+        while (s.length < bits) s = '0' + s;
+        return s;
+      }
+
+      function fromTwos(binStr) {
+        var bits = binStr.length;
+        var val = parseInt(binStr, 2);
+        if (binStr[0] === '1') {
+          val -= (1 << bits);
+        }
+        return val;
+      }
+
+      function fmtDoubleSign(bin5) {
+        return bin5.slice(0, 2) + '.' + bin5.slice(2);
+      }
+
+      function add5Bit(aStr, bStr) {
+        var a = parseInt(aStr, 2);
+        var b = parseInt(bStr, 2);
+        var sum = (a + b) & 31;
+        return toTwos(sum, 5);
+      }
+
+      function asrStep(aStr, qStr) {
+        // Arithmetic right shift of (A: 5 bits, Q: 4 bits, Q_{-1}: 1 bit)
+        var newA = aStr[0] + aStr.slice(0, 4);
+        var newQ = aStr[4] + qStr.slice(0, 3);
+        var newQm1 = qStr[3];
+        return { A: newA, Q: newQ, Qm1: newQm1 };
+      }
+
+      // --- Build Booth Steps (5-bit double-sign A, 4-bit single-sign Q, 1-bit Q_{-1}) ---
+      function buildBoothData(X, Y) {
+        var xComp = toTwos(X, 5);      // [X]补 (5-bit double sign)
+        var negXComp = toTwos(-X, 5);  // [-X]补 (5-bit double sign)
+        var yComp = toTwos(Y, 4);      // [Y]补 (4-bit single sign)
+
+        var A = '00000';
+        var Q = yComp;
+        var Qm1 = '0';
+
+        var steps = [];
+        var trace = [];
+
+        steps.push({
+          phase: 'init',
+          round: 0,
+          A: A,
+          Q: Q,
+          Qm1: Qm1,
+          xComp: xComp,
+          negXComp: negXComp,
+          pair: Q[3] + Qm1,
+          action: 'init',
+          opLabel: '初始装载',
+          tone: 'normal',
+          heading: '第 0 步：初始化寄存器',
+          body: '部分积 A 置 00000（5位双符号位），乘数 Q 载入 [Y]补 = ' + yComp + '，附加位 Q₋₁ 置 0。备好 [X]补 = ' + xComp + '，[-X]补 = ' + negXComp + '。',
+          traceRow: 0
+        });
+
+        trace.push({
+          step: '初值',
+          pair: '-',
+          op: '置初值',
+          A: A,
+          Q: Q,
+          Qm1: Qm1,
+          isFinal: false
+        });
+
+        for (var r = 1; r <= 4; r++) {
+          var q0 = Q[3];
+          var pair = q0 + Qm1;
+          var addend = '00000';
+          var opCode = 'zero';
+          var opText = '+ 0（不变）';
+          var ruleDesc = 'Q₀Q₋₁ = ' + pair + ' → 差值 Q₋₁ - Q₀ = 0，部分积 A 加 0 保持不变。';
+
+          if (pair === '01') {
+            addend = xComp;
+            opCode = 'addX';
+            opText = '+ [X]补';
+            ruleDesc = 'Q₀Q₋₁ = 01 → 差值 Q₋₁ - Q₀ = +1，部分积 A 加上 [X]补 (' + xComp + ')。';
+          } else if (pair === '10') {
+            addend = negXComp;
+            opCode = 'addNegX';
+            opText = '+ [-X]补';
+            ruleDesc = 'Q₀Q₋₁ = 10 → 差值 Q₋₁ - Q₀ = -1，部分积 A 加上 [-X]补 (' + negXComp + ')。';
+          }
+
+          var prevA = A;
+          A = add5Bit(A, addend);
+          var isLast = (r === 4);
+
+          trace.push({
+            step: '第' + r + '轮·加',
+            pair: pair,
+            op: opText,
+            A: A,
+            Q: Q,
+            Qm1: Qm1,
+            isFinal: isLast
+          });
+
+          steps.push({
+            phase: 'add',
+            round: r,
+            prevA: prevA,
+            addend: addend,
+            A: A,
+            Q: Q,
+            Qm1: Qm1,
+            xComp: xComp,
+            negXComp: negXComp,
+            pair: pair,
+            action: opCode,
+            opLabel: opText,
+            isLast: isLast,
+            tone: isLast ? 'ok' : (opCode === 'zero' ? 'normal' : 'warn'),
+            heading: isLast
+              ? '第 4 轮（最终步）：判别 (' + pair + ') 并执行 ' + opText + '（不移位！）'
+              : '第 ' + r + ' 轮 · 判别与加减：(' + pair + ') → ' + opText,
+            body: ruleDesc + ' 加法结果：' + prevA + ' + ' + addend + ' = ' + A + (isLast ? '。注意：408 Booth 算法第 n+1 步对应乘数符号位，只加不移位！最终积 = ' + A + Q.slice(0, 3) + '（真值 ' + (X * Y) + '）。' : '。'),
+            traceRow: trace.length - 1
+          });
+
+          if (!isLast) {
+            var shifted = asrStep(A, Q);
+            var beforeA = A;
+            var beforeQ = Q;
+            A = shifted.A;
+            Q = shifted.Q;
+            Qm1 = shifted.Qm1;
+
+            trace.push({
+              step: '第' + r + '轮·移',
+              pair: '-',
+              op: '算术右移 1 位',
+              A: A,
+              Q: Q,
+              Qm1: Qm1,
+              isFinal: false
+            });
+
+            steps.push({
+              phase: 'shift',
+              round: r,
+              beforeA: beforeA,
+              beforeQ: beforeQ,
+              A: A,
+              Q: Q,
+              Qm1: Qm1,
+              xComp: xComp,
+              negXComp: negXComp,
+              pair: Q[3] + Qm1,
+              action: 'shift',
+              opLabel: '算术右移 1 位',
+              tone: 'normal',
+              heading: '第 ' + r + ' 轮 · 算术右移 1 位',
+              body: 'A 与 Q、Q₋₁ 整体右移 1 位：最高符号位 A₄ = ' + A[0] + ' 保持不变并右补；A₀(' + beforeA[4] + ') 移入 Q₃；Q₀(' + beforeQ[3] + ') 移入 Q₋₁。',
+              traceRow: trace.length - 1
+            });
+          }
+        }
+
+        return {
+          xComp: xComp,
+          negXComp: negXComp,
+          yComp: yComp,
+          steps: steps,
+          trace: trace,
+          prodDouble: A + Q.slice(0, 3),
+          prodSingle: A.slice(1) + Q.slice(0, 3)
+        };
+      }
+
+      // --- Build 2-Sign-Bit Overflow Steps ---
+      function buildOverflowData(X, Y) {
+        var xBin = toTwos(X, 5);
+        var yBin = toTwos(Y, 5);
+
+        // Bit-by-bit addition from index 4 (LSB b0) to 0 (MSB S1)
+        var carries = [0, 0, 0, 0, 0, 0]; // carries[i] is carry OUT of bit i (index 5 = initial carry-in 0)
+        var sumBits = ['0', '0', '0', '0', '0'];
+
+        for (var i = 4; i >= 0; i--) {
+          var bx = parseInt(xBin[i], 10);
+          var by = parseInt(yBin[i], 10);
+          var cin = carries[i + 1];
+          var total = bx + by + cin;
+          sumBits[i] = String(total & 1);
+          carries[i] = (total >> 1) & 1;
+        }
+
+        var sumStr = sumBits.join('');
+        var s1 = sumBits[0];
+        var s2 = sumBits[1];
+        var signPair = s1 + s2;
+        var overflow = (s1 !== s2);
+        var trueSum = X + Y;
+
+        var statusTitle = '无溢出（正数）';
+        var statusDetail = '双符号位为 00，S₁ ⊕ S₂ = 0，结果未超出 4 位补码范围 [-8, +7]。';
+        var tone = 'ok';
+        var kind = 'pos';
+
+        if (signPair === '11') {
+          statusTitle = '无溢出（负数）';
+          statusDetail = '双符号位为 11，S₁ ⊕ S₂ = 0，结果未超出 4 位补码范围 [-8, +7]。';
+          tone = 'ok';
+          kind = 'neg';
+        } else if (signPair === '01') {
+          statusTitle = '正溢出！（上溢）';
+          statusDetail = '最高数值位向次符号位 S₂ 产生进位 1，使双符号位变为 01（S₁ ⊕ S₂ = 1）。真值 ' + trueSum + ' > +7，高位符号 S₁ = 0 仍保留正确符号！';
+          tone = 'err';
+          kind = 'posOvf';
+        } else if (signPair === '10') {
+          statusTitle = '负溢出！（下溢）';
+          statusDetail = '两负数相加未向 S₂ 进位（进位 0），导致 S₂ 变为 0 而 S₁ 保持 1，双符号位 10（S₁ ⊕ S₂ = 1）。真值 ' + trueSum + ' < -8，高位符号 S₁ = 1 仍保留正确符号！';
+          tone = 'err';
+          kind = 'negOvf';
+        }
+
+        var steps = [
+          {
+            stage: 0,
+            xBin: xBin,
+            yBin: yBin,
+            sumBits: sumBits,
+            carries: carries,
+            revealedCols: [],
+            activeCols: [0, 1],
+            signPair: signPair,
+            overflow: overflow,
+            kind: kind,
+            statusTitle: statusTitle,
+            tone: 'normal',
+            heading: '第 1 步：写出双符号位变形补码',
+            body: '将 4 位补码的符号位扩展为 2 位（正数前补 00，负数前补 11）：[X]补 = ' + fmtDoubleSign(xBin) + '（' + X + '），[Y]补 = ' + fmtDoubleSign(yBin) + '（' + Y + '）。'
+          },
+          {
+            stage: 1,
+            xBin: xBin,
+            yBin: yBin,
+            sumBits: sumBits,
+            carries: carries,
+            revealedCols: [4, 3],
+            activeCols: [4, 3],
+            signPair: signPair,
+            overflow: overflow,
+            kind: kind,
+            statusTitle: statusTitle,
+            tone: 'normal',
+            heading: '第 2 步：低位数值位 b₀、b₁ 相加',
+            body: '从最低位 b₀ 开始逐位相加：b₀ 得 ' + sumBits[4] + '（进位 ' + carries[4] + '），b₁ 得 ' + sumBits[3] + '（向 b₂ 进位 ' + carries[3] + '）。'
+          },
+          {
+            stage: 2,
+            xBin: xBin,
+            yBin: yBin,
+            sumBits: sumBits,
+            carries: carries,
+            revealedCols: [4, 3, 2],
+            activeCols: [2],
+            signPair: signPair,
+            overflow: overflow,
+            kind: kind,
+            statusTitle: statusTitle,
+            tone: carries[2] ? 'warn' : 'normal',
+            heading: '第 3 步：最高数值位 b₂ 相加 → 关键进位入符号位！',
+            body: 'b₂ 位运算：' + xBin[2] + ' + ' + yBin[2] + ' + 进位(' + carries[3] + ') = 和 ' + sumBits[2] + '，向次符号位 S₂ 产生进位 C₂ = ' + carries[2] + '！'
+          },
+          {
+            stage: 3,
+            xBin: xBin,
+            yBin: yBin,
+            sumBits: sumBits,
+            carries: carries,
+            revealedCols: [4, 3, 2, 1, 0],
+            activeCols: [1, 0],
+            signPair: signPair,
+            overflow: overflow,
+            kind: kind,
+            statusTitle: statusTitle,
+            tone: overflow ? 'warn' : 'normal',
+            heading: '第 4 步：双符号位 S₂、S₁ 相加',
+            body: 'S₂ 位：' + xBin[1] + ' + ' + yBin[1] + ' + C₂(' + carries[2] + ') = ' + s2 + '（进位 ' + carries[1] + '）；S₁ 位：' + xBin[0] + ' + ' + yBin[0] + ' + ' + carries[1] + ' = ' + s1 + '（自然丢弃最高进位 ' + carries[0] + '）。得双符号位 ' + signPair + '。'
+          },
+          {
+            stage: 4,
+            xBin: xBin,
+            yBin: yBin,
+            sumBits: sumBits,
+            carries: carries,
+            revealedCols: [4, 3, 2, 1, 0],
+            activeCols: [0, 1],
+            signPair: signPair,
+            overflow: overflow,
+            kind: kind,
+            statusTitle: statusTitle,
+            tone: tone,
+            heading: '第 5 步：异或判别 V = S₁ ⊕ S₂ → ' + statusTitle,
+            body: statusDetail
+          }
+        ];
+
+        return {
+          xBin: xBin,
+          yBin: yBin,
+          sumStr: sumStr,
+          signPair: signPair,
+          overflow: overflow,
+          kind: kind,
+          statusTitle: statusTitle,
+          trueSum: trueSum,
+          steps: steps
+        };
+      }
+
+      // --- Render Booth SVG ---
+      function renderBoothSvg(step) {
+        var svg = document.getElementById('mainSvg');
+        svg.setAttribute('viewBox', '0 0 500 340');
+
+        var isAddX = step.action === 'addX';
+        var isAddNegX = step.action === 'addNegX';
+        var isZero = step.action === 'zero';
+        var isShift = step.action === 'shift';
+        var isAddPhase = step.phase === 'add';
+        var isFinal = !!step.isLast;
+
+        var parts = [];
+        // White background
+        parts.push('<rect x="0" y="0" width="500" height="340" fill="#ffffff"/>');
+
+        // Defs: arrow markers
+        parts.push(
+          '<defs>' +
+          '<marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>' +
+          '<marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>' +
+          '<marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>' +
+          '<marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/></marker>' +
+          '</defs>'
+        );
+
+        // Top row: [X]补 and [-X]补 boxes + ALU
+        var xFill = isAddX ? '#eff6ff' : '#f8fafc';
+        var xStroke = isAddX ? '#2563eb' : '#cbd5e1';
+        var nxFill = isAddNegX ? '#fffbeb' : '#f8fafc';
+        var nxStroke = isAddNegX ? '#d97706' : '#cbd5e1';
+
+        parts.push('<rect x="16" y="14" width="128" height="44" rx="8" fill="' + xFill + '" stroke="' + xStroke + '" stroke-width="' + (isAddX ? 2.2 : 1.2) + '"/>');
+        parts.push('<text x="80" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + (isAddX ? '#2563eb' : '#475569') + '">[X]补 (双符号)</text>');
+        parts.push('<text x="80" y="49" text-anchor="middle" font-size="13" font-weight="800" font-family="monospace" fill="#0f172a">' + fmtDoubleSign(step.xComp) + '</text>');
+
+        parts.push('<rect x="156" y="14" width="128" height="44" rx="8" fill="' + nxFill + '" stroke="' + nxStroke + '" stroke-width="' + (isAddNegX ? 2.2 : 1.2) + '"/>');
+        parts.push('<text x="220" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + (isAddNegX ? '#d97706' : '#475569') + '">[-X]补 (双符号)</text>');
+        parts.push('<text x="220" y="49" text-anchor="middle" font-size="13" font-weight="800" font-family="monospace" fill="#0f172a">' + fmtDoubleSign(step.negXComp) + '</text>');
+
+        // ALU box on top right
+        var aluActive = isAddPhase && !isZero;
+        var aluColor = isAddX ? '#2563eb' : (isAddNegX ? '#d97706' : '#64748b');
+        var aluBg = isAddX ? '#eff6ff' : (isAddNegX ? '#fffbeb' : '#f8fafc');
+        parts.push('<rect x="316" y="14" width="168" height="44" rx="8" fill="' + aluBg + '" stroke="' + (aluActive ? aluColor : '#cbd5e1') + '" stroke-width="' + (aluActive ? 2.2 : 1.2) + '"/>');
+        parts.push('<text x="400" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="' + (aluActive ? aluColor : '#475569') + '">5位补码加法器 (ALU)</text>');
+        parts.push('<text x="400" y="49" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">' + (isAddPhase ? ('A ← A ' + step.opLabel) : (isShift ? '等待右移完成' : '就绪')) + '</text>');
+
+        // Signal paths from [X]补 / [-X]补 to ALU and down to A
+        if (isAddX) {
+          parts.push('<path d="M 144 36 L 314 36" fill="none" stroke="#2563eb" stroke-width="2.4" class="flow-line" marker-end="url(#arrBlue)"/>');
+          parts.push('<circle cx="230" cy="36" r="5" fill="#2563eb" class="pulse-dot"/>');
+        } else if (isAddNegX) {
+          parts.push('<path d="M 284 36 L 314 36" fill="none" stroke="#d97706" stroke-width="2.4" class="flow-line" marker-end="url(#arrAmber)"/>');
+          parts.push('<circle cx="299" cy="36" r="5" fill="#d97706" class="pulse-dot"/>');
+        }
+
+        // ALU output path down to A register
+        parts.push('<path d="M 400 58 L 400 78 L 130 78 L 130 112" fill="none" stroke="' + (aluActive ? aluColor : '#cbd5e1') + '" stroke-width="' + (aluActive ? 2.2 : 1.2) + '"' + (aluActive ? ' class="flow-line"' : '') + ' marker-end="url(#' + (isAddX ? 'arrBlue' : (isAddNegX ? 'arrAmber' : 'arrGray')) + ')"/>');
+        if (aluActive) {
+          parts.push('<circle cx="265" cy="78" r="5" fill="' + aluColor + '" class="pulse-dot"/>');
+        }
+
+        // Register Group Titles
+        parts.push('<text x="130" y="106" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">A 部分积 (5位双符号)</text>');
+        parts.push('<text x="348" y="106" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">Q 乘数 Y (4位)</text>');
+        parts.push('<text x="462" y="106" text-anchor="middle" font-size="12" font-weight="800" fill="#7c3aed">Q₋₁</text>');
+
+        // Draw 10 bit cells: A[0..4], Q[0..3], Qm1
+        var cellW = 40;
+        var cellH = 46;
+        var yCell = 116;
+        var aXs = [22, 65, 108, 151, 194];
+        var qXs = [258, 301, 344, 387];
+        var qmX = 442;
+
+        var aLabels = ['S₁', 'S₂', 'A₂', 'A₁', 'A₀'];
+        var qLabels = ['Q₃', 'Q₂', 'Q₁', 'Q₀'];
+
+        // Highlight final product bracket if isFinal
+        if (isFinal) {
+          parts.push('<rect x="16" y="110" width="374" height="72" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2" stroke-dasharray="5 3"/>');
+          parts.push('<text x="203" y="198" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">最终积 [X×Y]补 = ' + step.A + ' ' + step.Q.slice(0, 3) + '（最后一步不移位！）</text>');
+        }
+
+        // A cells
+        for (var i = 0; i < 5; i++) {
+          var isSign = i < 2;
+          var fill = isFinal ? '#ffffff' : (isSign ? '#f5f3ff' : '#ffffff');
+          var stroke = isFinal ? '#059669' : (isSign ? '#7c3aed' : '#94a3b8');
+          if (isAddPhase && !isZero && !isFinal) {
+            fill = isAddX ? '#eff6ff' : '#fffbeb';
+            stroke = aluColor;
+          }
+          parts.push('<rect x="' + aXs[i] + '" y="' + yCell + '" width="' + cellW + '" height="' + cellH + '" rx="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + ((isSign || isAddPhase) ? 1.8 : 1.2) + '"/>');
+          parts.push('<text x="' + (aXs[i] + 20) + '" y="' + (yCell + 29) + '" text-anchor="middle" font-size="18" font-weight="800" font-family="monospace" fill="#0f172a">' + step.A[i] + '</text>');
+          parts.push('<text x="' + (aXs[i] + 20) + '" y="' + (yCell + 60) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (isSign ? '#7c3aed' : '#64748b') + '">' + aLabels[i] + '</text>');
+        }
+
+        // Q cells
+        for (var j = 0; j < 4; j++) {
+          var isQ0 = (j === 3);
+          var isProdQ = (isFinal && j < 3);
+          var qFill = isProdQ ? '#ffffff' : (isQ0 ? '#eff6ff' : '#f8fafc');
+          var qStroke = isProdQ ? '#059669' : (isQ0 ? '#2563eb' : '#cbd5e1');
+          parts.push('<rect x="' + qXs[j] + '" y="' + yCell + '" width="' + cellW + '" height="' + cellH + '" rx="7" fill="' + qFill + '" stroke="' + qStroke + '" stroke-width="' + ((isQ0 || isProdQ) ? 2 : 1.2) + '"/>');
+          parts.push('<text x="' + (qXs[j] + 20) + '" y="' + (yCell + 29) + '" text-anchor="middle" font-size="18" font-weight="800" font-family="monospace" fill="#0f172a">' + step.Q[j] + '</text>');
+          parts.push('<text x="' + (qXs[j] + 20) + '" y="' + (yCell + 60) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (isQ0 ? '#2563eb' : '#64748b') + '">' + qLabels[j] + '</text>');
+        }
+
+        // Q_{-1} cell
+        parts.push('<rect x="' + qmX + '" y="' + yCell + '" width="' + cellW + '" height="' + cellH + '" rx="7" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>');
+        parts.push('<text x="' + (qmX + 20) + '" y="' + (yCell + 29) + '" text-anchor="middle" font-size="18" font-weight="800" font-family="monospace" fill="#0f172a">' + step.Qm1 + '</text>');
+        parts.push('<text x="' + (qmX + 20) + '" y="' + (yCell + 60) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#7c3aed">Q₋₁</text>');
+
+        // Shift animation arrows & glowing dots during shift phase
+        if (isShift) {
+          // Self-loop on S1 (arithmetic sign extension)
+          parts.push('<path d="M 30 116 C 30 92, 54 92, 54 114" fill="none" stroke="#059669" stroke-width="2.2" class="flow-line" marker-end="url(#arrGreen)"/>');
+          // Right shift bar below cells
+          parts.push('<path d="M 42 186 L 462 186" fill="none" stroke="#059669" stroke-width="3" class="flow-line" marker-end="url(#arrGreen)"/>');
+          parts.push('<circle cx="150" cy="186" r="5" fill="#059669" class="pulse-dot"/>');
+          parts.push('<circle cx="290" cy="186" r="5" fill="#059669" class="pulse-dot"/>');
+          parts.push('<circle cx="420" cy="186" r="5" fill="#059669" class="pulse-dot"/>');
+          parts.push('<text x="250" y="205" text-anchor="middle" font-size="12" font-weight="800" fill="#059669">算术右移 1 位：S₁ 符号不变，A₀ → Q₃，Q₀ → Q₋₁</text>');
+        }
+
+        // Bottom: Booth Check Unit (Q0, Q_{-1})
+        var yCtrl = 226;
+        parts.push('<rect x="24" y="' + yCtrl + '" width="452" height="96" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>');
+        parts.push('<text x="42" y="' + (yCtrl + 24) + '" font-size="12.5" font-weight="800" fill="#0f172a">Booth 判别逻辑：检查 (Q₀, Q₋₁)</text>');
+
+        // Glowing probe lines from Q0 and Q_{-1} down to Booth Check Unit
+        var probeActive = isAddPhase || step.phase === 'init';
+        if (probeActive) {
+          parts.push('<path d="M 407 180 L 407 ' + yCtrl + '" fill="none" stroke="#2563eb" stroke-width="2.2" class="flow-line" marker-end="url(#arrBlue)"/>');
+          parts.push('<path d="M 462 180 L 462 ' + yCtrl + '" fill="none" stroke="#7c3aed" stroke-width="2.2" class="flow-line" marker-end="url(#arrBlue)"/>');
+          parts.push('<circle cx="407" cy="202" r="5" fill="#2563eb" class="pulse-dot"/>');
+          parts.push('<circle cx="462" cy="202" r="5" fill="#7c3aed" class="pulse-dot"/>');
+        }
+
+        // 3 Rule Chips inside Booth Check Unit
+        var chips = [
+          { pair: '01', label: '01 → +[X]补', active: isAddX, color: '#2563eb', bg: '#eff6ff' },
+          { pair: '10', label: '10 → +[-X]补', active: isAddNegX, color: '#d97706', bg: '#fffbeb' },
+          { pair: '00/11', label: '00 / 11 → +0', active: isZero, color: '#059669', bg: '#ecfdf5' }
+        ];
+
+        for (var c = 0; c < 3; c++) {
+          var cx = 40 + c * 144;
+          var ch = chips[c];
+          parts.push('<rect x="' + cx + '" y="' + (yCtrl + 36) + '" width="132" height="44" rx="8" fill="' + (ch.active ? ch.bg : '#ffffff') + '" stroke="' + (ch.active ? ch.color : '#cbd5e1') + '" stroke-width="' + (ch.active ? 2.2 : 1.2) + '"/>');
+          parts.push('<text x="' + (cx + 66) + '" y="' + (yCtrl + 62) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="' + (ch.active ? ch.color : '#475569') + '">' + ch.label + '</text>');
+        }
+
+        // Current pair badge top-right inside control box
+        var pairText = isShift ? ('右移后新判别位: ' + step.pair) : ('当前 (Q₀, Q₋₁) = ' + step.pair);
+        parts.push('<text x="462" y="' + (yCtrl + 24) + '" text-anchor="end" font-size="12" font-weight="800" font-family="monospace" fill="#2563eb">' + pairText + '</text>');
+
+        svg.innerHTML = parts.join('');
+      }
+
+      // --- Render 2-Sign-Bit Overflow SVG ---
+      function renderOverflowSvg(step) {
+        var svg = document.getElementById('mainSvg');
+        svg.setAttribute('viewBox', '0 0 500 330');
+
+        var parts = [];
+        parts.push('<rect x="0" y="0" width="500" height="330" fill="#ffffff"/>');
+        parts.push(
+          '<defs>' +
+          '<marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/></marker>' +
+          '<marker id="arrAmber2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/></marker>' +
+          '<marker id="arrBlue2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>' +
+          '<marker id="arrGreen2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>' +
+          '</defs>'
+        );
+
+        var colXs = [132, 198, 282, 348, 414];
+        var colNames = ['S₁(高位)', 'S₂(低位)', 'b₂(最高数)', 'b₁', 'b₀'];
+
+        // Highlight double sign zone background
+        parts.push('<rect x="116" y="12" width="132" height="196" rx="10" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.2"/>');
+        parts.push('<text x="182" y="28" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7c3aed">双符号位区</text>');
+
+        // Dashed divider between sign bits and numeric bits
+        parts.push('<line x1="262" y1="14" x2="262" y2="210" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>');
+
+        // Column headers
+        for (var i = 0; i < 5; i++) {
+          var isActiveCol = step.activeCols.indexOf(i) !== -1;
+          parts.push('<text x="' + (colXs[i] + 22) + '" y="48" text-anchor="middle" font-size="11.5" font-weight="' + (isActiveCol ? '800' : '700') + '" fill="' + (i < 2 ? '#7c3aed' : (isActiveCol ? '#2563eb' : '#475569')) + '">' + colNames[i] + '</text>');
+        }
+
+        // Row labels
+        parts.push('<text x="18" y="83" font-size="12.5" font-weight="800" fill="#0f172a">[X]补 (' + state.X + ')</text>');
+        parts.push('<text x="18" y="131" font-size="12.5" font-weight="800" fill="#0f172a">[Y]补 (' + state.Y + ')</text>');
+        parts.push('<text x="18" y="191" font-size="12.5" font-weight="800" fill="#2563eb">[X+Y]补</text>');
+
+        // Plus sign
+        parts.push('<text x="98" y="131" text-anchor="middle" font-size="18" font-weight="800" fill="#475569">+</text>');
+
+        // Draw X and Y bit boxes
+        for (var c = 0; c < 5; c++) {
+          var xActive = step.activeCols.indexOf(c) !== -1;
+          var bStroke = xActive ? '#2563eb' : '#cbd5e1';
+          var bFill = xActive ? '#eff6ff' : '#ffffff';
+
+          parts.push('<rect x="' + colXs[c] + '" y="58" width="44" height="36" rx="7" fill="' + bFill + '" stroke="' + bStroke + '" stroke-width="' + (xActive ? 2 : 1.2) + '"/>');
+          parts.push('<text x="' + (colXs[c] + 22) + '" y="82" text-anchor="middle" font-size="17" font-weight="800" font-family="monospace" fill="#0f172a">' + step.xBin[c] + '</text>');
+
+          parts.push('<rect x="' + colXs[c] + '" y="106" width="44" height="36" rx="7" fill="' + bFill + '" stroke="' + bStroke + '" stroke-width="' + (xActive ? 2 : 1.2) + '"/>');
+          parts.push('<text x="' + (colXs[c] + 22) + '" y="130" text-anchor="middle" font-size="17" font-weight="800" font-family="monospace" fill="#0f172a">' + step.yBin[c] + '</text>');
+        }
+
+        // Addition line
+        parts.push('<line x1="92" y1="154" x2="470" y2="154" stroke="#0f172a" stroke-width="2"/>');
+
+        // Carry arrows between columns (from right to left)
+        if (step.stage >= 1) {
+          // Carry from b0(4)->b1(3) and b1(3)->b2(2)
+          var c4 = step.carries[4];
+          var c3 = step.carries[3];
+          parts.push('<path d="M 414 150 Q 403 136 392 150" fill="none" stroke="' + (c4 ? '#d97706' : '#94a3b8') + '" stroke-width="' + (c4 ? 2.2 : 1.2) + '"/>');
+          parts.push('<text x="403" y="143" text-anchor="middle" font-size="11" font-weight="800" fill="' + (c4 ? '#d97706' : '#64748b') + '">C' + c4 + '</text>');
+
+          parts.push('<path d="M 348 150 Q 337 136 326 150" fill="none" stroke="' + (c3 ? '#d97706' : '#94a3b8') + '" stroke-width="' + (c3 ? 2.2 : 1.2) + '"/>');
+          parts.push('<text x="337" y="143" text-anchor="middle" font-size="11" font-weight="800" fill="' + (c3 ? '#d97706' : '#64748b') + '">C' + c3 + '</text>');
+        }
+
+        if (step.stage >= 2) {
+          // Critical carry from b2(2) into S2(1)!
+          var c2 = step.carries[2];
+          var c2Color = c2 ? '#dc2626' : '#059669';
+          parts.push('<path d="M 282 150 Q 262 124 242 150" fill="none" stroke="' + c2Color + '" stroke-width="2.8" class="flow-line" marker-end="url(#' + (c2 ? 'arrRed' : 'arrGreen2') + ')"/>');
+          parts.push('<circle cx="262" cy="136" r="5" fill="' + c2Color + '" class="pulse-dot"/>');
+          parts.push('<text x="262" y="122" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + c2Color + '">进位=' + c2 + '</text>');
+        }
+
+        if (step.stage >= 3) {
+          // Carry from S2(1) to S1(0)
+          var c1 = step.carries[1];
+          parts.push('<path d="M 198 150 Q 187 136 176 150" fill="none" stroke="' + (c1 ? '#d97706' : '#94a3b8') + '" stroke-width="' + (c1 ? 2.2 : 1.2) + '"/>');
+          parts.push('<text x="187" y="143" text-anchor="middle" font-size="11" font-weight="800" fill="' + (c1 ? '#d97706' : '#64748b') + '">C' + c1 + '</text>');
+        }
+
+        // Sum bit boxes
+        for (var s = 0; s < 5; s++) {
+          var shown = step.revealedCols.indexOf(s) !== -1;
+          var isSignCol = s < 2;
+          var sFill = '#ffffff';
+          var sStroke = '#cbd5e1';
+          if (shown && isSignCol) {
+            if (step.stage >= 4) {
+              sFill = step.overflow ? '#fef2f2' : '#ecfdf5';
+              sStroke = step.overflow ? '#dc2626' : '#059669';
+            } else {
+              sFill = '#eff6ff';
+              sStroke = '#2563eb';
+            }
+          } else if (shown) {
+            sFill = '#f8fafc';
+            sStroke = '#64748b';
+          }
+
+          parts.push('<rect x="' + colXs[s] + '" y="164" width="44" height="38" rx="7" fill="' + sFill + '" stroke="' + sStroke + '" stroke-width="' + ((shown && isSignCol) ? 2.2 : 1.3) + '"/>');
+          parts.push('<text x="' + (colXs[s] + 22) + '" y="189" text-anchor="middle" font-size="18" font-weight="800" font-family="monospace" fill="' + (shown ? '#0f172a' : '#cbd5e1') + '">' + (shown ? step.sumBits[s] : '?') + '</text>');
+        }
+
+        // Bottom: XOR Overflow Detector
+        var yXor = 232;
+        var xorReady = step.stage >= 4;
+        var xorStroke = !xorReady ? '#cbd5e1' : (step.overflow ? '#dc2626' : '#059669');
+        var xorBg = !xorReady ? '#f8fafc' : (step.overflow ? '#fef2f2' : '#ecfdf5');
+        var xorTextCol = !xorReady ? '#475569' : (step.overflow ? '#dc2626' : '#059669');
+
+        // Wires from S1 and S2 down to XOR box
+        if (step.stage >= 3) {
+          parts.push('<path d="M 154 202 L 154 ' + yXor + '" fill="none" stroke="' + xorStroke + '" stroke-width="2.2" class="flow-line"/>');
+          parts.push('<path d="M 220 202 L 220 ' + yXor + '" fill="none" stroke="' + xorStroke + '" stroke-width="2.2" class="flow-line"/>');
+          if (xorReady) {
+            parts.push('<circle cx="154" cy="217" r="5" fill="' + xorStroke + '" class="pulse-dot"/>');
+            parts.push('<circle cx="220" cy="217" r="5" fill="' + xorStroke + '" class="pulse-dot"/>');
+          }
+        }
+
+        parts.push('<rect x="24" y="' + yXor + '" width="452" height="82" rx="12" fill="' + xorBg + '" stroke="' + xorStroke + '" stroke-width="' + (xorReady ? 2.2 : 1.3) + '"/>');
+        parts.push('<text x="42" y="' + (yXor + 27) + '" font-size="13" font-weight="800" fill="' + xorTextCol + '">溢出判别门：V = S₁ ⊕ S₂</text>');
+
+        var xorExpr = xorReady
+          ? ('S₁(' + step.sumBits[0] + ') ⊕ S₂(' + step.sumBits[1] + ') = ' + (step.overflow ? '1' : '0') + '  →  ' + step.statusTitle)
+          : '等待完成双符号位相加后送入异或门判别...';
+        parts.push('<text x="42" y="' + (yXor + 50) + '" font-size="13.5" font-weight="800" fill="#0f172a">' + xorExpr + '</text>');
+
+        var trueLine = '4 位补码表示范围 [-8, +7]；当前十进制真值：' + state.X + ' + (' + state.Y + ') = ' + (state.X + state.Y);
+        parts.push('<text x="42" y="' + (yXor + 71) + '" font-size="11.5" font-weight="600" fill="#475569">' + trueLine + '</text>');
+
+        svg.innerHTML = parts.join('');
+      }
+
+      // --- Render Rule Legend ---
+      function renderRuleLegend(step) {
+        var box = document.getElementById('ruleLegend');
+        if (state.mode === 'booth') {
+          var hl01 = step.action === 'addX' ? ' hl-blue' : '';
+          var hl10 = step.action === 'addNegX' ? ' hl-amber' : '';
+          var hl00 = step.action === 'zero' ? ' hl-green' : '';
+          var hlSh = step.action === 'shift' ? ' hl-green' : '';
+          box.innerHTML =
+            '<div class="rule-item' + hl01 + '"><span class="rule-key">01</span> → 部分积 + [X]补</div>' +
+            '<div class="rule-item' + hl10 + '"><span class="rule-key">10</span> → 部分积 + [-X]补</div>' +
+            '<div class="rule-item' + hl00 + '"><span class="rule-key">00 / 11</span> → 部分积 + 0</div>' +
+            '<div class="rule-item' + hlSh + '"><span class="rule-key">右移</span> → 前 n 步算术右移，末步不移</div>';
+        } else {
+          var sp = step.stage >= 4 ? step.signPair : '';
+          box.innerHTML =
+            '<div class="rule-item' + (sp === '00' ? ' hl-green' : '') + '"><span class="rule-key">00</span> → 正常正数（无溢出）</div>' +
+            '<div class="rule-item' + (sp === '11' ? ' hl-green' : '') + '"><span class="rule-key">11</span> → 正常负数（无溢出）</div>' +
+            '<div class="rule-item' + (sp === '01' ? ' hl-red' : '') + '"><span class="rule-key">01</span> → 正溢出（&gt; +7）</div>' +
+            '<div class="rule-item' + (sp === '10' ? ' hl-red' : '') + '"><span class="rule-key">10</span> → 负溢出（&lt; -8）</div>';
+        }
+      }
+
+      // --- Render Mental Math Table & Summary ---
+      function renderMathCard(boothData, ovfData) {
+        var titleEl = document.getElementById('mathCardTitle');
+        var sumEl = document.getElementById('mathSummary');
+        var wrapEl = document.getElementById('traceTableWrap');
+
+        if (state.mode === 'booth') {
+          titleEl.textContent = '408 整数心算跟踪表（X = ' + state.X + ', Y = ' + state.Y + '）';
+          sumEl.innerHTML =
+            '<div class="kv-box"><div class="kv-label">[X]补 (5位)</div><div class="kv-val">' + boothData.xComp + '</div></div>' +
+            '<div class="kv-box"><div class="kv-label">[-X]补 (5位)</div><div class="kv-val">' + boothData.negXComp + '</div></div>' +
+            '<div class="kv-box"><div class="kv-label">[Y]补 (4位)</div><div class="kv-val">' + boothData.yComp + '</div></div>';
+
+          var activeRow = state.steps[state.stepIdx] ? state.steps[state.stepIdx].traceRow : -1;
+          var rows = [];
+          rows.push('<table class="trace"><thead><tr><th>步骤</th><th>Q₀Q₋₁</th><th>操作</th><th>A (5位)</th><th>Q (4位)</th><th>Q₋₁</th></tr></thead><tbody>');
+          for (var i = 0; i < boothData.trace.length; i++) {
+            var tr = boothData.trace[i];
+            var cls = '';
+            if (i === activeRow) cls = ' class="active-row"';
+            else if (tr.isFinal) cls = ' class="final-row"';
+            rows.push(
+              '<tr' + cls + '>' +
+              '<td>' + tr.step + '</td>' +
+              '<td>' + tr.pair + '</td>' +
+              '<td class="op-cell">' + tr.op + '</td>' +
+              '<td>' + tr.A + '</td>' +
+              '<td>' + tr.Q + '</td>' +
+              '<td>' + tr.Qm1 + '</td>' +
+              '</tr>'
+            );
+          }
+          rows.push('</tbody></table>');
+          wrapEl.innerHTML = rows.join('');
+        } else {
+          titleEl.textContent = '双符号位加法心算核对（X = ' + state.X + ', Y = ' + state.Y + '）';
+          sumEl.innerHTML =
+            '<div class="kv-box"><div class="kv-label">[X]补 (双符号)</div><div class="kv-val">' + fmtDoubleSign(ovfData.xBin) + '</div></div>' +
+            '<div class="kv-box"><div class="kv-label">[Y]补 (双符号)</div><div class="kv-val">' + fmtDoubleSign(ovfData.yBin) + '</div></div>' +
+            '<div class="kv-box"><div class="kv-label">[X+Y]补</div><div class="kv-val">' + fmtDoubleSign(ovfData.sumStr) + '</div></div>';
+
+          wrapEl.innerHTML =
+            '<table class="trace"><thead><tr><th>位权</th><th>S₁</th><th>S₂</th><th>b₂ (4)</th><th>b₁ (2)</th><th>b₀ (1)</th></tr></thead><tbody>' +
+            '<tr><td class="op-cell">[X]补</td><td>' + ovfData.xBin[0] + '</td><td>' + ovfData.xBin[1] + '</td><td>' + ovfData.xBin[2] + '</td><td>' + ovfData.xBin[3] + '</td><td>' + ovfData.xBin[4] + '</td></tr>' +
+            '<tr><td class="op-cell">[Y]补</td><td>' + ovfData.yBin[0] + '</td><td>' + ovfData.yBin[1] + '</td><td>' + ovfData.yBin[2] + '</td><td>' + ovfData.yBin[3] + '</td><td>' + ovfData.yBin[4] + '</td></tr>' +
+            '<tr class="final-row"><td class="op-cell">和</td><td>' + ovfData.sumStr[0] + '</td><td>' + ovfData.sumStr[1] + '</td><td>' + ovfData.sumStr[2] + '</td><td>' + ovfData.sumStr[3] + '</td><td>' + ovfData.sumStr[4] + '</td></tr>' +
+            '</tbody></table>';
+        }
+      }
+
+      // --- Master Render ---
+      function render() {
+        var boothData = buildBoothData(state.X, state.Y);
+        var ovfData = buildOverflowData(state.X, state.Y);
+
+        state.steps = (state.mode === 'booth') ? boothData.steps : ovfData.steps;
+        if (state.stepIdx >= state.steps.length) state.stepIdx = state.steps.length - 1;
+        if (state.stepIdx < 0) state.stepIdx = 0;
+
+        var step = state.steps[state.stepIdx];
+
+        // Tabs
+        document.getElementById('tabBooth').classList.toggle('active', state.mode === 'booth');
+        document.getElementById('tabOverflow').classList.toggle('active', state.mode === 'overflow');
+        document.getElementById('stageTitle').textContent = state.mode === 'booth'
+          ? 'Booth 补码一位乘数据通路'
+          : '双符号位变形补码加法与溢出判别';
+
+        // Step pill & progress
+        document.getElementById('stepPill').textContent = '第 ' + (state.stepIdx + 1) + ' / ' + state.steps.length + ' 步';
+        var pct = ((state.stepIdx + 1) / state.steps.length) * 100;
+        document.getElementById('progressFill').style.width = pct.toFixed(1) + '%';
+
+        // SVG
+        if (state.mode === 'booth') {
+          renderBoothSvg(step);
+        } else {
+          renderOverflowSvg(step);
+        }
+
+        // Step description
+        var descEl = document.getElementById('stepDesc');
+        descEl.className = 'step-desc' + (step.tone && step.tone !== 'normal' ? (' ' + step.tone) : '');
+        document.getElementById('stepHeading').textContent = step.heading;
+        document.getElementById('stepBody').textContent = step.body;
+
+        // Controls disabled state
+        document.getElementById('btnPrev').disabled = (state.stepIdx === 0);
+        document.getElementById('btnNext').disabled = (state.stepIdx === state.steps.length - 1);
+
+        // Rule legend & math table
+        renderRuleLegend(step);
+        renderMathCard(boothData, ovfData);
+
+        // Sandbox live display
+        document.getElementById('xVal').textContent = String(state.X);
+        document.getElementById('yVal').textContent = String(state.Y);
+        document.getElementById('xBinBadge').textContent = boothData.xComp;
+        document.getElementById('yBinBadge').textContent = toTwos(state.Y, 5);
+
+        document.getElementById('resBoothDec').textContent = state.X + ' × ' + state.Y + ' = ' + (state.X * state.Y);
+        document.getElementById('resBoothBin').textContent = '[积]补 = ' + boothData.prodSingle + ' (双符 ' + boothData.prodDouble + ')';
+
+        var ovfTextEl = document.getElementById('resOvfStatus');
+        ovfTextEl.textContent = ovfData.statusTitle;
+        ovfTextEl.style.color = ovfData.overflow ? '#dc2626' : '#059669';
+        document.getElementById('resOvfBin').textContent = '和 = ' + fmtDoubleSign(ovfData.sumStr) + ' (真值 ' + ovfData.trueSum + ')';
+
+        // Preset highlight
+        var btns = document.querySelectorAll('.preset-btn');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].classList.toggle('active', btns[i].getAttribute('data-preset') === state.activePreset);
+        }
+      }
+
+      // --- Auto-play ---
+      function stopPlay() {
+        if (state.timer) {
+          clearInterval(state.timer);
+          state.timer = null;
+        }
+        var btn = document.getElementById('btnPlay');
+        btn.textContent = '自动播放';
+        btn.classList.remove('playing');
+      }
+
+      function togglePlay() {
+        if (state.timer) {
+          stopPlay();
+          return;
+        }
+        if (state.stepIdx >= state.steps.length - 1) {
+          state.stepIdx = 0;
+          render();
+        }
+        var btn = document.getElementById('btnPlay');
+        btn.textContent = '暂停';
+        btn.classList.add('playing');
+        state.timer = setInterval(function () {
+          if (state.stepIdx < state.steps.length - 1) {
+            state.stepIdx++;
+            render();
+          } else {
+            stopPlay();
+          }
+        }, 1450);
+      }
+
+      // --- Event Listeners ---
+      document.getElementById('tabBooth').addEventListener('click', function () {
+        stopPlay();
+        state.mode = 'booth';
+        state.stepIdx = 0;
+        render();
+      });
+
+      document.getElementById('tabOverflow').addEventListener('click', function () {
+        stopPlay();
+        state.mode = 'overflow';
+        state.stepIdx = 0;
+        render();
+      });
+
+      document.getElementById('btnPrev').addEventListener('click', function () {
+        stopPlay();
+        if (state.stepIdx > 0) {
+          state.stepIdx--;
+          render();
+        }
+      });
+
+      document.getElementById('btnNext').addEventListener('click', function () {
+        stopPlay();
+        if (state.stepIdx < state.steps.length - 1) {
+          state.stepIdx++;
+          render();
+        }
+      });
+
+      document.getElementById('btnPlay').addEventListener('click', togglePlay);
+
+      document.getElementById('btnReset').addEventListener('click', function () {
+        stopPlay();
+        state.stepIdx = 0;
+        render();
+      });
+
+      document.getElementById('btnLoadClassic').addEventListener('click', function () {
+        stopPlay();
+        state.X = -5;
+        state.Y = 3;
+        state.mode = 'booth';
+        state.activePreset = 'booth1';
+        state.stepIdx = 0;
+        render();
+      });
+
+      function clamp(v) {
+        return Math.max(-7, Math.min(7, v));
+      }
+
+      document.getElementById('xDec').addEventListener('click', function () {
+        stopPlay();
+        state.X = clamp(state.X - 1);
+        state.activePreset = '';
+        state.stepIdx = 0;
+        render();
+      });
+
+      document.getElementById('xInc').addEventListener('click', function () {
+        stopPlay();
+        state.X = clamp(state.X + 1);
+        state.activePreset = '';
+        state.stepIdx = 0;
+        render();
+      });
+
+      document.getElementById('yDec').addEventListener('click', function () {
+        stopPlay();
+        state.Y = clamp(state.Y - 1);
+        state.activePreset = '';
+        state.stepIdx = 0;
+        render();
+      });
+
+      document.getElementById('yInc').addEventListener('click', function () {
+        stopPlay();
+        state.Y = clamp(state.Y + 1);
+        state.activePreset = '';
+        state.stepIdx = 0;
+        render();
+      });
+
+      var presetMap = {
+        booth1: { X: -5, Y: 3, mode: 'booth' },
+        booth2: { X: -6, Y: -3, mode: 'booth' },
+        ovfPos: { X: 5, Y: 4, mode: 'overflow' },
+        ovfNeg: { X: -5, Y: -5, mode: 'overflow' }
+      };
+
+      var presetButtons = document.querySelectorAll('.preset-btn');
+      for (var p = 0; p < presetButtons.length; p++) {
+        presetButtons[p].addEventListener('click', function () {
+          stopPlay();
+          var key = this.getAttribute('data-preset');
+          var cfg = presetMap[key];
+          if (cfg) {
+            state.X = cfg.X;
+            state.Y = cfg.Y;
+            state.mode = cfg.mode;
+            state.activePreset = key;
+            state.stepIdx = 0;
+            render();
+          }
+        });
+      }
+
+      // Initial render
+      render();
+    })();
+  </script>
+</body>
+</html>

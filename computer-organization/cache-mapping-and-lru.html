@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 计算机组成原理：Cache 三种映射与 LRU 替换交互动画</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --blue-bd: #bfdbfe;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-bd: #bbf7d0;
+    --rose: #e11d48;
+    --rose-bg: #fff1f2;
+    --rose-bd: #fecdd3;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --amber-bd: #fde68a;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --purple-bd: #ddd6fe;
+  }
+
+  html, body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+    font-size: 15px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+
+  header {
+    text-align: center;
+    padding: 8px 4px 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 14px;
+  }
+
+  .badge-top {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-bg);
+    border: 1px solid var(--blue-bd);
+    border-radius: 999px;
+    padding: 3px 10px;
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Mode Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .tab-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 6px;
+    border-radius: 10px;
+    cursor: pointer;
+    min-height: 44px;
+    transition: all 0.18s ease;
+    line-height: 1.25;
+  }
+
+  .tab-btn.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  /* SVG Stage */
+  .svg-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  svg#arch-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Step Narration */
+  .narration {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .narration.hit {
+    border-left-color: var(--green);
+    background: var(--green-bg);
+  }
+
+  .narration.miss {
+    border-left-color: var(--rose);
+    background: var(--rose-bg);
+  }
+
+  .narration.evict {
+    border-left-color: var(--amber);
+    background: var(--amber-bg);
+  }
+
+  .step-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .step-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .step-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--blue-bg);
+    color: var(--blue);
+    white-space: nowrap;
+  }
+
+  .step-badge.hit { background: var(--green); color: #fff; }
+  .step-badge.miss { background: var(--rose); color: #fff; }
+  .step-badge.evict { background: var(--amber); color: #fff; }
+
+  .step-desc {
+    font-size: 13.5px;
+    color: #1e293b;
+    line-height: 1.55;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .ctrl-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 10px;
+    min-height: 44px;
+    padding: 8px 4px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  .ctrl-btn:active {
+    transform: scale(0.97);
+  }
+
+  .ctrl-btn.primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+  }
+
+  .ctrl-btn.playing {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #ffffff;
+  }
+
+  .ctrl-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  /* Mental Math Section */
+  .math-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .math-box:last-child {
+    margin-bottom: 0;
+  }
+
+  .math-sub {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .math-kv {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .kv-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+
+  .kv-label {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .kv-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--blue);
+  }
+
+  .math-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    margin-top: 4px;
+  }
+
+  .math-table th, .math-table td {
+    border: 1px solid var(--border);
+    padding: 6px 4px;
+    text-align: center;
+  }
+
+  .math-table th {
+    background: var(--card);
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .chip-tag { color: var(--purple); font-weight: 800; }
+  .chip-idx { color: var(--blue); font-weight: 800; }
+  .chip-off { color: var(--green); font-weight: 800; }
+
+  .policy-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 8px 0;
+  }
+
+  .policy-btn {
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    border-radius: 8px;
+    padding: 8px 6px;
+    min-height: 40px;
+    cursor: pointer;
+  }
+
+  .policy-btn.active {
+    border-color: var(--blue);
+    background: var(--blue-bg);
+    color: var(--blue);
+  }
+
+  .formula-highlight {
+    background: var(--blue-bg);
+    border: 1px dashed var(--blue-bd);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .formula-big {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--blue);
+    margin-top: 2px;
+  }
+
+  /* Sandbox */
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .preset-btn {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-height: 36px;
+  }
+
+  .preset-btn:active {
+    background: var(--blue-bg);
+    border-color: var(--blue);
+  }
+
+  .sb-input-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .sb-input {
+    flex: 1;
+    min-width: 0;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 44px;
+  }
+
+  .sb-input:focus {
+    outline: none;
+    border-color: var(--blue);
+  }
+
+  .quick-blocks {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .qb-btn {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 6px;
+    min-height: 34px;
+    cursor: pointer;
+  }
+
+  .qb-btn:active {
+    background: var(--blue);
+    color: #ffffff;
+  }
+
+  .sb-actions {
+    display: grid;
+    grid-template-columns: 1.1fr 1.1fr 0.8fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .sb-progress {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+
+  .compare-stack {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .sim-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+  }
+
+  .sim-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .sim-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .sim-rate {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--blue-bg);
+    color: var(--blue);
+  }
+
+  .sim-stats {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .cache-mini {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .cache-mini th, .cache-mini td {
+    border: 1px solid var(--border);
+    padding: 5px 4px;
+    text-align: center;
+  }
+
+  .cache-mini th {
+    background: var(--card);
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .row-hit { background: var(--green-bg) !important; font-weight: 700; }
+  .row-miss { background: var(--rose-bg) !important; font-weight: 700; }
+  .row-evict { background: var(--amber-bg) !important; font-weight: 700; }
+
+  .log-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    max-height: 210px;
+    overflow-y: auto;
+  }
+
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .log-table th, .log-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 6px 4px;
+    text-align: center;
+  }
+
+  .log-table th {
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .tag-hit {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--green-bg);
+    color: var(--green);
+    border: 1px solid var(--green-bd);
+    font-weight: 700;
+  }
+
+  .tag-cold {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--blue-bg);
+    color: var(--blue);
+    border: 1px solid var(--blue-bd);
+    font-weight: 700;
+  }
+
+  .tag-conflict {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--rose-bg);
+    color: var(--rose);
+    border: 1px solid var(--rose-bd);
+    font-weight: 700;
+  }
+
+  .tag-lru {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--amber-bg);
+    color: var(--amber);
+    border: 1px solid var(--amber-bd);
+    font-weight: 700;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--subtle);
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge-top">考研 408 · 计算机组成原理</div>
+    <h1>Cache 三种映射与 LRU 替换交互动画</h1>
+    <div class="subtitle">主存 64B · Cache 16B（4行）· 块大小 4B · 点击逐步演示</div>
+  </header>
+
+  <!-- 3 Mode Tabs -->
+  <div class="tabs" role="tablist">
+    <button id="tab-direct" class="tab-btn active" type="button">① 直接映射</button>
+    <button id="tab-full" class="tab-btn" type="button">② 全相联映射</button>
+    <button id="tab-set2" class="tab-btn" type="button">③ 2路组相联<br>+ LRU</button>
+  </div>
+
+  <!-- Dynamic Architecture & Step Walkthrough -->
+  <section class="card">
+    <div class="card-title">
+      <span>动态硬件架构与信号路径</span>
+      <span id="step-counter" class="pill">步骤 1 / 5</span>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="arch-svg" viewBox="0 0 480 416" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cache 映射与比较器硬件架构图">
+        <defs>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#16a34a"/>
+          </marker>
+          <marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+        </defs>
+
+        <!-- Background -->
+        <rect x="0" y="0" width="480" height="416" fill="#ffffff"/>
+
+        <!-- Top: Main Memory Address Split Bar -->
+        <text id="addr-banner-text" x="240" y="20" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">主存 6 位物理地址拆分（直接映射）</text>
+
+        <!-- Tag Field -->
+        <rect id="addr-tag-rect" x="30" y="30" width="140" height="46" rx="7" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+        <text id="addr-tag-label" x="100" y="47" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6d28d9">标记 Tag (2位)</text>
+        <text id="addr-tag-val" x="100" y="66" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">--</text>
+
+        <!-- Index Field -->
+        <rect id="addr-idx-rect" x="176" y="30" width="140" height="46" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <text id="addr-idx-label" x="246" y="47" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">行号 Index (2位)</text>
+        <text id="addr-idx-val" x="246" y="66" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">--</text>
+
+        <!-- Offset Field -->
+        <rect id="addr-off-rect" x="322" y="30" width="128" height="46" rx="7" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+        <text id="addr-off-label" x="386" y="47" text-anchor="middle" font-size="11.5" font-weight="700" fill="#15803d">块内偏移 (2位)</text>
+        <text id="addr-off-val" x="386" y="66" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">00</text>
+
+        <!-- Middle: Cache Table Header -->
+        <text x="18" y="106" font-size="12" font-weight="800" fill="#334155">Cache 存储体（4行 × 4B = 16B）</text>
+        <text x="392" y="106" text-anchor="middle" font-size="12" font-weight="800" fill="#334155">Tag 比较器</text>
+
+        <!-- Table Column Headers -->
+        <rect x="16" y="114" width="320" height="24" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="45" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">行/组</text>
+        <text x="88" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">V</text>
+        <text x="136" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">Tag</text>
+        <text x="218" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">数据块 Data</text>
+        <text x="302" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">LRU</text>
+
+        <!-- Optional 2-Way Set Group Outlines -->
+        <rect id="set-bg-0" x="12" y="141" width="328" height="90" rx="8" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="4,3" opacity="0"/>
+        <text id="set-label-0" x="18" y="139" font-size="10.5" font-weight="800" fill="#2563eb" opacity="0">组 0</text>
+        <rect id="set-bg-1" x="12" y="237" width="328" height="90" rx="8" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="4,3" opacity="0"/>
+        <text id="set-label-1" x="18" y="235" font-size="10.5" font-weight="800" fill="#2563eb" opacity="0">组 1</text>
+
+        <!-- 4 Cache Rows -->
+        <!-- Row 0 -->
+        <rect id="row-bg-0" x="16" y="144" width="320" height="40" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text id="row-idx-0" x="45" y="168" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">行0</text>
+        <text id="row-v-0" x="88" y="168" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">0</text>
+        <text id="row-tag-0" x="136" y="168" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">--</text>
+        <text id="row-data-0" x="218" y="168" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">空</text>
+        <text id="row-lru-0" x="302" y="168" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748b">—</text>
+
+        <!-- Row 1 -->
+        <rect id="row-bg-1" x="16" y="188" width="320" height="40" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text id="row-idx-1" x="45" y="212" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">行1</text>
+        <text id="row-v-1" x="88" y="212" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">0</text>
+        <text id="row-tag-1" x="136" y="212" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">--</text>
+        <text id="row-data-1" x="218" y="212" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">空</text>
+        <text id="row-lru-1" x="302" y="212" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748b">—</text>
+
+        <!-- Row 2 -->
+        <rect id="row-bg-2" x="16" y="240" width="320" height="40" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text id="row-idx-2" x="45" y="264" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">行2</text>
+        <text id="row-v-2" x="88" y="264" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">0</text>
+        <text id="row-tag-2" x="136" y="264" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">--</text>
+        <text id="row-data-2" x="218" y="264" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">空</text>
+        <text id="row-lru-2" x="302" y="264" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748b">—</text>
+
+        <!-- Row 3 -->
+        <rect id="row-bg-3" x="16" y="284" width="320" height="40" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text id="row-idx-3" x="45" y="308" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">行3</text>
+        <text id="row-v-3" x="88" y="308" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">0</text>
+        <text id="row-tag-3" x="136" y="308" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">--</text>
+        <text id="row-data-3" x="218" y="308" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">空</text>
+        <text id="row-lru-3" x="302" y="308" text-anchor="middle" font-size="11.5" font-weight="700" fill="#64748b">—</text>
+
+        <!-- Parallel Tag Comparators (right side) -->
+        <g id="comp-group-0">
+          <line x1="336" y1="164" x2="366" y2="164" stroke="#94a3b8" stroke-width="1.5"/>
+          <circle id="comp-circle-0" cx="386" cy="164" r="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>
+          <text id="comp-text-0" x="386" y="168" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">=</text>
+        </g>
+        <g id="comp-group-1">
+          <line x1="336" y1="208" x2="366" y2="208" stroke="#94a3b8" stroke-width="1.5"/>
+          <circle id="comp-circle-1" cx="386" cy="208" r="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>
+          <text id="comp-text-1" x="386" y="212" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">=</text>
+        </g>
+        <g id="comp-group-2">
+          <line x1="336" y1="260" x2="366" y2="260" stroke="#94a3b8" stroke-width="1.5"/>
+          <circle id="comp-circle-2" cx="386" cy="260" r="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>
+          <text id="comp-text-2" x="386" y="264" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">=</text>
+        </g>
+        <g id="comp-group-3">
+          <line x1="336" y1="304" x2="366" y2="304" stroke="#94a3b8" stroke-width="1.5"/>
+          <circle id="comp-circle-3" cx="386" cy="304" r="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>
+          <text id="comp-text-3" x="386" y="308" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">=</text>
+        </g>
+
+        <!-- Dynamic Signal Routing Paths -->
+        <path id="signal-path" d="" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="6,4" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+        <path id="signal-path-2" d="" fill="none" stroke="#16a34a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+
+        <!-- Result Output Banner -->
+        <rect id="res-box" x="20" y="346" width="440" height="52" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+        <text id="res-text" x="240" y="377" text-anchor="middle" font-size="13" font-weight="800" fill="#334155">点击「下一步」发射地址信号，观察 Cache 查找与替换</text>
+
+        <!-- Animated Glowing Pulse Dot -->
+        <circle id="pulse-halo" cx="-20" cy="-20" r="11" fill="#2563eb" opacity="0"/>
+        <circle id="pulse-dot" cx="-20" cy="-20" r="5.5" fill="#ffffff" stroke="#2563eb" stroke-width="2.5" opacity="0"/>
+      </svg>
+    </div>
+
+    <!-- Narration Box -->
+    <div id="narration-box" class="narration">
+      <div class="step-head">
+        <span id="step-title" class="step-title">加载中...</span>
+        <span id="step-badge" class="step-badge">准备</span>
+      </div>
+      <div id="step-desc" class="step-desc"></div>
+    </div>
+
+    <!-- Step Controls -->
+    <div class="controls">
+      <button id="btn-prev" class="ctrl-btn" type="button">上一步</button>
+      <button id="btn-next" class="ctrl-btn primary" type="button">下一步</button>
+      <button id="btn-auto" class="ctrl-btn" type="button">自动播放</button>
+      <button id="btn-replay" class="ctrl-btn" type="button">重播</button>
+    </div>
+  </section>
+
+  <!-- Simple Integer Mental Math & 408 Formula -->
+  <section class="card">
+    <div class="card-title">
+      <span>408 简单整数心算与总容量公式</span>
+      <span class="pill">必考计算题</span>
+    </div>
+
+    <div class="math-box">
+      <div class="math-sub">一、经典 6 位地址拆分心算（秒出答案）</div>
+      <div class="math-kv">
+        <div class="kv-item">
+          <div class="kv-label">主存容量</div>
+          <div class="kv-val">64B = 2⁶</div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-label">Cache 数据</div>
+          <div class="kv-val">16B（4行）</div>
+        </div>
+        <div class="kv-item">
+          <div class="kv-label">块大小</div>
+          <div class="kv-val">4B = 2²</div>
+        </div>
+      </div>
+      <div style="font-size:12.5px;color:#334155;margin-bottom:6px;">
+        口诀：<strong>先算块内偏移</strong> = log₂(4B) = <span class="chip-off">2位</span>；总地址 6 位 − 偏移 2 位 = 主存块号 4 位（共 16 块：0~15）。
+      </div>
+      <table class="math-table">
+        <thead>
+          <tr>
+            <th>映射方式</th>
+            <th>标记 Tag</th>
+            <th>组/行号 Index</th>
+            <th>偏移 Offset</th>
+            <th>比较器数</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>直接映射</strong></td>
+            <td class="chip-tag">2 位</td>
+            <td class="chip-idx">2 位（4行）</td>
+            <td class="chip-off">2 位</td>
+            <td>1 个</td>
+          </tr>
+          <tr>
+            <td><strong>2路组相联</strong></td>
+            <td class="chip-tag">3 位</td>
+            <td class="chip-idx">1 位（2组）</td>
+            <td class="chip-off">2 位</td>
+            <td>2 个并行</td>
+          </tr>
+          <tr>
+            <td><strong>全相联</strong></td>
+            <td class="chip-tag">4 位</td>
+            <td class="chip-idx">0 位（无）</td>
+            <td class="chip-off">2 位</td>
+            <td>4 个并行</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="math-box">
+      <div class="math-sub">二、408 高频坑点：Cache 总容量（含控制位）</div>
+      <div style="font-size:12.5px;color:#334155;">
+        总容量 = <strong>行数 × (数据块位数 + Tag + 有效位V + 脏位D + LRU位)</strong><br>
+        以本例 <strong>2 路组相联</strong>（4 行、每行 4B = 32 bit、Tag = 3 bit、有效位 V = 1 bit、2 路 LRU = log₂2 = 1 bit/行）为例：
+      </div>
+      <div class="policy-toggle">
+        <button id="policy-wb" class="policy-btn active" type="button">回写法 Write-Back（含脏位 +1b）</button>
+        <button id="policy-wt" class="policy-btn" type="button">直写法 Write-Through（无脏位）</button>
+      </div>
+      <div class="formula-highlight">
+        <div id="cap-detail-text">每行总位数 = 32(数据) + 3(Tag) + 1(V) + 1(脏位D) + 1(LRU) = 38 bit</div>
+        <div id="cap-formula-val" class="formula-big">总容量 = 4 行 × 38 bit = 152 bit（数据 128b + 标记开销 24b）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Sandbox -->
+  <section class="card">
+    <div class="card-title">
+      <span>交互实验台：直接映射 vs 2路组相联 + LRU</span>
+      <span class="pill">实时命中率PK</span>
+    </div>
+
+    <div style="font-size:12.5px;color:#475569;margin-bottom:8px;">
+      输入或点击主存块号（<strong>0 ~ 15</strong>，逗号或空格分隔），直观对比冲突抖动与 LRU 淘汰效果：
+    </div>
+
+    <div class="preset-row">
+      <button class="preset-btn sb-preset" type="button" data-seq="0, 4, 0, 8, 4">经典：0,4,0,8,4</button>
+      <button class="preset-btn sb-preset" type="button" data-seq="0, 4, 0, 4, 0, 4">直接映射颠簸：0,4交替</button>
+      <button class="preset-btn sb-preset" type="button" data-seq="0, 1, 2, 3, 0, 1, 4, 0">顺序局部性</button>
+      <button class="preset-btn sb-preset" type="button" data-seq="0, 2, 4, 0, 6, 0, 2">组0满载LRU</button>
+    </div>
+
+    <div class="sb-input-row">
+      <input id="sb-input" class="sb-input" type="text" value="0, 4, 0, 8, 4" placeholder="例如: 0, 4, 0, 8, 4" aria-label="主存块号访问序列">
+    </div>
+
+    <div id="sb-quick-blocks" class="quick-blocks"></div>
+
+    <div class="sb-actions">
+      <button id="sb-btn-step" class="ctrl-btn primary" type="button">单步执行</button>
+      <button id="sb-btn-run" class="ctrl-btn" type="button">全部运行</button>
+      <button id="sb-btn-reset" class="ctrl-btn" type="button">重置</button>
+    </div>
+
+    <div id="sb-progress-text" class="sb-progress">就绪：共 5 次访存待执行（直接映射：块号 mod 4；2路组相联：块号 mod 2）</div>
+
+    <div class="compare-stack">
+      <!-- Direct Mapping Live Panel -->
+      <div class="sim-panel">
+        <div class="sim-head">
+          <span class="sim-name">① 直接映射（行号 = 块号 mod 4）</span>
+          <span id="sb-direct-rate" class="sim-rate">命中率 0%</span>
+        </div>
+        <div id="sb-direct-stats" class="sim-stats">命中 0 · 冷缺失 0 · 冲突缺失 0</div>
+        <table class="cache-mini">
+          <thead>
+            <tr><th>行号</th><th>V</th><th>Tag(2b)</th><th>主存块</th></tr>
+          </thead>
+          <tbody id="sb-direct-table"></tbody>
+        </table>
+      </div>
+
+      <!-- 2-Way Set Associative + LRU Live Panel -->
+      <div class="sim-panel">
+        <div class="sim-head">
+          <span class="sim-name">③ 2路组相联 + LRU（组号 = 块号 mod 2）</span>
+          <span id="sb-set2-rate" class="sim-rate">命中率 0%</span>
+        </div>
+        <div id="sb-set2-stats" class="sim-stats">命中 0 · 冷缺失 0 · LRU淘汰 0</div>
+        <table class="cache-mini">
+          <thead>
+            <tr><th>组/路</th><th>V</th><th>Tag(3b)</th><th>主存块</th><th>LRU</th></tr>
+          </thead>
+          <tbody id="sb-set2-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Step-by-Step Access Log -->
+    <div class="log-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>步</th>
+            <th>访存块</th>
+            <th>直接映射结果</th>
+            <th>2路组相联 + LRU 结果</th>
+          </tr>
+        </thead>
+        <tbody id="sb-log-body">
+          <tr><td colspan="4" style="color:#64748b;padding:12px;">点击「单步执行」或「全部运行」查看对比记录</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>考研 408 计组高频考点 · 纯离线单文件 · 适配 iPhone Safari</footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Helper: binary string with zero padding
+  function toBin(num, bits) {
+    return num.toString(2).padStart(bits, "0");
+  }
+
+  // Row center Y coordinates in SVG
+  var ROW_Y = [164, 208, 260, 304];
+
+  // Mode definitions & step scripts
+  var MODES = {
+    direct: {
+      name: "直接映射",
+      banner: "主存 6 位物理地址拆分（直接映射：行号 = 块号 mod 4）",
+      addrLayout: {
+        tag: { x: 30, w: 140, label: "标记 Tag (2位)" },
+        idx: { x: 176, w: 140, label: "行号 Index (2位)" },
+        off: { x: 322, w: 128, label: "块内偏移 (2位)" }
+      },
+      showSets: false,
+      rowLabels: ["行0 (00)", "行1 (01)", "行2 (10)", "行3 (11)"],
+      activeComps: [0],
+      steps: [
+        {
+          title: "1. 直接映射结构与地址划分",
+          badge: "架构说明",
+          kind: "info",
+          desc: "主存 16 块映射到 Cache 4 行，每块只能去唯一固定行（行号 = 块号 mod 4）。硬件最简单，只需 1 个 Tag 比较器，且无需替换算法（无 LRU 位）。",
+          addr: { tag: "--", idx: "--", off: "00" },
+          rows: [
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" }
+          ],
+          highlightRows: [],
+          compRow: 0,
+          compState: "idle",
+          resultText: "准备就绪：点击「下一步」开始访问主存块 0",
+          path1: "",
+          path2: "",
+          color: "#2563eb"
+        },
+        {
+          title: "2. 访问主存块 0 → 冷缺失并装入行 0",
+          badge: "冷缺失 Miss",
+          kind: "miss",
+          desc: "块 0 二进制为 0000，拆分得 Tag=00、行号=00。地址直指行 0，此时有效位 V=0，判定未命中（冷缺失），从主存调入块 0，置 V=1、Tag=00。",
+          addr: { tag: "00", idx: "00", off: "00" },
+          rows: [
+            { v: 1, tag: "00", data: "块 0", lru: "—", state: "miss" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" }
+          ],
+          highlightRows: [0],
+          compRow: 0,
+          compState: "miss",
+          resultText: "Miss（冷缺失）：行 0 原为空 → 从主存装入「块 0」",
+          path1: "M 246 76 L 246 96 L 8 96 L 8 164 L 16 164",
+          path2: "M 336 164 L 386 164 L 386 346",
+          color: "#e11d48"
+        },
+        {
+          title: "3. 再次访问主存块 0 → 比较器匹配命中！",
+          badge: "命中 Hit",
+          kind: "hit",
+          desc: "再次访存块 0（Tag=00、行号=00）。译码器直接定位行 0，检查 V=1 且比较器验证 Tag(00)==00，立即命中！直接按块内偏移读取数据，无需访问主存。",
+          addr: { tag: "00", idx: "00", off: "10" },
+          rows: [
+            { v: 1, tag: "00", data: "块 0", lru: "—", state: "hit" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" }
+          ],
+          highlightRows: [0],
+          compRow: 0,
+          compState: "hit",
+          resultText: "HIT 命中！行 0 中 V=1 且 Tag=00 匹配，高速返回数据",
+          path1: "M 246 76 L 246 96 L 8 96 L 8 164 L 16 164",
+          path2: "M 336 164 L 386 164 L 386 346",
+          color: "#16a34a"
+        },
+        {
+          title: "4. 访问主存块 4 → 冲突缺失（强制覆盖行 0）",
+          badge: "冲突缺失",
+          kind: "evict",
+          desc: "块 4 二进制 0100，Tag=01、行号=00（4 mod 4 = 0）。虽然行 1/2/3 全是空的，但直接映射只能进槽位行 0！Tag(01)≠00 发生冲突缺失，块 0 被无情踢出！",
+          addr: { tag: "01", idx: "00", off: "00" },
+          rows: [
+            { v: 1, tag: "01", data: "块 4 (替块0)", lru: "—", state: "evict" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" }
+          ],
+          highlightRows: [0],
+          compRow: 0,
+          compState: "miss",
+          resultText: "Conflict Miss 冲突缺失！即使行 1~3 空闲，也只能覆盖行 0",
+          path1: "M 246 76 L 246 96 L 8 96 L 8 164 L 16 164",
+          path2: "M 336 164 L 386 164 L 386 346",
+          color: "#d97706"
+        },
+        {
+          title: "5. 再访问块 0 → 反复抖动（直接映射痛点）",
+          badge: "冲突抖动",
+          kind: "miss",
+          desc: "程序刚要用回块 0（Tag=00、行号=00），行 0 里却是块 4（Tag=01），再次冲突缺失并踢出块 4！若循环访问 0、4，直接映射命中率将暴跌至 0%。",
+          addr: { tag: "00", idx: "00", off: "00" },
+          rows: [
+            { v: 1, tag: "00", data: "块 0 (替块4)", lru: "—", state: "miss" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" },
+            { v: 0, tag: "--", data: "空", lru: "—" }
+          ],
+          highlightRows: [0],
+          compRow: 0,
+          compState: "miss",
+          resultText: "再次冲突缺失！空间利用率低，切换到「全相联」或「2路组相联」看解法",
+          path1: "M 246 76 L 246 96 L 8 96 L 8 164 L 16 164",
+          path2: "M 336 164 L 386 164 L 386 346",
+          color: "#e11d48"
+        }
+      ]
+    },
+
+    full: {
+      name: "全相联映射",
+      banner: "主存 6 位物理地址拆分（全相联：无 Index，4路全并行）",
+      addrLayout: {
+        tag: { x: 30, w: 286, label: "主存块号即 Tag (4位，无行号)" },
+        idx: { x: 316, w: 0, label: "" },
+        off: { x: 322, w: 128, label: "块内偏移 (2位)" }
+      },
+      showSets: false,
+      rowLabels: ["行0", "行1", "行2", "行3"],
+      activeComps: [0, 1, 2, 3],
+      steps: [
+        {
+          title: "1. 全相联结构：任意主存块可放任意 Cache 行",
+          badge: "架构说明",
+          kind: "info",
+          desc: "地址不再分出 Index 字段，4 位主存块号全部作为 Tag！查找时必须把 Tag 同时送到全部 4 个比较器并行比对（硬件相联存储器 CAM，成本高）。",
+          addr: { tag: "----", idx: "", off: "00" },
+          rows: [
+            { v: 0, tag: "----", data: "空", lru: "0" },
+            { v: 0, tag: "----", data: "空", lru: "0" },
+            { v: 0, tag: "----", data: "空", lru: "0" },
+            { v: 0, tag: "----", data: "空", lru: "0" }
+          ],
+          highlightRows: [],
+          compStates: ["idle", "idle", "idle", "idle"],
+          resultText: "全相联：4 个 Tag 比较器全部就位，空间利用率最高",
+          path1: "",
+          path2: "",
+          color: "#2563eb"
+        },
+        {
+          title: "2. 访问主存块 0 → 4 路并行查找未命中，放入行 0",
+          badge: "冷缺失 Miss",
+          kind: "miss",
+          desc: "Tag=0000 广播至全部 4 个比较器，所有行 V=0 均未命中。挑第一个空闲行（行 0）装入块 0，置 V=1、Tag=0000。",
+          addr: { tag: "0000", idx: "", off: "00" },
+          rows: [
+            { v: 1, tag: "0000", data: "块 0", lru: "最新", state: "miss" },
+            { v: 0, tag: "----", data: "空", lru: "—" },
+            { v: 0, tag: "----", data: "空", lru: "—" },
+            { v: 0, tag: "----", data: "空", lru: "—" }
+          ],
+          highlightRows: [0],
+          compStates: ["miss", "miss", "miss", "miss"],
+          resultText: "Miss：4 路并行未命中 → 装入空闲行 0（块 0）",
+          path1: "M 173 76 L 173 94 L 444 94 L 444 164 L 404 164",
+          path2: "M 386 182 L 386 346",
+          color: "#e11d48"
+        },
+        {
+          title: "3. 访问主存块 4 → 放入空闲行 1，不再覆盖块 0！",
+          badge: "零冲突装入",
+          kind: "miss",
+          desc: "块 4（Tag=0100）并行比较未命中。因为任何空行都能放，直接装入空闲行 1！块 0 完好保留在行 0，彻底消除直接映射的冲突抖动。",
+          addr: { tag: "0100", idx: "", off: "00" },
+          rows: [
+            { v: 1, tag: "0000", data: "块 0", lru: "较旧" },
+            { v: 1, tag: "0100", data: "块 4", lru: "最新", state: "miss" },
+            { v: 0, tag: "----", data: "空", lru: "—" },
+            { v: 0, tag: "----", data: "空", lru: "—" }
+          ],
+          highlightRows: [1],
+          compStates: ["miss", "miss", "miss", "miss"],
+          resultText: "Miss（冷缺失）：装入空闲行 1，块 0 与块 4 和平共存！",
+          path1: "M 173 76 L 173 94 L 444 94 L 444 208 L 404 208",
+          path2: "M 386 226 L 386 346",
+          color: "#2563eb"
+        },
+        {
+          title: "4. 再访问主存块 0 → 4 路并行比较，行 0 瞬间命中！",
+          badge: "命中 Hit",
+          kind: "hit",
+          desc: "Tag=0000 同时送往 4 个比较器：行 0 比较器亮绿灯（V=1 且 0000==0000）！命中返回数据，且块 0 刷新为最新使用。",
+          addr: { tag: "0000", idx: "", off: "11" },
+          rows: [
+            { v: 1, tag: "0000", data: "块 0", lru: "最新", state: "hit" },
+            { v: 1, tag: "0100", data: "块 4", lru: "较旧" },
+            { v: 0, tag: "----", data: "空", lru: "—" },
+            { v: 0, tag: "----", data: "空", lru: "—" }
+          ],
+          highlightRows: [0],
+          compStates: ["hit", "miss", "miss", "miss"],
+          resultText: "HIT 命中！行 0 比较器匹配成功，无冲突抖动",
+          path1: "M 173 76 L 173 94 L 444 94 L 444 164 L 404 164",
+          path2: "M 386 182 L 386 346",
+          color: "#16a34a"
+        },
+        {
+          title: "5. 全相联小结：理想但昂贵，引出组相联折中",
+          badge: "优缺点总结",
+          kind: "info",
+          desc: "全相联仅在 Cache 完全装满时才需淘汰，冲突率最低；但实际 CPU 的 Cache 有几千行，配几千个 4位+ 比较器功耗和面积都不可接受 → 现代 CPU 普遍采用「组相联」！",
+          addr: { tag: "0000", idx: "", off: "00" },
+          rows: [
+            { v: 1, tag: "0000", data: "块 0", lru: "最新" },
+            { v: 1, tag: "0100", data: "块 4", lru: "较旧" },
+            { v: 0, tag: "----", data: "空", lru: "—" },
+            { v: 0, tag: "----", data: "空", lru: "—" }
+          ],
+          highlightRows: [],
+          compStates: ["idle", "idle", "idle", "idle"],
+          resultText: "结论：全相联适合小容量快表 TLB；Cache 主力选「③ 2路组相联」",
+          path1: "",
+          path2: "",
+          color: "#2563eb"
+        }
+      ]
+    },
+
+    set2: {
+      name: "2路组相联 + LRU",
+      banner: "主存 6 位地址拆分（2路组相联：组间直接，组内全相联）",
+      addrLayout: {
+        tag: { x: 30, w: 196, label: "标记 Tag (3位)" },
+        idx: { x: 232, w: 84, label: "组号(1位)" },
+        off: { x: 322, w: 128, label: "块内偏移 (2位)" }
+      },
+      showSets: true,
+      rowLabels: ["组0·路0", "组0·路1", "组1·路0", "组1·路1"],
+      activeComps: [0, 1],
+      steps: [
+        {
+          title: "1. 2 路组相联架构：4 行分 2 组，每组 2 路",
+          badge: "黄金折中",
+          kind: "info",
+          desc: "组号 = 块号 mod 2（1 位），Tag 占 3 位。先按组号直接定位到 1 个组，再在组内用 2 个并行比较器查找！每路 1 位 LRU（0=最近访问，1=最久未用/待淘汰）。",
+          addr: { tag: "---", idx: "-", off: "00" },
+          rows: [
+            { v: 0, tag: "---", data: "空", lru: "0" },
+            { v: 0, tag: "---", data: "空", lru: "0" },
+            { v: 0, tag: "---", data: "空", lru: "0" },
+            { v: 0, tag: "---", data: "空", lru: "0" }
+          ],
+          highlightRows: [],
+          compSet: 0,
+          compStates: ["idle", "idle", "off", "off"],
+          resultText: "组间直接映射 + 组内全相联：仅需 2 个比较器，大幅降低冲突",
+          path1: "",
+          path2: "",
+          color: "#2563eb"
+        },
+        {
+          title: "2. 访问主存块 0 → 定位组 0，放入路 0（LRU=0）",
+          badge: "冷缺失 Miss",
+          kind: "miss",
+          desc: "块 0 = 0000 → Tag=000，组号=0。组 0 两路均空，冷缺失并装入组 0 路 0（V=1, Tag=000），标记最近使用 LRU=0。",
+          addr: { tag: "000", idx: "0", off: "00" },
+          rows: [
+            { v: 1, tag: "000", data: "块 0", lru: "0(新)", state: "miss" },
+            { v: 0, tag: "---", data: "空", lru: "1(空)" },
+            { v: 0, tag: "---", data: "空", lru: "0" },
+            { v: 0, tag: "---", data: "空", lru: "0" }
+          ],
+          highlightRows: [0],
+          compSet: 0,
+          compStates: ["miss", "miss", "off", "off"],
+          resultText: "Miss（冷缺失）：组 0 路 0 装入「块 0」，置 LRU=0",
+          path1: "M 274 76 L 274 96 L 8 96 L 8 186 L 16 186",
+          path2: "M 336 164 L 386 164 L 386 346",
+          color: "#e11d48"
+        },
+        {
+          title: "3. 访问主存块 4 → 组 0 仍有空路！装入路 1",
+          badge: "避免冲突",
+          kind: "miss",
+          desc: "块 4 = 0100 → Tag=010，组号=0。组 0 还有空闲路 1，直接装入！同时更新 LRU：路 1 变为 0(新)，路 0 自动加 1 变为 1(旧)。块 0 与块 4 共存！",
+          addr: { tag: "010", idx: "0", off: "00" },
+          rows: [
+            { v: 1, tag: "000", data: "块 0", lru: "1(旧)" },
+            { v: 1, tag: "010", data: "块 4", lru: "0(新)", state: "miss" },
+            { v: 0, tag: "---", data: "空", lru: "0" },
+            { v: 0, tag: "---", data: "空", lru: "0" }
+          ],
+          highlightRows: [1],
+          compSet: 0,
+          compStates: ["miss", "miss", "off", "off"],
+          resultText: "Miss（冷缺失）：装入组 0 路 1，路 0 变旧(LRU=1)、路 1 最新(LRU=0)",
+          path1: "M 274 76 L 274 96 L 8 96 L 8 208 L 16 208",
+          path2: "M 336 208 L 386 208 L 386 346",
+          color: "#2563eb"
+        },
+        {
+          title: "4. 再次访问块 0 → 组 0 路 0 命中 + 刷新 LRU！",
+          badge: "命中 + LRU刷新",
+          kind: "hit",
+          desc: "块 0（Tag=000, 组号=0）在组 0 两路并行比较：路 0 命中！关键动作：刷新 LRU，路 0（块 0）重新变为 0(新)，路 1（块 4）退居 1(最久未用)！",
+          addr: { tag: "000", idx: "0", off: "01" },
+          rows: [
+            { v: 1, tag: "000", data: "块 0", lru: "0(新)", state: "hit" },
+            { v: 1, tag: "010", data: "块 4", lru: "1(旧)" },
+            { v: 0, tag: "---", data: "空", lru: "0" },
+            { v: 0, tag: "---", data: "空", lru: "0" }
+          ],
+          highlightRows: [0],
+          compSet: 0,
+          compStates: ["hit", "miss", "off", "off"],
+          resultText: "HIT 命中！块 0 刷新为 LRU=0，块 4 变为 LRU=1（下轮淘汰候选）",
+          path1: "M 274 76 L 274 96 L 8 96 L 8 164 L 16 164",
+          path2: "M 336 164 L 386 164 L 386 346",
+          color: "#16a34a"
+        },
+        {
+          title: "5. 访问主存块 8 → 组 0 已满！触发 LRU 淘汰块 4",
+          badge: "LRU 替换",
+          kind: "evict",
+          desc: "块 8 = 1000 → Tag=100，组号=0。组 0 两路均未命中且已满！检查 LRU 位：路 1 的 LRU=1（最久未用），因此淘汰块 4、装入块 8（LRU=0），热点块 0 变为 1(旧) 但被成功保留！",
+          addr: { tag: "100", idx: "0", off: "00" },
+          rows: [
+            { v: 1, tag: "000", data: "块 0", lru: "1(旧)" },
+            { v: 1, tag: "100", data: "块 8 (踢块4)", lru: "0(新)", state: "evict" },
+            { v: 0, tag: "---", data: "空", lru: "0" },
+            { v: 0, tag: "---", data: "空", lru: "0" }
+          ],
+          highlightRows: [1],
+          compSet: 0,
+          compStates: ["miss", "miss", "off", "off"],
+          resultText: "Miss + LRU 淘汰！踢出最久未用的「块 4」，保住了热点「块 0」",
+          path1: "M 274 76 L 274 96 L 8 96 L 8 208 L 16 208",
+          path2: "M 336 208 L 386 208 L 386 346",
+          color: "#d97706"
+        },
+        {
+          title: "6. 再次访问主存块 0 → 命中！局部性原理大获全胜",
+          badge: "命中 Hit",
+          kind: "hit",
+          desc: "块 0（Tag=000, 组号=0）仍在组 0 路 0 中，并行比较立即命中！并再次将路 0 刷新为 LRU=0。这就是 2 路组相联 + LRU 兼顾速度、成本与命中率的秘密。",
+          addr: { tag: "000", idx: "0", off: "10" },
+          rows: [
+            { v: 1, tag: "000", data: "块 0", lru: "0(新)", state: "hit" },
+            { v: 1, tag: "100", data: "块 8", lru: "1(旧)" },
+            { v: 0, tag: "---", data: "空", lru: "0" },
+            { v: 0, tag: "---", data: "空", lru: "0" }
+          ],
+          highlightRows: [0],
+          compSet: 0,
+          compStates: ["hit", "miss", "off", "off"],
+          resultText: "HIT 命中！2路组相联 + LRU 成功兼顾低冲突率与低硬件开销",
+          path1: "M 274 76 L 274 96 L 8 96 L 8 164 L 16 164",
+          path2: "M 336 164 L 386 164 L 386 346",
+          color: "#16a34a"
+        }
+      ]
+    }
+  };
+
+  // State
+  var currentMode = "direct";
+  var currentStep = 0;
+  var autoTimer = null;
+  var animFrameId = null;
+
+  // DOM helpers
+  function $(id) { return document.getElementById(id); }
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    var btnAuto = $("btn-auto");
+    btnAuto.textContent = "自动播放";
+    btnAuto.classList.remove("playing");
+  }
+
+  function animatePulse(path1El, path2El, color) {
+    if (animFrameId) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+    var dot = $("pulse-dot");
+    var halo = $("pulse-halo");
+    var d1 = path1El.getAttribute("d");
+    var d2 = path2El.getAttribute("d");
+
+    if (!d1 && !d2) {
+      dot.setAttribute("opacity", "0");
+      halo.setAttribute("opacity", "0");
+      return;
+    }
+
+    dot.setAttribute("stroke", color);
+    halo.setAttribute("fill", color);
+
+    var len1 = d1 ? path1El.getTotalLength() : 0;
+    var len2 = d2 ? path2El.getTotalLength() : 0;
+    var totalLen = len1 + len2;
+    if (totalLen <= 0) return;
+
+    var duration = 1100;
+    var startTime = null;
+
+    function tick(ts) {
+      if (!startTime) startTime = ts;
+      var progress = (ts - startTime) / duration;
+      if (progress > 1) {
+        dot.setAttribute("opacity", "0");
+        halo.setAttribute("opacity", "0");
+        animFrameId = null;
+        return;
+      }
+      var dist = progress * totalLen;
+      var pt;
+      if (dist <= len1 && len1 > 0) {
+        pt = path1El.getPointAtLength(dist);
+      } else {
+        pt = path2El.getPointAtLength(Math.min(len2, dist - len1));
+      }
+      dot.setAttribute("cx", pt.x.toFixed(1));
+      dot.setAttribute("cy", pt.y.toFixed(1));
+      dot.setAttribute("opacity", "1");
+      halo.setAttribute("cx", pt.x.toFixed(1));
+      halo.setAttribute("cy", pt.y.toFixed(1));
+      halo.setAttribute("opacity", (0.28 + 0.16 * Math.sin(progress * Math.PI * 6)).toFixed(2));
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    animFrameId = requestAnimationFrame(tick);
+  }
+
+  function renderStep() {
+    var mode = MODES[currentMode];
+    var step = mode.steps[currentStep];
+
+    // Tab active state
+    $("tab-direct").classList.toggle("active", currentMode === "direct");
+    $("tab-full").classList.toggle("active", currentMode === "full");
+    $("tab-set2").classList.toggle("active", currentMode === "set2");
+
+    // Step counter & controls
+    $("step-counter").textContent = "步骤 " + (currentStep + 1) + " / " + mode.steps.length;
+    $("btn-prev").disabled = (currentStep === 0);
+    $("btn-next").disabled = (currentStep === mode.steps.length - 1);
+
+    // Narration
+    var narBox = $("narration-box");
+    narBox.className = "narration" + (step.kind !== "info" ? " " + step.kind : "");
+    $("step-title").textContent = step.title;
+    var badge = $("step-badge");
+    badge.textContent = step.badge;
+    badge.className = "step-badge" + (step.kind !== "info" ? " " + step.kind : "");
+    $("step-desc").textContent = step.desc;
+
+    // SVG Address Bar Layout
+    $("addr-banner-text").textContent = mode.banner;
+    var lay = mode.addrLayout;
+
+    var tagRect = $("addr-tag-rect");
+    tagRect.setAttribute("x", lay.tag.x);
+    tagRect.setAttribute("width", lay.tag.w);
+    $("addr-tag-label").setAttribute("x", lay.tag.x + lay.tag.w / 2);
+    $("addr-tag-label").textContent = lay.tag.label;
+    $("addr-tag-val").setAttribute("x", lay.tag.x + lay.tag.w / 2);
+    $("addr-tag-val").textContent = step.addr.tag;
+
+    var idxRect = $("addr-idx-rect");
+    if (lay.idx.w > 0) {
+      idxRect.setAttribute("opacity", "1");
+      idxRect.setAttribute("x", lay.idx.x);
+      idxRect.setAttribute("width", lay.idx.w);
+      $("addr-idx-label").setAttribute("opacity", "1");
+      $("addr-idx-label").setAttribute("x", lay.idx.x + lay.idx.w / 2);
+      $("addr-idx-label").textContent = lay.idx.label;
+      $("addr-idx-val").setAttribute("opacity", "1");
+      $("addr-idx-val").setAttribute("x", lay.idx.x + lay.idx.w / 2);
+      $("addr-idx-val").textContent = step.addr.idx;
+    } else {
+      idxRect.setAttribute("opacity", "0");
+      $("addr-idx-label").setAttribute("opacity", "0");
+      $("addr-idx-val").setAttribute("opacity", "0");
+    }
+
+    var offRect = $("addr-off-rect");
+    offRect.setAttribute("x", lay.off.x);
+    offRect.setAttribute("width", lay.off.w);
+    $("addr-off-label").setAttribute("x", lay.off.x + lay.off.w / 2);
+    $("addr-off-label").textContent = lay.off.label;
+    $("addr-off-val").setAttribute("x", lay.off.x + lay.off.w / 2);
+    $("addr-off-val").textContent = step.addr.off;
+
+    // 2-Way Set Borders
+    var setOp = mode.showSets ? "1" : "0";
+    $("set-bg-0").setAttribute("opacity", setOp);
+    $("set-label-0").setAttribute("opacity", setOp);
+    $("set-bg-1").setAttribute("opacity", setOp);
+    $("set-label-1").setAttribute("opacity", setOp);
+
+    // Rows
+    for (var i = 0; i < 4; i++) {
+      var r = step.rows[i];
+      var bg = $("row-bg-" + i);
+      $("row-idx-" + i).textContent = mode.rowLabels[i];
+      $("row-v-" + i).textContent = String(r.v);
+      $("row-v-" + i).setAttribute("fill", r.v ? "#16a34a" : "#94a3b8");
+      $("row-tag-" + i).textContent = r.tag;
+      $("row-tag-" + i).setAttribute("fill", r.v ? "#6d28d9" : "#94a3b8");
+      $("row-data-" + i).textContent = r.data;
+      $("row-data-" + i).setAttribute("fill", r.v ? "#0f172a" : "#94a3b8");
+      $("row-lru-" + i).textContent = r.lru;
+      $("row-lru-" + i).setAttribute("fill", r.lru.indexOf("旧") >= 0 ? "#d97706" : (r.lru.indexOf("新") >= 0 ? "#16a34a" : "#64748b"));
+
+      if (r.state === "hit") {
+        bg.setAttribute("fill", "#f0fdf4");
+        bg.setAttribute("stroke", "#16a34a");
+        bg.setAttribute("stroke-width", "2.2");
+      } else if (r.state === "miss") {
+        bg.setAttribute("fill", "#fff1f2");
+        bg.setAttribute("stroke", "#e11d48");
+        bg.setAttribute("stroke-width", "2.2");
+      } else if (r.state === "evict") {
+        bg.setAttribute("fill", "#fffbeb");
+        bg.setAttribute("stroke", "#d97706");
+        bg.setAttribute("stroke-width", "2.2");
+      } else {
+        bg.setAttribute("fill", "#f8fafc");
+        bg.setAttribute("stroke", "#cbd5e1");
+        bg.setAttribute("stroke-width", "1.2");
+      }
+    }
+
+    // Comparators
+    for (var c = 0; c < 4; c++) {
+      var cg = $("comp-group-" + c);
+      var cc = $("comp-circle-" + c);
+      var ct = $("comp-text-" + c);
+      var st = "off";
+
+      if (currentMode === "direct") {
+        st = (c === step.compRow) ? step.compState : "off";
+      } else {
+        st = step.compStates[c];
+      }
+
+      if (st === "off") {
+        cg.setAttribute("opacity", "0.14");
+        cc.setAttribute("fill", "#f8fafc");
+        cc.setAttribute("stroke", "#cbd5e1");
+        ct.textContent = "=";
+        ct.setAttribute("fill", "#94a3b8");
+      } else if (st === "hit") {
+        cg.setAttribute("opacity", "1");
+        cc.setAttribute("fill", "#dcfce7");
+        cc.setAttribute("stroke", "#16a34a");
+        ct.textContent = "✓";
+        ct.setAttribute("fill", "#15803d");
+      } else if (st === "miss") {
+        cg.setAttribute("opacity", "1");
+        cc.setAttribute("fill", "#ffe4e6");
+        cc.setAttribute("stroke", "#e11d48");
+        ct.textContent = "✕";
+        ct.setAttribute("fill", "#be123c");
+      } else {
+        cg.setAttribute("opacity", "1");
+        cc.setAttribute("fill", "#eff6ff");
+        cc.setAttribute("stroke", "#2563eb");
+        ct.textContent = "=";
+        ct.setAttribute("fill", "#1d4ed8");
+      }
+    }
+
+    // Result Box
+    var resBox = $("res-box");
+    var resText = $("res-text");
+    resText.textContent = step.resultText;
+    if (step.kind === "hit") {
+      resBox.setAttribute("fill", "#f0fdf4");
+      resBox.setAttribute("stroke", "#16a34a");
+      resText.setAttribute("fill", "#15803d");
+    } else if (step.kind === "miss") {
+      resBox.setAttribute("fill", "#fff1f2");
+      resBox.setAttribute("stroke", "#e11d48");
+      resText.setAttribute("fill", "#be123c");
+    } else if (step.kind === "evict") {
+      resBox.setAttribute("fill", "#fffbeb");
+      resBox.setAttribute("stroke", "#d97706");
+      resText.setAttribute("fill", "#b45309");
+    } else {
+      resBox.setAttribute("fill", "#f8fafc");
+      resBox.setAttribute("stroke", "#cbd5e1");
+      resText.setAttribute("fill", "#334155");
+    }
+
+    // Signal paths & glowing pulse dot
+    var p1 = $("signal-path");
+    var p2 = $("signal-path-2");
+    var markerMap = {
+      "#2563eb": "url(#arrow-blue)",
+      "#16a34a": "url(#arrow-green)",
+      "#e11d48": "url(#arrow-rose)",
+      "#d97706": "url(#arrow-amber)"
+    };
+    var mk = markerMap[step.color] || "url(#arrow-blue)";
+
+    if (step.path1) {
+      p1.setAttribute("d", step.path1);
+      p1.setAttribute("stroke", "#2563eb");
+      p1.setAttribute("marker-end", "url(#arrow-blue)");
+      p1.setAttribute("opacity", "0.85");
+    } else {
+      p1.setAttribute("d", "");
+      p1.setAttribute("opacity", "0");
+    }
+
+    if (step.path2) {
+      p2.setAttribute("d", step.path2);
+      p2.setAttribute("stroke", step.color);
+      p2.setAttribute("marker-end", mk);
+      p2.setAttribute("opacity", "0.9");
+    } else {
+      p2.setAttribute("d", "");
+      p2.setAttribute("opacity", "0");
+    }
+
+    animatePulse(p1, p2, step.color);
+  }
+
+  function switchMode(modeKey) {
+    stopAuto();
+    currentMode = modeKey;
+    currentStep = 0;
+    renderStep();
+  }
+
+  // Wire Mode Tabs & Controls
+  $("tab-direct").addEventListener("click", function () { switchMode("direct"); });
+  $("tab-full").addEventListener("click", function () { switchMode("full"); });
+  $("tab-set2").addEventListener("click", function () { switchMode("set2"); });
+
+  $("btn-prev").addEventListener("click", function () {
+    stopAuto();
+    if (currentStep > 0) {
+      currentStep--;
+      renderStep();
+    }
+  });
+
+  $("btn-next").addEventListener("click", function () {
+    stopAuto();
+    var maxStep = MODES[currentMode].steps.length - 1;
+    if (currentStep < maxStep) {
+      currentStep++;
+      renderStep();
+    }
+  });
+
+  $("btn-replay").addEventListener("click", function () {
+    stopAuto();
+    currentStep = 0;
+    renderStep();
+  });
+
+  $("btn-auto").addEventListener("click", function () {
+    if (autoTimer) {
+      stopAuto();
+      return;
+    }
+    var maxStep = MODES[currentMode].steps.length - 1;
+    if (currentStep >= maxStep) {
+      currentStep = 0;
+      renderStep();
+    }
+    var btnAuto = $("btn-auto");
+    btnAuto.textContent = "暂停播放";
+    btnAuto.classList.add("playing");
+    autoTimer = setInterval(function () {
+      var limit = MODES[currentMode].steps.length - 1;
+      if (currentStep < limit) {
+        currentStep++;
+        renderStep();
+      } else {
+        stopAuto();
+      }
+    }, 2400);
+  });
+
+  // 408 Capacity Write-Back vs Write-Through Toggle
+  function updateCapPolicy(isWB) {
+    $("policy-wb").classList.toggle("active", isWB);
+    $("policy-wt").classList.toggle("active", !isWB);
+    if (isWB) {
+      $("cap-detail-text").textContent = "每行总位数 = 32(数据) + 3(Tag) + 1(V) + 1(脏位D) + 1(LRU) = 38 bit";
+      $("cap-formula-val").textContent = "总容量 = 4 行 × 38 bit = 152 bit（数据 128b + 标记开销 24b）";
+    } else {
+      $("cap-detail-text").textContent = "每行总位数 = 32(数据) + 3(Tag) + 1(V) + 0(无脏位) + 1(LRU) = 37 bit";
+      $("cap-formula-val").textContent = "总容量 = 4 行 × 37 bit = 148 bit（数据 128b + 标记开销 20b）";
+    }
+  }
+  $("policy-wb").addEventListener("click", function () { updateCapPolicy(true); });
+  $("policy-wt").addEventListener("click", function () { updateCapPolicy(false); });
+
+  // ==========================================
+  // Interactive Sandbox: Direct vs 2-Way + LRU
+  // ==========================================
+  var sbState = null;
+
+  function parseSeq() {
+    var raw = $("sb-input").value.trim();
+    if (!raw) return [];
+    var parts = raw.split(/[\s,，、;；]+/).filter(Boolean);
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var n = parseInt(parts[i], 10);
+      if (!isNaN(n) && n >= 0 && n <= 15) {
+        out.push(n);
+      }
+    }
+    return out;
+  }
+
+  function initSandbox() {
+    var seq = parseSeq();
+    sbState = {
+      seq: seq,
+      ptr: 0,
+      direct: {
+        lines: [
+          { v: 0, tag: null, block: null },
+          { v: 0, tag: null, block: null },
+          { v: 0, tag: null, block: null },
+          { v: 0, tag: null, block: null }
+        ],
+        hits: 0,
+        cold: 0,
+        conflict: 0,
+        lastRow: -1,
+        lastType: ""
+      },
+      set2: {
+        sets: [
+          [
+            { v: 0, tag: null, block: null, lru: 0 },
+            { v: 0, tag: null, block: null, lru: 1 }
+          ],
+          [
+            { v: 0, tag: null, block: null, lru: 0 },
+            { v: 0, tag: null, block: null, lru: 1 }
+          ]
+        ],
+        hits: 0,
+        cold: 0,
+        evict: 0,
+        lastSet: -1,
+        lastWay: -1,
+        lastType: ""
+      },
+      logs: []
+    };
+    renderSandbox();
+  }
+
+  function stepSandboxOne() {
+    if (!sbState) initSandbox();
+    if (sbState.ptr >= sbState.seq.length) return false;
+
+    var blk = sbState.seq[sbState.ptr];
+    sbState.ptr++;
+
+    // 1) Direct Mapping (4 lines)
+    var dIdx = blk % 4;
+    var dTag = Math.floor(blk / 4);
+    var dLine = sbState.direct.lines[dIdx];
+    var dResHtml = "";
+
+    if (dLine.v === 1 && dLine.tag === dTag) {
+      sbState.direct.hits++;
+      sbState.direct.lastType = "hit";
+      dResHtml = '<span class="tag-hit">命中</span> 行' + dIdx;
+    } else if (dLine.v === 0) {
+      sbState.direct.cold++;
+      sbState.direct.lastType = "miss";
+      dLine.v = 1;
+      dLine.tag = dTag;
+      dLine.block = blk;
+      dResHtml = '<span class="tag-cold">冷缺失</span> →行' + dIdx;
+    } else {
+      var oldBlk = dLine.block;
+      sbState.direct.conflict++;
+      sbState.direct.lastType = "evict";
+      dLine.tag = dTag;
+      dLine.block = blk;
+      dResHtml = '<span class="tag-conflict">冲突</span> 踢块' + oldBlk;
+    }
+    sbState.direct.lastRow = dIdx;
+
+    // 2) 2-Way Set Associative + LRU (2 sets x 2 ways)
+    var sIdx = blk % 2;
+    var sTag = Math.floor(blk / 2);
+    var ways = sbState.set2.sets[sIdx];
+    var sResHtml = "";
+    var hitWay = -1;
+
+    for (var w = 0; w < 2; w++) {
+      if (ways[w].v === 1 && ways[w].tag === sTag) {
+        hitWay = w;
+        break;
+      }
+    }
+
+    if (hitWay !== -1) {
+      sbState.set2.hits++;
+      sbState.set2.lastType = "hit";
+      ways[hitWay].lru = 0;
+      ways[1 - hitWay].lru = 1;
+      sbState.set2.lastSet = sIdx;
+      sbState.set2.lastWay = hitWay;
+      sResHtml = '<span class="tag-hit">命中</span> 组' + sIdx + '路' + hitWay;
+    } else {
+      var emptyWay = -1;
+      for (var ew = 0; ew < 2; ew++) {
+        if (ways[ew].v === 0) {
+          emptyWay = ew;
+          break;
+        }
+      }
+      if (emptyWay !== -1) {
+        sbState.set2.cold++;
+        sbState.set2.lastType = "miss";
+        ways[emptyWay].v = 1;
+        ways[emptyWay].tag = sTag;
+        ways[emptyWay].block = blk;
+        ways[emptyWay].lru = 0;
+        ways[1 - emptyWay].lru = 1;
+        sbState.set2.lastSet = sIdx;
+        sbState.set2.lastWay = emptyWay;
+        sResHtml = '<span class="tag-cold">冷缺失</span> →组' + sIdx + '路' + emptyWay;
+      } else {
+        // Evict the way with lru === 1
+        var victimWay = ways[0].lru === 1 ? 0 : 1;
+        var kicked = ways[victimWay].block;
+        sbState.set2.evict++;
+        sbState.set2.lastType = "evict";
+        ways[victimWay].tag = sTag;
+        ways[victimWay].block = blk;
+        ways[victimWay].lru = 0;
+        ways[1 - victimWay].lru = 1;
+        sbState.set2.lastSet = sIdx;
+        sbState.set2.lastWay = victimWay;
+        sResHtml = '<span class="tag-lru">LRU淘汰</span> 踢块' + kicked;
+      }
+    }
+
+    sbState.logs.push({
+      step: sbState.ptr,
+      blk: blk,
+      dRes: dResHtml,
+      sRes: sResHtml
+    });
+
+    return true;
+  }
+
+  function renderSandbox() {
+    var total = sbState.ptr;
+    var remain = sbState.seq.length - total;
+
+    if (sbState.seq.length === 0) {
+      $("sb-progress-text").textContent = "请输入 0~15 的主存块号序列";
+    } else if (remain > 0) {
+      $("sb-progress-text").textContent = "进度：" + total + " / " + sbState.seq.length + "（下一个访问：块 " + sbState.seq[total] + "）";
+    } else {
+      $("sb-progress-text").textContent = "已完成全部 " + sbState.seq.length + " 次访存对比！";
+    }
+
+    // Direct panel
+    var dRate = total > 0 ? Math.round((sbState.direct.hits / total) * 100) : 0;
+    $("sb-direct-rate").textContent = "命中率 " + dRate + "%";
+    $("sb-direct-stats").textContent = "命中 " + sbState.direct.hits + " · 冷缺失 " + sbState.direct.cold + " · 冲突缺失 " + sbState.direct.conflict;
+
+    var dHtml = "";
+    for (var i = 0; i < 4; i++) {
+      var dl = sbState.direct.lines[i];
+      var cls = "";
+      if (i === sbState.direct.lastRow) {
+        cls = sbState.direct.lastType === "hit" ? "row-hit" : (sbState.direct.lastType === "evict" ? "row-evict" : "row-miss");
+      }
+      dHtml += '<tr class="' + cls + '">' +
+        "<td>行" + i + " (" + toBin(i, 2) + ")</td>" +
+        "<td>" + dl.v + "</td>" +
+        "<td>" + (dl.v ? toBin(dl.tag, 2) : "--") + "</td>" +
+        "<td>" + (dl.v ? "块 " + dl.block : "空") + "</td>" +
+        "</tr>";
+    }
+    $("sb-direct-table").innerHTML = dHtml;
+
+    // 2-Way panel
+    var sRate = total > 0 ? Math.round((sbState.set2.hits / total) * 100) : 0;
+    $("sb-set2-rate").textContent = "命中率 " + sRate + "%";
+    $("sb-set2-stats").textContent = "命中 " + sbState.set2.hits + " · 冷缺失 " + sbState.set2.cold + " · LRU淘汰 " + sbState.set2.evict;
+
+    var sHtml = "";
+    for (var s = 0; s < 2; s++) {
+      for (var w = 0; w < 2; w++) {
+        var sw = sbState.set2.sets[s][w];
+        var sCls = "";
+        if (s === sbState.set2.lastSet && w === sbState.set2.lastWay) {
+          sCls = sbState.set2.lastType === "hit" ? "row-hit" : (sbState.set2.lastType === "evict" ? "row-evict" : "row-miss");
+        }
+        var lruTxt = sw.v ? (sw.lru === 0 ? "0(新)" : "1(旧)") : "—";
+        sHtml += '<tr class="' + sCls + '">' +
+          "<td>组" + s + "·路" + w + "</td>" +
+          "<td>" + sw.v + "</td>" +
+          "<td>" + (sw.v ? toBin(sw.tag, 3) : "---") + "</td>" +
+          "<td>" + (sw.v ? "块 " + sw.block : "空") + "</td>" +
+          "<td>" + lruTxt + "</td>" +
+          "</tr>";
+      }
+    }
+    $("sb-set2-table").innerHTML = sHtml;
+
+    // Log table
+    if (sbState.logs.length === 0) {
+      $("sb-log-body").innerHTML = '<tr><td colspan="4" style="color:#64748b;padding:12px;">点击「单步执行」或「全部运行」查看对比记录</td></tr>';
+    } else {
+      var lHtml = "";
+      for (var k = sbState.logs.length - 1; k >= 0; k--) {
+        var lg = sbState.logs[k];
+        lHtml += "<tr>" +
+          "<td>#" + lg.step + "</td>" +
+          "<td><strong>块 " + lg.blk + "</strong></td>" +
+          "<td>" + lg.dRes + "</td>" +
+          "<td>" + lg.sRes + "</td>" +
+          "</tr>";
+      }
+      $("sb-log-body").innerHTML = lHtml;
+    }
+  }
+
+  // Quick block buttons 0..15
+  var qbWrap = $("sb-quick-blocks");
+  for (var b = 0; b < 16; b++) {
+    (function (blkNum) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "qb-btn";
+      btn.textContent = String(blkNum);
+      btn.setAttribute("aria-label", "追加主存块 " + blkNum);
+      btn.addEventListener("click", function () {
+        var cur = $("sb-input").value.trim();
+        $("sb-input").value = cur ? (cur + ", " + blkNum) : String(blkNum);
+        initSandbox();
+      });
+      qbWrap.appendChild(btn);
+    })(b);
+  }
+
+  // Presets
+  var presetBtns = document.querySelectorAll(".sb-preset");
+  for (var p = 0; p < presetBtns.length; p++) {
+    presetBtns[p].addEventListener("click", function (e) {
+      $("sb-input").value = e.currentTarget.getAttribute("data-seq");
+      initSandbox();
+    });
+  }
+
+  $("sb-input").addEventListener("change", initSandbox);
+  $("sb-btn-step").addEventListener("click", function () {
+    if (sbState.ptr >= sbState.seq.length) {
+      initSandbox();
+    }
+    stepSandboxOne();
+    renderSandbox();
+  });
+  $("sb-btn-run").addEventListener("click", function () {
+    initSandbox();
+    while (stepSandboxOne()) {}
+    renderSandbox();
+  });
+  $("sb-btn-reset").addEventListener("click", initSandbox);
+
+  // Initial render
+  renderStep();
+  initSandbox();
+})();
+</script>
+</body>
+</html>

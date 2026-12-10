@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 计算机组成原理：CPU 五段流水线与三大冒险交互动画</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  .container {
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 14px 12px 36px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin-bottom: 6px;
+    letter-spacing: 0.4px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    margin: 0 0 4px;
+    color: #0f172a;
+    line-height: 1.3;
+  }
+  .subtitle {
+    font-size: 12.5px;
+    color: #475569;
+    margin: 0;
+  }
+  .card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-title .tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: #475569;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 2px 7px;
+  }
+
+  /* Mode Tabs */
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .mode-btn {
+    appearance: none;
+    background: #ffffff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 8px;
+    min-height: 46px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    line-height: 1.3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .mode-btn span.sub {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #64748b;
+    margin-top: 2px;
+  }
+  .mode-btn.active {
+    background: #eff6ff;
+    border-color: #2563eb;
+    color: #1e40af;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
+  }
+  .mode-btn.active span.sub {
+    color: #2563eb;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+    padding: 7px 8px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #334155;
+  }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+    border: 1.5px solid transparent;
+  }
+  .sw-if { background: #dbeafe; border-color: #2563eb; }
+  .sw-id { background: #ede9fe; border-color: #7c3aed; }
+  .sw-ex { background: #fef3c7; border-color: #d97706; }
+  .sw-mem { background: #dcfce7; border-color: #16a34a; }
+  .sw-wb { background: #fce7f3; border-color: #db2777; }
+  .sw-stall { background: #f1f5f9; border-color: #64748b; border-style: dashed; }
+  .sw-flush { background: #fee2e2; border-color: #dc2626; border-style: dashed; }
+
+  /* SVG Wrapper */
+  .svg-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 6px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  #pipelineSvg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+
+  /* Stage Status Strip */
+  .stage-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .stage-pill {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 5px 4px;
+    text-align: center;
+  }
+  .stage-pill .st-name {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #64748b;
+  }
+  .stage-pill .st-val {
+    font-size: 11px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stage-pill.busy {
+    border-color: #93c5fd;
+    background: #eff6ff;
+  }
+  .stage-pill.hazard {
+    border-color: #fca5a5;
+    background: #fef2f2;
+  }
+
+  /* Step Explanation Box */
+  .step-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 10px;
+    padding: 10px 11px;
+    margin-bottom: 10px;
+    min-height: 82px;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .step-cycle {
+    font-size: 13px;
+    font-weight: 800;
+    color: #1e40af;
+  }
+  .step-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #334155;
+  }
+  .step-badge.warn {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+  }
+  .step-badge.ok {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+  }
+  .step-text {
+    font-size: 12.5px;
+    color: #1e293b;
+    margin: 0;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .ctrl-btn {
+    appearance: none;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+  }
+  .ctrl-btn:active {
+    transform: scale(0.97);
+  }
+  .ctrl-btn.primary {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  .ctrl-btn.playing {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+  }
+  .ctrl-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Mental Math Card */
+  .formula-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .formula-item {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  .formula-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .formula-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .formula-expr {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #1d4ed8;
+    background: #eff6ff;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .formula-calc {
+    font-size: 12.5px;
+    color: #334155;
+    margin: 0;
+  }
+  .formula-calc strong {
+    color: #0f172a;
+  }
+  .tip-box {
+    margin-top: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #92400e;
+  }
+
+  /* Sandbox */
+  .sandbox-row {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 9px;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .toggle-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .toggle-desc {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 2px;
+  }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider-toggle {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: #cbd5e1;
+    border-radius: 999px;
+    transition: 0.2s;
+  }
+  .slider-toggle::before {
+    content: "";
+    position: absolute;
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    bottom: 3px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    transition: 0.2s;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  }
+  .switch input:checked + .slider-toggle {
+    background-color: #2563eb;
+  }
+  .switch input:checked + .slider-toggle::before {
+    transform: translateX(22px);
+  }
+
+  .range-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .range-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: #2563eb;
+    background: #eff6ff;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 12.5px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 6px;
+    accent-color: #2563eb;
+    cursor: pointer;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .metric-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 9px 6px;
+    text-align: center;
+  }
+  .metric-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+  }
+  .metric-num {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .metric-num.blue { color: #1d4ed8; }
+  .metric-num.green { color: #059669; }
+  .metric-sub {
+    font-size: 10.5px;
+    color: #64748b;
+    margin-top: 2px;
+  }
+
+  .bar-compare {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 11px;
+  }
+  .bar-row {
+    margin-bottom: 8px;
+  }
+  .bar-row:last-child {
+    margin-bottom: 0;
+  }
+  .bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  .bar-track {
+    width: 100%;
+    height: 12px;
+    background: #f1f5f9;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+  .bar-fill.nonpipe { background: #94a3b8; }
+  .bar-fill.pipe { background: #2563eb; }
+  .sandbox-note {
+    font-size: 11.5px;
+    color: #475569;
+    margin: 8px 0 0;
+    line-height: 1.5;
+  }
+
+  /* SVG Pulse Animation */
+  @keyframes pulseRing {
+    0% { r: 5; opacity: 0.9; }
+    100% { r: 12; opacity: 0; }
+  }
+  .pulse-ring {
+    animation: pulseRing 1.3s ease-out infinite;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="badge">考研 408 · 计算机组成原理</div>
+    <h1>CPU 五段流水线与三大冒险</h1>
+    <p class="subtitle">IF · ID · EX · MEM · WB 时空图、数据旁路转发与分支冲刷</p>
+  </header>
+
+  <!-- 1. Mode Selector -->
+  <div class="mode-grid" id="modeGrid">
+    <button class="mode-btn active" id="modeBtn0" data-mode="0">
+      ① 理想五段流水线
+      <span class="sub">无冒险 · 每拍完成 1 条</span>
+    </button>
+    <button class="mode-btn" id="modeBtn1" data-mode="1">
+      ② 数据冒险 + 气泡
+      <span class="sub">RAW 阻塞插入 Stall</span>
+    </button>
+    <button class="mode-btn" id="modeBtn2" data-mode="2">
+      ③ 数据冒险 + 转发
+      <span class="sub">Forwarding 消除气泡</span>
+    </button>
+    <button class="mode-btn" id="modeBtn3" data-mode="3">
+      ④ Load-Use 与分支冲刷
+      <span class="sub">1 拍气泡 + 控制冒险 Flush</span>
+    </button>
+  </div>
+
+  <!-- 2. Interactive Space-Time Diagram -->
+  <section class="card">
+    <div class="card-title">
+      <span id="diagramTitle">① 理想五段流水线时空图</span>
+      <span class="tag" id="cycleTag">时钟周期 C1 / C9</span>
+    </div>
+
+    <div class="legend">
+      <span class="legend-item"><i class="swatch sw-if"></i>IF 取指</span>
+      <span class="legend-item"><i class="swatch sw-id"></i>ID 译码</span>
+      <span class="legend-item"><i class="swatch sw-ex"></i>EX 执行</span>
+      <span class="legend-item"><i class="swatch sw-mem"></i>MEM 访存</span>
+      <span class="legend-item"><i class="swatch sw-wb"></i>WB 写回</span>
+      <span class="legend-item"><i class="swatch sw-stall"></i>Stall 气泡</span>
+      <span class="legend-item"><i class="swatch sw-flush"></i>Flush 冲刷</span>
+    </div>
+
+    <div class="svg-box">
+      <svg id="pipelineSvg" viewBox="0 0 500 295" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CPU 五段流水线时空图"></svg>
+    </div>
+
+    <!-- Live 5-Stage Hardware Occupancy -->
+    <div class="stage-strip" id="stageStrip">
+      <div class="stage-pill" id="pillIF"><div class="st-name">IF</div><div class="st-val" id="valIF">—</div></div>
+      <div class="stage-pill" id="pillID"><div class="st-name">ID</div><div class="st-val" id="valID">—</div></div>
+      <div class="stage-pill" id="pillEX"><div class="st-name">EX</div><div class="st-val" id="valEX">—</div></div>
+      <div class="stage-pill" id="pillMEM"><div class="st-name">MEM</div><div class="st-val" id="valMEM">—</div></div>
+      <div class="stage-pill" id="pillWB"><div class="st-name">WB</div><div class="st-val" id="valWB">—</div></div>
+    </div>
+
+    <!-- Step Explanation -->
+    <div class="step-box" id="stepBox">
+      <div class="step-header">
+        <span class="step-cycle" id="stepCycleTitle">第 1 拍 (C1)</span>
+        <span class="step-badge" id="stepBadge">正常推进</span>
+      </div>
+      <p class="step-text" id="stepDesc"></p>
+    </div>
+
+    <!-- Step Controls -->
+    <div class="controls">
+      <button class="ctrl-btn" id="btnPrev">◀ 上一步</button>
+      <button class="ctrl-btn primary" id="btnNext">下一步 ▶</button>
+      <button class="ctrl-btn" id="btnAuto">▶ 自动</button>
+      <button class="ctrl-btn" id="btnReset">↺ 重播</button>
+    </div>
+  </section>
+
+  <!-- 3. Simple Integer Mental Math -->
+  <section class="card">
+    <div class="card-title">
+      <span>408 必考心算：流水线三大指标</span>
+      <span class="tag">k = 5 段, n = 10 条, Δt = 1 拍</span>
+    </div>
+    <div class="formula-grid">
+      <div class="formula-item">
+        <div class="formula-top">
+          <span class="formula-name">1. 总执行时间</span>
+          <span class="formula-expr">T_exec = (k + n - 1) × Δt</span>
+        </div>
+        <p class="formula-calc">
+          心算：(5 + 10 - 1) × 1 = <strong>14 拍</strong>（首条指令 5 拍填满，后 9 条每拍出 1 条）
+        </p>
+      </div>
+      <div class="formula-item">
+        <div class="formula-top">
+          <span class="formula-name">2. 实际吞吐率</span>
+          <span class="formula-expr">TP = n / T_exec</span>
+        </div>
+        <p class="formula-calc">
+          心算：10 / 14 = <strong>5/7 ≈ 0.714 条/拍</strong>（当 n → ∞ 时，最大吞吐率 TP_max = 1/Δt）
+        </p>
+      </div>
+      <div class="formula-item">
+        <div class="formula-top">
+          <span class="formula-name">3. 流水线加速比</span>
+          <span class="formula-expr">S = (k · n) / (k + n - 1)</span>
+        </div>
+        <p class="formula-calc">
+          心算：(5 × 10) / 14 = 50 / 14 = <strong>25/7 ≈ 3.57 倍</strong>（非流水线需 50 拍，极限 S_max = k = 5）
+        </p>
+      </div>
+    </div>
+    <div class="tip-box">
+      <strong>408 易错点提醒：</strong>三大冒险中，<strong>结构冒险</strong>（争用同一硬件，如指令与数据共用存储器）靠哈佛架构/双端口解决；<strong>数据冒险</strong>（RAW）靠<strong>旁路转发</strong>消除大部分，但 <strong>Load-Use</strong> 至少仍需 1 拍气泡；<strong>控制冒险</strong>（分支跳转）靠<strong>分支预测</strong>与提前判定减小冲刷惩罚。
+    </div>
+  </section>
+
+  <!-- 4. Interactive Sandbox -->
+  <section class="card">
+    <div class="card-title">
+      <span>交互实验台：流水线性能精算器</span>
+      <span class="tag">k = 5 段</span>
+    </div>
+
+    <div class="sandbox-row">
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">启用旁路转发 (Forwarding)</div>
+          <div class="toggle-desc" id="fwdDesc">已开启：普通 RAW 0 气泡，仅 Load-Use 停顿 1 拍</div>
+        </div>
+        <label class="switch" aria-label="启用旁路转发">
+          <input type="checkbox" id="chkForward" checked>
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="sandbox-row">
+      <div class="range-header">
+        <span>指令总数 n</span>
+        <span class="range-val" id="valN">20 条</span>
+      </div>
+      <input type="range" id="sliderN" min="5" max="100" step="5" value="20">
+    </div>
+
+    <div class="sandbox-row">
+      <div class="range-header">
+        <span>每次分支预测失败惩罚 (Flush 拍数)</span>
+        <span class="range-val" id="valBranchPen">2 拍</span>
+      </div>
+      <input type="range" id="sliderBranchPen" min="0" max="3" step="1" value="2">
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">流水线总周期</div>
+        <div class="metric-num blue" id="outTotalCycles">33</div>
+        <div class="metric-sub" id="outStallSummary">含 9 拍停顿</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">平均 CPI</div>
+        <div class="metric-num" id="outCPI">1.65</div>
+        <div class="metric-sub">拍 / 指令</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">vs 非流水加速比</div>
+        <div class="metric-num green" id="outSpeedup">3.03×</div>
+        <div class="metric-sub" id="outNonPipe">非流水 100 拍</div>
+      </div>
+    </div>
+
+    <div class="bar-compare">
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span>非流水线 CPU (5 × n)</span>
+          <span id="barNonPipeText">100 拍</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill nonpipe" id="barNonPipe" style="width: 100%;"></div>
+        </div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-meta">
+          <span>五段流水线 CPU (含冒险停顿)</span>
+          <span id="barPipeText">33 拍</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill pipe" id="barPipe" style="width: 33%;"></div>
+        </div>
+      </div>
+      <p class="sandbox-note" id="sandboxFormula"></p>
+    </div>
+  </section>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  var STAGE_STYLE = {
+    IF:    { fill: "#dbeafe", stroke: "#2563eb", text: "#1e40af", dash: "" },
+    ID:    { fill: "#ede9fe", stroke: "#7c3aed", text: "#5b21b6", dash: "" },
+    EX:    { fill: "#fef3c7", stroke: "#d97706", text: "#92400e", dash: "" },
+    MEM:   { fill: "#dcfce7", stroke: "#16a34a", text: "#166534", dash: "" },
+    WB:    { fill: "#fce7f3", stroke: "#db2777", text: "#9d174d", dash: "" },
+    Stall: { fill: "#f1f5f9", stroke: "#64748b", text: "#475569", dash: "4 2" },
+    Flush: { fill: "#fee2e2", stroke: "#dc2626", text: "#b91c1c", dash: "3 2" }
+  };
+
+  var MODES = [
+    {
+      title: "① 理想五段流水线时空图",
+      maxCycle: 8,
+      instructions: [
+        { id: "I1", asm: "ADD R1,R2,R3", stages: { 1: "IF", 2: "ID", 3: "EX", 4: "MEM", 5: "WB" } },
+        { id: "I2", asm: "SUB R4,R5,R6", stages: { 2: "IF", 3: "ID", 4: "EX", 5: "MEM", 6: "WB" } },
+        { id: "I3", asm: "AND R7,R8,R9", stages: { 3: "IF", 4: "ID", 5: "EX", 6: "MEM", 7: "WB" } },
+        { id: "I4", asm: "OR  R10,R11,R12", stages: { 4: "IF", 5: "ID", 6: "EX", 7: "MEM", 8: "WB" } }
+      ],
+      forwards: [],
+      steps: {
+        1: { badge: "填满阶段", type: "", desc: "C1：I1 进入 IF（取指）段，从指令 Cache 取出 ADD 指令。" },
+        2: { badge: "并行启动", type: "", desc: "C2：I1 进入 ID 译码；同时 I2 进入 IF 取指，两条指令开始重叠执行。" },
+        3: { badge: "3 段并发", type: "", desc: "C3：I1 在 EX 做加法运算，I2 译码，I3 取指，互不冲突。" },
+        4: { badge: "4 段并发", type: "", desc: "C4：I1 进入 MEM（ALU 指令空过访存），I2 执行，I3 译码，I4 取指。" },
+        5: { badge: "满载 · 完成 I1", type: "ok", desc: "C5：流水线首次满载！I1 在 WB 写回 R1 完成执行。此后理想情况下每拍完成 1 条指令。" },
+        6: { badge: "完成 I2", type: "ok", desc: "C6：I2 完成 WB 写回，I3 访存，I4 执行。吞吐率稳定在 1 条/拍。" },
+        7: { badge: "完成 I3", type: "ok", desc: "C7：I3 完成 WB 写回，I4 进入 MEM 访存段。" },
+        8: { badge: "全部完成 (8 拍)", type: "ok", desc: "C8：I4 完成 WB！4 条指令仅耗时 5 + 4 - 1 = 8 拍（非流水线需 5 × 4 = 20 拍）。" }
+      }
+    },
+    {
+      title: "② 数据冒险（RAW）+ 气泡停顿",
+      maxCycle: 9,
+      instructions: [
+        { id: "I1", asm: "ADD R1,R2,R3", stages: { 1: "IF", 2: "ID", 3: "EX", 4: "MEM", 5: "WB" } },
+        { id: "I2", asm: "SUB R4,R1,R5", stages: { 2: "IF", 3: "Stall", 4: "Stall", 5: "ID", 6: "EX", 7: "MEM", 8: "WB" } },
+        { id: "I3", asm: "AND R6,R7,R8", stages: { 3: "IF", 4: "Stall", 5: "Stall", 6: "ID", 7: "EX", 8: "MEM", 9: "WB" } },
+        { id: "I4", asm: "OR  R9,R10,R11", stages: { 6: "IF", 7: "ID", 8: "EX", 9: "MEM" } }
+      ],
+      forwards: [],
+      steps: {
+        1: { badge: "正常取指", type: "", desc: "C1：I1（ADD R1,R2,R3）进入 IF，即将计算并改写 R1。" },
+        2: { badge: "潜在 RAW", type: "", desc: "C2：I1 进入 ID；紧随其后的 I2（SUB R4,R1,R5）进入 IF，它需要读取 R1！" },
+        3: { badge: "RAW 阻塞 #1", type: "warn", desc: "C3：数据冒险爆发！I1 还在 EX 算 R1，无旁路转发时 I2 无法在 ID 读到新 R1，被迫插入第 1 个气泡（Stall）。" },
+        4: { badge: "RAW 阻塞 #2", type: "warn", desc: "C4：I1 在 MEM 仍未写回寄存器堆，I2 继续插入第 2 个气泡，同时连累 I3 在 IF 后停顿等待。" },
+        5: { badge: "写回 + 读出", type: "ok", desc: "C5：I1 在 WB 前半拍将新值写入 R1，I2 在 ID 后半拍读出正确 R1（408 经典同拍读写模型，共损失 2 拍）。" },
+        6: { badge: "恢复推进", type: "", desc: "C6：I2 顺利进入 EX 执行减法，I3 进入 ID 译码，I4 终于可以进入 IF 取指。" },
+        7: { badge: "流水推进", type: "", desc: "C7：I2 访存，I3 执行，I4 译码，流水线恢复正常节奏。" },
+        8: { badge: "完成 I2", type: "ok", desc: "C8：I2 完成 WB 写回 R4，比理想情况整整晚了 2 个时钟周期！" },
+        9: { badge: "完成 I3", type: "ok", desc: "C9：I3 完成 WB，I4 进入 MEM（将于 C10 完成 WB）。无转发导致 2 拍气泡，严重拉低 CPI。" }
+      }
+    },
+    {
+      title: "③ 数据冒险 + 旁路转发 (Forwarding)",
+      maxCycle: 8,
+      instructions: [
+        { id: "I1", asm: "ADD R1,R2,R3", stages: { 1: "IF", 2: "ID", 3: "EX", 4: "MEM", 5: "WB" } },
+        { id: "I2", asm: "SUB R4,R1,R5", stages: { 2: "IF", 3: "ID", 4: "EX", 5: "MEM", 6: "WB" } },
+        { id: "I3", asm: "AND R6,R1,R7", stages: { 3: "IF", 4: "ID", 5: "EX", 6: "MEM", 7: "WB" } },
+        { id: "I4", asm: "OR  R8,R9,R10", stages: { 4: "IF", 5: "ID", 6: "EX", 7: "MEM", 8: "WB" } }
+      ],
+      forwards: [
+        { fromRow: 0, fromCol: 3, toRow: 1, toCol: 4, triggerCycle: 4, label: "EX/MEM→EX" },
+        { fromRow: 0, fromCol: 4, toRow: 2, toCol: 5, triggerCycle: 5, label: "MEM/WB→EX" }
+      ],
+      steps: {
+        1: { badge: "正常取指", type: "", desc: "C1：I1（ADD R1,R2,R3）进入 IF。" },
+        2: { badge: "重叠取指", type: "", desc: "C2：I1 进入 ID，依赖 R1 的 I2（SUB R4,R1,R5）进入 IF。" },
+        3: { badge: "ALU 算出 R1", type: "ok", desc: "C3：I1 在 EX 段末尾已经算出新 R1，结果锁存到 EX/MEM 流水线寄存器中！" },
+        4: { badge: "红线旁路转发!", type: "warn", desc: "C4：关键转发！控制单元直接将 I1 的 EX/MEM 寄存器结果通过红色旁路送到 I2 的 EX 输入端，0 气泡消除 RAW！" },
+        5: { badge: "二次转发!", type: "warn", desc: "C5：I3 同样依赖 R1，通过 MEM/WB→EX 旁路直接获取最新 R1；同时 I1 完成 WB 写回。" },
+        6: { badge: "完成 I2", type: "ok", desc: "C6：I2 完成 WB 写回，I3 访存，I4 执行。" },
+        7: { badge: "完成 I3", type: "ok", desc: "C7：I3 完成 WB，I4 访存。" },
+        8: { badge: "0 气泡完成!", type: "ok", desc: "C8：I4 完成 WB！借助旁路转发，ALU-ALU 之间的 RAW 数据冒险被 100% 消除，总耗时保持 8 拍！" }
+      }
+    },
+    {
+      title: "④ Load-Use 与控制冒险（分支冲刷）",
+      maxCycle: 9,
+      instructions: [
+        { id: "I1", asm: "LW  R1,0(R2)", stages: { 1: "IF", 2: "ID", 3: "EX", 4: "MEM", 5: "WB" } },
+        { id: "I2", asm: "ADD R3,R1,R4", stages: { 2: "IF", 3: "ID", 4: "Stall", 5: "EX", 6: "MEM", 7: "WB" } },
+        { id: "I3", asm: "BEQ R3,R5,L", stages: { 3: "IF", 4: "Stall", 5: "ID", 6: "EX", 7: "MEM", 8: "WB" } },
+        { id: "I4", asm: "SUB (误取)", stages: { 5: "IF", 6: "Flush" } },
+        { id: "L:", asm: "OR  R9,R10,R11", stages: { 7: "IF", 8: "ID", 9: "EX" } }
+      ],
+      forwards: [
+        { fromRow: 0, fromCol: 4, toRow: 1, toCol: 5, triggerCycle: 5, label: "MEM/WB→EX" },
+        { fromRow: 1, fromCol: 5, toRow: 2, toCol: 6, triggerCycle: 6, label: "EX/MEM→EX" }
+      ],
+      steps: {
+        1: { badge: "Load 取指", type: "", desc: "C1：I1（LW R1,0(R2)）进入 IF，这是一条从内存加载数据到 R1 的访存指令。" },
+        2: { badge: "Load-Use 预警", type: "", desc: "C2：I1 译码，紧跟的 I2（ADD R3,R1,R4）立即要使用 R1，形成经典 Load-Use 冒险。" },
+        3: { badge: "计算访存地址", type: "", desc: "C3：I1 在 EX 只是算出内存地址 0+R2，此时尚未读出内存数据！I2 在 ID 检测到 Load-Use。" },
+        4: { badge: "必插 1 拍气泡!", type: "warn", desc: "C4：I1 在 MEM 末尾才能从数据 Cache 读出 R1，不能时光倒流！即使有转发，I2 也必须插入 1 拍 Stall 气泡。" },
+        5: { badge: "MEM 转发 + 误取", type: "ok", desc: "C5：I1 通过 MEM/WB→EX 旁路把刚读出的 R1 送给 I2；同时分支指令 I3 译码，CPU 预测不跳转，顺序误取了 I4。" },
+        6: { badge: "分支跳转 · 冲刷!", type: "warn", desc: "C6：I2 把 R3 转发给 I3；I3 在 EX 判定 R3==R5 跳转成立！控制冒险发生，立即发出 Flush 信号冲刷掉误取的 I4！" },
+        7: { badge: "目标地址重取", type: "ok", desc: "C7：PC 修改为跳转目标地址 L，指令 L（OR）进入 IF 重新取指；I2 完成 WB。" },
+        8: { badge: "完成分支", type: "", desc: "C8：I3（BEQ）走完 WB，目标指令 L 进入 ID 译码。" },
+        9: { badge: "恢复执行", type: "ok", desc: "C9：目标指令 L 进入 EX。牢记 408 结论：Load-Use 至少停顿 1 拍，分支预测失败必须冲刷（Flush）误取指令！" }
+      }
+    }
+  ];
+
+  var state = {
+    mode: 0,
+    cycle: 1,
+    timer: null
+  };
+
+  // DOM References
+  var svgEl = document.getElementById("pipelineSvg");
+  var diagramTitleEl = document.getElementById("diagramTitle");
+  var cycleTagEl = document.getElementById("cycleTag");
+  var stepCycleTitleEl = document.getElementById("stepCycleTitle");
+  var stepBadgeEl = document.getElementById("stepBadge");
+  var stepDescEl = document.getElementById("stepDesc");
+  var btnPrev = document.getElementById("btnPrev");
+  var btnNext = document.getElementById("btnNext");
+  var btnAuto = document.getElementById("btnAuto");
+  var btnReset = document.getElementById("btnReset");
+
+  var stagePills = {
+    IF:  { pill: document.getElementById("pillIF"),  val: document.getElementById("valIF") },
+    ID:  { pill: document.getElementById("pillID"),  val: document.getElementById("valID") },
+    EX:  { pill: document.getElementById("pillEX"),  val: document.getElementById("valEX") },
+    MEM: { pill: document.getElementById("pillMEM"), val: document.getElementById("valMEM") },
+    WB:  { pill: document.getElementById("pillWB"),  val: document.getElementById("valWB") }
+  };
+
+  var chkForward = document.getElementById("chkForward");
+  var fwdDesc = document.getElementById("fwdDesc");
+  var sliderN = document.getElementById("sliderN");
+  var valN = document.getElementById("valN");
+  var sliderBranchPen = document.getElementById("sliderBranchPen");
+  var valBranchPen = document.getElementById("valBranchPen");
+  var outTotalCycles = document.getElementById("outTotalCycles");
+  var outStallSummary = document.getElementById("outStallSummary");
+  var outCPI = document.getElementById("outCPI");
+  var outSpeedup = document.getElementById("outSpeedup");
+  var outNonPipe = document.getElementById("outNonPipe");
+  var barNonPipeText = document.getElementById("barNonPipeText");
+  var barPipeText = document.getElementById("barPipeText");
+  var barNonPipe = document.getElementById("barNonPipe");
+  var barPipe = document.getElementById("barPipe");
+  var sandboxFormula = document.getElementById("sandboxFormula");
+
+  function stopAuto() {
+    if (state.timer !== null) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    btnAuto.textContent = "▶ 自动";
+    btnAuto.classList.remove("playing");
+  }
+
+  function svgTag(tag, attrs, textContent) {
+    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      var keys = Object.keys(attrs);
+      for (var i = 0; i < keys.length; i++) {
+        el.setAttribute(keys[i], String(attrs[keys[i]]));
+      }
+    }
+    if (textContent !== undefined) {
+      el.textContent = textContent;
+    }
+    return el;
+  }
+
+  function renderDiagram() {
+    var cfg = MODES[state.mode];
+    var totalCols = 9;
+    var rows = cfg.instructions.length;
+    var leftW = 112;
+    var topH = 38;
+    var colW = 42;
+    var rowH = rows === 5 ? 46 : 54;
+    var svgH = topH + rows * rowH + 22;
+
+    svgEl.setAttribute("viewBox", "0 0 500 " + svgH);
+    while (svgEl.firstChild) {
+      svgEl.removeChild(svgEl.firstChild);
+    }
+
+    // Defs: glow filter + arrowhead
+    var defs = svgTag("defs");
+    var filter = svgTag("filter", { id: "redGlow", x: "-30%", y: "-30%", width: "160%", height: "160%" });
+    filter.appendChild(svgTag("feGaussianBlur", { stdDeviation: "2.2", result: "blur" }));
+    var merge = svgTag("feMerge");
+    merge.appendChild(svgTag("feMergeNode", { "in": "blur" }));
+    merge.appendChild(svgTag("feMergeNode", { "in": "SourceGraphic" }));
+    filter.appendChild(merge);
+    defs.appendChild(filter);
+
+    var marker = svgTag("marker", {
+      id: "arrowRed",
+      viewBox: "0 0 10 10",
+      refX: "8",
+      refY: "5",
+      markerWidth: "6",
+      markerHeight: "6",
+      orient: "auto-start-reverse"
+    });
+    marker.appendChild(svgTag("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: "#ef4444" }));
+    defs.appendChild(marker);
+    svgEl.appendChild(defs);
+
+    // Column backgrounds & headers (C1..C9)
+    for (var c = 1; c <= totalCols; c++) {
+      var cx = leftW + (c - 1) * colW;
+      var isCur = (c === state.cycle);
+      var isPast = (c < state.cycle);
+
+      if (isCur) {
+        svgEl.appendChild(svgTag("rect", {
+          x: cx,
+          y: topH - 28,
+          width: colW,
+          height: rows * rowH + 34,
+          rx: 6,
+          fill: "#eff6ff",
+          stroke: "#93c5fd",
+          "stroke-width": "1.2"
+        }));
+      }
+
+      // Vertical grid line
+      svgEl.appendChild(svgTag("line", {
+        x1: cx,
+        y1: topH,
+        x2: cx,
+        y2: topH + rows * rowH,
+        stroke: "#e2e8f0",
+        "stroke-width": "1"
+      }));
+
+      // Cycle label
+      svgEl.appendChild(svgTag("text", {
+        x: cx + colW / 2,
+        y: topH - 11,
+        "text-anchor": "middle",
+        "font-size": "11.5",
+        "font-weight": isCur ? "800" : "600",
+        fill: isCur ? "#1d4ed8" : (isPast ? "#475569" : "#94a3b8")
+      }, "C" + c));
+    }
+
+    // Rightmost border
+    svgEl.appendChild(svgTag("line", {
+      x1: leftW + totalCols * colW,
+      y1: topH,
+      x2: leftW + totalCols * colW,
+      y2: topH + rows * rowH,
+      stroke: "#e2e8f0",
+      "stroke-width": "1"
+    }));
+
+    // Left header label
+    svgEl.appendChild(svgTag("text", {
+      x: 8,
+      y: topH - 11,
+      "font-size": "11.5",
+      "font-weight": "700",
+      fill: "#334155"
+    }, "指令序列 \\ 周期"));
+
+    // Rows & Stage Blocks
+    var activeStages = { IF: [], ID: [], EX: [], MEM: [], WB: [] };
+    var stallHere = false;
+    var flushHere = false;
+
+    for (var r = 0; r < rows; r++) {
+      var inst = cfg.instructions[r];
+      var ry = topH + r * rowH;
+
+      // Horizontal separator
+      svgEl.appendChild(svgTag("line", {
+        x1: 4,
+        y1: ry,
+        x2: leftW + totalCols * colW,
+        y2: ry,
+        stroke: "#e2e8f0",
+        "stroke-width": "1"
+      }));
+
+      // Instruction ID & Assembly
+      svgEl.appendChild(svgTag("text", {
+        x: 6,
+        y: ry + rowH / 2 - 4,
+        "font-size": "11.5",
+        "font-weight": "800",
+        fill: inst.id === "L:" ? "#047857" : "#0f172a"
+      }, inst.id));
+
+      svgEl.appendChild(svgTag("text", {
+        x: 6,
+        y: ry + rowH / 2 + 12,
+        "font-size": "10.5",
+        "font-weight": "600",
+        fill: "#475569",
+        "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+      }, inst.asm));
+
+      // Draw stages up to current cycle (future stages dimmed)
+      for (var col = 1; col <= totalCols; col++) {
+        var st = inst.stages[col];
+        if (!st) continue;
+        var stStyle = STAGE_STYLE[st];
+        var bx = leftW + (col - 1) * colW + 3;
+        var by = ry + 7;
+        var bw = colW - 6;
+        var bh = rowH - 14;
+        var opacity = col <= state.cycle ? "1" : "0.22";
+        var strokeW = col === state.cycle ? "2.2" : "1.3";
+
+        var g = svgTag("g", { opacity: opacity });
+        var rectAttrs = {
+          x: bx,
+          y: by,
+          width: bw,
+          height: bh,
+          rx: 6,
+          fill: stStyle.fill,
+          stroke: stStyle.stroke,
+          "stroke-width": strokeW
+        };
+        if (stStyle.dash) {
+          rectAttrs["stroke-dasharray"] = stStyle.dash;
+        }
+        g.appendChild(svgTag("rect", rectAttrs));
+
+        g.appendChild(svgTag("text", {
+          x: bx + bw / 2,
+          y: by + bh / 2 + 4,
+          "text-anchor": "middle",
+          "font-size": st.length > 3 ? "10.5" : "11.5",
+          "font-weight": "800",
+          fill: stStyle.text
+        }, st));
+
+        if (st === "Flush" && col <= state.cycle) {
+          g.appendChild(svgTag("line", {
+            x1: bx + 4, y1: by + 4, x2: bx + bw - 4, y2: by + bh - 4,
+            stroke: "#dc2626", "stroke-width": "1.2", opacity: "0.45"
+          }));
+        }
+
+        svgEl.appendChild(g);
+
+        // Track hardware occupancy at current cycle
+        if (col === state.cycle) {
+          if (activeStages[st]) {
+            activeStages[st].push(inst.id);
+          } else if (st === "Stall") {
+            stallHere = true;
+          } else if (st === "Flush") {
+            flushHere = true;
+          }
+        }
+      }
+    }
+
+    // Bottom border
+    svgEl.appendChild(svgTag("line", {
+      x1: 4,
+      y1: topH + rows * rowH,
+      x2: leftW + totalCols * colW,
+      y2: topH + rows * rowH,
+      stroke: "#e2e8f0",
+      "stroke-width": "1"
+    }));
+
+    // Forwarding Curved Arrows (Red Glowing)
+    for (var f = 0; f < cfg.forwards.length; f++) {
+      var fw = cfg.forwards[f];
+      if (state.cycle < fw.triggerCycle) continue;
+      var isNow = (state.cycle === fw.triggerCycle);
+
+      var x1 = leftW + (fw.fromCol - 1) * colW + colW - 4;
+      var y1 = topH + fw.fromRow * rowH + rowH / 2;
+      var x2 = leftW + (fw.toCol - 1) * colW + 4;
+      var y2 = topH + fw.toRow * rowH + rowH / 2;
+      var ctrlX = (x1 + x2) / 2 + 12;
+      var ctrlY = (y1 + y2) / 2;
+      var pathD = "M " + x1 + " " + y1 + " Q " + ctrlX + " " + ctrlY + " " + x2 + " " + y2;
+
+      var fwGroup = svgTag("g", { opacity: isNow ? "1" : "0.65" });
+      fwGroup.appendChild(svgTag("path", {
+        d: pathD,
+        fill: "none",
+        stroke: "#ef4444",
+        "stroke-width": isNow ? "2.8" : "2",
+        "marker-end": "url(#arrowRed)",
+        filter: isNow ? "url(#redGlow)" : ""
+      }));
+
+      // Animated pulse dot along forwarding path when active
+      if (isNow) {
+        var dot = svgTag("circle", { r: "4", fill: "#ef4444", stroke: "#ffffff", "stroke-width": "1.2" });
+        var anim = svgTag("animateMotion", { dur: "1.1s", repeatCount: "indefinite", path: pathD });
+        dot.appendChild(anim);
+        fwGroup.appendChild(dot);
+
+        // Label pill
+        var lblX = Math.min(Math.max(ctrlX + 6, 130), 420);
+        var lblY = ctrlY - 2;
+        fwGroup.appendChild(svgTag("rect", {
+          x: lblX - 36,
+          y: lblY - 11,
+          width: 72,
+          height: 18,
+          rx: 5,
+          fill: "#fef2f2",
+          stroke: "#ef4444",
+          "stroke-width": "1"
+        }));
+        fwGroup.appendChild(svgTag("text", {
+          x: lblX,
+          y: lblY + 2,
+          "text-anchor": "middle",
+          "font-size": "10.5",
+          "font-weight": "800",
+          fill: "#b91c1c"
+        }, fw.label));
+      }
+      svgEl.appendChild(fwGroup);
+    }
+
+    // Current Cycle Vertical Scanline + Glowing Pulse Dot
+    var scanX = leftW + (state.cycle - 1) * colW + colW / 2;
+    svgEl.appendChild(svgTag("line", {
+      x1: scanX,
+      y1: topH - 2,
+      x2: scanX,
+      y2: topH + rows * rowH + 6,
+      stroke: "#2563eb",
+      "stroke-width": "1.8",
+      "stroke-dasharray": "3 3",
+      opacity: "0.7"
+    }));
+
+    svgEl.appendChild(svgTag("circle", {
+      cx: scanX,
+      cy: topH + rows * rowH + 11,
+      r: "5",
+      fill: "#93c5fd",
+      "class": "pulse-ring"
+    }));
+    svgEl.appendChild(svgTag("circle", {
+      cx: scanX,
+      cy: topH + rows * rowH + 11,
+      r: "4.5",
+      fill: "#2563eb",
+      stroke: "#ffffff",
+      "stroke-width": "1.5"
+    }));
+
+    // Update Hardware Stage Strip
+    var stageNames = ["IF", "ID", "EX", "MEM", "WB"];
+    for (var s = 0; s < stageNames.length; s++) {
+      var name = stageNames[s];
+      var list = activeStages[name];
+      var obj = stagePills[name];
+      obj.pill.classList.remove("busy", "hazard");
+      if (list.length > 0) {
+        obj.val.textContent = list.join(",");
+        obj.pill.classList.add("busy");
+      } else {
+        obj.val.textContent = (stallHere && (name === "EX" || name === "ID")) ? "气泡" : (flushHere && name === "ID" ? "冲刷" : "空闲");
+        if ((stallHere && (name === "EX" || name === "ID")) || (flushHere && name === "ID")) {
+          obj.pill.classList.add("hazard");
+        }
+      }
+    }
+
+    // Update Texts & Buttons
+    diagramTitleEl.textContent = cfg.title;
+    cycleTagEl.textContent = "时钟周期 C" + state.cycle + " / C" + cfg.maxCycle;
+
+    var info = cfg.steps[state.cycle] || { badge: "执行中", type: "", desc: "" };
+    stepCycleTitleEl.textContent = "第 " + state.cycle + " 拍 (C" + state.cycle + ")";
+    stepBadgeEl.textContent = info.badge;
+    stepBadgeEl.className = "step-badge" + (info.type ? " " + info.type : "");
+    stepDescEl.textContent = info.desc;
+
+    btnPrev.disabled = (state.cycle <= 1);
+    btnNext.disabled = (state.cycle >= cfg.maxCycle);
+  }
+
+  function setMode(modeIdx) {
+    stopAuto();
+    state.mode = modeIdx;
+    state.cycle = 1;
+    var btns = document.querySelectorAll(".mode-btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle("active", Number(btns[i].getAttribute("data-mode")) === modeIdx);
+    }
+    renderDiagram();
+  }
+
+  // Event Listeners for Mode Tabs
+  var modeBtns = document.querySelectorAll(".mode-btn");
+  for (var i = 0; i < modeBtns.length; i++) {
+    modeBtns[i].addEventListener("click", function() {
+      setMode(Number(this.getAttribute("data-mode")));
+    });
+  }
+
+  btnPrev.addEventListener("click", function() {
+    stopAuto();
+    if (state.cycle > 1) {
+      state.cycle--;
+      renderDiagram();
+    }
+  });
+
+  btnNext.addEventListener("click", function() {
+    stopAuto();
+    var maxC = MODES[state.mode].maxCycle;
+    if (state.cycle < maxC) {
+      state.cycle++;
+      renderDiagram();
+    }
+  });
+
+  btnReset.addEventListener("click", function() {
+    stopAuto();
+    state.cycle = 1;
+    renderDiagram();
+  });
+
+  btnAuto.addEventListener("click", function() {
+    if (state.timer !== null) {
+      stopAuto();
+      return;
+    }
+    var maxC = MODES[state.mode].maxCycle;
+    if (state.cycle >= maxC) {
+      state.cycle = 1;
+      renderDiagram();
+    }
+    btnAuto.textContent = "⏸ 暂停";
+    btnAuto.classList.add("playing");
+    state.timer = setInterval(function() {
+      var m = MODES[state.mode].maxCycle;
+      if (state.cycle < m) {
+        state.cycle++;
+        renderDiagram();
+      } else {
+        stopAuto();
+      }
+    }, 1150);
+  });
+
+  // Sandbox Calculation
+  // Workload model (typical 408 mix per n instructions):
+  // - 20% ALU-ALU RAW dependencies (each costs 2 stalls without forwarding, 0 with forwarding)
+  // - 10% Load-Use dependencies (each costs 2 stalls without forwarding, 1 stall with forwarding)
+  // - 10% Branch mispredictions (each costs branchPen cycles)
+  function updateSandbox() {
+    var k = 5;
+    var n = Number(sliderN.value);
+    var fwd = chkForward.checked;
+    var branchPen = Number(sliderBranchPen.value);
+
+    valN.textContent = n + " 条";
+    valBranchPen.textContent = branchPen + " 拍";
+    fwdDesc.textContent = fwd
+      ? "已开启：普通 RAW 0 气泡，仅 Load-Use 停顿 1 拍"
+      : "已关闭：普通 RAW 与 Load-Use 均停顿 2 拍";
+
+    var rawCount = Math.round(n * 0.2);
+    var loadUseCount = Math.round(n * 0.1);
+    var branchMissCount = Math.round(n * 0.1);
+
+    var rawStalls = rawCount * (fwd ? 0 : 2);
+    var loadUseStalls = loadUseCount * (fwd ? 1 : 2);
+    var branchStalls = branchMissCount * branchPen;
+    var totalStalls = rawStalls + loadUseStalls + branchStalls;
+
+    var baseCycles = k + n - 1;
+    var pipeCycles = baseCycles + totalStalls;
+    var nonPipeCycles = k * n;
+
+    var cpi = pipeCycles / n;
+    var speedup = nonPipeCycles / pipeCycles;
+
+    outTotalCycles.textContent = String(pipeCycles);
+    outStallSummary.textContent = "含 " + totalStalls + " 拍停顿";
+    outCPI.textContent = cpi.toFixed(2);
+    outSpeedup.textContent = speedup.toFixed(2) + "×";
+    outNonPipe.textContent = "非流水 " + nonPipeCycles + " 拍";
+
+    barNonPipeText.textContent = nonPipeCycles + " 拍";
+    barPipeText.textContent = pipeCycles + " 拍";
+    barNonPipe.style.width = "100%";
+    var pipePct = Math.min(100, Math.max(8, (pipeCycles / nonPipeCycles) * 100));
+    barPipe.style.width = pipePct.toFixed(1) + "%";
+
+    sandboxFormula.textContent =
+      "典型负载估算（20% RAW=" + rawCount + "次、10% Load-Use=" + loadUseCount +
+      "次、10% 分支误判=" + branchMissCount + "次）：基础 " + baseCycles +
+      " 拍 + 数据停顿 " + (rawStalls + loadUseStalls) + " 拍 + 分支冲刷 " +
+      branchStalls + " 拍 = " + pipeCycles + " 拍。";
+  }
+
+  chkForward.addEventListener("change", updateSandbox);
+  sliderN.addEventListener("input", updateSandbox);
+  sliderBranchPen.addEventListener("input", updateSandbox);
+
+  // Initial Render
+  renderDiagram();
+  updateSandbox();
+})();
+</script>
+</body>
+</html>

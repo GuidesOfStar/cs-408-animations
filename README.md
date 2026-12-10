@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 27 个交互动画）
+## 在线直达链接（共 31 个交互动画）
 
 ### 数据结构 (`data-structures/` · 9 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -26,11 +26,15 @@
 - [位示图法空闲空间管理交互动画图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/bitmap-free-space-management.html)
 - [空闲盘块链交互动画图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/free-block-linked-list.html)
 
-### 计算机组成原理 (`computer-organization/` · 4 个)
+### 计算机组成原理 (`computer-organization/` · 8 个)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)
 - [RAID 01 与 RAID 10 命名顺序与分步数据写入动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-01-vs-raid-10.html)
 - [RAID 6 双重校验（P+Q）全动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-6-dual-parity.html)
 - [IEEE 754 单精度浮点数编码交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/ieee754-floating-point.html)
+- [Cache 三种映射与 LRU 替换交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/cache-mapping-and-lru.html)
+- [TLB 快表、页表与 Cache 联动访存动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/virtual-memory-tlb-pagetable-cache.html)
+- [CPU 五段流水线与三大冒险交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/cpu-pipeline-and-hazards.html)
+- [Booth 补码一位乘与双符号位溢出动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/booth-multiplication-and-overflow.html)
 
 ### 计算机网络 (`computer-networks/` · 7 个)
 - [TCP 三次握手与四次挥手交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-handshake-and-teardown.html)
