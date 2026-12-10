@@ -501,7 +501,7 @@
 
     <!-- SVG 画布 -->
     <div class="stage-wrap">
-      <svg id="kmpSvg" viewBox="0 0 460 270" xmlns="http://www.w3.org/2000/svg" aria-label="KMP 算法交互画布">
+      <svg id="kmpSvg" viewBox="0 0 460 318" xmlns="http://www.w3.org/2000/svg" aria-label="KMP 算法交互画布">
         <defs>
           <marker id="arrowRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
@@ -511,6 +511,9 @@
           </marker>
           <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+          </marker>
+          <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
           </marker>
         </defs>
 
@@ -1003,6 +1006,11 @@
         }
       } else {
         const nextJ = table[j];
+        const rawNextJ = computedNext[j];
+        const reuseLen = Math.max(0, rawNextJ - 1);
+        const optSaved = arrType === "nextval" && nextJ < rawNextJ;
+
+        // Step A: Mismatch detected
         list.push({
           i,
           j,
@@ -1010,12 +1018,48 @@
           status: "mismatch",
           jumpFrom: j,
           jumpTo: nextJ,
+          reuseLen,
+          optSaved,
           comps,
           jumps,
           foundAt: null,
           title: `失配！S[${i}]='${S[i - 1]}' ≠ P[${j}]='${P[j - 1]}'`,
-          desc: `主串指针 i=${i} 保持原地不动！查表得 ${tableName}[${j}] = ${nextJ}，模式串指针 j 将跳转至 ${nextJ}。`
+          desc: j > 1
+            ? `前 ${j - 1} 位「${P.slice(0, j - 1)}」已匹配，但在 j=${j} 处失配。主串指针 i=${i} 绝不回溯！下一步去查 ${tableName}[${j}] 决定模式串滑多远。`
+            : `第 1 位就失配（j=1），主串指针 i=${i} 不回溯，下一步查 ${tableName}[1] = 0。`
         });
+
+        // Step B: Array lookup in action (show HOW next[]/nextval[] works!)
+        let lookupDesc = "";
+        if (nextJ === 0) {
+          lookupDesc = optSaved
+            ? `查表得 nextval[${j}] = 0（比 next[${j}]=${rawNextJ} 少走冤枉路，因为前面对应字符也等于 '${P[j - 1]}' 必再失配！），直接跳过当前 S[${i}]。`
+            : `查表得 ${tableName}[${j}] = 0：已匹配区无可用公共前后缀，模式串无法在 i=${i} 处继续对齐，下一步将令 i 右移到 ${i + 1}、j 归 1。`;
+        } else if (nextJ === 1) {
+          lookupDesc = optSaved
+            ? `查表得 nextval[${j}] = 1（由 next[${j}]=${rawNextJ} 优化而来，跳过了相同字符必失配的中间站），模式串直接右滑 ${j - 1} 格，用 P[1] 对齐 S[${i}]！`
+            : `查表得 ${tableName}[${j}] = 1：已匹配串「${P.slice(0, j - 1)}」的最长相等前后缀长度为 0，无法复用前缀，直接将 P[1] 右滑 ${j - 1} 格对齐 S[${i}]。`;
+        } else {
+          const prefStr = P.slice(0, nextJ - 1);
+          lookupDesc = `查表得 ${tableName}[${j}] = ${nextJ}！因为已匹配串「${P.slice(0, j - 1)}」首尾都有相同子串「${prefStr}」（长度 ${nextJ - 1}），所以把前缀「${prefStr}」直接滑过来重合，省去 ${nextJ - 1} 次重复比较，j 直接跳到 ${nextJ}！`;
+        }
+
+        list.push({
+          i,
+          j,
+          shift: i - j,
+          status: "lookup",
+          jumpFrom: j,
+          jumpTo: nextJ,
+          reuseLen: Math.max(0, nextJ - 1),
+          optSaved,
+          comps,
+          jumps,
+          foundAt: null,
+          title: `查数组起效：${tableName}[${j}] = ${nextJ}（${nextJ > 1 ? `复用 ${nextJ - 1} 位前缀` : `右滑 ${j - nextJ} 格`}）`,
+          desc: lookupDesc
+        });
+
         jumps++;
         const oldJ = j;
         j = nextJ;
@@ -1027,11 +1071,15 @@
             status: "jumped",
             jumpFrom: oldJ,
             jumpTo: j,
+            reuseLen: Math.max(0, j - 1),
+            optSaved,
             comps,
             jumps,
             foundAt: null,
-            title: `模式串右滑对齐：j 从 ${oldJ} → ${j}（i=${i} 不变）`,
-            desc: `模式串向右滑动了 ${oldJ - j} 格，直接跳过已确认匹配的前缀 P[1..${j - 1}]，下一步比较 S[${i}] 与 P[${j}]。`
+            title: `滑动对齐生效：j 从 ${oldJ} → ${j}（模式串右滑 ${oldJ - j} 格）`,
+            desc: j > 1
+              ? `靠 ${tableName}[${oldJ}]=${j} 的指引，前缀 P[1..${j - 1}]（「${P.slice(0, j - 1)}」）与主串天然重合无需重比！主串 i=${i} 纹丝不动，直接比较 S[${i}] 与 P[${j}]。`
+              : `模式串已右滑 ${oldJ - j} 格，主串 i=${i} 保持原地不动，下一步直接比较 S[${i}] 与 P[1]。`
           });
         } else {
           list.push({
@@ -1041,11 +1089,13 @@
             status: "jumped",
             jumpFrom: oldJ,
             jumpTo: 0,
+            reuseLen: 0,
+            optSaved,
             comps,
             jumps,
             foundAt: null,
-            title: `j 跳至 0（${tableName}[${oldJ}]=0）`,
-            desc: `当前位失配且无可用前缀，下一步将把主串指针 i 推进到 ${i + 1}，并把 j 重置为 1。`
+            title: `数组指引归零：j → 0（${tableName}[${oldJ}]=0）`,
+            desc: `模式串滑过当前失配位 S[${i}]，下一步双指针同步推进到 i=${i + 1}、j=1。`
           });
         }
       }
@@ -1075,7 +1125,7 @@
     const nextArr = currentMode === "next" ? step.next : computedNext;
     const nvArr = currentMode === "next" ? step.nextval : computedNextval;
     const hi = currentMode === "next" ? step.highlightCell : null;
-    const activeJ = currentMode === "match" && (step.status === "mismatch" || step.status === "jumped") ? step.jumpFrom : null;
+    const activeJ = currentMode === "match" && (step.status === "mismatch" || step.status === "lookup" || step.status === "jumped") ? step.jumpFrom : null;
 
     let html = "<table><tr><th>位序 j</th>";
     for (let idx = 1; idx <= m; idx++) html += `<th>${idx}</th>`;
@@ -1268,13 +1318,18 @@
     const totalW = maxCols * boxW + (maxCols - 1) * gap;
     const startX = Math.max(32, (460 - totalW) / 2);
 
-    const sY = 78;
-    const pY = 148;
+    const tblArr = matchArrayType === "nextval" ? computedNextval : computedNext;
+    const tblShort = matchArrayType === "nextval" ? "nv" : "nx";
+
+    const sY = 74;
+    const pY = 136;
+    const arrY = 186; // Embedded next[] / nextval[] array right under P!
     const cxCol = (col1Based) => startX + (col1Based - 1) * (boxW + gap) + boxW / 2;
 
     // Labels
     gridLayer.appendChild(el("text", { x: startX - 8, y: sY + 21, "text-anchor": "end", "font-size": "12", "font-weight": "800", fill: "#0f172a" }, "S"));
     gridLayer.appendChild(el("text", { x: startX - 8, y: pY + 21, "text-anchor": "end", "font-size": "12", "font-weight": "800", fill: "#0369a1" }, "P"));
+    gridLayer.appendChild(el("text", { x: startX - 8, y: arrY + 18, "text-anchor": "end", "font-size": "10.5", "font-weight": "800", fill: matchArrayType === "nextval" ? "#7c3aed" : "#d97706" }, tblShort));
 
     // Draw S[1..n]
     for (let idx = 1; idx <= n; idx++) {
@@ -1286,10 +1341,15 @@
       if (step.status === "found" && idx >= step.foundAt && idx < step.foundAt + m) {
         fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46";
       } else if (idx >= step.shift + 1 && idx < step.i) {
-        fill = "#ecfdf5"; stroke = "#6ee7b7"; tFill = "#047857";
+        // Highlight reused equal suffix in S during lookup
+        if ((step.status === "lookup" || step.status === "mismatch") && step.reuseLen > 0 && idx >= step.i - step.reuseLen && idx < step.i) {
+          fill = "#fef3c7"; stroke = "#d97706"; tFill = "#92400e";
+        } else {
+          fill = "#ecfdf5"; stroke = "#6ee7b7"; tFill = "#047857";
+        }
       } else if (idx === step.i && step.status !== "fail") {
         if (step.status === "match") { fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46"; }
-        else if (step.status === "mismatch") { fill = "#ffe4e6"; stroke = "#e11d48"; tFill = "#9f1239"; }
+        else if (step.status === "mismatch" || step.status === "lookup") { fill = "#ffe4e6"; stroke = "#e11d48"; tFill = "#9f1239"; }
         else { fill = "#e0f2fe"; stroke = "#0284c7"; tFill = "#0369a1"; }
       }
 
@@ -1297,7 +1357,7 @@
       gridLayer.appendChild(el("text", { x: cx, y: sY + 21, "text-anchor": "middle", "font-size": "14", "font-weight": "800", fill: tFill, "font-family": "ui-monospace, monospace" }, strS[idx - 1]));
     }
 
-    // Draw P[1..m] shifted by step.shift
+    // Draw P[1..m] AND aligned next[] / nextval[] array directly beneath P!
     for (let idx = 1; idx <= m; idx++) {
       const col = step.shift + idx;
       const x = startX + (col - 1) * (boxW + gap);
@@ -1307,16 +1367,37 @@
       if (step.status === "found") {
         fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46";
       } else if (idx < step.j) {
-        fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46";
+        // Highlight equal prefix & suffix in P during lookup/mismatch so user SEES why next[] works!
+        if ((step.status === "lookup" || step.status === "mismatch") && step.reuseLen > 0 && (idx <= step.reuseLen || idx >= step.j - step.reuseLen)) {
+          fill = "#fef3c7"; stroke = "#d97706"; tFill = "#92400e";
+        } else {
+          fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46";
+        }
       } else if (idx === step.j && step.status !== "fail") {
         if (step.status === "match") { fill = "#d1fae5"; stroke = "#059669"; tFill = "#065f46"; }
-        else if (step.status === "mismatch") { fill = "#ffe4e6"; stroke = "#e11d48"; tFill = "#9f1239"; }
+        else if (step.status === "mismatch" || step.status === "lookup") { fill = "#ffe4e6"; stroke = "#e11d48"; tFill = "#9f1239"; }
         else { fill = "#e0f2fe"; stroke = "#0284c7"; tFill = "#0369a1"; }
       }
 
       gridLayer.appendChild(el("rect", { x, y: pY, width: boxW, height: 32, rx: 6, fill, stroke, "stroke-width": stroke === "#cbd5e1" ? "1.1" : "2" }));
       gridLayer.appendChild(el("text", { x: cx, y: pY + 21, "text-anchor": "middle", "font-size": "14", "font-weight": "800", fill: tFill, "font-family": "ui-monospace, monospace" }, strP[idx - 1]));
-      gridLayer.appendChild(el("text", { x: cx, y: pY + 45, "text-anchor": "middle", "font-size": "9.5", "font-weight": "700", fill: "#64748b" }, String(idx)));
+      gridLayer.appendChild(el("text", { x: cx, y: pY + 43, "text-anchor": "middle", "font-size": "9", "font-weight": "700", fill: "#64748b" }, String(idx)));
+
+      // Embedded next[] / nextval[] cell aligned directly under P[idx]
+      const isLookupCell = (step.status === "lookup" || step.status === "mismatch") && idx === step.jumpFrom;
+      const isTargetCol = step.status === "lookup" && step.jumpTo > 0 && idx === step.jumpTo;
+      const aFill = isLookupCell ? (matchArrayType === "nextval" ? "#7c3aed" : "#d97706") : (isTargetCol ? "#e0f2fe" : "#f8fafc");
+      const aStroke = isLookupCell ? (matchArrayType === "nextval" ? "#5b21b6" : "#b45309") : (isTargetCol ? "#0284c7" : "#e2e8f0");
+      const aText = isLookupCell ? "#ffffff" : (isTargetCol ? "#0369a1" : "#475569");
+
+      gridLayer.appendChild(el("rect", {
+        x, y: arrY, width: boxW, height: 26, rx: 5,
+        fill: aFill, stroke: aStroke, "stroke-width": isLookupCell || isTargetCol ? "2" : "1"
+      }));
+      gridLayer.appendChild(el("text", {
+        x: cx, y: arrY + 17, "text-anchor": "middle", "font-size": "12", "font-weight": "800",
+        fill: aText, "font-family": "ui-monospace, monospace"
+      }, String(tblArr[idx])));
     }
 
     // Pointer i above S
@@ -1326,14 +1407,43 @@
       ptrLayer.appendChild(el("line", { x1: xi, y1: sY - 19, x2: xi, y2: sY - 15, stroke: "#0284c7", "stroke-width": "2" }));
     }
 
-    // Pointer j below P
+    // Pointer j below embedded array
     if (step.j >= 1 && step.j <= m) {
       const xj = cxCol(step.shift + step.j);
-      ptrLayer.appendChild(el("text", { x: xj, y: pY + 62, "text-anchor": "middle", "font-size": "11.5", "font-weight": "800", fill: "#7c3aed" }, `j=${step.j}`));
+      ptrLayer.appendChild(el("text", { x: xj, y: arrY + 42, "text-anchor": "middle", "font-size": "11", "font-weight": "800", fill: "#7c3aed" }, `j=${step.j}`));
     }
 
-    // Vertical comparison connector & signal dot
-    if (step.i >= 1 && step.i <= n && step.j >= 1 && step.j <= m && step.status !== "fail") {
+    // Visual connectors & signal dot
+    if (step.status === "lookup" && step.jumpFrom !== null && step.jumpTo !== null) {
+      // 1) Dashed arrow from mismatched P[j] straight DOWN into next[j] cell!
+      const xFrom = cxCol(step.shift + step.jumpFrom);
+      const lookupCol = matchArrayType === "nextval" ? "#7c3aed" : "#d97706";
+      const lookupMarker = matchArrayType === "nextval" ? "url(#arrowPurple)" : "url(#arrowAmber)";
+      arcLayer.appendChild(el("line", {
+        x1: xFrom, y1: pY + 33, x2: xFrom, y2: arrY - 2,
+        stroke: lookupCol, "stroke-width": "2.4", "marker-end": lookupMarker, class: "arc-flow"
+      }));
+
+      // 2) Dashed jump arc from next[j] cell curving to target column j' = next[j]!
+      const xTo = step.jumpTo === 0 ? startX + step.shift * (boxW + gap) - 8 : cxCol(step.shift + step.jumpTo);
+      const d = `M ${xFrom} ${arrY + 28} Q ${(xFrom + xTo) / 2} ${arrY + 62} ${xTo} ${arrY + 28}`;
+      arcLayer.appendChild(el("path", {
+        d, fill: "none", stroke: "#e11d48", "stroke-width": "2.3",
+        "marker-end": "url(#arrowRose)", class: "arc-flow"
+      }));
+      arcLayer.appendChild(el("text", {
+        x: (xFrom + xTo) / 2, y: arrY + 62, "text-anchor": "middle", "font-size": "10.5", "font-weight": "800", fill: "#e11d48"
+      }, `查表 ${matchArrayType}[${step.jumpFrom}] = ${step.jumpTo} → 跳至 j=${step.jumpTo}`));
+
+      // Pulse dot right on the looked-up next[j] cell!
+      signalGroup.style.display = "block";
+      signalHalo.setAttribute("cx", xFrom);
+      signalHalo.setAttribute("cy", arrY + 13);
+      signalHalo.setAttribute("fill", lookupCol);
+      signalDot.setAttribute("cx", xFrom);
+      signalDot.setAttribute("cy", arrY + 13);
+      signalDot.setAttribute("fill", lookupCol);
+    } else if (step.i >= 1 && step.i <= n && step.j >= 1 && step.j <= m && step.status !== "fail") {
       const xi = cxCol(step.i);
       const colColor = step.status === "match" || step.status === "found" ? "#059669" : (step.status === "mismatch" ? "#e11d48" : "#0284c7");
       arcLayer.appendChild(el("line", { x1: xi, y1: sY + 34, x2: xi, y2: pY - 2, stroke: colColor, "stroke-width": "2", "stroke-dasharray": "4 3" }));
@@ -1349,29 +1459,23 @@
       signalGroup.style.display = "none";
     }
 
-    // Mismatch jump arc
-    if (step.status === "mismatch" && step.jumpFrom !== null && step.jumpTo !== null) {
-      const xFrom = cxCol(step.shift + step.jumpFrom);
-      const xTo = step.jumpTo === 0 ? startX + step.shift * (boxW + gap) - 8 : cxCol(step.shift + step.jumpTo);
-      const d = `M ${xFrom} ${pY + 36} Q ${(xFrom + xTo) / 2} ${pY + 76} ${xTo} ${pY + 36}`;
-      arcLayer.appendChild(el("path", {
-        d, fill: "none",
-        stroke: "#e11d48",
-        "stroke-width": "2.2",
-        "marker-end": "url(#arrowRose)",
-        class: "arc-flow"
-      }));
-      arcLayer.appendChild(el("text", {
-        x: (xFrom + xTo) / 2, y: pY + 76, "text-anchor": "middle", "font-size": "10.5", "font-weight": "800", fill: "#e11d48"
-      }, `${matchArrayType}[${step.jumpFrom}]=${step.jumpTo}`));
-    }
-
     // Bottom info pill inside SVG
-    const pillText = step.status === "found"
-      ? `匹配成功！起始位序：${step.foundAt}（共比较 ${step.comps} 次）`
-      : `对齐偏移量 shift = i - j = ${step.shift}（主串 i 绝不左移）`;
-    gridLayer.appendChild(el("rect", { x: 20, y: 236, width: 420, height: 24, rx: 7, fill: step.status === "found" ? "#d1fae5" : "#f8fafc", stroke: step.status === "found" ? "#6ee7b7" : "#e2e8f0" }));
-    gridLayer.appendChild(el("text", { x: 230, y: 252, "text-anchor": "middle", "font-size": "11", "font-weight": "700", fill: step.status === "found" ? "#065f46" : "#475569" }, pillText));
+    let pillText = `对齐偏移 shift = i - j = ${step.shift}（主串 i 绝不回溯）`;
+    let pillBg = "#f8fafc", pillBd = "#e2e8f0", pillCol = "#475569";
+    if (step.status === "found") {
+      pillText = `✅ 匹配成功！起始位序 = ${step.foundAt}（共比较 ${step.comps} 次）`;
+      pillBg = "#d1fae5"; pillBd = "#6ee7b7"; pillCol = "#065f46";
+    } else if (step.status === "lookup") {
+      pillText = step.reuseLen > 0
+        ? `⚡ 查表生效：黄块前后缀相等（长 ${step.reuseLen}），直接滑动复用！`
+        : `⚡ 查表生效：${matchArrayType}[${step.jumpFrom}] = ${step.jumpTo}，模式串右滑 ${step.jumpFrom - step.jumpTo} 格`;
+      pillBg = "#fef3c7"; pillBd = "#fcd34d"; pillCol = "#92400e";
+    } else if (step.status === "jumped" && step.reuseLen > 0) {
+      pillText = `✅ 已跳过前 ${step.reuseLen} 位（由 ${matchArrayType}[] 保证重合，免重比！）`;
+      pillBg = "#ecfdf5"; pillBd = "#6ee7b7"; pillCol = "#047857";
+    }
+    gridLayer.appendChild(el("rect", { x: 16, y: 282, width: 428, height: 26, rx: 7, fill: pillBg, stroke: pillBd }));
+    gridLayer.appendChild(el("text", { x: 230, y: 299, "text-anchor": "middle", "font-size": "11", "font-weight": "700", fill: pillCol }, pillText));
 
     // Stats
     statLbl1.textContent = "当前指针 (i, j)";
