@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：计数排序、桶排序与基数排序交互动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green);
+    background: var(--green-soft);
+    border: 1px solid #a7f3d0;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nav-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--blue);
+    text-decoration: none;
+  }
+  .nav-link:hover { text-decoration: underline; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .algo-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 11px;
+  }
+  .algo-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 7px 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .algo-tab:hover {
+    border-color: var(--green);
+    color: var(--green);
+  }
+  .algo-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--green), var(--blue));
+    transition: width 0.2s ease;
+  }
+
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dotPulse {
+    0%, 100% { r: 5; opacity: 0.95; }
+    50% { r: 8.5; opacity: 0.25; }
+  }
+  .pulse-halo {
+    animation: dotPulse 1.1s ease-in-out infinite;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -18; }
+  }
+  .arc-flow {
+    stroke-dasharray: 4 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-text {
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.65; background: #e2e8f0; color: #0f172a; }
+  .btn-accent { background: var(--purple); color: #ffffff; }
+
+  .math-card-inner {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+  }
+  .math-pass {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 7px 10px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  th, td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  tr.row-active {
+    background: #ecfdf5;
+    font-weight: 700;
+  }
+  .stable-yes { color: var(--green); font-weight: 700; }
+
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .input-row {
+    display: flex;
+    gap: 6px;
+  }
+  .input-row input[type="text"] {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  .input-row input[type="text"]:focus {
+    outline: 2px solid #a7f3d0;
+    border-color: var(--green);
+    background: #ffffff;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .preset-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+  }
+  .preset-btn:hover {
+    border-color: var(--green);
+    color: var(--green);
+    background: #ecfdf5;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--green);
+  }
+  .lab-tip {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构线性时间排序</span>
+    <h1>计数排序、桶排序与基数排序交互动画</h1>
+    <div class="subtitle">突破 O(n log n) 下界！动态演示计数前缀和、多桶分区、基数 LSD 分配与收集</div>
+    <a class="nav-link" href="./sorting-algorithms-visualizer.html">← 返回七大比较类排序动画</a>
+  </div>
+
+  <!-- 模块一：分步动画演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 分配与收集动态可视化</span>
+      <span class="step-counter" id="stepBadge">步骤 1 / 1</span>
+    </div>
+
+    <div class="algo-tabs" id="algoTabs">
+      <button class="algo-tab active" data-algo="counting">① 计数排序</button>
+      <button class="algo-tab" data-algo="bucket">② 桶排序</button>
+      <button class="algo-tab" data-algo="radix">③ 基数排序(LSD)</button>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="stage-wrap">
+      <svg id="sortSvg" viewBox="0 0 460 320" xmlns="http://www.w3.org/2000/svg" aria-label="非比较排序可视化画布">
+        <g id="stageLayer"></g>
+        <g id="signalGroup" style="display:none;">
+          <circle id="signalHalo" cx="0" cy="0" r="8" fill="#0284c7" opacity="0.28" class="pulse-halo" />
+          <circle id="signalDot" cx="0" cy="0" r="4.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="explain-box">
+      <div class="explain-title" id="expTitle">准备就绪</div>
+      <div class="explain-text" id="expText">点击“下一步”逐步观察非比较排序的分配、计数与收集过程。</div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:8px;">
+      <button class="ctrl-btn btn-prev" id="prevBtn" onclick="stepBy(-1)">← 上一步</button>
+      <button class="ctrl-btn btn-next" id="nextBtn" onclick="stepBy(1)">下一步 →</button>
+    </div>
+    <div class="btn-row">
+      <button class="ctrl-btn btn-play" id="playBtn" onclick="togglePlay()">▶ 自动播放</button>
+      <button class="ctrl-btn btn-reset" onclick="resetSteps()">↺ 重播</button>
+    </div>
+  </div>
+
+  <!-- 模块二：简单整数心算与 408 考点 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 简单整数心算与 408 必考公式</span>
+    </div>
+    <div class="math-card-inner" id="mentalMathBox"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>算法</th>
+            <th>时间复杂度</th>
+            <th>空间复杂度</th>
+            <th>稳定性</th>
+            <th>核心特征</th>
+          </tr>
+        </thead>
+        <tbody id="complexityBody">
+          <tr data-row="counting"><td>计数排序</td><td>O(n + k)</td><td>O(n + k)</td><td class="stable-yes">稳定</td><td>值域 k 小的整数</td></tr>
+          <tr data-row="bucket"><td>桶排序</td><td>O(n + k)</td><td>O(n + k)</td><td class="stable-yes">稳定*</td><td>均匀分布分桶</td></tr>
+          <tr data-row="radix"><td>基数排序</td><td>O(d(n + r))</td><td>O(r)</td><td class="stable-yes">稳定</td><td>d 趟分配 + 收集</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：自由实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 自由实验台（自定义整数序列）</span>
+    </div>
+    <div class="sandbox-panel">
+      <div style="font-size:12.5px;font-weight:700;color:#334155;" id="inputHint">输入 4~7 个整数（计数排序建议 0~7，桶/基数建议 0~99）：</div>
+      <div class="input-row">
+        <input type="text" id="customInput" value="4, 2, 2, 5, 1, 4" />
+        <button class="ctrl-btn btn-accent" style="flex:none;padding:8px 14px;" onclick="applyCustom()">应用</button>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" onclick="loadPreset('counting')">📌 计数示例 [4,2,2,5,1,4]</button>
+        <button class="preset-btn" onclick="loadPreset('bucket')">🪣 桶排示例 [42,15,78,23,61,34]</button>
+        <button class="preset-btn" onclick="loadPreset('radix')">🔢 基数示例 [32,15,22,41,12,35]</button>
+        <button class="preset-btn" onclick="loadPreset('random')">🎲 随机生成 6 个数</button>
+      </div>
+
+      <div class="slider-row">
+        <span>自动播放间隔</span>
+        <input type="range" id="speedSlider" min="250" max="1400" step="50" value="700" oninput="updateSpeedLabel()" />
+        <strong id="speedLabel" style="min-width:54px;text-align:right;color:var(--green);">700 ms</strong>
+      </div>
+
+      <div class="lab-tip" id="labTip">
+        提示：408 真题常考<strong>基数排序（LSD）</strong>每一趟“分配 + 收集”后的序列，以及<strong>计数排序为何必须倒序写回 B[] 才能保证稳定</strong>！
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const META = {
+    counting: {
+      name: "计数排序",
+      title: "心算示例 [4, 2, 2, 5, 1, 4]（三步：计数 → 前缀和 → 倒序回填）",
+      desc: "不进行任何元素比较！用 <code>C[v]</code> 统计每个值出现次数，再做前缀和得到最终落位下标；<strong>必须从后往前扫描 A[] 填入 B[] 才能保持相等元素相对顺序（稳定）</strong>。",
+      passes: [
+        "第1步 统计次数 C[0..5] = [0, 1, 2, 0, 2, 1]",
+        "第2步 求前缀和 C[0..5] = [0, 1, 3, 3, 5, 6]（表示 ≤v 的元素总数）",
+        "第3步 从右向左扫 A[]：A[5]=4 放 B[C[4]-1]=B[4]，且 C[4]-- … 最终 B=[1,2,2,4,4,5]"
+      ]
+    },
+    bucket: {
+      name: "桶排序",
+      title: "心算示例 [42, 15, 78, 23, 61, 34]（划分为 4 个等宽区间桶）",
+      desc: "将数据按值域均匀映射到若干有序区间桶中，各桶内分别排序（如插入排序），最后按桶号依次串联输出。当数据均匀分布时平均复杂度为 <strong>O(n)</strong>。",
+      passes: [
+        "桶0 [0~24]：[15, 23]  |  桶1 [25~49]：[42, 34]",
+        "桶2 [50~74]：[61]     |  桶3 [75~99]：[78]",
+        "桶内分别排序后按桶号依次收集 → [15, 23, 34, 42, 61, 78]"
+      ]
+    },
+    radix: {
+      name: "基数排序 (LSD)",
+      title: "心算示例 [32, 15, 22, 41, 12, 35]（408 必考：最低位优先 LSD）",
+      desc: "按关键字各位（个位 → 十位）进行 <code>d</code> 趟<strong>“分配到 r 个队列 + 按桶号顺序收集”</strong>；每次时间 O(n+r)，总时间 <strong>O(d(n+r))</strong>，空间 O(r)，天然稳定！",
+      passes: [
+        "第1趟（按个位分配收集）：桶1[41], 桶2[32,22,12], 桶5[15,35] → [41, 32, 22, 12, 15, 35]",
+        "第2趟（按十位分配收集）：桶1[12,15], 桶2[22], 桶3[32,35], 桶4[41] → [12, 15, 22, 32, 35, 41]"
+      ]
+    }
+  };
+
+  let currentAlgo = "counting";
+  let currentArr = [4, 2, 2, 5, 1, 4];
+  let frames = [];
+  let currentFrame = 0;
+  let playTimer = null;
+  let playDelay = 700;
+
+  function buildCountingFrames(input) {
+    const a = input.map(v => Math.max(0, Math.min(8, v)));
+    const maxV = Math.max(...a, 5);
+    const c = new Array(maxV + 1).fill(0);
+    const b = new Array(a.length).fill(null);
+    const list = [];
+
+    list.push({
+      type: "counting", a: a.slice(), c: c.slice(), b: b.slice(),
+      hiA: -1, hiC: -1, hiB: -1, phase: "初始状态", signal: null,
+      title: `初始序列 A = [${a.join(", ")}]`,
+      text: `值域 0..${maxV}，创建计数数组 C[0..${maxV}] 并全部清零，准备统计每个整数的出现次数。`
+    });
+
+    for (let i = 0; i < a.length; i++) {
+      c[a[i]]++;
+      list.push({
+        type: "counting", a: a.slice(), c: c.slice(), b: b.slice(),
+        hiA: i, hiC: a[i], hiB: -1, phase: "阶段1：统计频次", signal: { zone: "C", idx: a[i], color: "#0284c7" },
+        title: `扫描 A[${i}] = ${a[i]} → C[${a[i]}] 加 1`,
+        text: `元素 ${a[i]} 对应计数桶 C[${a[i]}] 变为 ${c[a[i]]}。`
+      });
+    }
+
+    for (let v = 1; v <= maxV; v++) {
+      c[v] += c[v - 1];
+      list.push({
+        type: "counting", a: a.slice(), c: c.slice(), b: b.slice(),
+        hiA: -1, hiC: v, hiB: -1, phase: "阶段2：计算前缀和", signal: { zone: "C", idx: v, color: "#7c3aed" },
+        title: `前缀和累加：C[${v}] = C[${v}] + C[${v - 1}] = ${c[v]}`,
+        text: `现在 C[${v}] = ${c[v]} 表示原数组中 ≤ ${v} 的元素一共有 ${c[v]} 个，即 ${v} 应落在输出数组 B 的第 ${c[v]} 位。`
+      });
+    }
+
+    for (let i = a.length - 1; i >= 0; i--) {
+      const val = a[i];
+      c[val]--;
+      const pos = c[val];
+      b[pos] = val;
+      list.push({
+        type: "counting", a: a.slice(), c: c.slice(), b: b.slice(),
+        hiA: i, hiC: val, hiB: pos, phase: "阶段3：倒序回填 B[]", signal: { zone: "B", idx: pos, color: "#059669" },
+        title: `倒序读 A[${i}] = ${val} → 填入 B[${pos}]`,
+        text: `先将 C[${val}] 减 1 得下标 ${pos}，把 ${val} 放入 B[${pos}]（从后往前扫保证相同元素相对顺序不变，实现稳定性！）。`
+      });
+    }
+
+    list.push({
+      type: "counting", a: a.slice(), c: c.slice(), b: b.slice(),
+      hiA: -1, hiC: -1, hiB: -1, phase: "排序完成", signal: null,
+      title: `✅ 计数排序完成：B = [${b.join(", ")}]`,
+      text: `全程零比较！时间复杂度 O(n + k)，空间复杂度 O(n + k)，稳定排序。`
+    });
+    return list;
+  }
+
+  function buildBucketFrames(input) {
+    const a = input.map(v => Math.max(0, Math.min(99, v)));
+    const maxV = Math.max(...a, 1);
+    const minV = Math.min(...a, 0);
+    const numBuckets = 4;
+    const span = Math.max(1, Math.ceil((maxV - minV + 1) / numBuckets));
+    const labels = Array.from({ length: numBuckets }, (_, i) => {
+      const lo = minV + i * span;
+      const hi = lo + span - 1;
+      return `桶${i} [${lo}~${hi}]`;
+    });
+    const buckets = Array.from({ length: numBuckets }, () => []);
+    const out = [];
+    const list = [];
+
+    list.push({
+      type: "bucket", a: a.slice(), labels, buckets: buckets.map(x => x.slice()), out: [],
+      hiA: -1, hiBucket: -1, phase: "初始分桶", signal: null,
+      title: `初始序列 [${a.join(", ")}] → 划分为 4 个区间桶`,
+      text: `根据极差将值域等分为 4 个连续区间桶，每个元素按数值落入对应区间桶。`
+    });
+
+    for (let i = 0; i < a.length; i++) {
+      const bIdx = Math.min(numBuckets - 1, Math.floor((a[i] - minV) / span));
+      buckets[bIdx].push(a[i]);
+      list.push({
+        type: "bucket", a: a.slice(), labels, buckets: buckets.map(x => x.slice()), out: [],
+        hiA: i, hiBucket: bIdx, phase: "阶段1：按值域入桶", signal: { zone: "bucket", idx: bIdx, color: "#0284c7" },
+        title: `元素 ${a[i]} 落入 ${labels[bIdx]}`,
+        text: `映射函数确定 ${a[i]} 属于桶 ${bIdx}，放入桶尾。`
+      });
+    }
+
+    for (let b = 0; b < numBuckets; b++) {
+      if (buckets[b].length > 1) {
+        buckets[b].sort((x, y) => x - y);
+        list.push({
+          type: "bucket", a: a.slice(), labels, buckets: buckets.map(x => x.slice()), out: [],
+          hiA: -1, hiBucket: b, phase: "阶段2：桶内各自排序", signal: { zone: "bucket", idx: b, color: "#d97706" },
+          title: `对 ${labels[b]} 内部排序 → [${buckets[b].join(", ")}]`,
+          text: `对非空桶内元素执行插入排序，使桶内局部有序。`
+        });
+      }
+    }
+
+    for (let b = 0; b < numBuckets; b++) {
+      if (buckets[b].length > 0) {
+        out.push(...buckets[b]);
+        list.push({
+          type: "bucket", a: a.slice(), labels, buckets: buckets.map(x => x.slice()), out: out.slice(),
+          hiA: -1, hiBucket: b, phase: "阶段3：按桶号顺序收集", signal: { zone: "bucket", idx: b, color: "#059669" },
+          title: `收集 ${labels[b]} → 追加到结果末尾`,
+          text: `依次将桶 ${b} 中的 [${buckets[b].join(", ")}] 拼接到最终序列：[${out.join(", ")}]。`
+        });
+      }
+    }
+
+    list.push({
+      type: "bucket", a: a.slice(), labels, buckets: buckets.map(x => x.slice()), out: out.slice(),
+      hiA: -1, hiBucket: -1, phase: "排序完成", signal: null,
+      title: `✅ 桶排序完成：[${out.join(", ")}]`,
+      text: `所有桶按顺序拼接完毕！当输入均匀分布且桶内用稳定排序时，桶排序稳定且期望时间为 O(n)。`
+    });
+    return list;
+  }
+
+  function buildRadixFrames(input) {
+    let a = input.map(v => Math.max(0, Math.min(99, v)));
+    const list = [];
+    const digits = [
+      { div: 1, name: "个位", passTitle: "第 1 趟（按个位）" },
+      { div: 10, name: "十位", passTitle: "第 2 趟（按十位）" }
+    ];
+
+    list.push({
+      type: "radix", a: a.slice(), buckets: Array.from({ length: 10 }, () => []),
+      hiA: -1, hiBucket: -1, digitDiv: 1, phase: "初始状态", signal: null,
+      title: `初始序列 [${a.join(", ")}]（LSD 最低位优先）`,
+      text: `准备创建 0~9 共 10 个队列桶（基数 r = 10），先按“个位”分配收集，再按“十位”分配收集（共 d = 2 趟）。`
+    });
+
+    for (const d of digits) {
+      const buckets = Array.from({ length: 10 }, () => []);
+      list.push({
+        type: "radix", a: a.slice(), buckets: buckets.map(x => x.slice()),
+        hiA: -1, hiBucket: -1, digitDiv: d.div, phase: `${d.passTitle} · 开始分配`, signal: null,
+        title: `${d.passTitle}：依次按「${d.name}」分配进 0~9 号队列`,
+        text: `从左向右扫描当前序列，按每个数的${d.name}数字送入对应编号队列的队尾（FIFO 保证稳定）。`
+      });
+
+      for (let i = 0; i < a.length; i++) {
+        const digitVal = Math.floor(a[i] / d.div) % 10;
+        buckets[digitVal].push(a[i]);
+        list.push({
+          type: "radix", a: a.slice(), buckets: buckets.map(x => x.slice()),
+          hiA: i, hiBucket: digitVal, digitDiv: d.div, phase: `${d.passTitle} · 分配中`,
+          signal: { zone: "radix", idx: digitVal, color: "#0284c7" },
+          title: `元素 ${String(a[i]).padStart(2, "0")} 的${d.name}为 ${digitVal} → 入 ${digitVal} 号桶`,
+          text: `${a[i]} 按${d.name}数字 ${digitVal} 进入队列 Q[${digitVal}] 队尾。`
+        });
+      }
+
+      const nextA = [];
+      for (let b = 0; b < 10; b++) {
+        if (buckets[b].length > 0) {
+          nextA.push(...buckets[b]);
+        }
+      }
+      a = nextA;
+      list.push({
+        type: "radix", a: a.slice(), buckets: buckets.map(x => x.slice()),
+        hiA: -1, hiBucket: -1, digitDiv: d.div, phase: `${d.passTitle} · 收集完成`, signal: null,
+        title: `${d.passTitle}收集完成 → [${a.join(", ")}]`,
+        text: `按桶号 0 → 9 依次把所有非空队列串联收集，得到本趟结果：[${a.join(", ")}]！`
+      });
+    }
+
+    list.push({
+      type: "radix", a: a.slice(), buckets: Array.from({ length: 10 }, () => []),
+      hiA: -1, hiBucket: -1, digitDiv: 10, phase: "排序完成", signal: null,
+      title: `✅ 基数排序完成：[${a.join(", ")}]`,
+      text: `经过 d = 2 趟“分配 + 收集”，全程无元素比较！时间 O(d(n+r))，空间 O(r)，稳定排序。`
+    });
+    return list;
+  }
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function renderFrame() {
+    const f = frames[currentFrame];
+    const total = frames.length;
+    document.getElementById("stepBadge").textContent = `步骤 ${currentFrame + 1} / ${total}`;
+    document.getElementById("progressFill").style.width = `${((currentFrame + 1) / total) * 100}%`;
+    document.getElementById("expTitle").textContent = f.title;
+    document.getElementById("expText").textContent = f.text;
+    document.getElementById("prevBtn").disabled = currentFrame === 0;
+    document.getElementById("nextBtn").disabled = currentFrame === total - 1;
+
+    const layer = document.getElementById("stageLayer");
+    layer.innerHTML = "";
+    const sigGroup = document.getElementById("signalGroup");
+    sigGroup.style.display = "none";
+
+    // Top banner
+    layer.appendChild(svgEl("rect", { x: 6, y: 4, width: 448, height: 24, rx: 7, fill: "#f8fafc", stroke: "#e2e8f0" }));
+    layer.appendChild(svgEl("text", { x: 16, y: 20, "font-size": 11, "font-weight": 700, fill: "#047857" }, `当前算法：${META[currentAlgo].name}`));
+    layer.appendChild(svgEl("text", { x: 444, y: 20, "text-anchor": "end", "font-size": 10.5, "font-weight": 700, fill: "#0284c7" }, f.phase));
+
+    function setSignal(x, y, color) {
+      sigGroup.style.display = "block";
+      document.getElementById("signalDot").setAttribute("cx", x);
+      document.getElementById("signalDot").setAttribute("cy", y);
+      document.getElementById("signalDot").setAttribute("fill", color);
+      document.getElementById("signalHalo").setAttribute("cx", x);
+      document.getElementById("signalHalo").setAttribute("cy", y);
+      document.getElementById("signalHalo").setAttribute("fill", color);
+    }
+
+    if (f.type === "counting") {
+      // Row 1: Input A[]
+      layer.appendChild(svgEl("text", { x: 14, y: 48, "font-size": 11, "font-weight": 700, fill: "#475569" }, "① 原数组 A[]："));
+      const n = f.a.length;
+      const wA = Math.min(48, 390 / n);
+      const startA = (460 - (wA * n + 6 * (n - 1))) / 2;
+      f.a.forEach((val, idx) => {
+        const x = startA + idx * (wA + 6);
+        const hi = idx === f.hiA;
+        layer.appendChild(svgEl("rect", {
+          x, y: 56, width: wA, height: 32, rx: 7,
+          fill: hi ? "#0284c7" : "#f8fafc", stroke: hi ? "#0369a1" : "#cbd5e1", "stroke-width": hi ? 2 : 1.2
+        }));
+        layer.appendChild(svgEl("text", {
+          x: x + wA / 2, y: 76, "text-anchor": "middle", "font-size": 13, "font-weight": 800,
+          fill: hi ? "#ffffff" : "#0f172a"
+        }, val));
+        layer.appendChild(svgEl("text", {
+          x: x + wA / 2, y: 100, "text-anchor": "middle", "font-size": 9.5, fill: "#64748b"
+        }, `A[${idx}]`));
+      });
+
+      // Row 2: Count C[]
+      layer.appendChild(svgEl("text", { x: 14, y: 126, "font-size": 11, "font-weight": 700, fill: "#6d28d9" }, "② 计数 / 前缀和数组 C[值]："));
+      const m = f.c.length;
+      const wC = Math.min(44, (430 - 5 * (m - 1)) / m);
+      const startC = (460 - (wC * m + 5 * (m - 1))) / 2;
+      f.c.forEach((val, idx) => {
+        const x = startC + idx * (wC + 5);
+        const hi = idx === f.hiC;
+        layer.appendChild(svgEl("rect", {
+          x, y: 134, width: wC, height: 36, rx: 7,
+          fill: hi ? "#7c3aed" : "#f5f3ff", stroke: hi ? "#5b21b6" : "#c4b5fd", "stroke-width": hi ? 2 : 1.2
+        }));
+        layer.appendChild(svgEl("text", {
+          x: x + wC / 2, y: 157, "text-anchor": "middle", "font-size": 13, "font-weight": 800,
+          fill: hi ? "#ffffff" : "#4c1d95"
+        }, val));
+        layer.appendChild(svgEl("text", {
+          x: x + wC / 2, y: 183, "text-anchor": "middle", "font-size": 9.5, "font-weight": 700, fill: "#6d28d9"
+        }, `值=${idx}`));
+        if (f.signal && f.signal.zone === "C" && f.signal.idx === idx) {
+          setSignal(x + wC / 2, 128, f.signal.color);
+        }
+      });
+
+      // Row 3: Output B[]
+      layer.appendChild(svgEl("text", { x: 14, y: 214, "font-size": 11, "font-weight": 700, fill: "#047857" }, "③ 输出数组 B[]（倒序回填保稳定）："));
+      f.b.forEach((val, idx) => {
+        const x = startA + idx * (wA + 6);
+        const hi = idx === f.hiB;
+        const filled = val !== null;
+        layer.appendChild(svgEl("rect", {
+          x, y: 224, width: wA, height: 34, rx: 7,
+          fill: hi ? "#059669" : (filled ? "#ecfdf5" : "#ffffff"),
+          stroke: filled ? "#059669" : "#cbd5e1",
+          "stroke-dasharray": filled ? "" : "3 3", "stroke-width": hi ? 2 : 1.3
+        }));
+        layer.appendChild(svgEl("text", {
+          x: x + wA / 2, y: 246, "text-anchor": "middle", "font-size": 13, "font-weight": 800,
+          fill: hi ? "#ffffff" : (filled ? "#065f46" : "#94a3b8")
+        }, filled ? val : "·"));
+        layer.appendChild(svgEl("text", {
+          x: x + wA / 2, y: 271, "text-anchor": "middle", "font-size": 9.5, fill: "#64748b"
+        }, `B[${idx}]`));
+        if (f.signal && f.signal.zone === "B" && f.signal.idx === idx) {
+          setSignal(x + wA / 2, 218, f.signal.color);
+        }
+      });
+    } else if (f.type === "bucket") {
+      // Top row: input array
+      layer.appendChild(svgEl("text", { x: 14, y: 46, "font-size": 11, "font-weight": 700, fill: "#475569" }, "① 待排序数组："));
+      const n = f.a.length;
+      const wA = Math.min(48, 390 / n);
+      const startA = (460 - (wA * n + 6 * (n - 1))) / 2;
+      f.a.forEach((val, idx) => {
+        const x = startA + idx * (wA + 6);
+        const hi = idx === f.hiA;
+        layer.appendChild(svgEl("rect", {
+          x, y: 54, width: wA, height: 30, rx: 7,
+          fill: hi ? "#0284c7" : "#f8fafc", stroke: hi ? "#0369a1" : "#cbd5e1", "stroke-width": hi ? 2 : 1.2
+        }));
+        layer.appendChild(svgEl("text", {
+          x: x + wA / 2, y: 74, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800,
+          fill: hi ? "#ffffff" : "#0f172a"
+        }, val));
+      });
+
+      // Middle: 4 buckets
+      layer.appendChild(svgEl("text", { x: 14, y: 106, "font-size": 11, "font-weight": 700, fill: "#047857" }, "② 区间桶（各桶独立排序）："));
+      const bw = 102;
+      const bgap = 8;
+      const bStart = (460 - (bw * 4 + bgap * 3)) / 2;
+      f.buckets.forEach((items, bIdx) => {
+        const x = bStart + bIdx * (bw + bgap);
+        const hi = bIdx === f.hiBucket;
+        layer.appendChild(svgEl("rect", {
+          x, y: 114, width: bw, height: 116, rx: 9,
+          fill: hi ? "#ecfdf5" : "#f8fafc", stroke: hi ? "#059669" : "#cbd5e1", "stroke-width": hi ? 2 : 1.2
+        }));
+        layer.appendChild(svgEl("text", {
+          x: x + bw / 2, y: 130, "text-anchor": "middle", "font-size": 9.8, "font-weight": 700,
+          fill: hi ? "#047857" : "#475569"
+        }, f.labels[bIdx]));
+        items.forEach((v, k) => {
+          const iy = 140 + k * 21;
+          if (iy + 18 <= 226) {
+            layer.appendChild(svgEl("rect", {
+              x: x + 12, y: iy, width: bw - 24, height: 18, rx: 5,
+              fill: "#ffffff", stroke: "#059669", "stroke-width": 1.1
+            }));
+            layer.appendChild(svgEl("text", {
+              x: x + bw / 2, y: iy + 13, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#065f46"
+            }, v));
+          }
+        });
+        if (f.signal && f.signal.zone === "bucket" && f.signal.idx === bIdx) {
+          setSignal(x + bw / 2, 108, f.signal.color);
+        }
+      });
+
+      // Bottom: collected output
+      layer.appendChild(svgEl("text", { x: 14, y: 252, "font-size": 11, "font-weight": 700, fill: "#0369a1" }, "③ 顺序收集结果："));
+      const outBox = svgEl("rect", { x: 14, y: 260, width: 432, height: 38, rx: 9, fill: "#f0f9ff", stroke: "#bae6fd" });
+      layer.appendChild(outBox);
+      layer.appendChild(svgEl("text", {
+        x: 230, y: 284, "text-anchor": "middle", "font-size": 13, "font-weight": 800,
+        fill: f.out.length ? "#0369a1" : "#94a3b8"
+      }, f.out.length ? f.out.join("  →  ") : "等待各桶收集..."));
+    } else if (f.type === "radix") {
+      // Top row: current sequence with active digit highlighted
+      layer.appendChild(svgEl("text", { x: 14, y: 46, "font-size": 11, "font-weight": 700, fill: "#475569" }, `① 当前序列（按${f.digitDiv === 1 ? "个位" : "十位"}分配）：`));
+      const n = f.a.length;
+      const wA = Math.min(50, 390 / n);
+      const startA = (460 - (wA * n + 6 * (n - 1))) / 2;
+      f.a.forEach((val, idx) => {
+        const x = startA + idx * (wA + 6);
+        const hi = idx === f.hiA;
+        layer.appendChild(svgEl("rect", {
+          x, y: 54, width: wA, height: 32, rx: 7,
+          fill: hi ? "#0284c7" : "#f8fafc", stroke: hi ? "#0369a1" : "#cbd5e1", "stroke-width": hi ? 2 : 1.2
+        }));
+        const str = String(val).padStart(2, "0");
+        layer.appendChild(svgEl("text", {
+          x: x + wA / 2, y: 75, "text-anchor": "middle", "font-size": 13, "font-weight": 800,
+          fill: hi ? "#ffffff" : "#0f172a"
+        }, str));
+      });
+
+      // 10 queues (0..9) in 2 rows of 5 for crisp phone legibility
+      layer.appendChild(svgEl("text", { x: 14, y: 108, "font-size": 11, "font-weight": 700, fill: "#6d28d9" }, "② 0 ~ 9 号队列桶（FIFO 队列分配与顺序收集）："));
+      const qW = 82;
+      const qH = 86;
+      const qGapX = 7;
+      const qGapY = 10;
+      const qStartX = (460 - (qW * 5 + qGapX * 4)) / 2;
+      for (let b = 0; b < 10; b++) {
+        const row = Math.floor(b / 5);
+        const col = b % 5;
+        const x = qStartX + col * (qW + qGapX);
+        const y = 118 + row * (qH + qGapY);
+        const hi = b === f.hiBucket;
+        const items = f.buckets[b];
+        layer.appendChild(svgEl("rect", {
+          x, y, width: qW, height: qH, rx: 8,
+          fill: hi ? "#ede9fe" : (items.length ? "#f8fafc" : "#ffffff"),
+          stroke: hi ? "#7c3aed" : (items.length ? "#a78bfa" : "#e2e8f0"),
+          "stroke-width": hi ? 2 : 1.2
+        }));
+        layer.appendChild(svgEl("text", {
+          x: x + qW / 2, y: y + 15, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800,
+          fill: hi ? "#6d28d9" : "#64748b"
+        }, `桶 ${b}`));
+        items.slice(0, 3).forEach((v, k) => {
+          const iy = y + 22 + k * 20;
+          layer.appendChild(svgEl("rect", {
+            x: x + 10, y: iy, width: qW - 20, height: 17, rx: 4,
+            fill: "#ffffff", stroke: "#7c3aed", "stroke-width": 1
+          }));
+          layer.appendChild(svgEl("text", {
+            x: x + qW / 2, y: iy + 12.5, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#4c1d95"
+          }, String(v).padStart(2, "0")));
+        });
+        if (f.signal && f.signal.zone === "radix" && f.signal.idx === b) {
+          setSignal(x + qW / 2, y - 4, f.signal.color);
+        }
+      }
+    }
+  }
+
+  function renderMentalMath() {
+    const m = META[currentAlgo];
+    document.getElementById("mentalMathBox").innerHTML =
+      `<div style="font-weight:700;color:#0f172a;margin-bottom:4px;">${m.title}</div>` +
+      `<div>${m.desc}</div>` +
+      `<div class="math-pass">${m.passes.map(p => `• ${p}`).join("<br>")}</div>`;
+    document.querySelectorAll("#complexityBody tr").forEach(tr => {
+      tr.classList.toggle("row-active", tr.dataset.row === currentAlgo);
+    });
+  }
+
+  function rebuild() {
+    stopPlay();
+    if (currentAlgo === "counting") frames = buildCountingFrames(currentArr);
+    else if (currentAlgo === "bucket") frames = buildBucketFrames(currentArr);
+    else frames = buildRadixFrames(currentArr);
+    currentFrame = 0;
+    renderMentalMath();
+    renderFrame();
+  }
+
+  function stepBy(d) {
+    stopPlay();
+    currentFrame = Math.max(0, Math.min(frames.length - 1, currentFrame + d));
+    renderFrame();
+  }
+
+  function resetSteps() {
+    stopPlay();
+    currentFrame = 0;
+    renderFrame();
+  }
+
+  function stopPlay() {
+    if (playTimer) { clearInterval(playTimer); playTimer = null; }
+    document.getElementById("playBtn").textContent = "▶ 自动播放";
+  }
+
+  function togglePlay() {
+    if (playTimer) { stopPlay(); return; }
+    if (currentFrame >= frames.length - 1) { currentFrame = 0; renderFrame(); }
+    document.getElementById("playBtn").textContent = "⏸ 暂停播放";
+    playTimer = setInterval(() => {
+      if (currentFrame < frames.length - 1) {
+        currentFrame++;
+        renderFrame();
+      } else {
+        stopPlay();
+      }
+    }, playDelay);
+  }
+
+  function updateSpeedLabel() {
+    playDelay = parseInt(document.getElementById("speedSlider").value, 10);
+    document.getElementById("speedLabel").textContent = `${playDelay} ms`;
+    if (playTimer) { stopPlay(); togglePlay(); }
+  }
+
+  function applyCustom() {
+    const raw = document.getElementById("customInput").value.trim();
+    const nums = raw.split(/[\s,，]+/).map(Number).filter(x => !Number.isNaN(x) && Number.isFinite(x));
+    const tip = document.getElementById("labTip");
+    if (nums.length < 3 || nums.length > 7) {
+      tip.textContent = "⚠️ 请输入 3 到 7 个非负整数（计数排序范围 0~8，桶/基数范围 0~99）。";
+      return;
+    }
+    const maxAllowed = currentAlgo === "counting" ? 8 : 99;
+    currentArr = nums.map(x => Math.max(0, Math.min(maxAllowed, Math.round(x))));
+    document.getElementById("customInput").value = currentArr.join(", ");
+    tip.textContent = `✅ 已载入新序列 [${currentArr.join(", ")}]，点击上方“下一步”即可逐步观察演示！`;
+    rebuild();
+  }
+
+  function loadPreset(type) {
+    if (type === "counting") {
+      currentAlgo = "counting";
+      currentArr = [4, 2, 2, 5, 1, 4];
+    } else if (type === "bucket") {
+      currentAlgo = "bucket";
+      currentArr = [42, 15, 78, 23, 61, 34];
+    } else if (type === "radix") {
+      currentAlgo = "radix";
+      currentArr = [32, 15, 22, 41, 12, 35];
+    } else {
+      const cap = currentAlgo === "counting" ? 7 : 89;
+      currentArr = Array.from({ length: 6 }, () => Math.floor(Math.random() * cap) + 1);
+    }
+    document.querySelectorAll(".algo-tab").forEach(b => b.classList.toggle("active", b.dataset.algo === currentAlgo));
+    document.getElementById("customInput").value = currentArr.join(", ");
+    document.getElementById("labTip").textContent = `✅ 已切换为「${META[currentAlgo].name}」示例 [${currentArr.join(", ")}]。`;
+    rebuild();
+  }
+
+  document.querySelectorAll(".algo-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".algo-tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentAlgo = btn.dataset.algo;
+      if (currentAlgo === "counting" && Math.max(...currentArr) > 8) {
+        currentArr = [4, 2, 2, 5, 1, 4];
+        document.getElementById("customInput").value = currentArr.join(", ");
+      } else if (currentAlgo === "radix" && Math.max(...currentArr) < 10) {
+        currentArr = [32, 15, 22, 41, 12, 35];
+        document.getElementById("customInput").value = currentArr.join(", ");
+      } else if (currentAlgo === "bucket" && Math.max(...currentArr) < 10) {
+        currentArr = [42, 15, 78, 23, 61, 34];
+        document.getElementById("customInput").value = currentArr.join(", ");
+      }
+      rebuild();
+    });
+  });
+
+  rebuild();
+</script>
+</body>
+</html>

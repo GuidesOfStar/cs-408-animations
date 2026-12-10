@@ -4,10 +4,11 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 19 个交互动画）
+## 在线直达链接（共 20 个交互动画）
 
-### 数据结构 (`data-structures/` · 7 个)
+### 数据结构 (`data-structures/` · 8 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
+- [计数排序、桶排序与基数排序（LSD）交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/non-comparison-sorts.html)
 - [前 / 中 / 后缀表达式栈转换与求值动画](https://guidesofstar.github.io/cs-408-animations/data-structures/expression-stack-conversion.html)
 - [KMP 模式匹配与 next / nextval 数组交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/kmp-pattern-matching.html)
 - [二叉树四种遍历与中序线索化交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/binary-tree-traversal-and-threading.html)
