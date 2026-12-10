@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>空闲盘块链 · 极简图解</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #ffffff;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      padding: 12px 12px 40px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 3px 14px rgba(15, 23, 42, 0.05);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      white-space: nowrap;
+    }
+
+    .pill.blue {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 16.6%;
+      background: linear-gradient(90deg, #7c3aed, #db2777);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .step-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: #6d28d9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 10px;
+    }
+
+    .step-banner.read { background: #f5f3ff; border-color: #c4b5fd; }
+    .step-banner.alloc { background: #eff6ff; border-color: #93c5fd; }
+    .step-banner.write { background: #fdf2f8; border-color: #f9a8d4; }
+    .step-banner.ok { background: #ecfdf5; border-color: #6ee7b7; }
+
+    .step-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .io-tag {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .io-tag.read { background: #ede9fe; color: #6d28d9; }
+    .io-tag.write { background: #fce7f3; color: #be185d; }
+    .io-tag.ok { background: #d1fae5; color: #047857; }
+
+    .stage {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    .stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 6px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      min-height: 44px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn.primary { background: #0284c7; border-color: #0284c7; color: #ffffff; }
+    .btn.green { background: #059669; border-color: #059669; color: #ffffff; }
+
+    .lab-status {
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .lab-status.read { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+    .lab-status.write { background: #fdf2f8; border-color: #f9a8d4; color: #9d174d; }
+    .lab-status.err { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+    .lab-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .lab-io {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    .dash-flow {
+      stroke-dasharray: 5 5;
+      animation: flow 1s linear infinite;
+    }
+
+    @keyframes flow {
+      to { stroke-dashoffset: -20; }
+    }
+
+    .glow {
+      filter: drop-shadow(0 0 4px currentColor);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部极简标题 -->
+    <section class="card">
+      <div class="top-bar">
+        <h1>空闲盘块链 (单链表)</h1>
+        <span class="pill">痛点：分 1 块 = 读 1 次盘</span>
+      </div>
+    </section>
+
+    <!-- 模块 1：6 步慢动作大图 -->
+    <section class="card">
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <span class="step-num" id="stepNum">1 / 6</span>
+      </div>
+
+      <div class="step-banner" id="stepBanner">
+        <span class="step-title" id="stepTitle">初始：内存只存链头 Head</span>
+        <span class="io-tag" id="ioTag">4 块成链</span>
+      </div>
+
+      <div class="stage" id="tutStage">
+        <svg id="tutSvg" viewBox="0 0 400 330" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div class="hint">👆 点图或点「下一步」看慢动作</div>
+
+      <div class="btn-row">
+        <button class="btn" id="prevBtn">← 上一步</button>
+        <button class="btn primary" id="nextBtn">下一步 →</button>
+        <button class="btn" id="replayBtn">↺ 重播</button>
+      </div>
+    </section>
+
+    <!-- 模块 2：极简实验台 -->
+    <section class="card">
+      <div class="top-bar" style="margin-bottom:10px;">
+        <h1 style="font-size:16px;">🧪 动手试一试（感受 I/O 次数）</h1>
+        <span class="pill blue" id="labFreePill">空闲: 4 块</span>
+      </div>
+
+      <div class="lab-status" id="labStatus">每点一次分配，都要读盘拿 next 指针</div>
+
+      <div class="stage" style="cursor:default;">
+        <svg id="labSvg" viewBox="0 0 400 330" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div class="lab-btns">
+        <button class="btn primary" id="labAllocBtn">📤 分配 1 块</button>
+        <button class="btn green" id="labFreeBtn">📥 回收 1 块</button>
+        <button class="btn" id="labResetBtn" style="padding:0 14px;">↺</button>
+      </div>
+
+      <div class="lab-io">
+        <span style="color:#7c3aed;">读盘 I/O: <b id="cRead">0</b></span>
+        <span style="color:#db2777;">写盘 I/O: <b id="cWrite">0</b></span>
+        <span style="color:#dc2626;">总 I/O: <b id="cTotal">0</b></span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // SVG 渲染器：内存 Head + 进程 + 磁盘单链表 + 光点路径
+    function drawListScene(svg, cfg) {
+      const { head, chain, procText, anim, highlightFirst, writingBlk } = cfg;
+      const id = svg.id;
+
+      let s = `
+        <defs>
+          <marker id="${id}-aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9z" fill="#d97706" />
+          </marker>
+          <marker id="${id}-ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9z" fill="#7c3aed" />
+          </marker>
+          <marker id="${id}-ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9z" fill="#0284c7" />
+          </marker>
+          <marker id="${id}-ak" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L10 5 L0 9z" fill="#db2777" />
+          </marker>
+        </defs>
+
+        <!-- 上左：内存 Head 指针 -->
+        <rect x="14" y="14" width="186" height="104" rx="14" fill="#f8fafc" stroke="#2563eb" stroke-width="1.8" />
+        <text x="26" y="36" fill="#1d4ed8" font-size="13" font-weight="800">内存 · 链头指针</text>
+        <rect x="34" y="50" width="146" height="50" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.6" />
+        <text x="107" y="81" fill="${head === null ? '#b91c1c' : '#0f172a'}" font-size="16" font-weight="800" text-anchor="middle">
+          Head = ${head === null ? 'NULL' : '块 ' + head}
+        </text>
+
+        <!-- 上右：进程 -->
+        <rect x="226" y="14" width="160" height="104" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" />
+        <text x="306" y="36" fill="#475569" font-size="13" font-weight="800" text-anchor="middle">进程</text>
+        <rect x="242" y="50" width="128" height="50" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+        <text x="306" y="81" fill="#0f172a" font-size="15" font-weight="800" text-anchor="middle">${procText}</text>
+
+        <!-- 下区：磁盘空闲盘块链表 -->
+        <rect x="14" y="168" width="372" height="148" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" />
+        <text x="26" y="190" fill="#334155" font-size="13" font-weight="800">磁盘 · 空闲盘块单链表 (每块只存 next 指针)</text>
+      `;
+
+      // 绘制链表节点（最多展示 4 个，超长则省略）
+      if (chain.length === 0) {
+        s += `<text x="200" y="258" fill="#b91c1c" font-size="14" font-weight="800" text-anchor="middle">链空 (NULL) · 无空闲盘块</text>`;
+      } else {
+        const show = chain.slice(0, 4);
+        const w = 74, gap = 16, sx = 24, y = 212;
+
+        show.forEach((blk, idx) => {
+          const x = sx + idx * (w + gap);
+          const nextVal = idx < chain.length - 1 ? chain[idx + 1] : null;
+          const isHl = highlightFirst && idx === 0;
+          const isWr = writingBlk === blk;
+
+          let bd = "#d97706", hdrBg = "#fef3c7", hdrFg = "#92400e";
+          if (isHl) { bd = "#7c3aed"; hdrBg = "#ede9fe"; hdrFg = "#5b21b6"; }
+          if (isWr) { bd = "#db2777"; hdrBg = "#fce7f3"; hdrFg = "#be185d"; }
+
+          s += `
+            <rect x="${x}" y="${y}" width="${w}" height="82" rx="10" fill="#ffffff" stroke="${bd}" stroke-width="${isHl || isWr ? 2.4 : 1.6}" />
+            <rect x="${x}" y="${y}" width="${w}" height="28" rx="10" fill="${hdrBg}" />
+            <text x="${x + w / 2}" y="${y + 19}" fill="${hdrFg}" font-size="13.5" font-weight="800" text-anchor="middle">块 ${blk}</text>
+            <text x="${x + w / 2}" y="${y + 50}" fill="#64748b" font-size="11" font-weight="700" text-anchor="middle">next:</text>
+            <text x="${x + w / 2}" y="${y + 70}" fill="${nextVal === null ? '#b91c1c' : '#0f172a'}" font-size="13.5" font-weight="800" text-anchor="middle">${nextVal === null ? 'NULL' : '块 ' + nextVal}</text>
+          `;
+
+          if (idx < show.length - 1) {
+            s += `<line x1="${x + w + 2}" y1="${y + 44}" x2="${x + w + gap - 2}" y2="${y + 44}" stroke="#d97706" stroke-width="2" marker-end="url(#${id}-aa)" />`;
+          }
+        });
+
+        // 内存 Head 指向链头虚线
+        if (head !== null) {
+          const headIdx = show.indexOf(head);
+          if (headIdx >= 0) {
+            const tx = sx + headIdx * (w + gap) + w / 2;
+            s += `<path d="M 107 100 C 107 148, ${tx} 148, ${tx} 210" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4 4" marker-end="url(#${id}-ab)" />`;
+          }
+        }
+      }
+
+      // 动态光点路径
+      if (anim === "read") {
+        // 读盘：磁盘第 1 块 -> 内存 Head
+        const p = `${id}-pr`;
+        s += `
+          <path id="${p}" d="M 61 210 C 61 154, 107 154, 107 118" fill="none" stroke="#7c3aed" stroke-width="3.2" class="dash-flow" marker-end="url(#${id}-ap)" />
+          <circle r="6.5" fill="#7c3aed" class="glow"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#${p}" /></animateMotion></circle>
+        `;
+      } else if (anim === "alloc") {
+        // 分出块给进程
+        const p = `${id}-pa`;
+        s += `
+          <path id="${p}" d="M 80 210 Q 190 155, 290 118" fill="none" stroke="#0284c7" stroke-width="3" class="dash-flow" marker-end="url(#${id}-ab)" />
+          <circle r="6" fill="#0284c7" class="glow"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#${p}" /></animateMotion></circle>
+        `;
+      } else if (anim === "write") {
+        // 写盘：把原 Head 写入新回收块
+        const p = `${id}-pw`;
+        s += `
+          <path id="${p}" d="M 290 118 Q 180 154, 61 210" fill="none" stroke="#db2777" stroke-width="3.2" class="dash-flow" marker-end="url(#${id}-ak)" />
+          <circle r="6.5" fill="#db2777" class="glow"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#${p}" /></animateMotion></circle>
+        `;
+      }
+
+      svg.innerHTML = s;
+    }
+
+    // ==================== 6 步慢动作剧本 ====================
+    const STEPS = [
+      {
+        title: "初始：内存只存链头 Head = 块 2",
+        tag: "4 块成链", tagCls: "", banCls: "",
+        cfg: { head: 2, chain: [2, 5, 8, 1], procText: "等待", anim: null }
+      },
+      {
+        title: "分配 块 2 ①：必须先读盘拿 next=5",
+        tag: "1 次读盘", tagCls: "read", banCls: "read",
+        cfg: { head: 2, chain: [2, 5, 8, 1], procText: "要 1 块", anim: "read", highlightFirst: true }
+      },
+      {
+        title: "分配 块 2 ②：Head 改 5，分出 块 2",
+        tag: "已读 1 次", tagCls: "ok", banCls: "alloc",
+        cfg: { head: 5, chain: [5, 8, 1], procText: "拿到 块 2", anim: "alloc" }
+      },
+      {
+        title: "再分 块 5：又要读盘拿 next=8！",
+        tag: "又读 1 次", tagCls: "read", banCls: "read",
+        cfg: { head: 8, chain: [8, 1], procText: "拿到 块 5", anim: "read" }
+      },
+      {
+        title: "回收 块 2 ①：写盘让 块 2 指向 8",
+        tag: "1 次写盘", tagCls: "write", banCls: "write",
+        cfg: { head: 8, chain: [2, 8, 1], procText: "归还 块 2", anim: "write", writingBlk: 2 }
+      },
+      {
+        title: "回收 块 2 ②：改 Head = 2 完成入链",
+        tag: "头插完成", tagCls: "ok", banCls: "ok",
+        cfg: { head: 2, chain: [2, 8, 1], procText: "已归还 2", anim: null }
+      }
+    ];
+
+    let step = 0;
+    const tutSvg = document.getElementById("tutSvg");
+    const progressFill = document.getElementById("progressFill");
+    const stepNum = document.getElementById("stepNum");
+    const stepBanner = document.getElementById("stepBanner");
+    const stepTitle = document.getElementById("stepTitle");
+    const ioTag = document.getElementById("ioTag");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const replayBtn = document.getElementById("replayBtn");
+
+    function renderTut() {
+      const s = STEPS[step];
+      progressFill.style.width = `${((step + 1) / STEPS.length) * 100}%`;
+      stepNum.textContent = `${step + 1} / ${STEPS.length}`;
+      stepBanner.className = "step-banner " + s.banCls;
+      stepTitle.textContent = s.title;
+      ioTag.className = "io-tag " + s.tagCls;
+      ioTag.textContent = s.tag;
+      prevBtn.disabled = step === 0;
+      nextBtn.textContent = step === STEPS.length - 1 ? "↺ 重看" : "下一步 →";
+      drawListScene(tutSvg, s.cfg);
+    }
+
+    function nextTut() { step = (step + 1) % STEPS.length; renderTut(); }
+    prevBtn.addEventListener("click", () => { if (step > 0) { step--; renderTut(); } });
+    nextBtn.addEventListener("click", nextTut);
+    document.getElementById("tutStage").addEventListener("click", nextTut);
+    replayBtn.addEventListener("click", () => { step = 0; renderTut(); });
+
+    // ==================== 交互实验台 ====================
+    const labSvg = document.getElementById("labSvg");
+    const labFreePill = document.getElementById("labFreePill");
+    const labStatus = document.getElementById("labStatus");
+    const labAllocBtn = document.getElementById("labAllocBtn");
+    const labFreeBtn = document.getElementById("labFreeBtn");
+    const labResetBtn = document.getElementById("labResetBtn");
+    const cRead = document.getElementById("cRead");
+    const cWrite = document.getElementById("cWrite");
+    const cTotal = document.getElementById("cTotal");
+
+    let lab = {};
+
+    function resetLab() {
+      lab = {
+        chain: [2, 5, 8, 1],
+        used: [],
+        read: 0,
+        write: 0,
+        procText: "等待",
+        status: "每点一次分配，都要读盘拿 next 指针",
+        statusCls: "",
+        anim: null,
+        writingBlk: null
+      };
+      renderLab();
+    }
+
+    function renderLab() {
+      labFreePill.textContent = `空闲: ${lab.chain.length} 块`;
+      labStatus.className = "lab-status " + lab.statusCls;
+      labStatus.textContent = lab.status;
+      cRead.textContent = lab.read;
+      cWrite.textContent = lab.write;
+      cTotal.textContent = lab.read + lab.write;
+      labFreeBtn.disabled = lab.used.length === 0;
+
+      drawListScene(labSvg, {
+        head: lab.chain.length ? lab.chain[0] : null,
+        chain: lab.chain,
+        procText: lab.procText,
+        anim: lab.anim,
+        writingBlk: lab.writingBlk
+      });
+    }
+
+    labAllocBtn.addEventListener("click", () => {
+      if (lab.chain.length === 0) {
+        lab.procText = "无块可分";
+        lab.status = "🛑 Head = NULL，没有空闲盘块了！";
+        lab.statusCls = "err";
+        lab.anim = null;
+        lab.writingBlk = null;
+        renderLab();
+        return;
+      }
+      const b = lab.chain.shift();
+      lab.used.push(b);
+      lab.read++;
+      lab.procText = `拿到 块 ${b}`;
+      const next = lab.chain.length ? `块 ${lab.chain[0]}` : "NULL";
+      lab.status = `🟣 读盘 块 ${b} 拿到 next=${next}，改 Head=${next}（+1 次读盘）`;
+      lab.statusCls = "read";
+      lab.anim = "read";
+      lab.writingBlk = null;
+      renderLab();
+    });
+
+    labFreeBtn.addEventListener("click", () => {
+      if (!lab.used.length) return;
+      const b = lab.used.pop();
+      const oldHead = lab.chain.length ? `块 ${lab.chain[0]}` : "NULL";
+      lab.chain.unshift(b);
+      lab.write++;
+      lab.procText = `归还 块 ${b}`;
+      lab.status = `🩷 写盘让 块 ${b}.next=${oldHead}，改 Head=块 ${b}（+1 次写盘）`;
+      lab.statusCls = "write";
+      lab.anim = "write";
+      lab.writingBlk = b;
+      renderLab();
+    });
+
+    labResetBtn.addEventListener("click", resetLab);
+
+    renderTut();
+    resetLab();
+  </script>
+</body>
+</html>

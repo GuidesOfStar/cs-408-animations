@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 24 个交互动画）
+## 在线直达链接（共 27 个交互动画）
 
 ### 数据结构 (`data-structures/` · 9 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -17,11 +17,14 @@
 - [B 树插入分裂与删除合并交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/b-tree-operations.html)
 - [AVL 平衡二叉树四种旋转（LL / RR / LR / RL）动画](https://guidesofstar.github.io/cs-408-animations/data-structures/avl-tree-rotations.html)
 
-### 操作系统 (`operating-systems/` · 4 个)
+### 操作系统 (`operating-systems/` · 7 个)
 - [SPOOLing（假脱机技术）分步交互图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
 - [SPOOLing 完整双向架构与三程序动态图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-bidirectional-architecture.html)
 - [磁盘“扇区”与“簇”交互式动画演示](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-sector-and-cluster.html)
 - [银行家算法与安全性检查交互动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/bankers-algorithm-deadlock.html)
+- [UNIX 空闲盘块成组链接法交互动画图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/unix-group-linking.html)
+- [位示图法空闲空间管理交互动画图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/bitmap-free-space-management.html)
+- [空闲盘块链交互动画图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/free-block-linked-list.html)
 
 ### 计算机组成原理 (`computer-organization/` · 4 个)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)
