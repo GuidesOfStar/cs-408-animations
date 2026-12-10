@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：前中后缀表达式与栈转换交互动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --card-inner: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--purple);
+    background: var(--purple-soft);
+    border: 1px solid #ddd6fe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Mode tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 11px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 7px 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .mode-tab:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .mode-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--purple), var(--blue));
+    transition: width 0.2s ease;
+  }
+
+  /* SVG stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .flow-active {
+    stroke-dasharray: 5 5;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { r: 5.5; opacity: 0.95; }
+    50% { r: 9; opacity: 0.3; }
+  }
+  .pulse-halo {
+    animation: dotPulse 1.1s ease-in-out infinite;
+  }
+
+  /* Explain box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 3px;
+  }
+  .explain-text {
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.ctrl-btn {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button.ctrl-btn:active { transform: scale(0.97); }
+  button.ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-prev { background: #e2e8f0; color: #0f172a; }
+  .btn-next { background: var(--blue); color: #ffffff; }
+  .btn-play { background: var(--green); color: #ffffff; }
+  .btn-reset { flex: 0.65; background: #e2e8f0; color: #0f172a; }
+  .btn-accent { background: var(--purple); color: #ffffff; }
+
+  /* Summary box */
+  .expr-summary {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .expr-pill {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .expr-pill-lbl {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .expr-pill-val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: right;
+    word-break: break-all;
+  }
+
+  /* Rule / Mental Math */
+  .rule-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 12.8px;
+    color: #334155;
+  }
+  .rule-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .rule-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12.2px;
+    line-height: 1.6;
+  }
+  .rule-item strong { color: #0f172a; }
+  .warn-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--rose);
+    background: var(--rose-soft);
+    padding: 1px 6px;
+    border-radius: 5px;
+    margin-right: 4px;
+  }
+
+  /* Sandbox */
+  .sandbox-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .input-row {
+    display: flex;
+    gap: 6px;
+  }
+  .input-row input[type="text"] {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  .input-row input[type="text"]:focus {
+    outline: 2px solid #ddd6fe;
+    border-color: var(--purple);
+    background: #ffffff;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .preset-btn {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+  }
+  .preset-btn:hover {
+    border-color: var(--purple);
+    color: var(--purple);
+    background: #f5f3ff;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #334155;
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--purple);
+  }
+  .lab-tip {
+    font-size: 12px;
+    color: var(--muted);
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构栈的应用</span>
+    <h1>前 / 中 / 后缀表达式栈转换与求值动画</h1>
+    <div class="subtitle">完整演示中缀转后缀、中缀转前缀、后缀/前缀求值 · 入栈出栈光点轨迹</div>
+  </div>
+
+  <!-- 模块一：分步动画演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 栈转换与求值动态架构图</span>
+      <span class="step-counter" id="stepBadge">步骤 1 / 1</span>
+    </div>
+
+    <!-- 四大模式切换 -->
+    <div class="mode-tabs" id="modeTabs">
+      <button class="mode-tab active" data-mode="in2post">① 中缀 → 后缀</button>
+      <button class="mode-tab" data-mode="in2pre">② 中缀 → 前缀</button>
+      <button class="mode-tab" data-mode="evalPost">③ 后缀求值</button>
+      <button class="mode-tab" data-mode="evalPre">④ 前缀求值</button>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- SVG 动态架构图：输入序列带 + 栈 + 输出/运算区 + 光点路径 -->
+    <div class="stage-wrap">
+      <svg id="stackSvg" viewBox="0 0 460 315" xmlns="http://www.w3.org/2000/svg" aria-label="表达式栈转换动态架构图">
+        <defs>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0284c7" />
+          </marker>
+          <marker id="arrAmber" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706" />
+          </marker>
+          <marker id="arrGreen" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669" />
+          </marker>
+          <marker id="arrGray" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#94a3b8" />
+          </marker>
+        </defs>
+
+        <!-- 区域 1：输入表达式扫描带 -->
+        <rect x="8" y="6" width="444" height="74" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3" />
+        <text id="svgScanTitle" x="18" y="22" font-size="11" font-weight="700" fill="#475569">① 输入序列（从左向右扫描 →）</text>
+        <text id="svgCurToken" x="442" y="22" text-anchor="end" font-size="11" font-weight="700" fill="#0284c7">当前符号：-</text>
+        <g id="tokensLayer"></g>
+
+        <!-- 数据通路连线 -->
+        <path id="pathInToStack" d="M 118 80 L 118 118" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrGray)" />
+        <path id="pathInToOut" d="M 332 80 L 332 118" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrGray)" />
+        <path id="pathStackToOut" d="M 192 195 L 236 195" fill="none" stroke="#cbd5e1" stroke-width="2" marker-end="url(#arrGray)" />
+
+        <!-- 区域 2：核心栈（左侧） -->
+        <rect x="26" y="122" width="166" height="184" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5" />
+        <rect x="26" y="122" width="166" height="24" rx="9" fill="#ede9fe" />
+        <text id="svgStackTitle" x="109" y="138" text-anchor="middle" font-size="11" font-weight="800" fill="#6d28d9">② 运算符栈（LIFO）</text>
+        <!-- 栈槽（U 形桶） -->
+        <path d="M 54 156 L 54 294 L 164 294 L 164 156" fill="none" stroke="#cbd5e1" stroke-width="2" />
+        <g id="stackItemsLayer"></g>
+
+        <!-- 区域 3：输出序列 / 运算记录区（右侧） -->
+        <rect x="240" y="122" width="210" height="184" rx="10" fill="#ffffff" stroke="#059669" stroke-width="1.5" />
+        <rect x="240" y="122" width="210" height="24" rx="9" fill="#d1fae5" />
+        <text id="svgOutTitle" x="345" y="138" text-anchor="middle" font-size="11" font-weight="800" fill="#047857">③ 输出结果序列</text>
+        <g id="outputLayer"></g>
+
+        <!-- 动态信号光点 -->
+        <g id="signalGroup" style="display:none;">
+          <circle id="signalHalo" cx="0" cy="0" r="8" fill="#0284c7" opacity="0.28" class="pulse-halo" />
+          <circle id="signalDot" cx="0" cy="0" r="4.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 分步讲解 -->
+    <div class="explain-box">
+      <div class="explain-title" id="expTitle">准备就绪</div>
+      <div class="explain-text" id="expText">点击“下一步”逐步体验栈转换与求值过程。</div>
+    </div>
+
+    <!-- 步进控制 -->
+    <div class="btn-row" style="margin-bottom:8px;">
+      <button class="ctrl-btn btn-prev" id="prevBtn" onclick="stepBy(-1)">← 上一步</button>
+      <button class="ctrl-btn btn-next" id="nextBtn" onclick="stepBy(1)">下一步 →</button>
+    </div>
+    <div class="btn-row">
+      <button class="ctrl-btn btn-play" id="playBtn" onclick="togglePlay()">▶ 自动播放</button>
+      <button class="ctrl-btn btn-reset" onclick="resetSteps()">↺ 重播</button>
+    </div>
+  </div>
+
+  <!-- 模块二：当前表达式三态对照 & 简单整数心算 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 简单整数心算与 408 必考易错点</span>
+    </div>
+
+    <div class="expr-summary">
+      <div class="expr-pill">
+        <span class="expr-pill-lbl">中缀表达式</span>
+        <span class="expr-pill-val" id="sumInfix">-</span>
+      </div>
+      <div class="expr-pill">
+        <span class="expr-pill-lbl" style="color:var(--green);">后缀（逆波兰）</span>
+        <span class="expr-pill-val" id="sumPostfix" style="color:var(--green);">-</span>
+      </div>
+      <div class="expr-pill">
+        <span class="expr-pill-lbl" style="color:var(--purple);">前缀（波兰）</span>
+        <span class="expr-pill-val" id="sumPrefix" style="color:var(--purple);">-</span>
+      </div>
+      <div class="expr-pill">
+        <span class="expr-pill-lbl" style="color:var(--amber);">心算结果</span>
+        <span class="expr-pill-val" id="sumValue" style="color:var(--amber);">-</span>
+      </div>
+    </div>
+
+    <div class="rule-box">
+      <div style="font-weight:700;color:#0f172a;">💡 408 考场四大核心口诀（最容易踩坑的地方）：</div>
+      <div class="rule-grid">
+        <div class="rule-item">
+          <span class="warn-tag">考点1</span><strong>中缀 → 后缀（从左到右）</strong>：遇到运算符，弹出栈顶所有<strong>优先级 ≥ 当前</strong>的运算符再入栈（遇到 <code>(</code> 停止）。
+        </div>
+        <div class="rule-item">
+          <span class="warn-tag">考点2</span><strong>中缀 → 前缀（从右到左）</strong>：遇到运算符，只弹出栈顶<strong>优先级 ＞ 当前</strong>的运算符（严格大于，同级不弹！），全部结束后再<strong>逆序输出</strong>。
+        </div>
+        <div class="rule-item">
+          <span class="warn-tag">考点3</span><strong>后缀求值（从左到右）</strong>：遇运算符连弹两数，<strong>先弹的是右操作数 b，后弹的是左操作数 a</strong>，算 <code>a op b</code>（减法和除法顺序反了必错！）。
+        </div>
+        <div class="rule-item">
+          <span class="warn-tag">考点4</span><strong>前缀求值（从右到左）</strong>：遇运算符连弹两数，<strong>先弹的是左操作数 a，后弹的是右操作数 b</strong>，算 <code>a op b</code>。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模块三：自由实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 表达式自由实验台（自定义公式实时转换）</span>
+    </div>
+    <div class="sandbox-panel">
+      <div style="font-size:12.5px;font-weight:700;color:#334155;">输入中缀表达式（支持整数与 + - * / ( )）：</div>
+      <div class="input-row">
+        <input type="text" id="exprInput" value="(3 + 4) * 2 - 6 / 3" placeholder="例如：(3 + 4) * 2 - 6 / 3" />
+        <button class="ctrl-btn btn-accent" style="flex:none;padding:8px 14px;" onclick="applyCustomExpr()">解析</button>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" onclick="loadPreset('(3 + 4) * 2 - 6 / 3')">📌 默认心算 (3+4)*2-6/3</button>
+        <button class="preset-btn" onclick="loadPreset('8 - 2 * 3 + 4 / 2')">⚖️ 优先级 8-2*3+4/2</button>
+        <button class="preset-btn" onclick="loadPreset('((9 - 3) / 2 + 1) * 4')">🧩 嵌套括号 ((9-3)/2+1)*4</button>
+        <button class="preset-btn" onclick="loadPreset('10 - 4 - 2')">⚠️ 左结合检验 10-4-2</button>
+      </div>
+
+      <div class="slider-row">
+        <span>自动播放间隔</span>
+        <input type="range" id="speedSlider" min="250" max="1500" step="50" value="750" oninput="updateSpeedLabel()" />
+        <strong id="speedLabel" style="min-width:54px;text-align:right;color:var(--purple);">750 ms</strong>
+      </div>
+
+      <div class="lab-tip" id="labTip">
+        提示：强烈推荐点击 <strong>“左结合检验 10-4-2”</strong>，观察为什么中缀转后缀用 <code>≥</code>，而中缀转前缀用 <code>＞</code>！
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const PREC = { "+": 1, "-": 1, "*": 2, "/": 2 };
+  const isOp = (t) => t === "+" || t === "-" || t === "*" || t === "/";
+  const isNum = (t) => /^\d+$/.test(t);
+
+  function tokenizeInfix(str) {
+    const clean = str.replace(/×/g, "*").replace(/÷/g, "/").replace(/（/g, "(").replace(/）/g, ")").replace(/\s+/g, "");
+    if (!clean) throw new Error("表达式不能为空");
+    const tokens = [];
+    let i = 0;
+    while (i < clean.length) {
+      const ch = clean[i];
+      if (/\d/.test(ch)) {
+        let num = ch;
+        i++;
+        while (i < clean.length && /\d/.test(clean[i])) {
+          num += clean[i++];
+        }
+        tokens.push(num);
+      } else if ("+-*/()".includes(ch)) {
+        tokens.push(ch);
+        i++;
+      } else {
+        throw new Error(`包含不支持的字符：${ch}`);
+      }
+    }
+    // Basic syntax check: parentheses balance & alternating operand/operator
+    let depth = 0;
+    let expectOperand = true;
+    for (const t of tokens) {
+      if (t === "(") {
+        if (!expectOperand) throw new Error("左括号前缺少运算符");
+        depth++;
+      } else if (t === ")") {
+        if (expectOperand) throw new Error("括号内缺少操作数");
+        depth--;
+        if (depth < 0) throw new Error("括号不匹配：多余的右括号");
+      } else if (isNum(t)) {
+        if (!expectOperand) throw new Error(`数字 ${t} 前缺少运算符`);
+        expectOperand = false;
+      } else if (isOp(t)) {
+        if (expectOperand) throw new Error(`运算符 ${t} 位置不合法`);
+        expectOperand = true;
+      }
+    }
+    if (depth !== 0) throw new Error("括号不匹配：有未闭合的左括号");
+    if (expectOperand) throw new Error("表达式不能以运算符结尾");
+    if (tokens.length > 15) throw new Error("为了手机单屏清晰展示，请控制在 15 个符号以内");
+    return tokens;
+  }
+
+  function calcOp(a, b, op) {
+    if (op === "+") return a + b;
+    if (op === "-") return a - b;
+    if (op === "*") return a * b;
+    if (op === "/") {
+      if (b === 0) throw new Error("除数不能为 0");
+      return Number.isInteger(a / b) ? a / b : Number((a / b).toFixed(2));
+    }
+    return 0;
+  }
+
+  function buildIn2Post(tokens) {
+    const frames = [];
+    const stack = [];
+    const out = [];
+
+    frames.push({
+      tokens, scanDir: "L2R", activeIdx: -1, stack: [], out: [],
+      flow: null, signal: null,
+      title: "初始状态：中缀 → 后缀（逆波兰）",
+      text: "规则：从左向右扫描；数字直接输出，运算符按优先级入栈（弹出栈顶所有优先级 ≥ 当前的运算符）。"
+    });
+
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      if (isNum(t)) {
+        out.push(t);
+        frames.push({
+          tokens, scanDir: "L2R", activeIdx: i, stack: stack.slice(), out: out.slice(),
+          flow: "in2out", signal: "out",
+          title: `扫描到操作数 ${t} → 直接输出`,
+          text: `操作数不进栈，直接追加到后缀结果末尾。当前结果：[ ${out.join(" ")} ]`
+        });
+      } else if (t === "(") {
+        stack.push(t);
+        frames.push({
+          tokens, scanDir: "L2R", activeIdx: i, stack: stack.slice(), out: out.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `扫描到左括号 ( → 直接入栈`,
+          text: `左括号 '(' 作为界限符直接压入运算符栈，等待与之匹配的右括号 ')'。`
+        });
+      } else if (t === ")") {
+        frames.push({
+          tokens, scanDir: "L2R", activeIdx: i, stack: stack.slice(), out: out.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `扫描到右括号 ) → 持续弹栈直到 (`,
+          text: `右括号本身不入栈，将栈中运算符依次弹出并输出，直到遇到匹配的左括号 '('。`
+        });
+        while (stack.length && stack[stack.length - 1] !== "(") {
+          const popped = stack.pop();
+          out.push(popped);
+          frames.push({
+            tokens, scanDir: "L2R", activeIdx: i, stack: stack.slice(), out: out.slice(),
+            flow: "stack2out", signal: "out",
+            title: `弹出运算符 ${popped} 输出`,
+            text: `括号内的运算符 ${popped} 出栈进入后缀结果：[ ${out.join(" ")} ]`
+          });
+        }
+        stack.pop(); // discard '('
+        frames.push({
+          tokens, scanDir: "L2R", activeIdx: i, stack: stack.slice(), out: out.slice(),
+          flow: null, signal: "stack",
+          title: `遇到左括号 ( → 弹出并丢弃`,
+          text: `左右括号抵消消除！后缀表达式中不再需要任何括号。`
+        });
+      } else if (isOp(t)) {
+        while (stack.length && stack[stack.length - 1] !== "(" && PREC[stack[stack.length - 1]] >= PREC[t]) {
+          const popped = stack.pop();
+          out.push(popped);
+          frames.push({
+            tokens, scanDir: "L2R", activeIdx: i, stack: stack.slice(), out: out.slice(),
+            flow: "stack2out", signal: "out",
+            title: `栈顶 ${popped} 优先级 ≥ ${t} → 弹出输出`,
+            text: `因为栈顶运算符 ${popped} 优先级（${PREC[popped]}）不低于当前 ${t}（${PREC[t]}），先出栈输出保证左结合与运算顺序。`
+          });
+        }
+        stack.push(t);
+        frames.push({
+          tokens, scanDir: "L2R", activeIdx: i, stack: stack.slice(), out: out.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `运算符 ${t} 压入栈顶`,
+          text: `栈顶已无更高或同级运算符，将 ${t} 压入运算符栈。`
+        });
+      }
+    }
+
+    while (stack.length) {
+      const popped = stack.pop();
+      out.push(popped);
+      frames.push({
+        tokens, scanDir: "L2R", activeIdx: -1, stack: stack.slice(), out: out.slice(),
+        flow: "stack2out", signal: "out",
+        title: `扫描结束：清空栈顶 ${popped} 输出`,
+        text: `将运算符栈中剩余的 ${popped} 依次弹出追加到输出末尾。`
+      });
+    }
+
+    frames.push({
+      tokens, scanDir: "L2R", activeIdx: -1, stack: [], out: out.slice(),
+      flow: null, signal: "out",
+      title: `✅ 中缀转后缀完成：${out.join(" ")}`,
+      text: `最终后缀表达式为「${out.join(" ")}」，不含任何括号，计算机可直接单趟用栈求值！`
+    });
+    return { frames, result: out };
+  }
+
+  function buildIn2Pre(tokens) {
+    const frames = [];
+    const stack = [];
+    const revOut = [];
+
+    frames.push({
+      tokens, scanDir: "R2L", activeIdx: -1, stack: [], out: [],
+      flow: null, signal: null,
+      title: "初始状态：中缀 → 前缀（波兰）",
+      text: "规则：从右向左扫描！遇到运算符时，仅弹出栈顶优先级严格大于（>）当前的运算符；最后将结果逆序。"
+    });
+
+    for (let i = tokens.length - 1; i >= 0; i--) {
+      const t = tokens[i];
+      if (isNum(t)) {
+        revOut.push(t);
+        frames.push({
+          tokens, scanDir: "R2L", activeIdx: i, stack: stack.slice(), out: revOut.slice(),
+          flow: "in2out", signal: "out",
+          title: `从右扫描到操作数 ${t} → 存入暂存区`,
+          text: `操作数 ${t} 直接加入暂存输出（最后统一逆序）。当前暂存：[ ${revOut.join(" ")} ]`
+        });
+      } else if (t === ")") {
+        stack.push(t);
+        frames.push({
+          tokens, scanDir: "R2L", activeIdx: i, stack: stack.slice(), out: revOut.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `扫描到右括号 ) → 直接入栈`,
+          text: `因为从右往左扫，右括号 ')' 先出现，作为界限符直接压栈。`
+        });
+      } else if (t === "(") {
+        frames.push({
+          tokens, scanDir: "R2L", activeIdx: i, stack: stack.slice(), out: revOut.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `扫描到左括号 ( → 弹栈直到 )`,
+          text: `遇到匹配的左括号 '('，依次弹出栈顶运算符直到右括号 ')'。`
+        });
+        while (stack.length && stack[stack.length - 1] !== ")") {
+          const popped = stack.pop();
+          revOut.push(popped);
+          frames.push({
+            tokens, scanDir: "R2L", activeIdx: i, stack: stack.slice(), out: revOut.slice(),
+            flow: "stack2out", signal: "out",
+            title: `弹出运算符 ${popped} 到暂存区`,
+            text: `括号内运算符 ${popped} 出栈进入暂存序列：[ ${revOut.join(" ")} ]`
+          });
+        }
+        stack.pop();
+        frames.push({
+          tokens, scanDir: "R2L", activeIdx: i, stack: stack.slice(), out: revOut.slice(),
+          flow: null, signal: "stack",
+          title: `遇到右括号 ) → 弹出丢弃`,
+          text: `一对括号配对消除。`
+        });
+      } else if (isOp(t)) {
+        while (stack.length && stack[stack.length - 1] !== ")" && PREC[stack[stack.length - 1]] > PREC[t]) {
+          const popped = stack.pop();
+          revOut.push(popped);
+          frames.push({
+            tokens, scanDir: "R2L", activeIdx: i, stack: stack.slice(), out: revOut.slice(),
+            flow: "stack2out", signal: "out",
+            title: `栈顶 ${popped} 优先级 ＞ ${t} → 弹出输出`,
+            text: `注意 408 考点：中缀转前缀仅在“严格大于 (>)”时弹栈，同级运算符不弹栈，才能保持左结合！`
+          });
+        }
+        stack.push(t);
+        frames.push({
+          tokens, scanDir: "R2L", activeIdx: i, stack: stack.slice(), out: revOut.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `运算符 ${t} 压入栈顶`,
+          text: `栈顶没有更高优先级运算符，将 ${t} 压入栈中。`
+        });
+      }
+    }
+
+    while (stack.length) {
+      const popped = stack.pop();
+      revOut.push(popped);
+      frames.push({
+        tokens, scanDir: "R2L", activeIdx: -1, stack: stack.slice(), out: revOut.slice(),
+        flow: "stack2out", signal: "out",
+        title: `扫描结束：清空栈顶 ${popped}`,
+        text: `将剩余运算符 ${popped} 弹出加入暂存区。`
+      });
+    }
+
+    const prefix = revOut.slice().reverse();
+    frames.push({
+      tokens, scanDir: "R2L", activeIdx: -1, stack: [], out: prefix.slice(),
+      flow: null, signal: "out",
+      title: `✅ 逆序翻转完成！前缀：${prefix.join(" ")}`,
+      text: `将暂存序列 [${revOut.join(" ")}] 整体逆序，得到最终前缀表达式：「${prefix.join(" ")}」！`
+    });
+    return { frames, result: prefix };
+  }
+
+  function buildEvalPost(postTokens) {
+    const frames = [];
+    const stack = [];
+    const logs = [];
+
+    frames.push({
+      tokens: postTokens, scanDir: "L2R", activeIdx: -1, stack: [], out: [],
+      flow: null, signal: null,
+      title: "初始状态：后缀表达式求值",
+      text: "规则：从左向右扫描；数字压入操作数栈；遇运算符连弹 2 个数，先弹右操作数 b、后弹左操作数 a，计算 a op b 后压回栈！"
+    });
+
+    for (let i = 0; i < postTokens.length; i++) {
+      const t = postTokens[i];
+      if (isNum(t)) {
+        stack.push(Number(t));
+        frames.push({
+          tokens: postTokens, scanDir: "L2R", activeIdx: i, stack: stack.map(String), out: logs.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `扫描到数字 ${t} → 压入操作数栈`,
+          text: `操作数 ${t} 入栈等待运算。当前栈内：[ ${stack.join(", ")} ]`
+        });
+      } else if (isOp(t)) {
+        const b = stack.pop();
+        const a = stack.pop();
+        const res = calcOp(a, b, t);
+        const stepStr = `${a} ${t} ${b} = ${res}`;
+        logs.push(stepStr);
+        frames.push({
+          tokens: postTokens, scanDir: "L2R", activeIdx: i, stack: stack.map(String), out: logs.slice(),
+          flow: "stack2out", signal: "out",
+          title: `遇运算符 ${t}：先弹右数 ${b}，再弹左数 ${a}`,
+          text: `计算 ${a} ${t} ${b} = ${res}（切记：先弹出的是右操作数 ${b}！），随后将结果 ${res} 压回栈顶。`
+        });
+        stack.push(res);
+        frames.push({
+          tokens: postTokens, scanDir: "L2R", activeIdx: i, stack: stack.map(String), out: logs.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `运算结果 ${res} 压回操作数栈`,
+          text: `中间结果 ${res} 入栈，供后续运算符使用。`
+        });
+      }
+    }
+
+    const finalVal = stack[0];
+    frames.push({
+      tokens: postTokens, scanDir: "L2R", activeIdx: -1, stack: stack.map(String), out: logs.slice(),
+      flow: null, signal: "stack",
+      title: `✅ 后缀求值完成：最终结果 = ${finalVal}`,
+      text: `扫描结束，操作数栈中唯一留下的元素 ${finalVal} 即为表达式的值！`
+    });
+    return { frames, value: finalVal };
+  }
+
+  function buildEvalPre(preTokens) {
+    const frames = [];
+    const stack = [];
+    const logs = [];
+
+    frames.push({
+      tokens: preTokens, scanDir: "R2L", activeIdx: -1, stack: [], out: [],
+      flow: null, signal: null,
+      title: "初始状态：前缀表达式求值",
+      text: "规则：从右向左扫描！数字压入操作数栈；遇运算符连弹 2 个数，先弹左操作数 a、后弹右操作数 b，计算 a op b 后压回栈！"
+    });
+
+    for (let i = preTokens.length - 1; i >= 0; i--) {
+      const t = preTokens[i];
+      if (isNum(t)) {
+        stack.push(Number(t));
+        frames.push({
+          tokens: preTokens, scanDir: "R2L", activeIdx: i, stack: stack.map(String), out: logs.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `从右扫描到数字 ${t} → 压入操作数栈`,
+          text: `操作数 ${t} 入栈。当前栈内：[ ${stack.join(", ")} ]`
+        });
+      } else if (isOp(t)) {
+        const a = stack.pop();
+        const b = stack.pop();
+        const res = calcOp(a, b, t);
+        const stepStr = `${a} ${t} ${b} = ${res}`;
+        logs.push(stepStr);
+        frames.push({
+          tokens: preTokens, scanDir: "R2L", activeIdx: i, stack: stack.map(String), out: logs.slice(),
+          flow: "stack2out", signal: "out",
+          title: `遇运算符 ${t}：先弹左数 ${a}，再弹右数 ${b}`,
+          text: `因为从右往左入栈，先弹出的是左操作数 ${a}、后弹出的是右操作数 ${b}！计算 ${a} ${t} ${b} = ${res}。`
+        });
+        stack.push(res);
+        frames.push({
+          tokens: preTokens, scanDir: "R2L", activeIdx: i, stack: stack.map(String), out: logs.slice(),
+          flow: "in2stack", signal: "stack",
+          title: `运算结果 ${res} 压回操作数栈`,
+          text: `中间结果 ${res} 回到栈顶等待后续运算。`
+        });
+      }
+    }
+
+    const finalVal = stack[0];
+    frames.push({
+      tokens: preTokens, scanDir: "R2L", activeIdx: -1, stack: stack.map(String), out: logs.slice(),
+      flow: null, signal: "stack",
+      title: `✅ 前缀求值完成：最终结果 = ${finalVal}`,
+      text: `扫描结束，操作数栈中唯一元素 ${finalVal} 即为最终答案（与后缀求值完全一致）！`
+    });
+    return { frames, value: finalVal };
+  }
+
+  let currentExprStr = "(3 + 4) * 2 - 6 / 3";
+  let currentMode = "in2post";
+  let modeData = {};
+  let frames = [];
+  let currentFrame = 0;
+  let playTimer = null;
+  let playDelay = 750;
+
+  function computeAllModes(exprStr) {
+    const infix = tokenizeInfix(exprStr);
+    const in2post = buildIn2Post(infix);
+    const in2pre = buildIn2Pre(infix);
+    const evalPost = buildEvalPost(in2post.result);
+    const evalPre = buildEvalPre(in2pre.result);
+    return { infix, in2post, in2pre, evalPost, evalPre };
+  }
+
+  function renderFrame() {
+    const f = frames[currentFrame];
+    const total = frames.length;
+    document.getElementById("stepBadge").textContent = `步骤 ${currentFrame + 1} / ${total}`;
+    document.getElementById("progressFill").style.width = `${((currentFrame + 1) / total) * 100}%`;
+    document.getElementById("expTitle").textContent = f.title;
+    document.getElementById("expText").textContent = f.text;
+    document.getElementById("prevBtn").disabled = currentFrame === 0;
+    document.getElementById("nextBtn").disabled = currentFrame === total - 1;
+
+    const isEval = currentMode === "evalPost" || currentMode === "evalPre";
+    document.getElementById("svgScanTitle").textContent =
+      f.scanDir === "L2R" ? "① 输入序列（从左向右扫描 →）" : "① 输入序列（从右向左扫描 ←）";
+    document.getElementById("svgCurToken").textContent =
+      f.activeIdx >= 0 ? `当前符号：${f.tokens[f.activeIdx]}` : "当前符号：完成/待命";
+    document.getElementById("svgStackTitle").textContent =
+      isEval ? "② 操作数栈（LIFO）" : "② 运算符栈（LIFO）";
+    document.getElementById("svgOutTitle").textContent =
+      isEval ? "③ 运算过程记录" : (currentMode === "in2pre" ? "③ 前缀结果 / 暂存区" : "③ 后缀输出结果");
+
+    // 1. Render tokens band
+    const tokensLayer = document.getElementById("tokensLayer");
+    tokensLayer.innerHTML = "";
+    const n = f.tokens.length;
+    const maxBandW = 428;
+    const gap = 4;
+    const boxW = Math.min(34, (maxBandW - gap * (n - 1)) / n);
+    const totalW = boxW * n + gap * (n - 1);
+    const startX = (460 - totalW) / 2;
+
+    f.tokens.forEach((tok, idx) => {
+      const x = startX + idx * (boxW + gap);
+      const isAct = idx === f.activeIdx;
+      const isPast = f.activeIdx >= 0 && (f.scanDir === "L2R" ? idx < f.activeIdx : idx > f.activeIdx);
+
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", x);
+      rect.setAttribute("y", 34);
+      rect.setAttribute("width", boxW);
+      rect.setAttribute("height", 32);
+      rect.setAttribute("rx", "6");
+      rect.setAttribute("fill", isAct ? "#0284c7" : (isPast ? "#f1f5f9" : "#ffffff"));
+      rect.setAttribute("stroke", isAct ? "#0369a1" : (isPast ? "#cbd5e1" : "#94a3b8"));
+      rect.setAttribute("stroke-width", isAct ? "2" : "1.2");
+      tokensLayer.appendChild(rect);
+
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.setAttribute("x", x + boxW / 2);
+      txt.setAttribute("y", 54);
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("font-size", boxW < 24 ? "10.5" : "12.5");
+      txt.setAttribute("font-weight", "800");
+      txt.setAttribute("fill", isAct ? "#ffffff" : (isPast ? "#94a3b8" : "#0f172a"));
+      txt.textContent = tok;
+      tokensLayer.appendChild(txt);
+    });
+
+    // 2. Render paths & active flow
+    const pInStack = document.getElementById("pathInToStack");
+    const pInOut = document.getElementById("pathInToOut");
+    const pStackOut = document.getElementById("pathStackToOut");
+    [pInStack, pInOut, pStackOut].forEach(p => {
+      p.setAttribute("stroke", "#cbd5e1");
+      p.setAttribute("stroke-width", "1.8");
+      p.setAttribute("marker-end", "url(#arrGray)");
+      p.classList.remove("flow-active");
+    });
+    if (f.flow === "in2stack") {
+      pInStack.setAttribute("stroke", "#0284c7");
+      pInStack.setAttribute("stroke-width", "2.6");
+      pInStack.setAttribute("marker-end", "url(#arrBlue)");
+      pInStack.classList.add("flow-active");
+    } else if (f.flow === "in2out") {
+      pInOut.setAttribute("stroke", "#059669");
+      pInOut.setAttribute("stroke-width", "2.6");
+      pInOut.setAttribute("marker-end", "url(#arrGreen)");
+      pInOut.classList.add("flow-active");
+    } else if (f.flow === "stack2out") {
+      pStackOut.setAttribute("stroke", "#d97706");
+      pStackOut.setAttribute("stroke-width", "2.6");
+      pStackOut.setAttribute("marker-end", "url(#arrAmber)");
+      pStackOut.classList.add("flow-active");
+    }
+
+    // 3. Render Stack items (bottom-up)
+    const stackLayer = document.getElementById("stackItemsLayer");
+    stackLayer.innerHTML = "";
+    const maxVisible = 5;
+    const visStack = f.stack.slice(-maxVisible);
+    if (visStack.length === 0) {
+      const emptyTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      emptyTxt.setAttribute("x", 109);
+      emptyTxt.setAttribute("y", 232);
+      emptyTxt.setAttribute("text-anchor", "middle");
+      emptyTxt.setAttribute("font-size", "11");
+      emptyTxt.setAttribute("fill", "#94a3b8");
+      emptyTxt.textContent = "（空栈）";
+      stackLayer.appendChild(emptyTxt);
+    } else {
+      visStack.forEach((item, idx) => {
+        const isTop = idx === visStack.length - 1;
+        const y = 266 - idx * 26;
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", 62);
+        rect.setAttribute("y", y);
+        rect.setAttribute("width", 94);
+        rect.setAttribute("height", 22);
+        rect.setAttribute("rx", "5");
+        rect.setAttribute("fill", isTop ? "#7c3aed" : "#ede9fe");
+        rect.setAttribute("stroke", "#7c3aed");
+        rect.setAttribute("stroke-width", "1.2");
+        stackLayer.appendChild(rect);
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", 109);
+        txt.setAttribute("y", y + 15);
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", "12");
+        txt.setAttribute("font-weight", "800");
+        txt.setAttribute("fill", isTop ? "#ffffff" : "#4c1d95");
+        txt.textContent = isTop ? `${item}  ← TOP` : item;
+        stackLayer.appendChild(txt);
+      });
+    }
+
+    // 4. Render Output / Eval Logs
+    const outLayer = document.getElementById("outputLayer");
+    outLayer.innerHTML = "";
+    if (f.out.length === 0) {
+      const emptyTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      emptyTxt.setAttribute("x", 345);
+      emptyTxt.setAttribute("y", 220);
+      emptyTxt.setAttribute("text-anchor", "middle");
+      emptyTxt.setAttribute("font-size", "11");
+      emptyTxt.setAttribute("fill", "#94a3b8");
+      emptyTxt.textContent = isEval ? "（等待触发运算）" : "（暂无输出）";
+      outLayer.appendChild(emptyTxt);
+    } else if (isEval) {
+      const visLogs = f.out.slice(-5);
+      visLogs.forEach((line, idx) => {
+        const isLast = idx === visLogs.length - 1;
+        const y = 160 + idx * 27;
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", 252);
+        rect.setAttribute("y", y);
+        rect.setAttribute("width", 186);
+        rect.setAttribute("height", 22);
+        rect.setAttribute("rx", "6");
+        rect.setAttribute("fill", isLast ? "#d1fae5" : "#f8fafc");
+        rect.setAttribute("stroke", isLast ? "#059669" : "#e2e8f0");
+        outLayer.appendChild(rect);
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", 345);
+        txt.setAttribute("y", y + 15);
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", "11.5");
+        txt.setAttribute("font-weight", "700");
+        txt.setAttribute("fill", isLast ? "#065f46" : "#334155");
+        txt.textContent = `步骤${f.out.length - visLogs.length + idx + 1}: ${line}`;
+        outLayer.appendChild(txt);
+      });
+    } else {
+      // Wrap output tokens nicely in 2-3 rows inside right box
+      const cols = 5;
+      const cellW = 34;
+      const cellH = 26;
+      const startOX = 252;
+      const startOY = 162;
+      f.out.forEach((tok, idx) => {
+        const row = Math.floor(idx / cols);
+        const col = idx % cols;
+        const x = startOX + col * (cellW + 4);
+        const y = startOY + row * (cellH + 6);
+        const isLast = idx === f.out.length - 1;
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", x);
+        rect.setAttribute("y", y);
+        rect.setAttribute("width", cellW);
+        rect.setAttribute("height", cellH);
+        rect.setAttribute("rx", "6");
+        rect.setAttribute("fill", isLast ? "#059669" : "#ecfdf5");
+        rect.setAttribute("stroke", "#059669");
+        rect.setAttribute("stroke-width", "1.2");
+        outLayer.appendChild(rect);
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", x + cellW / 2);
+        txt.setAttribute("y", y + 17);
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", "12");
+        txt.setAttribute("font-weight", "800");
+        txt.setAttribute("fill", isLast ? "#ffffff" : "#065f46");
+        txt.textContent = tok;
+        outLayer.appendChild(txt);
+      });
+    }
+
+    // 5. Signal dot
+    const sigGroup = document.getElementById("signalGroup");
+    if (f.signal) {
+      sigGroup.style.display = "block";
+      const sx = f.signal === "stack" ? 109 : 345;
+      const sy = 104;
+      const col = f.signal === "stack" ? "#7c3aed" : "#059669";
+      document.getElementById("signalDot").setAttribute("cx", sx);
+      document.getElementById("signalDot").setAttribute("cy", sy);
+      document.getElementById("signalDot").setAttribute("fill", col);
+      document.getElementById("signalHalo").setAttribute("cx", sx);
+      document.getElementById("signalHalo").setAttribute("cy", sy);
+      document.getElementById("signalHalo").setAttribute("fill", col);
+    } else {
+      sigGroup.style.display = "none";
+    }
+  }
+
+  function updateSummary() {
+    document.getElementById("sumInfix").textContent = modeData.infix.join(" ");
+    document.getElementById("sumPostfix").textContent = modeData.in2post.result.join(" ");
+    document.getElementById("sumPrefix").textContent = modeData.in2pre.result.join(" ");
+    document.getElementById("sumValue").textContent = String(modeData.evalPost.value);
+  }
+
+  function selectMode(mode) {
+    stopPlay();
+    currentMode = mode;
+    frames = modeData[mode].frames;
+    currentFrame = 0;
+    document.querySelectorAll(".mode-tab").forEach(b => {
+      b.classList.toggle("active", b.dataset.mode === mode);
+    });
+    renderFrame();
+  }
+
+  function loadExpression(exprStr) {
+    stopPlay();
+    modeData = computeAllModes(exprStr);
+    currentExprStr = exprStr;
+    updateSummary();
+    selectMode(currentMode);
+  }
+
+  function stepBy(delta) {
+    stopPlay();
+    currentFrame = Math.max(0, Math.min(frames.length - 1, currentFrame + delta));
+    renderFrame();
+  }
+
+  function resetSteps() {
+    stopPlay();
+    currentFrame = 0;
+    renderFrame();
+  }
+
+  function stopPlay() {
+    if (playTimer) {
+      clearInterval(playTimer);
+      playTimer = null;
+    }
+    document.getElementById("playBtn").textContent = "▶ 自动播放";
+  }
+
+  function togglePlay() {
+    if (playTimer) {
+      stopPlay();
+      return;
+    }
+    if (currentFrame >= frames.length - 1) {
+      currentFrame = 0;
+      renderFrame();
+    }
+    document.getElementById("playBtn").textContent = "⏸ 暂停播放";
+    playTimer = setInterval(() => {
+      if (currentFrame < frames.length - 1) {
+        currentFrame++;
+        renderFrame();
+      } else {
+        stopPlay();
+      }
+    }, playDelay);
+  }
+
+  function updateSpeedLabel() {
+    playDelay = parseInt(document.getElementById("speedSlider").value, 10);
+    document.getElementById("speedLabel").textContent = `${playDelay} ms`;
+    if (playTimer) {
+      stopPlay();
+      togglePlay();
+    }
+  }
+
+  function applyCustomExpr() {
+    const val = document.getElementById("exprInput").value.trim();
+    const tip = document.getElementById("labTip");
+    try {
+      loadExpression(val);
+      tip.textContent = `✅ 解析成功！中缀「${modeData.infix.join(" ")}」计算结果为 ${modeData.evalPost.value}，可切换上方 4 种模式逐步演示。`;
+    } catch (err) {
+      tip.textContent = `⚠️ 输入有误：${err.message}`;
+    }
+  }
+
+  function loadPreset(expr) {
+    document.getElementById("exprInput").value = expr;
+    applyCustomExpr();
+  }
+
+  document.querySelectorAll(".mode-tab").forEach(btn => {
+    btn.addEventListener("click", () => selectMode(btn.dataset.mode));
+  });
+
+  loadExpression(currentExprStr);
+</script>
+</body>
+</html>

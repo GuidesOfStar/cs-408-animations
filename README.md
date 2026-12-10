@@ -10,6 +10,7 @@
 cs-408-animations/
 ├── index.html                                            # 在线分类导航首页
 ├── data-structures/                                      # 数据结构
+│   ├── expression-stack-conversion.html                  # 前/中/后缀表达式栈转换与求值动画
 │   └── sorting-algorithms-visualizer.html                # 常见排序算法分步交互动画图解（408 七大排序）
 ├── operating-systems/                                    # 操作系统
 │   ├── disk-sector-and-cluster.html                      # 磁盘“扇区”与“簇”交互式动画演示
@@ -26,6 +27,7 @@ cs-408-animations/
 
 ### 数据结构 (`data-structures/`)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
+- [前 / 中 / 后缀表达式栈转换与求值动画](https://guidesofstar.github.io/cs-408-animations/data-structures/expression-stack-conversion.html)
 
 ### 操作系统 (`operating-systems/`)
 - [SPOOLing（假脱机技术）分步交互图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
