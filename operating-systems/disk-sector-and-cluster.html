@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>磁盘“扇区”与“簇”交互式动画演示</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 扇区小方块过渡与脉冲高亮动画 */
+    .sector-box {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes pulseAddress {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+      50% { transform: scale(1.06); box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+    }
+
+    .寻址脉冲 {
+      animation: pulseAddress 0.9s ease-in-out infinite;
+      z-index: 20;
+    }
+
+    /* 内部碎片斜纹质感 */
+    .frag-pattern {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #fef3c7,
+        #fef3c7 5px,
+        #fde68a 5px,
+        #fde68a 10px
+      );
+      border-color: #f59e0b !important;
+      color: #92400e !important;
+    }
+
+    /* 飞行光点动画 */
+    @keyframes flyDot {
+      0% { opacity: 1; transform: translate(0, 0) scale(1.2); }
+      80% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); }
+      100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.5); }
+    }
+
+    .flying-particle {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, #ffffff 0%, #3b82f6 60%, #1d4ed8 100%);
+      box-shadow: 0 0 12px 4px rgba(59, 130, 246, 0.8);
+      pointer-events: none;
+      z-index: 9999;
+      animation: flyDot 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-4 px-3 sm:px-5">
+  <!-- 单列手机端友好容器 -->
+  <div class="max-w-[680px] mx-auto space-y-5 pb-10">
+
+    <!-- 1. 顶部标题与核心概念卡片 -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold mb-3">
+        <span>操作系统 · 文件管理可视化</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight leading-snug">
+        秒懂硬盘“扇区”与文件系统“簇”
+      </h1>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        很多同学在复习时容易把物理层的<strong class="text-slate-800">“扇区”</strong>和逻辑层的<strong class="text-blue-600">“簇”</strong>搞混。一句话总结：<span class="bg-blue-50 text-blue-800 font-semibold px-1.5 py-0.5 rounded">出厂按扇区砌单间，系统按簇打包成套间。</span>
+      </p>
+
+      <!-- 核心概念双列对比 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+          <div class="flex items-center gap-2 font-bold text-slate-800 text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+            扇区（Sector）· 物理单间
+          </div>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            硬盘出厂低格时划分的<strong>物理最小读写单位</strong>（通常为 <strong>512B</strong> 或 4KB）。每个扇区都有独立编号和校验头。
+          </p>
+        </div>
+        <div class="rounded-xl bg-blue-50/70 border border-blue-200 p-3.5">
+          <div class="flex items-center gap-2 font-bold text-blue-900 text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+            簇（Cluster / 块）· 逻辑套间
+          </div>
+          <p class="text-xs text-blue-800 mt-1.5 leading-relaxed">
+            高级格式化时把 <strong>2<sup>n</sup> 个连续扇区</strong>打包成的<strong>逻辑分配最小单位</strong>（常见 4KB = 8个512B扇区）。
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
+        <strong>💡 为什么会产生“内部碎片”？</strong> 因为文件系统规定<strong>“一个簇只能住一个文件”</strong>。即使文件只有 1.5KB，也必须独占整个 4KB 的簇，剩下的 2.5KB 空间谁也用不了，就成了<strong>内部碎片</strong>。
+      </div>
+    </header>
+
+    <!-- 2. 分步演示区 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-extrabold">1</span>
+          四步动画看懂演进过程
+        </h2>
+        <span id="step-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+          步骤 1 / 4
+        </span>
+      </div>
+
+      <!-- 步骤进度条 -->
+      <div class="grid grid-cols-4 gap-1.5 mb-4">
+        <button onclick="goToStep(0)" id="prog-0" class="h-2 rounded-full bg-blue-600 transition-all"></button>
+        <button onclick="goToStep(1)" id="prog-1" class="h-2 rounded-full bg-slate-200 transition-all"></button>
+        <button onclick="goToStep(2)" id="prog-2" class="h-2 rounded-full bg-slate-200 transition-all"></button>
+        <button onclick="goToStep(3)" id="prog-3" class="h-2 rounded-full bg-slate-200 transition-all"></button>
+      </div>
+
+      <!-- 当前步骤讲解文案卡片 -->
+      <div id="step-desc-box" class="rounded-xl bg-slate-50 border border-slate-200 p-4 mb-4">
+        <h3 id="step-title" class="text-sm sm:text-base font-bold text-slate-900"></h3>
+        <p id="step-text" class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+        <div id="step-highlight" class="mt-2.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2"></div>
+      </div>
+
+      <!-- 图例说明 -->
+      <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 mb-3 px-1">
+        <div class="flex items-center gap-1.5">
+          <span class="w-3.5 h-3.5 rounded bg-slate-100 border border-slate-300 inline-block"></span>
+          <span>空闲扇区 (512B)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span>
+          <span>笔记.txt (1.5KB)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3.5 h-3.5 rounded bg-indigo-500 inline-block"></span>
+          <span>照片.jpg (6KB)</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3.5 h-3.5 rounded frag-pattern border inline-block"></span>
+          <span>内部碎片 (浪费)</span>
+        </div>
+      </div>
+
+      <!-- 可视化磁盘画布（32个512B扇区 = 16KB总容量，按4个簇分组展示） -->
+      <div id="demo-disk-canvas" class="space-y-3 bg-slate-100/80 p-3 sm:p-4 rounded-xl border border-slate-200">
+        <!-- 由 JS 动态渲染 32 个扇区与簇边框 -->
+      </div>
+
+      <!-- 上一步 / 下一步大号触控按钮 -->
+      <div class="grid grid-cols-2 gap-3 mt-4">
+        <button
+          id="btn-prev"
+          onclick="changeStep(-1)"
+          class="py-3 px-4 rounded-xl font-bold text-sm border border-slate-300 bg-white text-slate-700 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none transition-all shadow-sm"
+        >
+          ← 上一步
+        </button>
+        <button
+          id="btn-next"
+          onclick="changeStep(1)"
+          class="py-3 px-4 rounded-xl font-bold text-sm bg-blue-600 text-white active:scale-[0.98] hover:bg-blue-700 transition-all shadow-sm"
+        >
+          下一步 →
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. 自由实验台（互动体验区） -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+          <span class="flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-600 text-white text-xs font-extrabold">2</span>
+          自由实验台：亲手体会大小权衡
+        </h2>
+        <span class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">
+          磁盘总容量: 16 KB (32扇区)
+        </span>
+      </div>
+      <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+        切换不同的<strong>簇大小</strong>，往磁盘里写入文件，观察上方索引表条目数和下方<strong>内部碎片浪费</strong>的变化！
+      </p>
+
+      <!-- 簇大小选择器 -->
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-2">① 选择高级格式化“簇大小”（切换会重新格式化磁盘）：</label>
+        <div class="grid grid-cols-3 gap-2" id="cluster-size-selector">
+          <button
+            onclick="setLabClusterSize(4)"
+            data-sectors="4"
+            class="cluster-opt py-2.5 px-2 rounded-xl border text-center transition-all active:scale-[0.98]"
+          >
+            <div class="text-sm font-extrabold">2 KB</div>
+            <div class="text-[11px] opacity-80">4 扇区 / 簇 (共8簇)</div>
+          </button>
+          <button
+            onclick="setLabClusterSize(8)"
+            data-sectors="8"
+            class="cluster-opt py-2.5 px-2 rounded-xl border text-center transition-all active:scale-[0.98]"
+          >
+            <div class="text-sm font-extrabold">4 KB (默认)</div>
+            <div class="text-[11px] opacity-80">8 扇区 / 簇 (共4簇)</div>
+          </button>
+          <button
+            onclick="setLabClusterSize(16)"
+            data-sectors="16"
+            class="cluster-opt py-2.5 px-2 rounded-xl border text-center transition-all active:scale-[0.98]"
+          >
+            <div class="text-sm font-extrabold">8 KB</div>
+            <div class="text-[11px] opacity-80">16 扇区 / 簇 (共2簇)</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 快捷添加文件按钮组 -->
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-700 mb-2">② 点击写入不同大小的文件：</label>
+        <div class="grid grid-cols-3 gap-2 mb-2.5">
+          <button
+            onclick="addLabFile('笔记.txt', 1, 'emerald', this)"
+            class="py-3 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-bold text-xs sm:text-sm active:scale-[0.97] transition-all flex flex-col items-center justify-center gap-0.5"
+          >
+            <span>+ 1 KB 文本</span>
+            <span class="text-[10px] font-normal text-emerald-700">占 2 个扇区</span>
+          </button>
+          <button
+            onclick="addLabFile('音频.mp3', 3, 'sky', this)"
+            class="py-3 px-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 font-bold text-xs sm:text-sm active:scale-[0.97] transition-all flex flex-col items-center justify-center gap-0.5"
+          >
+            <span>+ 3 KB 音频</span>
+            <span class="text-[10px] font-normal text-sky-700">占 6 个扇区</span>
+          </button>
+          <button
+            onclick="addLabFile('图片.jpg', 5, 'indigo', this)"
+            class="py-3 px-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-900 font-bold text-xs sm:text-sm active:scale-[0.97] transition-all flex flex-col items-center justify-center gap-0.5"
+          >
+            <span>+ 5 KB 图片</span>
+            <span class="text-[10px] font-normal text-indigo-700">占 10 个扇区</span>
+          </button>
+        </div>
+
+        <!-- 自定义大小滑块 + 写入与清空 -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div class="flex-1">
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>自定义文件大小：</span>
+              <span id="custom-size-label" class="text-blue-600">2.5 KB (5 扇区)</span>
+            </div>
+            <input
+              id="custom-size-slider"
+              type="range"
+              min="1"
+              max="16"
+              value="5"
+              oninput="updateCustomSliderLabel(this.value)"
+              class="w-full accent-blue-600 cursor-pointer h-2 bg-slate-200 rounded-lg"
+            />
+          </div>
+          <div class="flex gap-2 mt-1 sm:mt-0">
+            <button
+              onclick="addCustomLabFile(this)"
+              class="flex-1 sm:flex-initial py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs active:scale-[0.97] transition-all shadow-sm whitespace-nowrap"
+            >
+              写入自定义
+            </button>
+            <button
+              onclick="resetLabDisk()"
+              class="py-2.5 px-3.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs active:scale-[0.97] transition-all whitespace-nowrap"
+            >
+              清空磁盘
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提示消息横幅（替代 alert） -->
+      <div id="lab-toast" class="hidden mb-3 rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all"></div>
+
+      <!-- 实时数据统计面板 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-slate-500 font-medium">已用簇 / 总簇数</div>
+          <div id="stat-clusters" class="text-base font-extrabold text-slate-900 mt-0.5">0 / 4 簇</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-slate-500 font-medium">文件实际总大小</div>
+          <div id="stat-actual" class="text-base font-extrabold text-emerald-600 mt-0.5">0 KB</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-slate-500 font-medium">磁盘实际分配空间</div>
+          <div id="stat-allocated" class="text-base font-extrabold text-blue-600 mt-0.5">0 KB</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center">
+          <div class="text-[11px] text-amber-800 font-bold">内部碎片浪费</div>
+          <div id="stat-waste" class="text-base font-extrabold text-amber-600 mt-0.5">0 KB (0 B)</div>
+        </div>
+      </div>
+
+      <!-- 实时可视化渲染区 -->
+      <div id="lab-disk-canvas" class="space-y-3 bg-slate-100/80 p-3 sm:p-4 rounded-xl border border-slate-200">
+        <!-- 由 JS 动态渲染 -->
+      </div>
+
+      <!-- 已写入文件列表（文件分配表模拟） -->
+      <div class="mt-4">
+        <div class="text-xs font-bold text-slate-700 mb-2 flex items-center justify-between">
+          <span>📋 文件系统登记表（记录文件占用了哪些簇号）：</span>
+          <span id="table-entry-count" class="text-slate-500 font-normal">共 0 条记录</span>
+        </div>
+        <div id="lab-file-table" class="space-y-1.5 text-xs">
+          <div class="text-slate-400 text-center py-3 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            磁盘为空，点击上方按钮写入文件试试看吧！
+          </div>
+        </div>
+      </div>
+
+      <!-- 权衡结论卡片 -->
+      <div class="mt-4 rounded-xl bg-slate-900 text-slate-100 p-4 text-xs leading-relaxed">
+        <div class="font-bold text-blue-300 mb-1">🎓 408 考点总结：簇大小的“鱼与熊掌”</div>
+        <ul class="space-y-1 text-slate-300 list-disc pl-4">
+          <li><strong>簇设置得大（如 8KB）：</strong>整盘簇总数少，文件分配表（FAT/位示图）体积小、检索快；但存大量小文件时会产生严重的<strong>内部碎片</strong>。</li>
+          <li><strong>簇设置得小（如 2KB）：</strong>空间利用率高、内部碎片少；但大文件会跨越大量碎簇，导致索引表庞大且磁头寻道变频繁。</li>
+        </ul>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 模块一：四步分步动画演示逻辑
+    // ==========================================
+    let currentStep = 0;
+
+    const stepsData = [
+      {
+        title: "步骤 1：出厂低级格式化（纯物理扇区视图）",
+        text: "硬盘在出厂前完成低级格式化，盘片被物理划分为连续的 512B 扇区（这里展示 0~31 号共 32 个扇区 = 16KB）。此时还没有“簇”的概念，每个扇区都像一间独立的小单间。",
+        highlight: "痛点：如果操作系统直接按 512B 扇区管理 1TB 硬盘，需要记录超过 20 亿个扇区编号，索引表会大到内存根本装不下！",
+        showClusters: false,
+        files: []
+      },
+      {
+        title: "步骤 2：高级格式化，每 8 个扇区打包成 1 个“簇”",
+        text: "买回硬盘后执行高级格式化（如 NTFS 默认 4KB 簇）。操作系统把每 8 个连续物理扇区（8 × 512B = 4KB）用虚线框打包成 1 个逻辑“簇”（簇 0 ~ 簇 3）。",
+        highlight: "优势：逻辑地址数量瞬间减少为原来的 1/8！文件系统以后只认“簇号 0, 1, 2, 3”，管理负担大幅减轻。",
+        showClusters: true,
+        files: []
+      },
+      {
+        title: "步骤 3：写入 1.5KB 小文件，产生“内部碎片”",
+        text: "现在存入一个 1.5KB（3 个扇区）的「笔记.txt」。系统为它分配「簇 0」（扇区 0~7）：前 3 个扇区存入数据，但因为规定“一个簇只能属于一个文件”，簇 0 剩下的 5 个扇区（2.5KB）全部浪费！",
+        highlight: "关键现象：哪怕只差 1 字节，下一个新文件也绝不能挤进簇 0 的空位，必须从「簇 1」（扇区 8）开始存放！",
+        showClusters: true,
+        files: [
+          { name: "笔记.txt", sectors: 3, color: "emerald", startCluster: 0, clusterCount: 1 }
+        ]
+      },
+      {
+        title: "步骤 4：写入 6KB 大文件，跨簇连续/链式寻址",
+        text: "接着存入一个 6KB（12 个扇区）的「照片.jpg」。它从「簇 1」开始存放：先填满整个「簇 1」（8 个扇区 = 4KB），剩余 2KB（4 个扇区）继续占用「簇 2」的前半部分，「簇 2」后半部分留下 2KB 内部碎片。",
+        highlight: "寻址演示（看脉冲光圈）：文件系统只需在目录项记下「照片.jpg -> 簇 1, 簇 2」，控制器自动换算为物理扇区 8~19！",
+        showClusters: true,
+        pulsePath: true,
+        files: [
+          { name: "笔记.txt", sectors: 3, color: "emerald", startCluster: 0, clusterCount: 1 },
+          { name: "照片.jpg", sectors: 12, color: "indigo", startCluster: 1, clusterCount: 2 }
+        ]
+      }
+    ];
+
+    function renderDemoCanvas() {
+      const step = stepsData[currentStep];
+      document.getElementById("step-badge").textContent = `步骤 ${currentStep + 1} / 4`;
+      document.getElementById("step-title").textContent = step.title;
+      document.getElementById("step-text").textContent = step.text;
+      document.getElementById("step-highlight").textContent = step.highlight;
+
+      // 更新顶部进度条与按钮状态
+      for (let i = 0; i < 4; i++) {
+        const bar = document.getElementById(`prog-${i}`);
+        bar.className = i <= currentStep
+          ? "h-2 rounded-full bg-blue-600 transition-all"
+          : "h-2 rounded-full bg-slate-200 transition-all";
+      }
+      document.getElementById("btn-prev").disabled = currentStep === 0;
+      const nextBtn = document.getElementById("btn-next");
+      if (currentStep === 3) {
+        nextBtn.textContent = "重新从第 1 步看 ↺";
+      } else {
+        nextBtn.textContent = "下一步 →";
+      }
+
+      // 构建 32 个扇区的状态映射
+      const sectorState = Array.from({ length: 32 }, (_, idx) => ({
+        index: idx,
+        type: "free", // free | data | frag
+        color: "slate",
+        fileName: "",
+        isPath: false
+      }));
+
+      step.files.forEach(file => {
+        const startSec = file.startCluster * 8;
+        const totalAllocatedSec = file.clusterCount * 8;
+        for (let i = 0; i < totalAllocatedSec; i++) {
+          const sIdx = startSec + i;
+          if (i < file.sectors) {
+            sectorState[sIdx].type = "data";
+            sectorState[sIdx].color = file.color;
+            sectorState[sIdx].fileName = file.name;
+            if (step.pulsePath && file.name === "照片.jpg" && (i === 0 || i === 8)) {
+              sectorState[sIdx].isPath = true;
+            }
+          } else {
+            sectorState[sIdx].type = "frag";
+            sectorState[sIdx].fileName = `${file.name}的内部碎片`;
+          }
+        }
+      });
+
+      const container = document.getElementById("demo-disk-canvas");
+      container.innerHTML = "";
+
+      if (!step.showClusters) {
+        // 纯物理扇区网格（无簇边框）
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-4 sm:grid-cols-8 gap-1.5";
+        sectorState.forEach(sec => {
+          grid.appendChild(createSectorElement(sec));
+        });
+        container.appendChild(grid);
+      } else {
+        // 按 4 个簇分组渲染（每簇 8 扇区）
+        for (let c = 0; c < 4; c++) {
+          const clusterWrapper = document.createElement("div");
+          const clusterHasFile = step.files.find(f => c >= f.startCluster && c < f.startCluster + f.clusterCount);
+          const isPulseCluster = step.pulsePath && (c === 1 || c === 2);
+
+          clusterWrapper.className = `rounded-xl p-2.5 border-2 border-dashed transition-all ${
+            isPulseCluster
+              ? "border-indigo-500 bg-indigo-50/50 shadow-sm"
+              : clusterHasFile
+                ? "border-blue-400 bg-white"
+                : "border-slate-300 bg-white/70"
+          }`;
+
+          // 簇头部标签
+          const header = document.createElement("div");
+          header.className = "flex items-center justify-between text-xs mb-2 px-0.5";
+          let statusTag = `<span class="text-slate-400 font-medium">空闲 (4KB 可用)</span>`;
+          if (clusterHasFile) {
+            if (clusterHasFile.name === "笔记.txt") {
+              statusTag = `<span class="text-amber-700 font-bold bg-amber-100 px-2 py-0.5 rounded">已分配给 笔记.txt (含 2.5KB 碎片)</span>`;
+            } else if (c === 1) {
+              statusTag = `<span class="text-indigo-700 font-bold bg-indigo-100 px-2 py-0.5 rounded">照片.jpg 第1部分 (已满 4KB)</span>`;
+            } else if (c === 2) {
+              statusTag = `<span class="text-amber-700 font-bold bg-amber-100 px-2 py-0.5 rounded">照片.jpg 第2部分 (含 2KB 碎片)</span>`;
+            }
+          }
+
+          header.innerHTML = `
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white font-extrabold text-[11px]">簇 #${c}</span>
+              <span class="text-slate-500 text-[11px]">扇区 ${c * 8}~${c * 8 + 7}</span>
+            </div>
+            ${statusTag}
+          `;
+          clusterWrapper.appendChild(header);
+
+          // 簇内部 8 个扇区
+          const grid = document.createElement("div");
+          grid.className = "grid grid-cols-4 sm:grid-cols-8 gap-1.5";
+          for (let s = 0; s < 8; s++) {
+            grid.appendChild(createSectorElement(sectorState[c * 8 + s]));
+          }
+          clusterWrapper.appendChild(grid);
+          container.appendChild(clusterWrapper);
+        }
+      }
+    }
+
+    function createSectorElement(sec) {
+      const div = document.createElement("div");
+      let styleClass = "bg-slate-100 border-slate-300 text-slate-600";
+      let subLabel = "512B";
+
+      if (sec.type === "data") {
+        if (sec.color === "emerald") {
+          styleClass = "bg-emerald-500 border-emerald-600 text-white shadow-xs";
+          subLabel = "笔记";
+        } else if (sec.color === "indigo") {
+          styleClass = "bg-indigo-500 border-indigo-600 text-white shadow-xs";
+          subLabel = "照片";
+        } else if (sec.color === "sky") {
+          styleClass = "bg-sky-500 border-sky-600 text-white shadow-xs";
+          subLabel = "音频";
+        } else {
+          styleClass = "bg-violet-500 border-violet-600 text-white shadow-xs";
+          subLabel = "文件";
+        }
+      } else if (sec.type === "frag") {
+        styleClass = "frag-pattern border";
+        subLabel = "碎片";
+      }
+
+      div.className = `sector-box rounded-lg border p-1.5 text-center select-none ${styleClass} ${sec.isPath ? "寻址脉冲" : ""}`;
+      div.innerHTML = `
+        <div class="text-[10px] font-extrabold leading-none">#${sec.index}</div>
+        <div class="text-[10px] mt-1 font-semibold opacity-95 truncate">${subLabel}</div>
+      `;
+      return div;
+    }
+
+    function changeStep(delta) {
+      if (delta === 1 && currentStep === 3) {
+        currentStep = 0;
+      } else {
+        currentStep = Math.max(0, Math.min(3, currentStep + delta));
+      }
+      renderDemoCanvas();
+    }
+
+    function goToStep(idx) {
+      currentStep = idx;
+      renderDemoCanvas();
+    }
+
+
+    // ==========================================
+    // 模块二：自由实验台互动逻辑
+    // ==========================================
+    const TOTAL_SECTORS = 32; // 32 * 512B = 16KB
+    let labSectorsPerCluster = 8; // 默认 4KB = 8 扇区
+    let labFiles = []; // { id, name, sectors, color, clusters: [0, 1...] }
+    let fileCounter = 1;
+
+    function updateCustomSliderLabel(sectorsVal) {
+      const s = parseInt(sectorsVal, 10);
+      const kb = (s * 0.5).toFixed(s % 2 === 0 ? 0 : 1);
+      document.getElementById("custom-size-label").textContent = `${kb} KB (${s} 扇区)`;
+    }
+
+    function setLabClusterSize(sectorsPerCluster) {
+      labSectorsPerCluster = sectorsPerCluster;
+      labFiles = [];
+      fileCounter = 1;
+      hideLabToast();
+      updateClusterSelectorUI();
+      renderLab();
+    }
+
+    function updateClusterSelectorUI() {
+      const buttons = document.querySelectorAll(".cluster-opt");
+      buttons.forEach(btn => {
+        const s = parseInt(btn.getAttribute("data-sectors"), 10);
+        if (s === labSectorsPerCluster) {
+          btn.className = "cluster-opt py-2.5 px-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 text-center transition-all shadow-xs";
+        } else {
+          btn.className = "cluster-opt py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-center transition-all";
+        }
+      });
+    }
+
+    function showLabToast(msg, isError = false) {
+      const toast = document.getElementById("lab-toast");
+      toast.textContent = msg;
+      toast.className = isError
+        ? "mb-3 rounded-xl px-3.5 py-2.5 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200"
+        : "mb-3 rounded-xl px-3.5 py-2.5 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200";
+      toast.classList.remove("hidden");
+    }
+
+    function hideLabToast() {
+      document.getElementById("lab-toast").classList.add("hidden");
+    }
+
+    function triggerParticleAnimation(sourceBtn, targetElement) {
+      if (!sourceBtn || !targetElement) return;
+      const srcRect = sourceBtn.getBoundingClientRect();
+      const dstRect = targetElement.getBoundingClientRect();
+
+      const dot = document.createElement("div");
+      dot.className = "flying-particle";
+      const startX = srcRect.left + srcRect.width / 2 - 7;
+      const startY = srcRect.top + srcRect.height / 2 - 7;
+      const endX = dstRect.left + dstRect.width / 2 - 7;
+      const endY = dstRect.top + dstRect.height / 2 - 7;
+
+      dot.style.left = `${startX}px`;
+      dot.style.top = `${startY}px`;
+      dot.style.setProperty("--tx", `${endX - startX}px`);
+      dot.style.setProperty("--ty", `${endY - startY}px`);
+
+      document.body.appendChild(dot);
+      setTimeout(() => dot.remove(), 700);
+    }
+
+    function addLabFile(baseName, kbSize, color, btnEl) {
+      const neededSectors = Math.round(kbSize * 2); // 1KB = 2 个 512B 扇区
+      const totalClusters = TOTAL_SECTORS / labSectorsPerCluster;
+      const usedClustersCount = labFiles.reduce((acc, f) => acc + f.clusters.length, 0);
+      const neededClusters = Math.ceil(neededSectors / labSectorsPerCluster);
+
+      if (usedClustersCount + neededClusters > totalClusters) {
+        showLabToast(
+          `⚠️ 磁盘空间不足！写入 ${kbSize}KB 需要 ${neededClusters} 个簇，但当前只剩 ${totalClusters - usedClustersCount} 个空闲簇（哪怕前面簇里有内部碎片也不能借用哦）。`,
+          true
+        );
+        return;
+      }
+
+      const allocatedClusters = [];
+      for (let i = 0; i < neededClusters; i++) {
+        allocatedClusters.push(usedClustersCount + i);
+      }
+
+      const fileObj = {
+        id: fileCounter++,
+        name: `${baseName.split('.')[0]}_${fileCounter - 1}.${baseName.split('.')[1] || 'dat'}`,
+        sectors: neededSectors,
+        color: color,
+        clusters: allocatedClusters
+      };
+
+      labFiles.push(fileObj);
+      hideLabToast();
+      renderLab(allocatedClusters[0], btnEl);
+    }
+
+    function addCustomLabFile(btnEl) {
+      const sectors = parseInt(document.getElementById("custom-size-slider").value, 10);
+      const kb = sectors * 0.5;
+      addLabFile("自定义.bin", kb, "violet", btnEl);
+    }
+
+    function resetLabDisk() {
+      labFiles = [];
+      fileCounter = 1;
+      hideLabToast();
+      renderLab();
+    }
+
+    function formatKB(sectors) {
+      const kb = sectors * 0.5;
+      return Number.isInteger(kb) ? `${kb} KB` : `${kb.toFixed(1)} KB`;
+    }
+
+    function renderLab(highlightClusterIdx = -1, sourceBtn = null) {
+      const totalClusters = TOTAL_SECTORS / labSectorsPerCluster;
+      const clusterKB = (labSectorsPerCluster * 0.5);
+
+      // 计算统计数据（全部采用整数扇区精确心算，避免浮点误差）
+      let usedClusters = 0;
+      let actualSectors = 0;
+      let allocatedSectors = 0;
+
+      labFiles.forEach(f => {
+        usedClusters += f.clusters.length;
+        actualSectors += f.sectors;
+        allocatedSectors += f.clusters.length * labSectorsPerCluster;
+      });
+
+      const wasteSectors = allocatedSectors - actualSectors;
+      const wasteBytes = wasteSectors * 512;
+
+      document.getElementById("stat-clusters").textContent = `${usedClusters} / ${totalClusters} 簇`;
+      document.getElementById("stat-actual").textContent = formatKB(actualSectors);
+      document.getElementById("stat-allocated").textContent = formatKB(allocatedSectors);
+      document.getElementById("stat-waste").textContent = `${formatKB(wasteSectors)} (${wasteBytes} B)`;
+
+      // 构建 32 扇区映射
+      const sectorState = Array.from({ length: TOTAL_SECTORS }, (_, idx) => ({
+        index: idx,
+        type: "free",
+        color: "slate",
+        fileName: "",
+        isPath: false
+      }));
+
+      labFiles.forEach(file => {
+        let remainingDataSectors = file.sectors;
+        file.clusters.forEach(cIdx => {
+          const startSec = cIdx * labSectorsPerCluster;
+          for (let s = 0; s < labSectorsPerCluster; s++) {
+            const globalSec = startSec + s;
+            if (remainingDataSectors > 0) {
+              sectorState[globalSec].type = "data";
+              sectorState[globalSec].color = file.color;
+              sectorState[globalSec].fileName = file.name;
+              remainingDataSectors--;
+            } else {
+              sectorState[globalSec].type = "frag";
+              sectorState[globalSec].fileName = "内部碎片";
+            }
+          }
+        });
+      });
+
+      // 渲染磁盘簇与扇区
+      const container = document.getElementById("lab-disk-canvas");
+      container.innerHTML = "";
+      let targetClusterEl = null;
+
+      for (let c = 0; c < totalClusters; c++) {
+        const ownerFile = labFiles.find(f => f.clusters.includes(c));
+        const clusterWrapper = document.createElement("div");
+        clusterWrapper.className = `rounded-xl p-2.5 border-2 border-dashed transition-all ${
+          c === highlightClusterIdx
+            ? "border-blue-600 bg-blue-50/70 shadow-sm"
+            : ownerFile
+              ? "border-indigo-300 bg-white"
+              : "border-slate-300 bg-white/70"
+        }`;
+
+        if (c === highlightClusterIdx) {
+          targetClusterEl = clusterWrapper;
+        }
+
+        // 计算当前簇内的浪费情况
+        let clusterTag = `<span class="text-slate-400 font-medium">空闲 (${clusterKB}KB)</span>`;
+        if (ownerFile) {
+          const startSec = c * labSectorsPerCluster;
+          let fragInThisCluster = 0;
+          for (let s = 0; s < labSectorsPerCluster; s++) {
+            if (sectorState[startSec + s].type === "frag") fragInThisCluster++;
+          }
+          if (fragInThisCluster > 0) {
+            clusterTag = `<span class="text-amber-700 font-bold bg-amber-100 px-2 py-0.5 rounded">${ownerFile.name} (含 ${formatKB(fragInThisCluster)} 碎片)</span>`;
+          } else {
+            clusterTag = `<span class="text-indigo-700 font-bold bg-indigo-100 px-2 py-0.5 rounded">${ownerFile.name} (100% 装满)</span>`;
+          }
+        }
+
+        const header = document.createElement("div");
+        header.className = "flex items-center justify-between text-xs mb-2 px-0.5";
+        header.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white font-extrabold text-[11px]">簇 #${c}</span>
+            <span class="text-slate-500 text-[11px]">扇区 ${c * labSectorsPerCluster}~${(c + 1) * labSectorsPerCluster - 1}</span>
+          </div>
+          ${clusterTag}
+        `;
+        clusterWrapper.appendChild(header);
+
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-4 sm:grid-cols-8 gap-1.5";
+        for (let s = 0; s < labSectorsPerCluster; s++) {
+          const secObj = sectorState[c * labSectorsPerCluster + s];
+          if (c === highlightClusterIdx && s === 0) {
+            secObj.isPath = true;
+          }
+          grid.appendChild(createSectorElement(secObj));
+        }
+        clusterWrapper.appendChild(grid);
+        container.appendChild(clusterWrapper);
+      }
+
+      // 渲染底部文件系统登记表
+      const tableEl = document.getElementById("lab-file-table");
+      document.getElementById("table-entry-count").textContent = `共 ${labFiles.length} 条记录`;
+
+      if (labFiles.length === 0) {
+        tableEl.innerHTML = `
+          <div class="text-slate-400 text-center py-3 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            磁盘为空，点击上方按钮写入文件试试看吧！
+          </div>
+        `;
+      } else {
+        tableEl.innerHTML = labFiles.map(f => {
+          const allocSec = f.clusters.length * labSectorsPerCluster;
+          const wasteSec = allocSec - f.sectors;
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-${f.color}-500"></span>
+                <span class="font-bold text-slate-800">${f.name}</span>
+                <span class="text-slate-500">(${formatKB(f.sectors)})</span>
+              </div>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded">
+                  占用簇号: ${f.clusters.map(c => '#' + c).join(' → ')}
+                </span>
+                <span class="${wasteSec > 0 ? 'text-amber-700 font-bold' : 'text-emerald-600 font-semibold'}">
+                  ${wasteSec > 0 ? `碎片: ${formatKB(wasteSec)}` : '无碎片'}
+                </span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (sourceBtn && targetClusterEl) {
+        triggerParticleAnimation(sourceBtn, targetClusterEl);
+      }
+    }
+
+    // 初始化页面
+    window.onload = function () {
+      renderDemoCanvas();
+      updateClusterSelectorUI();
+      renderLab();
+    };
+  </script>
+</body>
+</html>

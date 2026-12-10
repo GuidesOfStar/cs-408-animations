@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>RAID 6 双重校验（P+Q）全动画</title>
+  <!-- 加载 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 加载 Google Fonts: Inter & Noto Sans SC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 触控按钮反馈 */
+    .touch-btn {
+      touch-action: manipulation;
+      transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .touch-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* SVG 传输路径虚线流动动画 */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .path-flow-blue {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.65s linear infinite;
+      filter: drop-shadow(0 0 4px rgba(37, 99, 235, 0.45));
+    }
+    .path-flow-violet {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.65s linear infinite;
+      filter: drop-shadow(0 0 4px rgba(124, 58, 237, 0.5));
+    }
+    .path-flow-amber {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.65s linear infinite;
+      filter: drop-shadow(0 0 4px rgba(217, 119, 6, 0.5));
+    }
+
+    /* SVG 发光数据包圆点 */
+    .flying-dot {
+      opacity: 0;
+    }
+    .flying-dot.active {
+      opacity: 1;
+    }
+
+    /* 数据块落盘弹出动画 */
+    @keyframes blockPopIn {
+      0% {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.82);
+      }
+      65% {
+        opacity: 1;
+        transform: translateY(1px) scale(1.05);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-pop {
+      animation: blockPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* 底部固定操作栏安全区留白 */
+    .pb-safe-footer {
+      padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+    }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen antialiased selection:bg-violet-100 selection:text-violet-900">
+
+  <!-- 主内容容器 -->
+  <div id="main-wrapper" class="w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-6 pb-safe-footer">
+
+    <!-- 1. 顶部标题与 3 个模式切换标签 -->
+    <header class="text-center mb-3.5">
+      <h1 class="text-lg sm:text-2xl font-black tracking-tight text-slate-900">
+        RAID 6 双重校验（P+Q）全动画
+      </h1>
+      <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">
+        看懂 P 与 Q 两套独立校验如何轮流写入，以及同时坏 2 块盘怎么救回数据
+      </p>
+
+      <!-- 三个切换标签 -->
+      <div class="mt-3 grid grid-cols-3 p-1 bg-slate-200/85 rounded-2xl border border-slate-300/60 w-full max-w-lg mx-auto shadow-2xs" role="tablist">
+        <button
+          type="button"
+          id="tab-write"
+          role="tab"
+          aria-selected="true"
+          onclick="switchMode('write')"
+          class="touch-btn py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-extrabold bg-white text-violet-700 shadow-sm cursor-pointer truncate"
+        >
+          🎬 单步写入与轮换
+        </button>
+        <button
+          type="button"
+          id="tab-fault"
+          role="tab"
+          aria-selected="false"
+          onclick="switchMode('fault')"
+          class="touch-btn py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer truncate"
+        >
+          💥 点击硬盘测坏盘
+        </button>
+        <button
+          type="button"
+          id="tab-compare"
+          role="tab"
+          aria-selected="false"
+          onclick="switchMode('compare')"
+          class="touch-btn py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer truncate"
+        >
+          ⚖️ RAID 5 vs RAID 6
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================================
+         视图一 & 视图二共用主体：RAID 6 控制器 + 4 块物理硬盘架构图
+         ========================================================================= -->
+    <div id="array-workspace" class="flex flex-col gap-3.5">
+
+      <!-- 口诀提示卡（仅“单步写入与轮换”模式显示） -->
+      <section id="mnemonic-banner" class="bg-gradient-to-r from-slate-900 via-violet-950 to-slate-900 text-white rounded-2xl p-3 sm:p-3.5 shadow-sm border border-violet-800/60">
+        <div class="flex items-start gap-2.5">
+          <span class="shrink-0 w-7 h-7 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center text-sm font-black">
+            💡
+          </span>
+          <div class="text-xs sm:text-sm leading-snug">
+            <div class="font-extrabold text-amber-300">RAID 6 抗双盘损坏秘诀（两套独立方程 + 双重轮流换班）：</div>
+            <p class="text-slate-200 text-[11px] sm:text-xs mt-0.5">
+              每行同时写出 <strong class="text-sky-300">2 份数据</strong> + <strong class="text-violet-300">P 校验</strong> + <strong class="text-amber-300">Q 加权校验</strong>。相当于列出二元方程组，坏 2 块盘也能解出 2 个未知数！
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 坏盘模拟快捷工具栏（仅“点击硬盘测坏盘”模式显示） -->
+      <section id="fault-toolbar" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p class="text-xs font-bold text-amber-950 text-center sm:text-left">
+            💥 点击下方任意硬盘切换“正常 / 已损坏”，验证同时坏 2 块盘如何联合求解
+          </p>
+          <div class="flex items-center justify-center gap-2 shrink-0">
+            <button
+              type="button"
+              onclick="simulateDualDataFail()"
+              class="touch-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-2xs cursor-pointer"
+            >
+              ⚡ 一键模拟坏 2 块数据盘（盘1+盘2）
+            </button>
+            <button
+              type="button"
+              onclick="resetFaultDisks()"
+              class="touch-btn px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold border border-slate-300 cursor-pointer"
+            >
+              ↺ 重置全部硬盘
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 待写入 4 轮队列概览（仅“单步写入与轮换”模式显示） -->
+      <section id="queue-panel" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-violet-600"></span>
+            4 轮写入队列（P 与 Q 每轮同步向左斜移一格）
+          </span>
+          <span id="queue-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+            未开始 (0/4 轮)
+          </span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-2" id="r6-queue-cards">
+          <!-- JS 动态渲染 4 轮队列 -->
+        </div>
+      </section>
+
+      <!-- RAID 6 核心架构卡片 -->
+      <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 flex flex-col gap-3">
+        <!-- 卡片头部与图例 -->
+        <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-base sm:text-lg font-black text-slate-900">RAID 6</span>
+              <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-md bg-violet-100 text-violet-800 border border-violet-200">
+                双重分布式奇偶校验（4 盘起）
+              </span>
+              <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-slate-100 text-slate-600">
+                有效容量 (N-2)/N
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1 font-medium flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span><span class="inline-block w-2 h-2 rounded-xs bg-sky-500 mr-1"></span>数据块 D</span>
+              <span><span class="inline-block w-2 h-2 rounded-xs bg-violet-600 mr-1"></span>行异或校验 P</span>
+              <span><span class="inline-block w-2 h-2 rounded-xs bg-amber-500 mr-1"></span>加权校验 Q</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- 顶层：RAID 6 控制器与双方程计算展示框 -->
+        <div id="r6-top-ctrl" class="rounded-xl bg-slate-50 border-2 border-violet-500 p-2.5 sm:p-3.5 transition-all duration-300">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-violet-600 text-white text-[10px] font-black">双校验引擎</span>
+              <span class="text-xs sm:text-sm font-extrabold text-slate-900">RAID 6 控制器（并行算 P + Q 两套方程）</span>
+            </div>
+            <span id="r6-ctrl-sample" class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">
+              等待写入数据...
+            </span>
+          </div>
+
+          <!-- 双校验方程对照小卡片 -->
+          <div id="r6-equations-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <!-- 方程 1：P 校验 -->
+            <div class="rounded-lg bg-violet-50/90 border border-violet-200 p-2 text-left">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black text-violet-900">方程① P 校验（简单异或）</span>
+                <span id="r6-eq-p-val" class="text-[11px] font-extrabold text-violet-700">待计算</span>
+              </div>
+              <div id="r6-eq-p-formula" class="text-xs font-extrabold text-violet-950 mt-0.5 font-mono">
+                P = D_偶 ⊕ D_奇
+              </div>
+              <p class="text-[10px] text-violet-800/85 mt-0.5">
+                直接按位异或，和 RAID 5 的行校验完全一致。
+              </p>
+            </div>
+
+            <!-- 方程 2：Q 校验 -->
+            <div class="rounded-lg bg-amber-50/90 border border-amber-200 p-2 text-left">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black text-amber-900">方程② Q 校验（加权异或）</span>
+                <span id="r6-eq-q-val" class="text-[11px] font-extrabold text-amber-700">待计算</span>
+              </div>
+              <div id="r6-eq-q-formula" class="text-xs font-extrabold text-amber-950 mt-0.5 font-mono">
+                Q = g⁰·D_偶 ⊕ g¹·D_奇
+              </div>
+              <p class="text-[10px] text-amber-900/85 mt-0.5">
+                白话理解：给不同盘乘上不同系数再异或，凑出第二个独立方程！
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 中间 SVG 4 路并行连线与发光飞行圆点 -->
+        <div class="w-full h-14 -my-1.5 relative">
+          <svg class="w-full h-full overflow-visible" viewBox="0 0 400 54" preserveAspectRatio="none" aria-hidden="true">
+            <!-- 4 条从顶部中心 (200,2) 到 4 块硬盘中心 (50, 150, 250, 350) 的曲线 -->
+            <path id="r6-line-1" d="M 200 2 C 200 26, 50 22, 50 52" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" />
+            <path id="r6-line-2" d="M 200 2 C 200 26, 150 22, 150 52" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" />
+            <path id="r6-line-3" d="M 200 2 C 200 26, 250 22, 250 52" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" />
+            <path id="r6-line-4" d="M 200 2 C 200 26, 350 22, 350 52" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" />
+
+            <!-- 4 个飞行发光圆点 -->
+            <circle id="r6-dot-1" r="4.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.5" class="flying-dot">
+              <animateMotion dur="0.7s" repeatCount="indefinite" path="M 200 2 C 200 26, 50 22, 50 52" />
+            </circle>
+            <circle id="r6-dot-2" r="4.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.5" class="flying-dot">
+              <animateMotion dur="0.7s" repeatCount="indefinite" path="M 200 2 C 200 26, 150 22, 150 52" />
+            </circle>
+            <circle id="r6-dot-3" r="4.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5" class="flying-dot">
+              <animateMotion dur="0.7s" repeatCount="indefinite" path="M 200 2 C 200 26, 250 22, 250 52" />
+            </circle>
+            <circle id="r6-dot-4" r="4.8" fill="#d97706" stroke="#ffffff" stroke-width="1.5" class="flying-dot">
+              <animateMotion dur="0.7s" repeatCount="indefinite" path="M 200 2 C 200 26, 350 22, 350 52" />
+            </circle>
+
+            <!-- 4 个通道小标签 -->
+            <g>
+              <rect x="22" y="17" width="56" height="17" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+              <text id="r6-tag-1" x="50" y="29" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="800">通道 1</text>
+            </g>
+            <g>
+              <rect x="122" y="17" width="56" height="17" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+              <text id="r6-tag-2" x="150" y="29" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="800">通道 2</text>
+            </g>
+            <g>
+              <rect x="222" y="17" width="56" height="17" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+              <text id="r6-tag-3" x="250" y="29" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="800">通道 3</text>
+            </g>
+            <g>
+              <rect x="322" y="17" width="56" height="17" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+              <text id="r6-tag-4" x="350" y="29" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="800">通道 4</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 底层：4 块物理硬盘卡片 -->
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-3">
+          <!-- 硬盘 1 -->
+          <div id="r6-disk-1" onclick="handleDiskClick(1)" class="touch-btn bg-slate-50/80 border-2 border-slate-200 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center">
+            <span class="text-xs sm:text-sm font-black text-slate-900">硬盘 1</span>
+            <span id="r6-disk-badge-1" class="mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-slate-200/80 text-slate-600 truncate max-w-full">
+              待写入
+            </span>
+            <div class="w-full flex flex-col gap-1.5 sm:gap-2" id="r6-disk-slots-1"></div>
+          </div>
+
+          <!-- 硬盘 2 -->
+          <div id="r6-disk-2" onclick="handleDiskClick(2)" class="touch-btn bg-slate-50/80 border-2 border-slate-200 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center">
+            <span class="text-xs sm:text-sm font-black text-slate-900">硬盘 2</span>
+            <span id="r6-disk-badge-2" class="mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-slate-200/80 text-slate-600 truncate max-w-full">
+              待写入
+            </span>
+            <div class="w-full flex flex-col gap-1.5 sm:gap-2" id="r6-disk-slots-2"></div>
+          </div>
+
+          <!-- 硬盘 3 -->
+          <div id="r6-disk-3" onclick="handleDiskClick(3)" class="touch-btn bg-slate-50/80 border-2 border-slate-200 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center">
+            <span class="text-xs sm:text-sm font-black text-slate-900">硬盘 3</span>
+            <span id="r6-disk-badge-3" class="mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-slate-200/80 text-slate-600 truncate max-w-full">
+              待写入
+            </span>
+            <div class="w-full flex flex-col gap-1.5 sm:gap-2" id="r6-disk-slots-3"></div>
+          </div>
+
+          <!-- 硬盘 4 -->
+          <div id="r6-disk-4" onclick="handleDiskClick(4)" class="touch-btn bg-slate-50/80 border-2 border-slate-200 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center">
+            <span class="text-xs sm:text-sm font-black text-slate-900">硬盘 4</span>
+            <span id="r6-disk-badge-4" class="mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-slate-200/80 text-slate-600 truncate max-w-full">
+              待写入
+            </span>
+            <div class="w-full flex flex-col gap-1.5 sm:gap-2" id="r6-disk-slots-4"></div>
+          </div>
+        </div>
+
+        <!-- 实时解说框 / 坏盘双校验联立反算面板 -->
+        <div id="r6-narration" role="status" aria-live="polite" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-slate-800">
+          <!-- JS 动态渲染 -->
+        </div>
+      </article>
+    </div>
+
+    <!-- =========================================================================
+         视图三：⚖️ RAID 5 vs RAID 6 直观对比卡片
+         ========================================================================= -->
+    <div id="compare-workspace" class="hidden flex-col gap-3.5">
+
+      <!-- 顶部总结横幅 -->
+      <section class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-3.5 shadow-sm border border-slate-700">
+        <div class="flex items-start gap-2.5">
+          <span class="shrink-0 w-7 h-7 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center text-sm font-black">
+            🎯
+          </span>
+          <div class="text-xs sm:text-sm leading-snug">
+            <div class="font-extrabold text-amber-300">一句话看懂差异：</div>
+            <p class="text-slate-200 text-[11px] sm:text-xs mt-0.5">
+              RAID 6 就是给 RAID 5 多加了一道 <strong class="text-amber-300">Q 校验保险</strong>——牺牲多 1 块盘的空间与一点写入速度，换取<strong>“重建中途再坏第 2 块盘也不丢数据”</strong>的绝对安心。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 双列核心对比卡片（手机上下，大屏左右） -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <!-- RAID 5 卡片 -->
+        <article class="bg-white rounded-2xl border-2 border-blue-200 shadow-xs p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div>
+              <span class="text-lg font-black text-blue-900">RAID 5</span>
+              <span class="ml-1.5 px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 text-[11px] font-extrabold">单分布式校验</span>
+            </div>
+            <span class="text-xs font-bold text-slate-500">3 块盘起步</span>
+          </div>
+          <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+            <li class="flex items-start justify-between gap-2 bg-slate-50 rounded-xl p-2.5">
+              <span class="font-bold text-slate-500 shrink-0">校验份数</span>
+              <span class="font-extrabold text-blue-800 text-right">每行 1 份（仅 P 异或校验）</span>
+            </li>
+            <li class="flex items-start justify-between gap-2 bg-slate-50 rounded-xl p-2.5">
+              <span class="font-bold text-slate-500 shrink-0">最大容错</span>
+              <span class="font-extrabold text-amber-700 text-right">最多坏 1 块盘（坏 2 块全毁）</span>
+            </li>
+            <li class="flex items-start justify-between gap-2 bg-slate-50 rounded-xl p-2.5">
+              <span class="font-bold text-slate-500 shrink-0">可用容量</span>
+              <span class="font-extrabold text-slate-900 text-right">(N - 1) / N（损失 1 块盘）</span>
+            </li>
+            <li class="flex items-start justify-between gap-2 bg-slate-50 rounded-xl p-2.5">
+              <span class="font-bold text-slate-500 shrink-0">写惩罚开销</span>
+              <span class="font-extrabold text-slate-900 text-right">4 步读写（读旧数据+旧P → 写新数据+新P）</span>
+            </li>
+            <li class="flex items-start justify-between gap-2 bg-blue-50/70 border border-blue-200 rounded-xl p-2.5">
+              <span class="font-bold text-blue-800 shrink-0">适用盘位</span>
+              <span class="font-extrabold text-blue-950 text-right">3 ~ 5 盘位、单盘 ≤ 8TB 的中小阵列</span>
+            </li>
+          </ul>
+        </article>
+
+        <!-- RAID 6 卡片 -->
+        <article class="bg-white rounded-2xl border-2 border-violet-400 shadow-sm p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+            <div>
+              <span class="text-lg font-black text-violet-900">RAID 6</span>
+              <span class="ml-1.5 px-2 py-0.5 rounded-md bg-violet-100 text-violet-800 text-[11px] font-extrabold">双分布式校验</span>
+            </div>
+            <span class="text-xs font-bold text-violet-700">4 块盘起步</span>
+          </div>
+          <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+            <li class="flex items-start justify-between gap-2 bg-slate-50 rounded-xl p-2.5">
+              <span class="font-bold text-slate-500 shrink-0">校验份数</span>
+              <span class="font-extrabold text-violet-800 text-right">每行 2 份（P 异或 + Q 加权异或）</span>
+            </li>
+            <li class="flex items-start justify-between gap-2 bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5">
+              <span class="font-bold text-emerald-800 shrink-0">最大容错</span>
+              <span class="font-extrabold text-emerald-800 text-right">🛡️ 任意坏 2 块盘都不丢数据</span>
+            </li>
+            <li class="flex items-start justify-between gap-2 bg-slate-50 rounded-xl p-2.5">
+              <span class="font-bold text-slate-500 shrink-0">可用容量</span>
+              <span class="font-extrabold text-slate-900 text-right">(N - 2) / N（损失 2 块盘）</span>
+            </li>
+            <li class="flex items-start justify-between gap-2 bg-slate-50 rounded-xl p-2.5">
+              <span class="font-bold text-slate-500 shrink-0">写惩罚开销</span>
+              <span class="font-extrabold text-slate-900 text-right">6 步读写（需同时更新 P 和 Q 两份校验）</span>
+            </li>
+            <li class="flex items-start justify-between gap-2 bg-violet-50/80 border border-violet-200 rounded-xl p-2.5">
+              <span class="font-bold text-violet-800 shrink-0">适用盘位</span>
+              <span class="font-extrabold text-violet-950 text-right">6 盘、8 盘以上，单盘 16TB+ 大仓库</span>
+            </li>
+          </ul>
+        </article>
+      </div>
+
+      <!-- 避坑小贴士 -->
+      <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-950">
+        <div class="font-extrabold text-amber-900 mb-1">💡 选型避坑提示：</div>
+        <p class="leading-relaxed text-[11px] sm:text-xs text-amber-900">
+          如果你只有 <strong>4 块硬盘</strong>，通常不建议用 RAID 6——因为 4 盘 RAID 6 的可用空间只有 50%（和 RAID 10 一模一样），但随机写入速度却比 RAID 10 慢很多。只有当盘位达到 <strong>6 盘、8 盘或更多</strong>时，RAID 6 的空间利用率回升到 67%~75% 以上，它的超高安全性优势才会真正发挥出来。
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =========================================================================
+       底部固定拇指操作栏（仅在“单步写入与轮换”模式下显示）
+       ========================================================================= -->
+  <div id="bottom-action-bar" class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-8px_28px_rgba(15,23,42,0.09)] px-3.5 py-2.5">
+    <div class="max-w-xl mx-auto">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span id="footer-step-badge" class="shrink-0 text-[11px] font-black px-2 py-0.5 rounded-md bg-violet-100 text-violet-800">
+          步骤 0 / 4
+        </span>
+        <span id="footer-subtitle" class="text-[11px] sm:text-xs font-bold text-slate-700 truncate">
+          准备就绪：点一下看 4 块盘如何同时写入 D0、D1、P0、Q0
+        </span>
+      </div>
+
+      <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mb-2.5">
+        <div id="footer-progress-bar" class="h-full bg-violet-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="resetWriteStep()"
+          class="touch-btn shrink-0 px-3.5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs sm:text-sm font-extrabold border border-slate-200 flex items-center justify-center gap-1 cursor-pointer"
+        >
+          <span>↺</span>
+          <span>重置</span>
+        </button>
+
+        <button
+          type="button"
+          id="btn-next-step"
+          onclick="advanceWriteStep()"
+          class="touch-btn flex-1 py-3 px-4 rounded-2xl bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-violet-600/25 flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span id="btn-next-text">👉 点一下：第 1 步（写入第 1 轮）</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 全局应用状态与标准 RAID 6 4 轮斜向左移排布定义
+     * =========================================================================
+     */
+    const appState = {
+      mode: 'write', // 'write'（单步写入与轮换） | 'fault'（点击硬盘测坏盘） | 'compare'（RAID 5 vs RAID 6）
+      writeStep: 0,  // 0 ~ 4
+      diskHealth: { 1: true, 2: true, 3: true, 4: true }
+    };
+
+    /**
+     * 严格对齐需求的 4 轮标准斜向左移布局：
+     * 第 1 轮：盘1=D0, 盘2=D1, 盘3=P0, 盘4=Q0
+     * 第 2 轮：盘1=D2, 盘2=P1, 盘3=Q1, 盘4=D3
+     * 第 3 轮：盘1=P2, 盘2=Q2, 盘3=D4, 盘4=D5
+     * 第 4 轮：盘1=Q3, 盘2=D6, 盘3=D7, 盘4=P3
+     */
+    const R6_ROUNDS = [
+      {
+        round: 1,
+        sampleTitle: '第 1 轮输入：D0 = 1010，D1 = 1100',
+        pFormula: 'P0 = D0 ⊕ D1 = 1010 ⊕ 1100',
+        pVal: 'P0 = 0110',
+        qFormula: 'Q0 = g⁰·D0 ⊕ g¹·D1',
+        qVal: 'Q0 = 1110',
+        disks: {
+          1: { type: 'data', label: 'D0', sub: '1010', tag: '写 D0' },
+          2: { type: 'data', label: 'D1', sub: '1100', tag: '写 D1' },
+          3: { type: 'p',    label: 'P0', sub: '行校验', tag: '写 P0' },
+          4: { type: 'q',    label: 'Q0', sub: '加权校验', tag: '写 Q0' }
+        },
+        narTitle: '第 1 步（第 1 轮写入完成）：D0、D1 与双校验 P0、Q0 同步落盘',
+        narDesc: '4 块盘同时开工：盘 1 和盘 2 存真实数据 D0、D1；盘 3 存简单异或校验 P0，盘 4 存加权异或校验 Q0。两道保险同时就位！',
+        footerSub: '第 1 轮已落盘（P0 在盘3、Q0 在盘4），接下来看 P 和 Q 同步向左斜移',
+        btnText: '👉 点一下：第 2 步（写入第 2 轮）'
+      },
+      {
+        round: 2,
+        sampleTitle: '第 2 轮输入：D2 = 0101，D3 = 1001',
+        pFormula: 'P1 = D2 ⊕ D3 = 0101 ⊕ 1001',
+        pVal: 'P1 = 1100',
+        qFormula: 'Q1 = g⁰·D2 ⊕ g¹·D3',
+        qVal: 'Q1 = 0111',
+        disks: {
+          1: { type: 'data', label: 'D2', sub: '0101', tag: '写 D2' },
+          2: { type: 'p',    label: 'P1', sub: '左移至盘2', tag: '写 P1' },
+          3: { type: 'q',    label: 'Q1', sub: '左移至盘3', tag: '写 Q1' },
+          4: { type: 'data', label: 'D3', sub: '1001', tag: '写 D3' }
+        },
+        narTitle: '第 2 步（第 2 轮写入完成）：P1、Q1 同步向左移动一格',
+        narDesc: '注意观察！校验块没有固定在盘 3 和盘 4，而是整体向左挪了一格（P1 进盘 2、Q1 进盘 3），盘 4 腾出来存数据 D3。',
+        footerSub: '第 2 轮已落盘（P1 移至盘2、Q1 移至盘3），继续点按钮看第 3 轮',
+        btnText: '👉 点一下：第 3 步（写入第 3 轮）'
+      },
+      {
+        round: 3,
+        sampleTitle: '第 3 轮输入：D4 = 1111，D5 = 0011',
+        pFormula: 'P2 = D4 ⊕ D5 = 1111 ⊕ 0011',
+        pVal: 'P2 = 1100',
+        qFormula: 'Q2 = g⁰·D4 ⊕ g¹·D5',
+        qVal: 'Q2 = 1001',
+        disks: {
+          1: { type: 'p',    label: 'P2', sub: '左移至盘1', tag: '写 P2' },
+          2: { type: 'q',    label: 'Q2', sub: '左移至盘2', tag: '写 Q2' },
+          3: { type: 'data', label: 'D4', sub: '1111', tag: '写 D4' },
+          4: { type: 'data', label: 'D5', sub: '0011', tag: '写 D5' }
+        },
+        narTitle: '第 3 步（第 3 轮写入完成）：P2 移至最左盘 1，Q2 移至盘 2',
+        narDesc: 'P 和 Q 继续左移，盘 3 和盘 4 用来存放数据 D4、D5。每一块硬盘既承担数据存储，也分担校验记账，寿命磨损完全均衡。',
+        footerSub: '第 3 轮已落盘（P2 在盘1、Q2 在盘2），最后一轮 P3 将绕回最右边',
+        btnText: '👉 点一下：第 4 步（写入第 4 轮）'
+      },
+      {
+        round: 4,
+        sampleTitle: '第 4 轮输入：D6 = 0110，D7 = 1011',
+        pFormula: 'P3 = D6 ⊕ D7 = 0110 ⊕ 1011',
+        pVal: 'P3 = 1101',
+        qFormula: 'Q3 = g⁰·D6 ⊕ g¹·D7',
+        qVal: 'Q3 = 0001',
+        disks: {
+          1: { type: 'q',    label: 'Q3', sub: '左移至盘1', tag: '写 Q3' },
+          2: { type: 'data', label: 'D6', sub: '0110', tag: '写 D6' },
+          3: { type: 'data', label: 'D7', sub: '1011', tag: '写 D7' },
+          4: { type: 'p',    label: 'P3', sub: '绕回盘4', tag: '写 P3' }
+        },
+        narTitle: '第 4 步（全部 4 轮写入完成）：P 与 Q 形成完美的双斜线阶梯！',
+        narDesc: '4 轮走完，每块硬盘都刚好存了 2 个数据块 + 1 个 P + 1 个 Q。现在点击顶部「💥 点击硬盘测坏盘」，亲自弄坏任意 2 块盘试试！',
+        footerSub: '全部 4 轮演示完成！可点顶部「💥 点击硬盘测坏盘」测试双盘损坏救援',
+        btnText: '🔄 演示完成，点此从第 1 步重新播放'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 交互事件处理器
+     * =========================================================================
+     */
+    function switchMode(newMode) {
+      appState.mode = newMode;
+      renderAll();
+    }
+
+    function advanceWriteStep() {
+      appState.writeStep = appState.writeStep >= 4 ? 1 : appState.writeStep + 1;
+      renderAll();
+    }
+
+    function resetWriteStep() {
+      appState.writeStep = 0;
+      renderAll();
+    }
+
+    function handleDiskClick(diskNum) {
+      if (appState.mode !== 'fault') return;
+      appState.diskHealth[diskNum] = !appState.diskHealth[diskNum];
+      renderAll();
+    }
+
+    function simulateDualDataFail() {
+      // 模拟盘 1 和盘 2 同时损坏（第 1 行的 D0 和 D1 同时丢失）
+      appState.diskHealth = { 1: false, 2: false, 3: true, 4: true };
+      renderAll();
+    }
+
+    function resetFaultDisks() {
+      appState.diskHealth = { 1: true, 2: true, 3: true, 4: true };
+      renderAll();
+    }
+
+    /**
+     * =========================================================================
+     * 渲染函数
+     * =========================================================================
+     */
+    function renderQueueCards() {
+      const container = document.getElementById('r6-queue-cards');
+      const badge = document.getElementById('queue-badge');
+      const step = appState.writeStep;
+
+      if (step === 0) {
+        badge.textContent = '未开始 (0/4 轮)';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+      } else if (step < 4) {
+        badge.textContent = `已完成第 ${step}/4 轮`;
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800';
+      } else {
+        badge.textContent = '全部 4 轮已落盘';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+      }
+
+      const summary = [
+        { r: 1, d: 'D0·D1', pq: 'P0(盘3)·Q0(盘4)' },
+        { r: 2, d: 'D2·D3', pq: 'P1(盘2)·Q1(盘3)' },
+        { r: 3, d: 'D4·D5', pq: 'P2(盘1)·Q2(盘2)' },
+        { r: 4, d: 'D6·D7', pq: 'Q3(盘1)·P3(盘4)' }
+      ];
+
+      container.innerHTML = summary.map((item) => {
+        let cardClass = 'bg-slate-50 border-slate-200 text-slate-600';
+        let statusText = '排队中';
+        if (item.r < step) {
+          cardClass = 'bg-slate-100 border-slate-200 text-slate-400 opacity-75';
+          statusText = '✓ 已写入';
+        } else if (item.r === step) {
+          cardClass = 'bg-violet-50 border-violet-600 ring-2 ring-violet-500/25 text-violet-950 scale-[1.03] shadow-2xs';
+          statusText = '⚡ 刚落盘';
+        }
+
+        return `
+          <div class="rounded-xl border-2 p-1.5 sm:p-2 text-center transition-all duration-200 ${cardClass}">
+            <div class="text-[10px] font-black opacity-75">第 ${item.r} 轮</div>
+            <div class="text-[11px] sm:text-xs font-extrabold mt-0.5">${item.d}</div>
+            <div class="text-[9px] sm:text-[10px] font-bold text-violet-700 mt-0.5 truncate">${item.pq}</div>
+            <div class="text-[9px] font-bold mt-0.5">${statusText}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderWriteMode() {
+      renderQueueCards();
+      const step = appState.writeStep;
+      const activeObj = step > 0 ? R6_ROUNDS[step - 1] : null;
+
+      // 1. 更新控制器公式卡片
+      const sampleEl = document.getElementById('r6-ctrl-sample');
+      const pValEl = document.getElementById('r6-eq-p-val');
+      const pFormEl = document.getElementById('r6-eq-p-formula');
+      const qValEl = document.getElementById('r6-eq-q-val');
+      const qFormEl = document.getElementById('r6-eq-q-formula');
+
+      if (!activeObj) {
+        sampleEl.textContent = '等待写入数据...';
+        sampleEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600';
+        pValEl.textContent = '待计算';
+        pFormEl.textContent = 'P = D_偶 ⊕ D_奇';
+        qValEl.textContent = '待计算';
+        qFormEl.textContent = 'Q = g⁰·D_偶 ⊕ g¹·D_奇';
+      } else {
+        sampleEl.textContent = activeObj.sampleTitle;
+        sampleEl.className = 'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-violet-600 text-white animate-pop';
+        pValEl.textContent = activeObj.pVal;
+        pFormEl.textContent = activeObj.pFormula;
+        qValEl.textContent = activeObj.qVal;
+        qFormEl.textContent = activeObj.qFormula;
+      }
+
+      // 2. 更新 4 条 SVG 路径与飞行圆点
+      for (let d = 1; d <= 4; d++) {
+        const line = document.getElementById(`r6-line-${d}`);
+        const dot = document.getElementById(`r6-dot-${d}`);
+        const tag = document.getElementById(`r6-tag-${d}`);
+
+        line.classList.remove('path-flow-blue', 'path-flow-violet', 'path-flow-amber');
+
+        if (!activeObj) {
+          line.setAttribute('stroke', '#cbd5e1');
+          line.setAttribute('stroke-width', '2.5');
+          dot.classList.remove('active');
+          tag.textContent = `通道 ${d}`;
+          tag.setAttribute('fill', '#64748b');
+        } else {
+          const cell = activeObj.disks[d];
+          if (cell.type === 'data') {
+            line.setAttribute('stroke', '#2563eb');
+            line.classList.add('path-flow-blue');
+            dot.setAttribute('fill', '#2563eb');
+            tag.setAttribute('fill', '#1d4ed8');
+          } else if (cell.type === 'p') {
+            line.setAttribute('stroke', '#7c3aed');
+            line.classList.add('path-flow-violet');
+            dot.setAttribute('fill', '#7c3aed');
+            tag.setAttribute('fill', '#6d28d9');
+          } else {
+            line.setAttribute('stroke', '#d97706');
+            line.classList.add('path-flow-amber');
+            dot.setAttribute('fill', '#d97706');
+            tag.setAttribute('fill', '#b45309');
+          }
+          line.setAttribute('stroke-width', '3.5');
+          dot.classList.add('active');
+          tag.textContent = cell.tag;
+        }
+      }
+
+      // 3. 更新 4 块硬盘内部槽位
+      for (let d = 1; d <= 4; d++) {
+        const diskCard = document.getElementById(`r6-disk-${d}`);
+        const diskBadge = document.getElementById(`r6-disk-badge-${d}`);
+        const slotsEl = document.getElementById(`r6-disk-slots-${d}`);
+
+        if (!activeObj) {
+          diskCard.className = 'touch-btn bg-slate-50/80 border-2 border-slate-200 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center';
+          diskBadge.className = 'mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-slate-200/80 text-slate-600 truncate max-w-full';
+          diskBadge.textContent = '空盘待命';
+        } else {
+          const cell = activeObj.disks[d];
+          if (cell.type === 'p') {
+            diskCard.className = 'touch-btn bg-violet-50/70 border-2 border-violet-600 ring-2 ring-violet-500/20 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center shadow-2xs';
+            diskBadge.className = 'mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-violet-600 text-white truncate max-w-full';
+            diskBadge.textContent = '存行校验 P';
+          } else if (cell.type === 'q') {
+            diskCard.className = 'touch-btn bg-amber-50/70 border-2 border-amber-500 ring-2 ring-amber-500/20 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center shadow-2xs';
+            diskBadge.className = 'mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-amber-500 text-white truncate max-w-full';
+            diskBadge.textContent = '存加权 Q';
+          } else {
+            diskCard.className = 'touch-btn bg-white border-2 border-sky-400 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center shadow-2xs';
+            diskBadge.className = 'mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-sky-100 text-sky-800 truncate max-w-full';
+            diskBadge.textContent = '存数据块';
+          }
+        }
+
+        slotsEl.innerHTML = [1, 2, 3, 4].map((rIdx) => {
+          if (rIdx > step) {
+            return `
+              <div class="w-full py-2 px-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 text-[9px] sm:text-[10px] font-medium text-slate-400">
+                第 ${rIdx} 轮空槽
+              </div>
+            `;
+          }
+          const cell = R6_ROUNDS[rIdx - 1].disks[d];
+          const isJust = rIdx === step;
+          let colorClass = 'bg-sky-100 border-sky-400 text-sky-950';
+          if (cell.type === 'p') colorClass = 'bg-violet-100 border-violet-500 text-violet-950';
+          if (cell.type === 'q') colorClass = 'bg-amber-100 border-amber-500 text-amber-950';
+
+          const popClass = isJust ? 'ring-2 ring-offset-1 ring-slate-900/30 animate-pop shadow-xs' : 'opacity-95';
+
+          return `
+            <div class="w-full py-1.5 px-1 rounded-xl border-2 text-center ${colorClass} ${popClass}">
+              <div class="text-[11px] sm:text-xs font-black leading-tight">${cell.label} ${isJust ? '✨' : ''}</div>
+              <div class="text-[9px] font-bold opacity-85 mt-0.5 leading-tight truncate">${cell.sub}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 4. 更新解说框
+      const narEl = document.getElementById('r6-narration');
+      if (!activeObj) {
+        narEl.className = 'rounded-xl bg-slate-50 border border-slate-200 p-3 text-slate-800';
+        narEl.innerHTML = `
+          <div class="text-xs sm:text-sm font-extrabold text-slate-900">准备开始：4 块空硬盘已就绪</div>
+          <p class="text-[11px] sm:text-xs text-slate-600 mt-1 leading-relaxed">
+            点击底部按钮执行<strong>第 1 步（写入第 1 轮）</strong>，看看数据块 D0、D1 和双校验 P0、Q0 是如何同时落盘并逐轮向左斜移的。
+          </p>
+        `;
+      } else {
+        narEl.className = 'rounded-xl bg-violet-50/85 border border-violet-200 p-3 text-slate-800';
+        narEl.innerHTML = `
+          <div class="text-xs sm:text-sm font-extrabold text-violet-950">${activeObj.narTitle}</div>
+          <p class="text-[11px] sm:text-xs text-slate-700 mt-1 leading-relaxed">${activeObj.narDesc}</p>
+        `;
+      }
+    }
+
+    function renderFaultMode() {
+      const h = appState.diskHealth;
+      const failedDisks = [1, 2, 3, 4].filter((d) => !h[d]);
+      const failCount = failedDisks.length;
+
+      // 顶部控制器状态提示
+      document.getElementById('r6-ctrl-sample').textContent = `当前损坏硬盘数：${failCount} / 4 块`;
+      document.getElementById('r6-ctrl-sample').className = failCount >= 3
+        ? 'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-rose-600 text-white'
+        : (failCount > 0
+          ? 'text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-white'
+          : 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800');
+
+      document.getElementById('r6-eq-p-val').textContent = failCount <= 2 ? '方程① 可用' : '方程不足';
+      document.getElementById('r6-eq-q-val').textContent = failCount <= 2 ? '方程② 可用' : '方程不足';
+
+      // SVG 通道显示在线/离线状态
+      for (let d = 1; d <= 4; d++) {
+        const line = document.getElementById(`r6-line-${d}`);
+        const dot = document.getElementById(`r6-dot-${d}`);
+        const tag = document.getElementById(`r6-tag-${d}`);
+        const ok = h[d];
+
+        line.classList.remove('path-flow-blue', 'path-flow-violet', 'path-flow-amber');
+        dot.classList.remove('active');
+        line.setAttribute('stroke', ok ? '#8b5cf6' : '#f43f5e');
+        line.setAttribute('stroke-width', '2.5');
+        tag.textContent = ok ? `盘${d}在线` : `盘${d}损坏`;
+        tag.setAttribute('fill', ok ? '#6d28d9' : '#e11d48');
+
+        // 硬盘卡片与 4 轮数据槽
+        const diskCard = document.getElementById(`r6-disk-${d}`);
+        const diskBadge = document.getElementById(`r6-disk-badge-${d}`);
+        const slotsEl = document.getElementById(`r6-disk-slots-${d}`);
+
+        if (ok) {
+          diskCard.className = 'touch-btn bg-white border-2 border-slate-200 hover:border-violet-400 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center cursor-pointer';
+          diskBadge.className = 'mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-emerald-100 text-emerald-800 truncate max-w-full';
+          diskBadge.textContent = '正常(点弄坏)';
+        } else {
+          diskCard.className = 'touch-btn bg-rose-50 border-2 border-rose-500 rounded-2xl p-1.5 sm:p-3 text-center flex flex-col items-center cursor-pointer shadow-xs';
+          diskBadge.className = 'mt-1 mb-2 px-1.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-extrabold bg-rose-600 text-white truncate max-w-full';
+          diskBadge.textContent = '💥 已损坏';
+        }
+
+        slotsEl.innerHTML = [1, 2, 3, 4].map((rIdx) => {
+          const cell = R6_ROUNDS[rIdx - 1].disks[d];
+          if (!ok) {
+            return `
+              <div class="w-full py-1.5 px-1 rounded-xl border border-rose-300 bg-rose-100 text-rose-800 text-center">
+                <div class="text-[11px] sm:text-xs font-black line-through opacity-80">${cell.label}</div>
+                <div class="text-[9px] font-bold text-rose-700 mt-0.5">已丢失</div>
+              </div>
+            `;
+          }
+          let colorClass = 'bg-sky-100 border-sky-400 text-sky-950';
+          if (cell.type === 'p') colorClass = 'bg-violet-100 border-violet-500 text-violet-950';
+          if (cell.type === 'q') colorClass = 'bg-amber-100 border-amber-500 text-amber-950';
+
+          return `
+            <div class="w-full py-1.5 px-1 rounded-xl border-2 text-center ${colorClass}">
+              <div class="text-[11px] sm:text-xs font-black leading-tight">${cell.label}</div>
+              <div class="text-[9px] font-bold opacity-85 mt-0.5 leading-tight truncate">${cell.sub}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 渲染实时状态判定与反算演示
+      const narEl = document.getElementById('r6-narration');
+
+      if (failCount === 0) {
+        narEl.className = 'rounded-xl bg-emerald-50 border border-emerald-300 p-3 text-emerald-950';
+        narEl.innerHTML = `
+          <div class="text-xs sm:text-sm font-extrabold text-emerald-900">
+            ✅ 当前状态：正常运行（4 盘全健康，任意坏 2 块盘都不会丢数据）
+          </div>
+          <p class="text-[11px] sm:text-xs text-emerald-800 mt-1 leading-relaxed">
+            请点击上方<strong>任意 2 块硬盘</strong>（或直接点击「⚡ 一键模拟坏 2 块数据盘」），看看 RAID 6 怎么靠 P 和 Q 两个方程把丢失数据解出来。
+          </p>
+        `;
+      } else if (failCount === 1) {
+        const bad = failedDisks[0];
+        const row1Lost = R6_ROUNDS[0].disks[bad].label;
+        narEl.className = 'rounded-xl bg-amber-50 border-2 border-amber-400 p-3 text-amber-950';
+        narEl.innerHTML = `
+          <div class="text-xs sm:text-sm font-extrabold text-amber-900">
+            🛡️ 降级运行（仅损坏盘 ${bad}）：单靠 P 校验就能轻松反算，还能再扛住 1 块盘损坏！
+          </div>
+          <p class="text-[11px] sm:text-xs text-amber-800 mt-1 leading-relaxed">
+            以第 1 行为例：盘 ${bad} 上的 <strong>${row1Lost}</strong> 丢失后，同一行只剩 1 个未知数，控制器直接用存活盘做一次异或就能还原。你可以再点坏第 2 块盘测试极限容错！
+          </p>
+        `;
+      } else if (failCount === 2) {
+        const [b1, b2] = failedDisks;
+        const alive = [1, 2, 3, 4].filter((d) => h[d]);
+        const lost1 = R6_ROUNDS[0].disks[b1].label;
+        const lost2 = R6_ROUNDS[0].disks[b2].label;
+        const keep1 = R6_ROUNDS[0].disks[alive[0]].label;
+        const keep2 = R6_ROUNDS[0].disks[alive[1]].label;
+
+        const row1Formula = getRow1DualSolveText(b1, b2);
+
+        narEl.className = 'rounded-xl bg-emerald-50 border-2 border-emerald-500 p-3 text-emerald-950 shadow-xs';
+        narEl.innerHTML = `
+          <div class="text-xs sm:text-sm font-extrabold text-emerald-900">
+            🛡️ 双方程联立求解成功！同时坏 2 块盘（盘 ${b1} + 盘 ${b2}），数据 100% 完整！
+          </div>
+          <div class="mt-2 rounded-lg bg-white/90 border border-emerald-200 p-2.5 text-[11px] sm:text-xs space-y-1">
+            <div class="font-extrabold text-slate-800">
+              以第 1 行为例：残缺块为【${lost1}】和【${lost2}】，幸存块为【${keep1}】和【${keep2}】
+            </div>
+            <div class="text-slate-700 leading-relaxed">${row1Formula}</div>
+            <div class="text-emerald-700 font-bold">
+              ✓ 第 2、3、4 行同理，每行均有 2 个独立方程解 2 个未知数，全盘数据零丢失！
+            </div>
+          </div>
+        `;
+      } else {
+        narEl.className = 'rounded-xl bg-rose-50 border-2 border-rose-500 p-3 text-rose-950';
+        narEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="text-xs sm:text-sm font-extrabold text-rose-700">
+              💥 阵列崩溃：同时坏 ${failCount} 块盘，2 个校验方程解不出 ${failCount} 个未知数！
+            </div>
+            <button
+              type="button"
+              onclick="resetFaultDisks()"
+              class="touch-btn px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold cursor-pointer"
+            >
+              ↺ 恢复全部硬盘
+            </button>
+          </div>
+          <p class="text-[11px] sm:text-xs text-rose-800 mt-1.5 leading-relaxed">
+            每行只有 P 和 Q 两份校验信息，数学上最多只能求解 2 个未知数。当同时损坏 ≥ 3 块盘时，剩余信息不足以唯一还原原始数据。
+          </p>
+        `;
+      }
+    }
+
+    /**
+     * 根据损坏的两块硬盘编号，生成第 1 行的具体反算白话公式
+     */
+    function getRow1DualSolveText(b1, b2) {
+      const key = `${b1}-${b2}`;
+      if (key === '1-2') {
+        return '• <strong>双数据盘同时损坏（D0、D1 丢失）</strong>：利用存活的 <strong>P0 (0110)</strong> 和 <strong>Q0 (1110)</strong> 联立二元方程组：<br/>' +
+               '&nbsp;&nbsp;① <code>D0 ⊕ D1 = P0 (0110)</code> &nbsp;与&nbsp; ② <code>g⁰·D0 ⊕ g¹·D1 = Q0 (1110)</code> → 消元解出 <strong>D0 = 1010</strong>，再代入①算出 <strong>D1 = 1100</strong>！';
+      }
+      if (key === '1-3' || key === '2-3') {
+        const lostD = b1 === 1 ? 'D0' : 'D1';
+        const aliveD = b1 === 1 ? 'D1 (1100)' : 'D0 (1010)';
+        const solvedD = b1 === 1 ? 'D0 = 1010' : 'D1 = 1100';
+        return `• <strong>1 块数据盘（${lostD}）+ P0 校验同时丢失</strong>：虽然行校验 P0 没了，但加权校验 <strong>Q0 (1110)</strong> 仍在！<br/>` +
+               `&nbsp;&nbsp;控制器直接用 <code>Q0 ⊕ 加权(${aliveD})</code> 反推出 <strong>${solvedD}</strong>，再用 <code>D0 ⊕ D1</code> 重新生成 <strong>P0 = 0110</strong>！`;
+      }
+      if (key === '1-4' || key === '2-4') {
+        const lostD = b1 === 1 ? 'D0' : 'D1';
+        const aliveD = b1 === 1 ? 'D1 (1100)' : 'D0 (1010)';
+        const solvedD = b1 === 1 ? 'D0 = 1010' : 'D1 = 1100';
+        return `• <strong>1 块数据盘（${lostD}）+ Q0 校验同时丢失</strong>：加权校验 Q0 没了，但行校验 <strong>P0 (0110)</strong> 完好！<br/>` +
+               `&nbsp;&nbsp;控制器直接用 <code>P0 ⊕ ${aliveD}</code> 算出 <strong>${solvedD}</strong>，随后重新计算加权方程补回 <strong>Q0 = 1110</strong>！`;
+      }
+      // 3-4：两个校验盘同时损坏
+      return '• <strong>两个校验块（P0、Q0）同时损坏，但数据块 D0 (1010)、D1 (1100) 完好无损</strong>：<br/>' +
+             '&nbsp;&nbsp;真实数据本身一比特都没丢！控制器直接重新算一遍 <code>P0 = D0 ⊕ D1 = 0110</code> 和 <code>Q0 = 1110</code> 写回新盘即可。';
+    }
+
+    /**
+     * 更新底部拇指操作栏
+     */
+    function updateFooterBar() {
+      const bar = document.getElementById('bottom-action-bar');
+      const wrapper = document.getElementById('main-wrapper');
+      const isWriteMode = appState.mode === 'write';
+
+      bar.classList.toggle('hidden', !isWriteMode);
+      if (!isWriteMode) {
+        wrapper.classList.remove('pb-safe-footer');
+        wrapper.classList.add('pb-8');
+        return;
+      }
+
+      wrapper.classList.add('pb-safe-footer');
+      wrapper.classList.remove('pb-8');
+
+      const step = appState.writeStep;
+      const badgeEl = document.getElementById('footer-step-badge');
+      const progEl = document.getElementById('footer-progress-bar');
+      const subEl = document.getElementById('footer-subtitle');
+      const btnEl = document.getElementById('btn-next-step');
+      const btnTextEl = document.getElementById('btn-next-text');
+
+      badgeEl.textContent = `步骤 ${step} / 4`;
+      progEl.style.width = `${(step / 4) * 100}%`;
+
+      if (step === 0) {
+        subEl.textContent = '准备就绪：点一下看 4 块盘如何同时写入 D0、D1、P0、Q0';
+        btnTextEl.textContent = '👉 点一下：第 1 步（写入第 1 轮）';
+        btnEl.className = 'touch-btn flex-1 py-3 px-4 rounded-2xl bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-violet-600/25 flex items-center justify-center gap-1.5 cursor-pointer';
+      } else {
+        const obj = R6_ROUNDS[step - 1];
+        subEl.textContent = obj.footerSub;
+        btnTextEl.textContent = obj.btnText;
+        btnEl.className = step === 4
+          ? 'touch-btn flex-1 py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-emerald-600/25 flex items-center justify-center gap-1.5 cursor-pointer'
+          : 'touch-btn flex-1 py-3 px-4 rounded-2xl bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white text-xs sm:text-sm font-extrabold shadow-md shadow-violet-600/25 flex items-center justify-center gap-1.5 cursor-pointer';
+      }
+    }
+
+    /**
+     * 全局视图总控
+     */
+    function renderAll() {
+      const m = appState.mode;
+
+      // 1. 顶部 3 个标签样式
+      const tabs = [
+        { id: 'tab-write', key: 'write', activeColor: 'text-violet-700' },
+        { id: 'tab-fault', key: 'fault', activeColor: 'text-rose-600' },
+        { id: 'tab-compare', key: 'compare', activeColor: 'text-blue-700' }
+      ];
+      tabs.forEach((t) => {
+        const el = document.getElementById(t.id);
+        const isActive = m === t.key;
+        el.setAttribute('aria-selected', isActive);
+        el.className = isActive
+          ? `touch-btn py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-extrabold bg-white ${t.activeColor} shadow-sm cursor-pointer truncate`
+          : 'touch-btn py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer truncate';
+      });
+
+      // 2. 主容器切换
+      const arrayWork = document.getElementById('array-workspace');
+      const compareWork = document.getElementById('compare-workspace');
+
+      if (m === 'compare') {
+        arrayWork.classList.add('hidden');
+        arrayWork.classList.remove('flex');
+        compareWork.classList.remove('hidden');
+        compareWork.classList.add('flex');
+      } else {
+        compareWork.classList.add('hidden');
+        compareWork.classList.remove('flex');
+        arrayWork.classList.remove('hidden');
+        arrayWork.classList.add('flex');
+
+        document.getElementById('mnemonic-banner').classList.toggle('hidden', m !== 'write');
+        document.getElementById('queue-panel').classList.toggle('hidden', m !== 'write');
+        document.getElementById('fault-toolbar').classList.toggle('hidden', m !== 'fault');
+
+        if (m === 'write') {
+          renderWriteMode();
+        } else {
+          renderFaultMode();
+        }
+      }
+
+      updateFooterBar();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>

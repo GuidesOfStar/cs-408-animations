@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>多级 Cache 命中与效率计算交互动画</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --cpu: #38bdf8;
+    --l1: #22c55e;
+    --l2: #eab308;
+    --l3: #f97316;
+    --ram: #ef4444;
+    --accent: #6366f1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px;
+    display: flex;
+    justify-content: center;
+  }
+  .container {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .header {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 16px;
+    text-align: center;
+  }
+  .header h1 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: #fff;
+  }
+  .header p {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .progress-bar {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .progress-dot {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #334155;
+    transition: background 0.3s;
+    cursor: pointer;
+  }
+  .progress-dot.active { background: var(--cpu); }
+  .progress-dot.done { background: var(--l1); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+  .step-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--cpu);
+    margin-bottom: 8px;
+  }
+  .step-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .step-desc {
+    font-size: 0.9rem;
+    color: #cbd5e1;
+  }
+  .step-desc strong { color: #fff; }
+
+  /* Architecture Diagram */
+  .arch-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 6px;
+  }
+  .node {
+    width: 100%;
+    border-radius: 12px;
+    padding: 10px 14px;
+    border: 2px solid #334155;
+    background: #0f172a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.25s ease;
+    position: relative;
+  }
+  .node.active-probe {
+    transform: scale(1.02);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    border-color: var(--cpu);
+  }
+  .node.hit {
+    border-color: var(--l1);
+    background: rgba(34, 197, 94, 0.14);
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
+  }
+  .node.miss {
+    border-color: #64748b;
+    opacity: 0.72;
+  }
+  .node-left {
+    display: flex;
+    flex-direction: column;
+  }
+  .node-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tag {
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .node-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .node-right {
+    text-align: right;
+  }
+  .latency-pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: #1e293b;
+  }
+  .status-text {
+    font-size: 0.75rem;
+    margin-top: 3px;
+    font-weight: 600;
+    min-height: 18px;
+  }
+
+  .connector {
+    width: 4px;
+    height: 18px;
+    background: #334155;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .pulse-dot {
+    position: absolute;
+    left: -3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cpu);
+    box-shadow: 0 0 10px var(--cpu);
+    opacity: 0;
+  }
+  @keyframes travelDown {
+    0% { top: -8px; opacity: 1; }
+    100% { top: 16px; opacity: 1; }
+  }
+  @keyframes travelUp {
+    0% { top: 16px; opacity: 1; background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+    100% { top: -8px; opacity: 1; background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+  }
+  .anim-down { animation: travelDown 0.45s linear forwards; }
+  .anim-up { animation: travelUp 0.45s linear forwards; }
+
+  .telemetry {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+    background: #0f172a;
+    border-radius: 12px;
+    padding: 12px;
+    border: 1px solid #334155;
+  }
+  .metric-box {
+    text-align: center;
+  }
+  .metric-label {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .metric-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    font-family: ui-monospace, monospace;
+    color: var(--cpu);
+    margin-top: 2px;
+  }
+
+  .math-box {
+    background: #0f172a;
+    border-left: 4px solid var(--accent);
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 0.86rem;
+  }
+  .math-line {
+    font-family: ui-monospace, monospace;
+    margin: 4px 0;
+    color: #e2e8f0;
+  }
+  .highlight-num {
+    color: #38bdf8;
+    font-weight: 700;
+  }
+
+  /* Sandbox Controls */
+  .sandbox {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .sandbox.visible { display: flex; }
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-primary { background: var(--cpu); color: #0f172a; }
+  .btn-secondary { background: #334155; color: #f8fafc; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-green { background: var(--l1); color: #052e16; }
+
+  .slider-group {
+    background: #0f172a;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+  }
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 4px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cpu);
+  }
+
+  .nav-controls {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .nav-controls button { flex: 1; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>⚡ 现代多级 Cache 命中与效率计算</h1>
+    <p>L1 / L2 / L3 分层架构 · 动态寻址光点 · 极简心算模型</p>
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <div class="card">
+    <span class="step-badge" id="stepBadge">步骤 1 / 6</span>
+    <div class="step-title" id="stepTitle">为什么要把 Cache 分成 L1 / L2 / L3 好几层？</div>
+    <div class="step-desc" id="stepDesc"></div>
+    <div class="math-box" id="mathBox" style="display:none;"></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:0.82rem; font-weight:700; color:#94a3b8;">📡 多级存储总线架构（点击按钮重播光点）</span>
+      <button class="btn-secondary" style="padding:4px 10px; font-size:0.78rem;" onclick="replayCurrentStep()">↻ 重播动画</button>
+    </div>
+
+    <div class="arch-box">
+      <div class="node" id="node-cpu" style="border-color:#38bdf8;">
+        <div class="node-left">
+          <div class="node-name">🧠 CPU 核心 <span class="tag" style="background:rgba(56,189,248,0.2);color:#38bdf8;">发起访存</span></div>
+          <div class="node-sub">发出内存地址请求数据</div>
+        </div>
+        <div class="node-right">
+          <div class="latency-pill" style="color:#38bdf8;">0 ns</div>
+          <div class="status-text" id="stat-cpu">待命</div>
+        </div>
+      </div>
+
+      <div class="connector"><div class="pulse-dot" id="dot-0"></div></div>
+
+      <div class="node" id="node-l1">
+        <div class="node-left">
+          <div class="node-name">🟢 L1 Cache <span class="tag" style="background:rgba(34,197,94,0.2);color:#22c55e;">最快 · 最小</span></div>
+          <div class="node-sub">核心私有 · 容量 ~64 KB</div>
+        </div>
+        <div class="node-right">
+          <div class="latency-pill" style="color:#22c55e;">+1 ns</div>
+          <div class="status-text" id="stat-l1">-</div>
+        </div>
+      </div>
+
+      <div class="connector"><div class="pulse-dot" id="dot-1"></div></div>
+
+      <div class="node" id="node-l2">
+        <div class="node-left">
+          <div class="node-name">🟡 L2 Cache <span class="tag" style="background:rgba(234,179,8,0.2);color:#eab308;">折中缓冲</span></div>
+          <div class="node-sub">核心私有 · 容量 ~512 KB</div>
+        </div>
+        <div class="node-right">
+          <div class="latency-pill" style="color:#eab308;">+5 ns</div>
+          <div class="status-text" id="stat-l2">-</div>
+        </div>
+      </div>
+
+      <div class="connector"><div class="pulse-dot" id="dot-2"></div></div>
+
+      <div class="node" id="node-l3">
+        <div class="node-left">
+          <div class="node-name">🟠 L3 Cache <span class="tag" style="background:rgba(249,115,22,0.2);color:#f97316;">多核共享</span></div>
+          <div class="node-sub">全核共享 · 容量 ~32 MB</div>
+        </div>
+        <div class="node-right">
+          <div class="latency-pill" style="color:#f97316;">+20 ns</div>
+          <div class="status-text" id="stat-l3">-</div>
+        </div>
+      </div>
+
+      <div class="connector"><div class="pulse-dot" id="dot-3"></div></div>
+
+      <div class="node" id="node-ram">
+        <div class="node-left">
+          <div class="node-name">🔴 主存 (RAM) <span class="tag" style="background:rgba(239,68,68,0.2);color:#ef4444;">兜底仓库</span></div>
+          <div class="node-sub">内存条 · 容量 16~64 GB</div>
+        </div>
+        <div class="node-right">
+          <div class="latency-pill" style="color:#ef4444;">+100 ns</div>
+          <div class="status-text" id="stat-ram">-</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="telemetry">
+      <div class="metric-box">
+        <div class="metric-label">本次访存累计耗时</div>
+        <div class="metric-val" id="liveLatency">0 ns</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">寻址结果</div>
+        <div class="metric-val" id="liveResult" style="font-size:0.95rem;">等待演示</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 6 Interactive Sandbox -->
+  <div class="card sandbox" id="sandboxCard">
+    <div class="step-title">🧪 自由实验台：手动压测与效率模拟</div>
+    <div class="btn-row">
+      <button class="btn-green" onclick="runSingleSim()">▶ 单次随机访存</button>
+      <button class="btn-accent" onclick="runBatch100()">⚡ 批量 100 次访存</button>
+    </div>
+
+    <div class="slider-group">
+      <div class="slider-header">
+        <span>L1 命中率（+1ns）</span>
+        <strong id="lbl-l1" style="color:#22c55e;">80%</strong>
+      </div>
+      <input type="range" id="rng-l1" min="0" max="95" value="80" oninput="updateSliders()" />
+
+      <div class="slider-header" style="margin-top:8px;">
+        <span>L2 命中占比（+5ns）</span>
+        <strong id="lbl-l2" style="color:#eab308;">15%</strong>
+      </div>
+      <input type="range" id="rng-l2" min="0" max="50" value="15" oninput="updateSliders()" />
+
+      <div class="slider-header" style="margin-top:8px;">
+        <span>L3 命中占比（+20ns）</span>
+        <strong id="lbl-l3" style="color:#f97316;">4%</strong>
+      </div>
+      <input type="range" id="rng-l3" min="0" max="30" value="4" oninput="updateSliders()" />
+
+      <div style="font-size:0.78rem; color:#94a3b8; margin-top:6px;">
+        穿透到主存（+100ns）剩余比例：<strong id="lbl-ram" style="color:#ef4444;">1%</strong>
+      </div>
+    </div>
+
+    <div class="telemetry" style="margin-top:0;">
+      <div class="metric-box">
+        <div class="metric-label">平均访存时间 (AMAT)</div>
+        <div class="metric-val" id="simAmat">4.00 ns</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Cache 效率 (1ns / AMAT)</div>
+        <div class="metric-val" id="simEff" style="color:#22c55e;">25.0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-controls">
+    <button class="btn-secondary" id="prevBtn" onclick="changeStep(-1)">← 上一步</button>
+    <button class="btn-primary" id="nextBtn" onclick="changeStep(1)">下一步 →</button>
+  </div>
+</div>
+
+<script>
+  const steps = [
+    {
+      title: "1. 现代电脑为什么把 Cache 分成好几层？",
+      desc: "CPU 运算极快，但内存（RAM）太慢。如果只做一块超大高速缓存，造价极高且物理距离变远导致延迟飙升。因此现代 CPU 采用<strong>金字塔多级缓存</strong>：越靠近核心越小越快，越往下越大越慢。<br>为方便心算，我们设各级单次访问耗时为：<strong>L1 = 1ns，L2 = 5ns，L3 = 20ns，主存 = 100ns</strong>。",
+      math: "💡 核心规则（逐级串联查找）：CPU 永远先查 L1；没找到（Miss）再去查 L2；还没找到再查 L3；最后才去主存。",
+      simTarget: null
+    },
+    {
+      title: "2. 场景 A：L1 Cache 直接命中（最理想）",
+      desc: "CPU 发出地址请求，先查紧贴核心的 <strong>L1 Cache</strong>。数据正好在里面（Hit）！光点立刻返回 CPU，全程无需惊动 L2、L3 和主存。",
+      math: "⏱️ 本次总耗时 = <strong>1 ns</strong>（仅消耗 L1 查找时间）",
+      simTarget: "L1"
+    },
+    {
+      title: "3. 场景 B：L1 未命中 → L2 命中并回填",
+      desc: "L1 没找到（耗时 1ns），请求继续向下穿透到 <strong>L2 Cache</strong> 并成功命中（再花 5ns）。找到数据后，硬件会顺便把数据<strong>复制回填</strong>进 L1，下次就能 1ns 命中了！",
+      math: "⏱️ 本次总耗时 = 1 ns (查L1) + 5 ns (查L2) = <strong>6 ns</strong>",
+      simTarget: "L2"
+    },
+    {
+      title: "4. 场景 C：三级全未命中 → 穿透到主存",
+      desc: "最坏情况：L1(1ns)、L2(5ns)、L3(20ns) 全部未命中（Miss），只能去内存条（100ns）搬运数据，并逐级回填进 Cache。",
+      math: "⏱️ 本次总耗时 = 1 + 5 + 20 + 100 = <strong>126 ns</strong>（比 L1 命中慢了 126 倍！）",
+      simTarget: "RAM"
+    },
+    {
+      title: "5. 极简心算：多级 Cache 效率怎么算？",
+      desc: "假设 CPU 连续访存 <strong>100 次</strong>（用极简整数心算）：<br>• <strong>80 次</strong> L1 命中：80 × 1ns = <strong>80 ns</strong><br>• <strong>15 次</strong> L2 命中：15 × (1+5)ns = 15 × 6 = <strong>90 ns</strong><br>• <strong>4 次</strong> L3 命中：4 × (1+5+20)ns = 4 × 26 = <strong>104 ns</strong><br>• <strong>1 次</strong> 穿透主存：1 × (1+5+20+100)ns = <strong>126 ns</strong>",
+      math: "📊 100 次总耗时 = 80 + 90 + 104 + 126 = <strong>400 ns</strong><br>⚡ 平均访存时间 AMAT = 400 ns ÷ 100 = <strong>4 ns</strong><br>🎯 Cache 效率 = 理想最快时间 ÷ 实际平均时间 = 1 ns ÷ 4 ns = <strong>25%</strong>",
+      simTarget: "L3"
+    },
+    {
+      title: "6. 自由实验台：调整命中率观察效率",
+      desc: "现在你可以亲自在下方实验台点击<strong>单次/批量访存</strong>，或者拖动滑块改变各级命中比例，实时观察平均访存时间（AMAT）与 Cache 效率的变化！",
+      math: "公式速记：效率 e = t_L1 / AMAT（越接近 100%，说明系统越接近全速 L1 运行）",
+      simTarget: "L1"
+    }
+  ];
+
+  let currentStep = 0;
+  let animTimer = [];
+
+  function initProgress() {
+    const bar = document.getElementById("progressBar");
+    bar.innerHTML = "";
+    steps.forEach((_, idx) => {
+      const d = document.createElement("div");
+      d.className = "progress-dot";
+      d.onclick = () => goToStep(idx);
+      bar.appendChild(d);
+    });
+  }
+
+  function clearTimers() {
+    animTimer.forEach(t => clearTimeout(t));
+    animTimer = [];
+  }
+
+  function resetNodes() {
+    ["cpu", "l1", "l2", "l3", "ram"].forEach(k => {
+      const el = document.getElementById("node-" + k);
+      el.classList.remove("active-probe", "hit", "miss");
+      document.getElementById("stat-" + k).textContent = k === "cpu" ? "待命" : "-";
+    });
+    for (let i = 0; i < 4; i++) {
+      const dot = document.getElementById("dot-" + i);
+      dot.className = "pulse-dot";
+    }
+    document.getElementById("liveLatency").textContent = "0 ns";
+    document.getElementById("liveResult").textContent = "准备就绪";
+  }
+
+  function animateAccess(targetLevel) {
+    clearTimers();
+    resetNodes();
+    if (!targetLevel) return;
+
+    const levels = [
+      { id: "l1", cost: 1, dot: 0, name: "L1 Cache" },
+      { id: "l2", cost: 5, dot: 1, name: "L2 Cache" },
+      { id: "l3", cost: 20, dot: 2, name: "L3 Cache" },
+      { id: "ram", cost: 100, dot: 3, name: "主存 RAM" }
+    ];
+
+    const targetIdx = levels.findIndex(x => x.id.toUpperCase() === targetLevel.toUpperCase());
+    let accTime = 0;
+    document.getElementById("stat-cpu").textContent = "发出请求...";
+
+    for (let i = 0; i <= targetIdx; i++) {
+      const stepDelay = i * 550;
+      const lvl = levels[i];
+
+      animTimer.push(setTimeout(() => {
+        const dot = document.getElementById("dot-" + lvl.dot);
+        dot.classList.remove("anim-down", "anim-up");
+        void dot.offsetWidth;
+        dot.classList.add("anim-down");
+
+        const node = document.getElementById("node-" + lvl.id);
+        node.classList.add("active-probe");
+        document.getElementById("stat-" + lvl.id).textContent = "正在检索...";
+      }, stepDelay));
+
+      animTimer.push(setTimeout(() => {
+        const node = document.getElementById("node-" + lvl.id);
+        node.classList.remove("active-probe");
+        accTime += lvl.cost;
+        document.getElementById("liveLatency").textContent = accTime + " ns";
+
+        if (i === targetIdx) {
+          node.classList.add("hit");
+          document.getElementById("stat-" + lvl.id).textContent = "✅ 命中 (Hit!)";
+          document.getElementById("liveResult").textContent = lvl.name + " 命中 (" + accTime + " ns)";
+          document.getElementById("stat-cpu").textContent = "收到数据";
+
+          // Animate return pulse upward
+          for (let j = i; j >= 0; j--) {
+            const upDot = document.getElementById("dot-" + levels[j].dot);
+            upDot.classList.remove("anim-down", "anim-up");
+            void upDot.offsetWidth;
+            upDot.classList.add("anim-up");
+          }
+        } else {
+          node.classList.add("miss");
+          document.getElementById("stat-" + lvl.id).textContent = "❌ 未命中 (Miss)";
+        }
+      }, stepDelay + 360));
+    }
+  }
+
+  function goToStep(idx) {
+    currentStep = idx;
+    const s = steps[idx];
+    document.getElementById("stepBadge").textContent = `步骤 ${idx + 1} / ${steps.length}`;
+    document.getElementById("stepTitle").textContent = s.title;
+    document.getElementById("stepDesc").innerHTML = s.desc;
+
+    const mBox = document.getElementById("mathBox");
+    if (s.math) {
+      mBox.style.display = "block";
+      mBox.innerHTML = s.math;
+    } else {
+      mBox.style.display = "none";
+    }
+
+    const dots = document.querySelectorAll(".progress-dot");
+    dots.forEach((d, i) => {
+      d.className = "progress-dot" + (i === idx ? " active" : (i < idx ? " done" : ""));
+    });
+
+    document.getElementById("prevBtn").disabled = idx === 0;
+    document.getElementById("nextBtn").disabled = idx === steps.length - 1;
+
+    const sb = document.getElementById("sandboxCard");
+    if (idx === steps.length - 1) {
+      sb.classList.add("visible");
+      updateSliders();
+    } else {
+      sb.classList.remove("visible");
+    }
+
+    if (s.simTarget) {
+      animateAccess(s.simTarget);
+    } else {
+      clearTimers();
+      resetNodes();
+    }
+  }
+
+  function changeStep(delta) {
+    const next = currentStep + delta;
+    if (next >= 0 && next < steps.length) {
+      goToStep(next);
+    }
+  }
+
+  function replayCurrentStep() {
+    const target = steps[currentStep].simTarget || "L2";
+    animateAccess(target);
+  }
+
+  function updateSliders() {
+    let l1 = parseInt(document.getElementById("rng-l1").value, 10);
+    let l2 = parseInt(document.getElementById("rng-l2").value, 10);
+    let l3 = parseInt(document.getElementById("rng-l3").value, 10);
+
+    if (l1 + l2 + l3 > 100) {
+      l3 = Math.max(0, 100 - l1 - l2);
+      document.getElementById("rng-l3").value = l3;
+    }
+    if (l1 + l2 > 100) {
+      l2 = Math.max(0, 100 - l1);
+      document.getElementById("rng-l2").value = l2;
+    }
+    const ram = 100 - l1 - l2 - l3;
+
+    document.getElementById("lbl-l1").textContent = l1 + "%";
+    document.getElementById("lbl-l2").textContent = l2 + "%";
+    document.getElementById("lbl-l3").textContent = l3 + "%";
+    document.getElementById("lbl-ram").textContent = ram + "%";
+
+    const amat = (l1 * 1 + l2 * 6 + l3 * 26 + ram * 126) / 100;
+    const eff = (1 / amat) * 100;
+
+    document.getElementById("simAmat").textContent = amat.toFixed(2) + " ns";
+    document.getElementById("simEff").textContent = eff.toFixed(1) + "%";
+  }
+
+  function runSingleSim() {
+    const l1 = parseInt(document.getElementById("rng-l1").value, 10);
+    const l2 = parseInt(document.getElementById("rng-l2").value, 10);
+    const l3 = parseInt(document.getElementById("rng-l3").value, 10);
+    const r = Math.random() * 100;
+    let hit = "RAM";
+    if (r < l1) hit = "L1";
+    else if (r < l1 + l2) hit = "L2";
+    else if (r < l1 + l2 + l3) hit = "L3";
+    animateAccess(hit);
+  }
+
+  function runBatch100() {
+    const l1 = parseInt(document.getElementById("rng-l1").value, 10);
+    const l2 = parseInt(document.getElementById("rng-l2").value, 10);
+    const l3 = parseInt(document.getElementById("rng-l3").value, 10);
+    let c1 = 0, c2 = 0, c3 = 0, cram = 0;
+    for (let i = 0; i < 100; i++) {
+      const r = Math.random() * 100;
+      if (r < l1) c1++;
+      else if (r < l1 + l2) c2++;
+      else if (r < l1 + l2 + l3) c3++;
+      else cram++;
+    }
+    const totalNs = c1 * 1 + c2 * 6 + c3 * 26 + cram * 126;
+    const avgNs = (totalNs / 100).toFixed(2);
+    const eff = ((1 / (totalNs / 100)) * 100).toFixed(1);
+    document.getElementById("mathBox").style.display = "block";
+    document.getElementById("mathBox").innerHTML =
+      `🎲 <strong>100 次随机压测结果</strong>：L1命中 ${c1}次 | L2命中 ${c2}次 | L3命中 ${c3}次 | 主存 ${cram}次<br>` +
+      `⏱️ 实测平均耗时：<strong>${avgNs} ns</strong> ｜ 实测 Cache 效率：<strong>${eff}%</strong>`;
+    animateAccess(cram > 0 ? "RAM" : (c3 > 0 ? "L3" : "L2"));
+  }
+
+  initProgress();
+  goToStep(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>考研408 操作系统：SPOOLing（假脱机技术）完整双向架构与三程序动态图解</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: #0f172a;
+      color: #f1f5f9;
+    }
+
+    /* SVG 虚线流动动画 */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .flow-fast {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.75s linear infinite;
+    }
+    .flow-slow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.7s linear infinite;
+    }
+
+    /* 寻址光点脉冲与平滑移动 */
+    #packet-dot-group {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes packetRipple {
+      0%, 100% {
+        transform: scale(0.85);
+        opacity: 0.75;
+      }
+      50% {
+        transform: scale(1.45);
+        opacity: 0.25;
+      }
+    }
+    .packet-halo {
+      transform-origin: center;
+      animation: packetRipple 1.2s ease-in-out infinite;
+    }
+
+    /* 实验台指示灯呼吸效果 */
+    @keyframes ledBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .led-active {
+      animation: ledBlink 0.9s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 pb-12">
+
+  <!-- 单列手机端卡片容器 -->
+  <main class="w-full max-w-[520px] mx-auto px-3 pt-3.5 space-y-3.5">
+
+    <!-- ========================================================= -->
+    <!-- 顶部标题卡片                                              -->
+    <!-- ========================================================= -->
+    <header class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 border border-slate-700/80 rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          考研 408 · 操作系统 I/O 管理（完整双向版）
+        </span>
+      </div>
+      <h1 class="text-[18px] font-extrabold tracking-tight text-white leading-snug">
+        SPOOLing（假脱机技术）完整架构与三程序图解
+      </h1>
+      <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+        完整还原<strong class="text-amber-300">“两井（输入井/输出井）+ 两缓（输入/输出缓冲区）+ 三程序（SPi / 井管理程序 / SPo）”</strong>标准数据通路
+      </p>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 模块一：分步动态架构与动态光点寻址图（核心模块）          -->
+    <!-- ========================================================= -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-md space-y-3">
+      <!-- 标题与步骤计数器 -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-sky-500 text-slate-950 text-xs font-extrabold flex items-center justify-center">1</span>
+          <h2 class="text-sm font-bold text-white">完整双向架构与光点寻址图</h2>
+        </div>
+        <span id="step-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/35">
+          步骤 1 / 7
+        </span>
+      </div>
+
+      <!-- 7 步进度指示条 -->
+      <div id="step-bars" class="grid grid-cols-7 gap-1">
+        <div class="h-1.5 rounded-full bg-sky-400 transition-all"></div>
+        <div class="h-1.5 rounded-full bg-slate-700 transition-all"></div>
+        <div class="h-1.5 rounded-full bg-slate-700 transition-all"></div>
+        <div class="h-1.5 rounded-full bg-slate-700 transition-all"></div>
+        <div class="h-1.5 rounded-full bg-slate-700 transition-all"></div>
+        <div class="h-1.5 rounded-full bg-slate-700 transition-all"></div>
+        <div class="h-1.5 rounded-full bg-slate-700 transition-all"></div>
+      </div>
+
+      <!-- 完整双向 SVG 架构图（三分区 + 精确拓扑连线 + 动态光点） -->
+      <div class="w-full rounded-xl bg-slate-950 border border-slate-800 p-1 overflow-hidden">
+        <svg id="spooling-svg" viewBox="0 0 460 470" class="w-full h-auto block select-none" aria-label="SPOOLing 完整双向架构图">
+          <defs>
+            <!-- 箭头标记 -->
+            <marker id="arrGray" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b" />
+            </marker>
+            <marker id="arrSky" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrPurple" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#c084fc" />
+            </marker>
+            <marker id="arrAmber" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fbbf24" />
+            </marker>
+            <marker id="arrEmerald" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#34d399" />
+            </marker>
+            <marker id="arrRose" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fb7185" />
+            </marker>
+          </defs>
+
+          <!-- =================================================== -->
+          <!-- 分区一（上方）：慢速外设区                          -->
+          <!-- =================================================== -->
+          <rect x="8" y="6" width="444" height="68" rx="11" fill="#0f172a" stroke="#475569" stroke-width="1.3" stroke-dasharray="5 3" />
+          <text x="18" y="21" font-size="10.5" font-weight="700" fill="#94a3b8">① 慢速外设区（物理独占设备）</text>
+
+          <!-- 节点：输入设备 -->
+          <g id="node-in-dev">
+            <rect id="rect-in-dev" x="18" y="27" width="184" height="39" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+            <text x="110" y="43" text-anchor="middle" font-size="11" font-weight="800" fill="#e0f2fe">输入设备（读卡机 / 扫描仪）</text>
+            <text id="sub-in-dev" x="110" y="58" text-anchor="middle" font-size="9.5" font-weight="600" fill="#7dd3fc">低速输入源 · 物理联机</text>
+          </g>
+
+          <!-- 节点：输出设备（物理打印机） -->
+          <g id="node-out-dev">
+            <rect id="rect-out-dev" x="258" y="27" width="184" height="39" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5" />
+            <text x="350" y="43" text-anchor="middle" font-size="11" font-weight="800" fill="#ffe4e6">输出设备（唯一物理打印机）</text>
+            <text id="sub-out-dev" x="350" y="58" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fda4af">低速独占输出 · 物理联机</text>
+          </g>
+
+          <!-- =================================================== -->
+          <!-- 分区二（中部）：主机内存（主存 RAM）区（6大构件）    -->
+          <!-- =================================================== -->
+          <rect x="8" y="92" width="444" height="248" rx="12" fill="#111827" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="5 3" />
+          <text x="18" y="108" font-size="10.5" font-weight="800" fill="#38bdf8">② 主机内存（主存 RAM）—— 存放“两缓”与“三程序 + 用户进程”</text>
+
+          <!-- 1. 内存：输入缓冲区 -->
+          <g id="node-in-buf">
+            <rect id="rect-in-buf" x="18" y="116" width="144" height="46" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+            <text x="90" y="135" text-anchor="middle" font-size="11" font-weight="800" fill="#bae6fd">输入缓冲区（内存）</text>
+            <text id="sub-in-buf" x="90" y="151" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8">中转：缓和外设与磁盘速度差</text>
+          </g>
+
+          <!-- 6. 内存：输出缓冲区 -->
+          <g id="node-out-buf">
+            <rect id="rect-out-buf" x="298" y="116" width="144" height="46" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5" />
+            <text x="370" y="135" text-anchor="middle" font-size="11" font-weight="800" fill="#a7f3d0">输出缓冲区（内存）</text>
+            <text id="sub-out-buf" x="370" y="151" text-anchor="middle" font-size="9.5" font-weight="600" fill="#94a3b8">中转：存放当前待打印数据块</text>
+          </g>
+
+          <!-- 4. 内存：用户进程 P1 / P2 -->
+          <g id="node-procs">
+            <rect id="rect-procs" x="172" y="116" width="116" height="62" rx="8" fill="#1e293b" stroke="#818cf8" stroke-width="1.5" />
+            <text x="230" y="134" text-anchor="middle" font-size="11" font-weight="800" fill="#e0e7ff">用户进程 P1 / P2</text>
+            <text id="sub-procs-1" x="230" y="150" text-anchor="middle" font-size="9" font-weight="600" fill="#a5b4fc">只与井管理程序交互</text>
+            <text id="sub-procs-2" x="230" y="165" text-anchor="middle" font-size="9" font-weight="600" fill="#34d399">不碰慢外设，秒释放</text>
+          </g>
+
+          <!-- 三程序横排：SPi / 井管理程序 / SPo -->
+          <!-- 2. 输入进程 SPi -->
+          <g id="node-spi">
+            <rect id="rect-spi" x="18" y="258" width="124" height="68" rx="9" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6" />
+            <text x="80" y="277" text-anchor="middle" font-size="11" font-weight="800" fill="#38bdf8">① 输入进程 (SPi)</text>
+            <text x="80" y="293" text-anchor="middle" font-size="9" font-weight="600" fill="#cbd5e1">预输入程序</text>
+            <text id="sub-spi" x="80" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="#7dd3fc">守：输入缓冲 → 输入井</text>
+          </g>
+
+          <!-- 3. 井管理程序 -->
+          <g id="node-well-mgr">
+            <rect id="rect-well-mgr" x="154" y="232" width="152" height="94" rx="9" fill="#1e293b" stroke="#c084fc" stroke-width="1.8" />
+            <text x="230" y="252" text-anchor="middle" font-size="11.5" font-weight="800" fill="#d8b4fe">② 井管理程序（总管）</text>
+            <text x="230" y="269" text-anchor="middle" font-size="9" font-weight="600" fill="#e2e8f0">双向调度中心：</text>
+            <text x="230" y="285" text-anchor="middle" font-size="9" font-weight="600" fill="#7dd3fc">• 输入井 → 读给用户进程</text>
+            <text x="230" y="300" text-anchor="middle" font-size="9" font-weight="600" fill="#fbbf24">• 用户进程 → 写入输出井</text>
+            <text id="sub-well-mgr" x="230" y="316" text-anchor="middle" font-size="8.8" font-weight="700" fill="#c084fc">负责分配井空间与登记表</text>
+          </g>
+
+          <!-- 5. 输出进程 SPo -->
+          <g id="node-spo">
+            <rect id="rect-spo" x="318" y="258" width="124" height="68" rx="9" fill="#1e293b" stroke="#34d399" stroke-width="1.6" />
+            <text x="380" y="277" text-anchor="middle" font-size="11" font-weight="800" fill="#34d399">③ 输出进程 (SPo)</text>
+            <text x="380" y="293" text-anchor="middle" font-size="9" font-weight="600" fill="#cbd5e1">缓输出程序</text>
+            <text id="sub-spo" x="380" y="311" text-anchor="middle" font-size="9" font-weight="700" fill="#6ee7b7">守：输出井 → 输出缓冲</text>
+          </g>
+
+          <!-- =================================================== -->
+          <!-- 分区三（下方）：高速磁盘（外存）区（两井）            -->
+          <!-- =================================================== -->
+          <rect x="8" y="358" width="444" height="104" rx="12" fill="#14130f" stroke="#fbbf24" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="5 3" />
+          <text x="18" y="375" font-size="10.5" font-weight="800" fill="#fbbf24">③ 高速磁盘（外存）—— 存放“两井”（模拟当年的脱机磁带）</text>
+
+          <!-- 磁盘：输入井 -->
+          <g id="node-in-well">
+            <rect id="rect-in-well" x="18" y="384" width="202" height="68" rx="9" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6" />
+            <text x="119" y="403" text-anchor="middle" font-size="11.5" font-weight="800" fill="#38bdf8">输入井 (Input Well)</text>
+            <text x="119" y="420" text-anchor="middle" font-size="9.5" font-weight="600" fill="#cbd5e1">预先囤积多道作业的输入数据</text>
+            <text id="sub-in-well" x="119" y="438" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7dd3fc">当前状态：待预输入数据</text>
+          </g>
+
+          <!-- 磁盘：输出井 -->
+          <g id="node-out-well">
+            <rect id="rect-out-well" x="240" y="384" width="202" height="68" rx="9" fill="#1e293b" stroke="#fbbf24" stroke-width="1.6" />
+            <text x="341" y="403" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fbbf24">输出井 (Output Well)</text>
+            <text x="341" y="420" text-anchor="middle" font-size="9.5" font-weight="600" fill="#cbd5e1">快递驿站：囤积结果 + 请求打印表</text>
+            <text id="sub-out-well" x="341" y="438" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fde68a">当前状态：空闲待投递</text>
+          </g>
+
+          <!-- =================================================== -->
+          <!-- 精确拓扑连线层（静态底线 + 动态激活高亮线）          -->
+          <!-- =================================================== -->
+          <g fill="none" stroke="#475569" stroke-width="1.6">
+            <!-- 路径 A（步2）：输入设备 -> 内存【输入缓冲区】 -->
+            <path d="M 90 66 L 90 116" marker-end="url(#arrGray)" />
+            <!-- 路径 B（步3）：内存【输入缓冲区】 -> 经 SPi -> 磁盘【输入井】 -->
+            <path d="M 80 162 L 80 258" marker-end="url(#arrGray)" />
+            <path d="M 80 326 L 80 384" marker-end="url(#arrGray)" />
+            <!-- 路径 C（步4）：磁盘【输入井】 -> 经 井管理程序 -> 内存【用户进程】 -->
+            <path d="M 185 384 L 185 326" marker-end="url(#arrGray)" />
+            <path d="M 210 232 L 210 178" marker-end="url(#arrGray)" />
+            <!-- 路径 D（步5）：内存【用户进程】 -> 经 井管理程序 -> 磁盘【输出井】 -->
+            <path d="M 250 178 L 250 232" marker-end="url(#arrGray)" />
+            <path d="M 275 326 L 275 384" marker-end="url(#arrGray)" />
+            <!-- 路径 E（步6）：磁盘【输出井】 -> 经 SPo -> 内存【输出缓冲区】 -->
+            <path d="M 380 384 L 380 326" marker-end="url(#arrGray)" />
+            <path d="M 380 258 L 380 162" marker-end="url(#arrGray)" />
+            <!-- 路径 F（步7）：内存【输出缓冲区】 -> 输出设备（物理打印机） -->
+            <path d="M 370 116 L 370 66" marker-end="url(#arrGray)" />
+          </g>
+
+          <!-- 当前步骤动态高亮连线层 -->
+          <g id="active-edges-layer" fill="none">
+            <!-- 步 2 高亮：输入设备 -> 输入缓冲区 -->
+            <g id="edge-step-2" style="display:none;">
+              <path d="M 90 66 L 90 116" stroke="#38bdf8" stroke-width="3.2" class="flow-slow" marker-end="url(#arrSky)" />
+            </g>
+            <!-- 步 3 高亮：输入缓冲区 -> SPi -> 输入井 -->
+            <g id="edge-step-3" style="display:none;">
+              <path d="M 80 162 L 80 258" stroke="#38bdf8" stroke-width="3.2" class="flow-fast" marker-end="url(#arrSky)" />
+              <path d="M 80 326 L 80 384" stroke="#38bdf8" stroke-width="3.2" class="flow-fast" marker-end="url(#arrSky)" />
+            </g>
+            <!-- 步 4 高亮：输入井 -> 井管理程序 -> 用户进程 -->
+            <g id="edge-step-4" style="display:none;">
+              <path d="M 185 384 L 185 326" stroke="#c084fc" stroke-width="3.2" class="flow-fast" marker-end="url(#arrPurple)" />
+              <path d="M 210 232 L 210 178" stroke="#c084fc" stroke-width="3.2" class="flow-fast" marker-end="url(#arrPurple)" />
+            </g>
+            <!-- 步 5 高亮：用户进程 -> 井管理程序 -> 输出井 -->
+            <g id="edge-step-5" style="display:none;">
+              <path d="M 250 178 L 250 232" stroke="#fbbf24" stroke-width="3.2" class="flow-fast" marker-end="url(#arrAmber)" />
+              <path d="M 275 326 L 275 384" stroke="#fbbf24" stroke-width="3.2" class="flow-fast" marker-end="url(#arrAmber)" />
+            </g>
+            <!-- 步 6 高亮：输出井 -> SPo -> 输出缓冲区 -->
+            <g id="edge-step-6" style="display:none;">
+              <path d="M 380 384 L 380 326" stroke="#34d399" stroke-width="3.2" class="flow-fast" marker-end="url(#arrEmerald)" />
+              <path d="M 380 258 L 380 162" stroke="#34d399" stroke-width="3.2" class="flow-fast" marker-end="url(#arrEmerald)" />
+            </g>
+            <!-- 步 7 高亮：输出缓冲区 -> 物理打印机 -->
+            <g id="edge-step-7" style="display:none;">
+              <path d="M 370 116 L 370 66" stroke="#fb7185" stroke-width="3.2" class="flow-slow" marker-end="url(#arrRose)" />
+            </g>
+          </g>
+
+          <!-- 动态寻址光点（平滑移动到当前数据传输位置） -->
+          <g id="packet-dot-group" transform="translate(230, 278)">
+            <circle cx="0" cy="0" r="12" fill="#38bdf8" class="packet-halo" />
+            <circle id="packet-core" cx="0" cy="0" r="6" fill="#ffffff" stroke="#38bdf8" stroke-width="2.5" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- 当前步骤大白话 + 408 考点解析卡片 -->
+      <div class="rounded-xl bg-slate-950/90 border-l-4 border-sky-400 p-3 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="step-title" class="text-[13.5px] font-extrabold text-sky-300">
+            步骤 1 / 7：全景结构总览（两井 + 两缓 + 三程序）
+          </h3>
+          <span id="step-pill" class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">
+            全景定位
+          </span>
+        </div>
+        <p id="step-desc" class="text-xs text-slate-200 leading-relaxed">
+          记死物理位置：<strong>“两井”（输入井、输出井）在高速磁盘上</strong>，用来成批囤货；<strong>“两缓”（输入缓冲区、输出缓冲区）和“三程序”（SPi、井管理程序、SPo）全在主机内存中</strong>。用户进程只跟“井管理程序”打交道，根本碰不到慢速外设！
+        </p>
+        <div id="step-exam" class="text-[11px] text-amber-200/95 bg-amber-500/10 border border-amber-400/25 rounded-lg px-2.5 py-1.5 leading-snug">
+          🎯 <strong>408 易错点：</strong>外设与磁盘井之间<strong>不能直接传数据</strong>，必须经过内存中的输入/输出缓冲区中转。
+        </div>
+      </div>
+
+      <!-- 上一步 / 下一步 / 重置按钮 -->
+      <div class="grid grid-cols-12 gap-2">
+        <button id="btn-prev" type="button"
+                class="col-span-4 py-3 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition">
+          ← 上一步
+        </button>
+        <button id="btn-next" type="button"
+                class="col-span-5 py-3 px-2 rounded-xl text-xs font-extrabold bg-sky-400 text-slate-950 shadow-sm shadow-sky-500/25 active:scale-95 disabled:opacity-40 disabled:pointer-events-none transition">
+          下一步 →
+        </button>
+        <button id="btn-reset" type="button"
+                class="col-span-3 py-3 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 active:scale-95 transition">
+          重置
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 模块二：三程序职责边界 + “井在磁盘、缓在内存” + 整数心算  -->
+    <!-- ========================================================= -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-md space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-purple-500 text-white text-xs font-extrabold flex items-center justify-center">2</span>
+          <h2 class="text-sm font-bold text-white">三程序职责边界 & 两井两缓防坑卡</h2>
+        </div>
+      </div>
+
+      <!-- 三程序精确职责表 -->
+      <div class="space-y-2">
+        <div class="rounded-xl bg-slate-950 border border-sky-500/30 p-2.5 flex items-start gap-2.5">
+          <span class="shrink-0 px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-xs font-extrabold">① SPi</span>
+          <div class="text-xs leading-relaxed">
+            <div class="font-bold text-sky-200">输入进程（预输入程序）—— 管“进输入井”</div>
+            <div class="text-slate-300">负责把<strong class="text-white">内存【输入缓冲区】</strong>的数据，提前搬进<strong class="text-amber-300">磁盘【输入井】</strong>囤积。</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-purple-500/35 p-2.5 flex items-start gap-2.5">
+          <span class="shrink-0 px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 text-xs font-extrabold">② 井管理</span>
+          <div class="text-xs leading-relaxed">
+            <div class="font-bold text-purple-200">井管理程序（核心总管）—— 管“进程读写两井”</div>
+            <div class="text-slate-300">双向服务用户进程：读数据时从<strong class="text-amber-300">【输入井】</strong>取给进程；输出时把结果写入<strong class="text-amber-300">【输出井】</strong>并登记请求打印表。</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-emerald-500/30 p-2.5 flex items-start gap-2.5">
+          <span class="shrink-0 px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-extrabold">③ SPo</span>
+          <div class="text-xs leading-relaxed">
+            <div class="font-bold text-emerald-200">输出进程（缓输出程序）—— 管“出输出井”</div>
+            <div class="text-slate-300">后台专职搬运工，趁打印机空闲时从<strong class="text-amber-300">磁盘【输出井】</strong>取出一份任务送入<strong class="text-white">内存【输出缓冲区】</strong>。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- “井在磁盘、缓在内存”双列防坑对比 -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="rounded-xl bg-amber-500/10 border border-amber-400/35 p-2.5">
+          <div class="text-xs font-extrabold text-amber-300 mb-1">🗄️ 两井在【磁盘】</div>
+          <p class="text-[11px] text-slate-300 leading-snug">
+            <strong>输入井 / 输出井</strong>位于外存磁盘，容量大，用来<strong>成批囤货</strong>，模拟脱机磁带。
+          </p>
+        </div>
+        <div class="rounded-xl bg-sky-500/10 border border-sky-400/35 p-2.5">
+          <div class="text-xs font-extrabold text-sky-300 mb-1">⚡ 两缓在【内存】</div>
+          <p class="text-[11px] text-slate-300 leading-snug">
+            <strong>输入 / 输出缓冲区</strong>位于主存 RAM，容量小，专门<strong>缓和外设与磁盘速度差</strong>。
+          </p>
+        </div>
+      </div>
+
+      <!-- 简单整数心算对比（10 个进程，每进程输入 5s + 计算 1s + 打印 10s = 16s） -->
+      <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-2">
+        <div class="text-xs font-bold text-white">
+          🧮 简单整数心算（10 个进程：输入 5s + 计算 1s + 打印 10s = 16s）
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="rounded-lg bg-rose-500/10 border border-rose-500/35 p-2">
+            <div class="text-[11px] font-bold text-rose-300">❌ 无 SPOOLing 串行死等</div>
+            <div class="text-lg font-extrabold text-rose-400 my-0.5">16 × 10 = 160 秒</div>
+            <div class="text-[11px] text-slate-400 leading-snug">
+              10 个进程排队独占输入/输出设备，第 10 个进程苦等 160 秒才释放内存。
+            </div>
+          </div>
+          <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/35 p-2">
+            <div class="text-[11px] font-bold text-emerald-300">✅ 有 SPOOLing 双向脱机</div>
+            <div class="text-lg font-extrabold text-emerald-400 my-0.5">第 1 秒末全释放</div>
+            <div class="text-[11px] text-slate-400 leading-snug">
+              输入井已提前就绪，计算 1s 后 0.01s 写入输出井，10 个进程第 1 秒末全部释放离开！
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 模块三：双向 SPOOLing 自由实验台（交互模拟器）            -->
+    <!-- ========================================================= -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-md space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold flex items-center justify-center">3</span>
+          <h2 class="text-sm font-bold text-white">双向 SPOOLing 自由实验台</h2>
+        </div>
+        <span class="text-[11px] text-slate-400">全链路实时模拟</span>
+      </div>
+
+      <!-- 三程序实时工作指示灯 -->
+      <div class="grid grid-cols-3 gap-2">
+        <div id="led-card-spi" class="rounded-xl bg-slate-950 border border-slate-800 p-2 flex items-center gap-2 transition">
+          <span id="led-dot-spi" class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold text-sky-300 truncate">SPi 预输入</div>
+            <div id="led-txt-spi" class="text-[10px] text-slate-400 truncate">待命中</div>
+          </div>
+        </div>
+
+        <div id="led-card-mgr" class="rounded-xl bg-slate-950 border border-slate-800 p-2 flex items-center gap-2 transition">
+          <span id="led-dot-mgr" class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold text-purple-300 truncate">井管理程序</div>
+            <div id="led-txt-mgr" class="text-[10px] text-slate-400 truncate">待命中</div>
+          </div>
+        </div>
+
+        <div id="led-card-spo" class="rounded-xl bg-slate-950 border border-slate-800 p-2 flex items-center gap-2 transition">
+          <span id="led-dot-spo" class="w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0"></span>
+          <div class="min-w-0">
+            <div class="text-[11px] font-extrabold text-emerald-300 truncate">SPo 缓输出</div>
+            <div id="led-txt-spo" class="text-[10px] text-slate-400 truncate">待命中</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 两缓状态条（内存） -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5">
+          <div class="text-[10px] font-bold text-slate-400">内存【输入缓冲区】状态</div>
+          <div id="lab-in-buf" class="text-xs font-extrabold text-sky-300 mt-0.5">空闲（无外设数据）</div>
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5">
+          <div class="text-[10px] font-bold text-slate-400">内存【输出缓冲区】状态</div>
+          <div id="lab-out-buf" class="text-xs font-extrabold text-emerald-300 mt-0.5">空闲（无待打数据）</div>
+        </div>
+      </div>
+
+      <!-- 两井队列展示（磁盘，各最多 6 份） -->
+      <div class="space-y-2">
+        <div class="rounded-xl bg-slate-950 border border-sky-500/25 p-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-sky-300">磁盘【输入井】队列（最多 6 份）</span>
+            <span id="lab-in-well-count" class="text-[11px] font-bold text-slate-400">0 / 6</span>
+          </div>
+          <div id="lab-in-well-slots" class="flex flex-wrap gap-1.5 min-h-[28px] items-center">
+            <span class="text-[11px] text-slate-500">输入井为空，请先点击下方“+ 预输入数据”</span>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-amber-500/25 p-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-amber-300">磁盘【输出井】队列（最多 6 份）</span>
+            <span id="lab-out-well-count" class="text-[11px] font-bold text-slate-400">0 / 6</span>
+          </div>
+          <div id="lab-out-well-slots" class="flex flex-wrap gap-1.5 min-h-[28px] items-center">
+            <span class="text-[11px] text-slate-500">输出井为空，等待用户进程提交计算结果</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 唯一物理打印机进度条 -->
+      <div class="rounded-xl bg-slate-950 border border-rose-500/30 p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <span id="lab-printer-label" class="font-bold text-rose-300">物理打印机：空闲待命</span>
+          <span id="lab-printer-pct" class="font-extrabold text-slate-300">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="lab-printer-bar" class="h-full w-0 bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-100"></div>
+        </div>
+      </div>
+
+      <!-- 三个操作按钮 -->
+      <div class="space-y-2">
+        <button id="btn-pre-input" type="button"
+                class="w-full py-3 px-3 rounded-xl text-xs font-extrabold bg-sky-500 text-slate-950 shadow-sm shadow-sky-500/25 active:scale-95 transition">
+          + 预输入数据（外设 → 输入缓冲 → SPi → 输入井）
+        </button>
+
+        <div class="grid grid-cols-12 gap-2">
+          <button id="btn-run-proc" type="button"
+                  class="col-span-9 py-3 px-3 rounded-xl text-xs font-extrabold bg-emerald-400 text-slate-950 shadow-sm shadow-emerald-500/25 active:scale-95 transition">
+            + 提交用户进程（井管理取输入井 → 秒算 → 写输出井并秒释放）
+          </button>
+          <button id="btn-lab-reset" type="button"
+                  class="col-span-3 py-3 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 active:scale-95 transition">
+            重置
+          </button>
+        </div>
+      </div>
+
+      <!-- 底部滚动日志 -->
+      <div id="lab-log" class="rounded-xl bg-slate-950 border border-slate-800 p-2.5 max-h-28 overflow-y-auto space-y-1 text-[11px] text-slate-300 font-mono">
+        <div class="text-slate-400">👉 操作提示：先点几次“+ 预输入数据”往输入井囤货，再狂点“+ 提交用户进程”观察全链路流转！</div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // 模块一：7 步完整双向分步数据与光点寻址逻辑
+    // =========================================================
+    const steps = [
+      {
+        title: "步骤 1 / 7：全景结构总览（两井 + 两缓 + 三程序）",
+        pill: "全景定位",
+        pillClass: "bg-sky-500/20 text-sky-300",
+        desc: "记死物理归属：<strong>“两井”（输入井、输出井）在高速磁盘上</strong>，用来成批囤货；<strong>“两缓”（输入缓冲区、输出缓冲区）和“三程序”（SPi、井管理程序、SPo）全在主机内存中</strong>。用户进程只与“井管理程序”交互，根本不碰慢速外设！",
+        exam: "🎯 <strong>408 易错点：</strong>外设与磁盘井之间<strong>不能直接传数据</strong>，必须经过内存中的输入/输出缓冲区中转。",
+        dot: { x: 230, y: 278, color: "#38bdf8" },
+        edge: null,
+        highlightNodes: ["rect-in-well", "rect-out-well", "rect-in-buf", "rect-out-buf", "rect-spi", "rect-well-mgr", "rect-spo"],
+        statuses: {
+          inDev: "低速输入源 · 物理联机",
+          outDev: "低速独占输出 · 物理联机",
+          inBuf: "内存中转站（空闲）",
+          outBuf: "内存中转站（空闲）",
+          procs1: "只与井管理程序交互",
+          procs2: "不碰慢外设，秒释放",
+          spi: "守：输入缓冲 → 输入井",
+          wellMgr: "负责分配井空间与登记表",
+          spo: "守：输出井 → 输出缓冲",
+          inWell: "磁盘存储 · 待预输入数据",
+          outWell: "磁盘存储 · 空闲待投递"
+        }
+      },
+      {
+        title: "步骤 2 / 7：【输入第1棒】输入设备 → 内存【输入缓冲区】",
+        pill: "输入第1棒",
+        pillClass: "bg-sky-500/20 text-sky-300",
+        desc: "慢速读卡机/扫描仪先把输入数据送入<strong>主机内存的【输入缓冲区】</strong>暂存。这一步不需要用户进程等待，硬件与中断慢慢把缓冲区填满即可。",
+        exam: "🎯 <strong>408 考点：</strong>输入缓冲区的核心作用是<strong>缓和慢速输入外设与高速磁盘之间的速度矛盾</strong>。",
+        dot: { x: 90, y: 92, color: "#38bdf8" },
+        edge: "edge-step-2",
+        highlightNodes: ["rect-in-dev", "rect-in-buf"],
+        statuses: {
+          inDev: "正在向内存送入数据包...",
+          outDev: "空闲待命",
+          inBuf: "⚡ 已接收外设输入数据块",
+          outBuf: "空闲",
+          procs1: "尚未启动 / 忙于他事",
+          procs2: "无需干等读卡机",
+          spi: "监测输入缓冲区就绪",
+          wellMgr: "待命中",
+          spo: "待命中",
+          inWell: "等待 SPi 写入",
+          outWell: "空闲"
+        }
+      },
+      {
+        title: "步骤 3 / 7：【输入第2棒】输入进程 SPi 搬入磁盘【输入井】",
+        pill: "输入第2棒 · SPi",
+        pillClass: "bg-sky-500/20 text-sky-300",
+        desc: "当内存【输入缓冲区】攒满后，<strong>① 输入进程（SPi，预输入程序）</strong>立刻启动，将缓冲区里的数据高速搬进<strong>磁盘【输入井】</strong>囤积起来，腾空输入缓冲区继续接收下一批。",
+        exam: "🎯 <strong>408 考点：</strong>输入进程（SPi）只负责把数据从<strong>内存输入缓冲区搬进磁盘输入井</strong>，不直接把数据交给用户进程！",
+        dot: { x: 80, y: 292, color: "#38bdf8" },
+        edge: "edge-step-3",
+        highlightNodes: ["rect-in-buf", "rect-spi", "rect-in-well"],
+        statuses: {
+          inDev: "继续读入下一批",
+          outDev: "空闲待命",
+          inBuf: "数据正被 SPi 搬空...",
+          outBuf: "空闲",
+          procs1: "准备就绪",
+          procs2: "随时可从输入井取数",
+          spi: "🔥 正在搬运：缓冲 → 输入井",
+          wellMgr: "待命中",
+          spo: "待命中",
+          inWell: "✅ 已囤积作业输入数据！",
+          outWell: "空闲"
+        }
+      },
+      {
+        title: "步骤 4 / 7：【进程交互】井管理程序从【输入井】读给用户进程",
+        pill: "双向总管 · 读井",
+        pillClass: "bg-purple-500/20 text-purple-300",
+        desc: "当用户进程 P1 运行需要读数据时，它向系统发出请求，由<strong>② 井管理程序</strong>直接从<strong>磁盘【输入井】</strong>把预先囤好的数据读入 P1 的内存工作区，P1 瞬间拿到全部输入开始高速计算！",
+        exam: "🎯 <strong>408 考点：</strong>用户进程向输入井要数据时，找的是<strong>井管理程序</strong>，而不是输入进程 SPi。",
+        dot: { x: 210, y: 278, color: "#c084fc" },
+        edge: "edge-step-4",
+        highlightNodes: ["rect-in-well", "rect-well-mgr", "rect-procs"],
+        statuses: {
+          inDev: "空闲",
+          outDev: "空闲",
+          inBuf: "空闲",
+          outBuf: "空闲",
+          procs1: "⚡ 秒获输入数据，高速计算！",
+          procs2: "跳过慢速输入等待",
+          spi: "待命中",
+          wellMgr: "🔥 正在调度：输入井 → P1",
+          spo: "待命中",
+          inWell: "向 P1 供给已囤积数据",
+          outWell: "空闲"
+        }
+      },
+      {
+        title: "步骤 5 / 7：【输出第1棒】井管理程序写入【输出井】，进程秒释放！",
+        pill: "双向总管 · 写井",
+        pillClass: "bg-amber-500/20 text-amber-300",
+        desc: "用户进程 P1 算完结果后要打印，<strong>② 井管理程序</strong>在 0.01 秒内把结果从 P1 内存写入<strong>磁盘【输出井】</strong>，并在“请求打印表”登记。系统立刻通知 P1 打印已提交，<strong>P1 瞬间释放内存离开去干别的！</strong>",
+        exam: "🎯 <strong>408 考点：</strong>进程在输出井存好数据后即刻返回，从进程视角看仿佛独占了一台超快打印机（虚拟设备）。",
+        dot: { x: 250, y: 278, color: "#fbbf24" },
+        edge: "edge-step-5",
+        highlightNodes: ["rect-procs", "rect-well-mgr", "rect-out-well"],
+        statuses: {
+          inDev: "空闲",
+          outDev: "准备启动",
+          inBuf: "空闲",
+          outBuf: "待命中",
+          procs1: "✅ 结果已进输出井！",
+          procs2: "🎉 P1 瞬间释放内存离开",
+          spi: "待命中",
+          wellMgr: "🔥 写入输出井 + 登记打印表",
+          spo: "检测到输出井有新任务",
+          inWell: "空闲",
+          outWell: "✅ 已存 P1 结果 [请求表已登记]"
+        }
+      },
+      {
+        title: "步骤 6 / 7：【输出第2棒】输出进程 SPo 从【输出井】搬入【输出缓冲区】",
+        pill: "输出第2棒 · SPo",
+        pillClass: "bg-emerald-500/20 text-emerald-300",
+        desc: "物理打印机一空闲，后台专职的<strong>③ 输出进程（SPo，缓输出程序）</strong>查看请求打印表，把<strong>磁盘【输出井】</strong>里的 P1 数据块读入<strong>主机内存的【输出缓冲区】</strong>，并回收输出井槽位。",
+        exam: "🎯 <strong>408 考点：</strong>输出进程（SPo）负责把数据从<strong>磁盘输出井搬入内存输出缓冲区</strong>。",
+        dot: { x: 380, y: 292, color: "#34d399" },
+        edge: "edge-step-6",
+        highlightNodes: ["rect-out-well", "rect-spo", "rect-out-buf"],
+        statuses: {
+          inDev: "空闲",
+          outDev: "等待缓冲区就绪",
+          inBuf: "空闲",
+          outBuf: "⚡ 已装入 P1 待打印数据块",
+          procs1: "早已结束释放",
+          procs2: "CPU 正在运行其他新进程",
+          spi: "待命中",
+          wellMgr: "回收已取出的输出井空间",
+          spo: "🔥 正在搬运：输出井 → 缓冲",
+          inWell: "空闲",
+          outWell: "P1 已出井，后续任务继续排队"
+        }
+      },
+      {
+        title: "步骤 7 / 7：【输出第3棒】内存【输出缓冲区】→ 慢速物理打印机输出",
+        pill: "输出第3棒 · 物理打印",
+        pillClass: "bg-rose-500/20 text-rose-300",
+        desc: "内存【输出缓冲区】将数据慢悠悠送往<strong>唯一的物理打印机</strong>打印出来。哪怕物理打印耗时 10 秒，也完全不会阻塞前台用户进程；打完后 SPo 继续搬下一份，让打印机连轴转不空闲！",
+        exam: "🎯 <strong>408 总结：</strong>SPOOLing 是纯软件技术，以<strong>磁盘空间换 CPU 时间</strong>，消除独占设备死锁。",
+        dot: { x: 370, y: 92, color: "#fb7185" },
+        edge: "edge-step-7",
+        highlightNodes: ["rect-out-buf", "rect-out-dev"],
+        statuses: {
+          inDev: "空闲",
+          outDev: "🖨️ 正在慢速物理打印 P1...",
+          inBuf: "空闲",
+          outBuf: "向物理打印机输送数据",
+          procs1: "前后台完全异步解耦",
+          procs2: "系统吞吐量大幅提升",
+          spi: "待命中",
+          wellMgr: "待命中",
+          spo: "持续协调输出缓冲区",
+          inWell: "空闲",
+          outWell: "排队任务依次无缝衔接"
+        }
+      }
+    ];
+
+    const defaultStrokes = {
+      "rect-in-dev": "#38bdf8",
+      "rect-out-dev": "#fb7185",
+      "rect-in-buf": "#38bdf8",
+      "rect-out-buf": "#34d399",
+      "rect-procs": "#818cf8",
+      "rect-spi": "#38bdf8",
+      "rect-well-mgr": "#c084fc",
+      "rect-spo": "#34d399",
+      "rect-in-well": "#38bdf8",
+      "rect-out-well": "#fbbf24"
+    };
+
+    let currentStep = 0;
+
+    const btnPrev = document.getElementById("btn-prev");
+    const btnNext = document.getElementById("btn-next");
+    const btnReset = document.getElementById("btn-reset");
+    const stepBadge = document.getElementById("step-badge");
+    const stepBars = document.getElementById("step-bars").children;
+    const stepTitle = document.getElementById("step-title");
+    const stepPill = document.getElementById("step-pill");
+    const stepDesc = document.getElementById("step-desc");
+    const stepExam = document.getElementById("step-exam");
+    const packetDotGroup = document.getElementById("packet-dot-group");
+    const packetCore = document.getElementById("packet-core");
+    const packetHalo = packetDotGroup.querySelector(".packet-halo");
+
+    function renderDiagramStep(idx) {
+      const s = steps[idx];
+      stepBadge.textContent = `步骤 ${idx + 1} / ${steps.length}`;
+      stepTitle.textContent = s.title;
+      stepPill.textContent = s.pill;
+      stepPill.className = `shrink-0 text-[10px] font-bold px-2 py-0.5 rounded ${s.pillClass}`;
+      stepDesc.innerHTML = s.desc;
+      stepExam.innerHTML = s.exam;
+
+      // 更新进度条
+      for (let i = 0; i < steps.length; i++) {
+        stepBars[i].className = i <= idx
+          ? "h-1.5 rounded-full bg-sky-400 transition-all"
+          : "h-1.5 rounded-full bg-slate-700 transition-all";
+      }
+
+      // 更新按钮状态
+      btnPrev.disabled = idx === 0;
+      btnNext.disabled = idx === steps.length - 1;
+      btnNext.textContent = idx === steps.length - 1 ? "已学完 ✓" : "下一步 →";
+
+      // 移动寻址光点
+      packetDotGroup.setAttribute("transform", `translate(${s.dot.x}, ${s.dot.y})`);
+      packetCore.setAttribute("stroke", s.dot.color);
+      packetHalo.setAttribute("fill", s.dot.color);
+
+      // 切换激活连线
+      const edgeIds = ["edge-step-2", "edge-step-3", "edge-step-4", "edge-step-5", "edge-step-6", "edge-step-7"];
+      edgeIds.forEach(eid => {
+        const el = document.getElementById(eid);
+        if (el) el.style.display = (eid === s.edge) ? "block" : "none";
+      });
+
+      // 高亮参与工作的构件边框
+      Object.keys(defaultStrokes).forEach(rectId => {
+        const rect = document.getElementById(rectId);
+        if (!rect) return;
+        const isActive = s.highlightNodes.includes(rectId);
+        rect.setAttribute("stroke-width", isActive ? "2.8" : "1.3");
+        rect.setAttribute("fill", isActive ? "#263349" : "#161f30");
+      });
+
+      // 更新节点内部文字说明
+      document.getElementById("sub-in-dev").textContent = s.statuses.inDev;
+      document.getElementById("sub-out-dev").textContent = s.statuses.outDev;
+      document.getElementById("sub-in-buf").textContent = s.statuses.inBuf;
+      document.getElementById("sub-out-buf").textContent = s.statuses.outBuf;
+      document.getElementById("sub-procs-1").textContent = s.statuses.procs1;
+      document.getElementById("sub-procs-2").textContent = s.statuses.procs2;
+      document.getElementById("sub-spi").textContent = s.statuses.spi;
+      document.getElementById("sub-well-mgr").textContent = s.statuses.wellMgr;
+      document.getElementById("sub-spo").textContent = s.statuses.spo;
+      document.getElementById("sub-in-well").textContent = s.statuses.inWell;
+      document.getElementById("sub-out-well").textContent = s.statuses.outWell;
+    }
+
+    btnPrev.addEventListener("click", () => {
+      if (currentStep > 0) {
+        currentStep--;
+        renderDiagramStep(currentStep);
+      }
+    });
+
+    btnNext.addEventListener("click", () => {
+      if (currentStep < steps.length - 1) {
+        currentStep++;
+        renderDiagramStep(currentStep);
+      }
+    });
+
+    btnReset.addEventListener("click", () => {
+      currentStep = 0;
+      renderDiagramStep(currentStep);
+    });
+
+    // 初始化模块一
+    renderDiagramStep(0);
+
+    // =========================================================
+    // 模块三：双向 SPOOLing 自由实验台（交互模拟器）
+    // =========================================================
+    const MAX_WELL_SLOTS = 6;
+    let inputDataSeq = 0;
+    let procSeq = 0;
+    let inWellQueue = [];    // 磁盘输入井队列
+    let outWellQueue = [];   // 磁盘输出井队列
+    let activePrintJob = null;
+    let printPct = 0;
+    let printerTimer = null;
+
+    const labInBufEl = document.getElementById("lab-in-buf");
+    const labOutBufEl = document.getElementById("lab-out-buf");
+    const labInWellCountEl = document.getElementById("lab-in-well-count");
+    const labOutWellCountEl = document.getElementById("lab-out-well-count");
+    const labInWellSlotsEl = document.getElementById("lab-in-well-slots");
+    const labOutWellSlotsEl = document.getElementById("lab-out-well-slots");
+    const labPrinterLabelEl = document.getElementById("lab-printer-label");
+    const labPrinterPctEl = document.getElementById("lab-printer-pct");
+    const labPrinterBarEl = document.getElementById("lab-printer-bar");
+    const labLogEl = document.getElementById("lab-log");
+
+    function appendLabLog(html) {
+      const row = document.createElement("div");
+      row.innerHTML = html;
+      labLogEl.prepend(row);
+    }
+
+    function flashLed(role, text, durationMs = 950) {
+      const card = document.getElementById(`led-card-${role}`);
+      const dot = document.getElementById(`led-dot-${role}`);
+      const txt = document.getElementById(`led-txt-${role}`);
+
+      const colorMap = {
+        spi: { border: "border-sky-400", dot: "bg-sky-400" },
+        mgr: { border: "border-purple-400", dot: "bg-purple-400" },
+        spo: { border: "border-emerald-400", dot: "bg-emerald-400" }
+      };
+
+      card.className = `rounded-xl bg-slate-900 border ${colorMap[role].border} p-2 flex items-center gap-2 transition`;
+      dot.className = `w-2.5 h-2.5 rounded-full ${colorMap[role].dot} led-active shrink-0`;
+      txt.textContent = text;
+      txt.className = "text-[10px] text-white font-bold truncate";
+
+      clearTimeout(card._timer);
+      card._timer = setTimeout(() => {
+        // 如果 SPo 正在后台打印，则维持工作指示
+        if (role === "spo" && activePrintJob) return;
+        card.className = "rounded-xl bg-slate-950 border border-slate-800 p-2 flex items-center gap-2 transition";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0";
+        txt.textContent = "待命中";
+        txt.className = "text-[10px] text-slate-400 truncate";
+      }, durationMs);
+    }
+
+    function renderLabState() {
+      labInWellCountEl.textContent = `${inWellQueue.length} / ${MAX_WELL_SLOTS}`;
+      labOutWellCountEl.textContent = `${outWellQueue.length} / ${MAX_WELL_SLOTS}`;
+
+      // 渲染磁盘输入井
+      if (inWellQueue.length === 0) {
+        labInWellSlotsEl.innerHTML = `<span class="text-[11px] text-slate-500">输入井为空，请先点击下方“+ 预输入数据”</span>`;
+      } else {
+        labInWellSlotsEl.innerHTML = inWellQueue.map((item, idx) => `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/40">
+            槽${idx + 1}: ${item}
+          </span>
+        `).join("");
+      }
+
+      // 渲染磁盘输出井
+      if (outWellQueue.length === 0) {
+        labOutWellSlotsEl.innerHTML = `<span class="text-[11px] text-slate-500">输出井为空，等待用户进程提交计算结果</span>`;
+      } else {
+        labOutWellSlotsEl.innerHTML = outWellQueue.map((item, idx) => `
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/40">
+            槽${idx + 1}: ${item}
+          </span>
+        `).join("");
+      }
+
+      // 渲染输出缓冲区与物理打印机状态
+      if (activePrintJob) {
+        labOutBufEl.textContent = `正输出：${activePrintJob}`;
+        labPrinterLabelEl.textContent = `物理打印机：正在慢速打印 ${activePrintJob}`;
+        labPrinterPctEl.textContent = `${printPct}%`;
+        labPrinterBarEl.style.width = `${printPct}%`;
+      } else {
+        labOutBufEl.textContent = "空闲（无待打数据）";
+        labPrinterLabelEl.textContent = "物理打印机：空闲待命";
+        labPrinterPctEl.textContent = "0%";
+        labPrinterBarEl.style.width = "0%";
+      }
+    }
+
+    // 动作 1：预输入数据（外设 -> 内存输入缓冲区 -> SPi -> 磁盘输入井）
+    document.getElementById("btn-pre-input").addEventListener("click", () => {
+      if (inWellQueue.length >= MAX_WELL_SLOTS) {
+        appendLabLog(`<span class="text-amber-300">⚠️ 磁盘【输入井】已满（6 份上限），请先提交用户进程消费数据！</span>`);
+        return;
+      }
+
+      inputDataSeq++;
+      const dataName = `数据包 D${inputDataSeq}`;
+
+      // 1. 先进入内存输入缓冲区
+      labInBufEl.textContent = `暂存中：${dataName}`;
+      flashLed("spi", `搬运 ${dataName}...`, 900);
+
+      // 2. SPi 迅速搬入磁盘输入井并清空输入缓冲区
+      inWellQueue.push(dataName);
+      appendLabLog(
+        `<span class="text-sky-300">[SPi 预输入]</span> 读卡机 → 内存<b>输入缓冲区</b> → <b>SPi</b> 搬入磁盘<b>输入井</b>（<b>${dataName}</b> 已囤好）。`
+      );
+      renderLabState();
+
+      setTimeout(() => {
+        labInBufEl.textContent = "空闲（已搬入输入井）";
+      }, 450);
+    });
+
+    // 动作 2：提交用户进程（井管理程序取输入井 -> 秒算 -> 写输出井并秒释放）
+    document.getElementById("btn-run-proc").addEventListener("click", () => {
+      if (inWellQueue.length === 0) {
+        appendLabLog(`<span class="text-rose-300">❌ 磁盘【输入井】为空！请先点上方蓝色按钮让 SPi 预输入一份数据。</span>`);
+        return;
+      }
+      if (outWellQueue.length >= MAX_WELL_SLOTS) {
+        appendLabLog(`<span class="text-amber-300">⚠️ 磁盘【输出井】已满（6 份上限），请稍等后台打印机消化一份！</span>`);
+        return;
+      }
+
+      procSeq++;
+      const procName = `进程 P${procSeq}`;
+      const consumedData = inWellQueue.shift();
+      const outputJobName = `${procName}结果(${consumedData})`;
+
+      // 井管理程序双向调度：从输入井取数 -> 秒算 -> 写入输出井
+      flashLed("mgr", `调度 ${procName} 读写两井`, 1000);
+      outWellQueue.push(outputJobName);
+
+      appendLabLog(
+        `<span class="text-purple-300">[井管理程序]</span> 从<b>输入井</b>取出 <b>${consumedData}</b> 交给 <b>${procName}</b> → 秒算完写入<b>输出井</b> → <span class="text-emerald-300 font-bold">${procName} 瞬间释放离开！</span>`
+      );
+
+      renderLabState();
+      ensurePrinterRunning();
+    });
+
+    // 后台输出进程 SPo 定时消费输出井 -> 内存输出缓冲区 -> 物理打印机
+    function ensurePrinterRunning() {
+      if (printerTimer) return;
+      printerTimer = setInterval(() => {
+        if (!activePrintJob) {
+          if (outWellQueue.length === 0) {
+            clearInterval(printerTimer);
+            printerTimer = null;
+            printPct = 0;
+            renderLabState();
+            // 恢复 SPo 指示灯为待命
+            const card = document.getElementById("led-card-spo");
+            const dot = document.getElementById("led-dot-spo");
+            const txt = document.getElementById("led-txt-spo");
+            card.className = "rounded-xl bg-slate-950 border border-slate-800 p-2 flex items-center gap-2 transition";
+            dot.className = "w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0";
+            txt.textContent = "待命中";
+            txt.className = "text-[10px] text-slate-400 truncate";
+            return;
+          }
+
+          activePrintJob = outWellQueue.shift();
+          printPct = 0;
+          flashLed("spo", `输出 ${activePrintJob}`, 4000);
+          appendLabLog(
+            `<span class="text-emerald-300">[SPo 缓输出]</span> 从<b>输出井</b>取出 <b>${activePrintJob}</b> → 送入内存<b>输出缓冲区</b> → 喂给物理打印机...`
+          );
+        }
+
+        printPct += 4;
+        if (printPct >= 100) {
+          appendLabLog(
+            `<span class="text-amber-300">✅ [打印完工]</span> 物理打印机完成 <b>${activePrintJob}</b>，释放内存输出缓冲区！`
+          );
+          activePrintJob = null;
+          printPct = 0;
+        }
+        renderLabState();
+      }, 120);
+    }
+
+    // 重置实验台
+    document.getElementById("btn-lab-reset").addEventListener("click", () => {
+      if (printerTimer) {
+        clearInterval(printerTimer);
+        printerTimer = null;
+      }
+      inputDataSeq = 0;
+      procSeq = 0;
+      inWellQueue = [];
+      outWellQueue = [];
+      activePrintJob = null;
+      printPct = 0;
+      labInBufEl.textContent = "空闲（无外设数据）";
+      labLogEl.innerHTML = `<div class="text-slate-400">🔄 实验台已重置。先点“+ 预输入数据”囤货，再点“+ 提交用户进程”观察全链路！</div>`;
+      ["spi", "mgr", "spo"].forEach(role => {
+        const card = document.getElementById(`led-card-${role}`);
+        const dot = document.getElementById(`led-dot-${role}`);
+        const txt = document.getElementById(`led-txt-${role}`);
+        card.className = "rounded-xl bg-slate-950 border border-slate-800 p-2 flex items-center gap-2 transition";
+        dot.className = "w-2.5 h-2.5 rounded-full bg-slate-600 shrink-0";
+        txt.textContent = "待命中";
+        txt.className = "text-[10px] text-slate-400 truncate";
+      });
+      renderLabState();
+    });
+
+    // 初始化实验台
+    renderLabState();
+  </script>
+</body>
+</html>
