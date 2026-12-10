@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>考研408 计算机网络：PPP 点对点协议（帧结构、透明传输与状态机）动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --card-alt: #f1f5f9;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-sub: #475569;
+    --text-muted: #64748b;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --blue-border: #bfdbfe;
+    --indigo: #4f46e5;
+    --indigo-bg: #eef2ff;
+    --emerald: #059669;
+    --emerald-bg: #ecfdf5;
+    --emerald-border: #a7f3d0;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --rose: #e11d48;
+    --rose-bg: #fff1f2;
+    --rose-border: #fecdd3;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --purple-border: #ddd6fe;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 16px 14px 44px;
+    background: var(--bg);
+  }
+
+  /* Header */
+  .header {
+    padding: 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+
+  .badge-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .badge-emerald { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .badge-rose { background: var(--rose-bg); color: var(--rose); border: 1px solid var(--rose-border); }
+  .badge-purple { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+
+  .header h1 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    line-height: 1.35;
+    color: var(--text);
+    font-weight: 800;
+  }
+
+  .header p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-sub);
+  }
+
+  /* Main Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px;
+    margin-bottom: 14px;
+  }
+
+  .tab-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-sub);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 9px 4px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .tab-btn.active {
+    background: #ffffff;
+    color: var(--blue);
+    border-color: var(--blue-border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+
+  .tab-panel {
+    display: none;
+  }
+
+  .tab-panel.active {
+    display: block;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .card-white {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .section-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* Sub-toggle */
+  .sub-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 12px;
+  }
+
+  .sub-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-sub);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .sub-btn.active {
+    background: var(--blue-bg);
+    color: var(--blue);
+    border-color: var(--blue-border);
+  }
+
+  /* Frame Visual Strip */
+  .frame-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0 0 10px;
+  }
+
+  .frame-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 10px;
+  }
+
+  .frame-field {
+    appearance: none;
+    border: 1.5px solid var(--border-strong);
+    background: #ffffff;
+    border-radius: 9px;
+    padding: 8px 2px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.16s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70px;
+  }
+
+  .frame-field .f-code {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .frame-field .f-name {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-top: 2px;
+    line-height: 1.15;
+  }
+
+  .frame-field .f-size {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .frame-field.f-flag { background: var(--rose-bg); border-color: var(--rose-border); }
+  .frame-field.f-flag .f-code { color: var(--rose); }
+  .frame-field.f-ctrl { background: var(--card-alt); border-color: var(--border-strong); }
+  .frame-field.f-proto { background: var(--purple-bg); border-color: var(--purple-border); }
+  .frame-field.f-proto .f-code { color: var(--purple); }
+  .frame-field.f-info { background: var(--blue-bg); border-color: var(--blue-border); }
+  .frame-field.f-info .f-code { color: var(--blue); }
+  .frame-field.f-fcs { background: var(--emerald-bg); border-color: var(--emerald-border); }
+  .frame-field.f-fcs .f-code { color: var(--emerald); }
+
+  .frame-field.selected {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 2.5px var(--blue);
+    border-color: var(--blue);
+  }
+
+  .frame-brackets {
+    display: grid;
+    grid-template-columns: 5fr 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .bracket-bar {
+    padding: 3px 4px;
+    border-radius: 6px;
+    border: 1px dashed var(--border-strong);
+    color: var(--text-sub);
+    background: #ffffff;
+  }
+
+  .bracket-bar.b-head { color: var(--purple); border-color: var(--purple-border); background: var(--purple-bg); }
+  .bracket-bar.b-body { color: var(--blue); border-color: var(--blue-border); background: var(--blue-bg); }
+  .bracket-bar.b-tail { color: var(--emerald); border-color: var(--emerald-border); background: var(--emerald-bg); }
+
+  .detail-card {
+    background: #ffffff;
+    border: 1.5px solid var(--blue-border);
+    border-radius: 12px;
+    padding: 13px;
+  }
+
+  .detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .detail-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    margin: 0;
+  }
+
+  .detail-body {
+    font-size: 13.5px;
+    color: var(--text-sub);
+    margin: 0 0 10px;
+  }
+
+  .detail-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .detail-list li {
+    margin-bottom: 5px;
+  }
+
+  .detail-list li:last-child {
+    margin-bottom: 0;
+  }
+
+  .code-inline {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 5px;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* SVG Stage */
+  .svg-stage {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+
+  .svg-stage svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .ctrl-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 9px 4px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .ctrl-btn:active {
+    transform: scale(0.97);
+  }
+
+  .ctrl-btn.primary {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+  }
+
+  .ctrl-btn.playing {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #ffffff;
+  }
+
+  .ctrl-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Step Narration */
+  .step-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  .step-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--blue);
+    margin-bottom: 4px;
+  }
+
+  .step-text {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  /* Math & Exam Checkpoints */
+  .math-grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  .math-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 12px;
+  }
+
+  .math-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+    margin: 0 0 5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .math-formula {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    margin: 6px 0;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .math-desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-sub);
+  }
+
+  /* Comparison Table */
+  .table-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  th, td {
+    padding: 8px 7px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--card-alt);
+    color: var(--text);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* Sandbox */
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .preset-btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: #ffffff;
+    color: var(--text-sub);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+
+  .preset-btn:hover, .preset-btn.active {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--blue-bg);
+  }
+
+  .input-group {
+    margin-bottom: 10px;
+  }
+
+  .input-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 5px;
+  }
+
+  .sandbox-input {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 10px 11px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--text);
+    outline: none;
+  }
+
+  .sandbox-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--text-sub);
+    margin: 0 0 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .check-row input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--blue);
+  }
+
+  .result-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 11px;
+    margin-bottom: 9px;
+  }
+
+  .result-box:last-child {
+    margin-bottom: 0;
+  }
+
+  .result-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .token-stream {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .tok {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+  }
+
+  .tok-esc {
+    background: var(--amber-bg);
+    border-color: var(--amber-border);
+    color: var(--amber);
+  }
+
+  .tok-stuffed {
+    background: var(--rose-bg);
+    border-color: var(--rose-border);
+    color: var(--rose);
+  }
+
+  .tok-ok {
+    background: var(--emerald-bg);
+    border-color: var(--emerald-border);
+    color: var(--emerald);
+  }
+
+  .bit-stream {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    word-break: break-all;
+    line-height: 1.85;
+  }
+
+  .bit-one-group {
+    background: var(--blue-bg);
+    color: var(--blue);
+    border-bottom: 2px solid var(--blue);
+    padding: 1px 2px;
+    border-radius: 3px;
+  }
+
+  .bit-ins-zero {
+    display: inline-block;
+    background: var(--rose);
+    color: #ffffff;
+    padding: 0 5px;
+    margin: 0 2px;
+    border-radius: 5px;
+    font-weight: 800;
+    line-height: 1.45;
+  }
+
+  .stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .stat-pill {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--card-alt);
+    color: var(--text-sub);
+    border: 1px solid var(--border);
+  }
+
+  .stat-pill.good {
+    background: var(--emerald-bg);
+    color: var(--emerald);
+    border-color: var(--emerald-border);
+  }
+
+  .stat-pill.warn {
+    background: var(--amber-bg);
+    color: var(--amber);
+    border-color: var(--amber-border);
+  }
+
+  /* SVG Pulse Animation */
+  @keyframes pulseRing {
+    0% { r: 7; opacity: 0.9; }
+    100% { r: 16; opacity: 0; }
+  }
+
+  .pulse-ring {
+    animation: pulseRing 1.3s ease-out infinite;
+  }
+
+  .svg-clickable {
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="badge-row">
+      <span class="badge badge-blue">考研 408 · 计算机网络</span>
+      <span class="badge badge-emerald">数据链路层</span>
+      <span class="badge badge-amber">面向字节 · 不可靠</span>
+    </div>
+    <h1>PPP 点对点协议：帧结构、透明传输与状态机</h1>
+    <p>点对点全双工链路最核心协议。点击下方标签切换三大模块，逐步推进光点动画，并在底部实验台实时演练填充与还原。</p>
+  </header>
+
+  <!-- Main Tabs -->
+  <nav class="tabs" role="tablist" aria-label="PPP 核心模块">
+    <button class="tab-btn active" id="tab-btn-frame" data-tab="frame" role="tab" aria-selected="true">① 帧格式<br>字段详解</button>
+    <button class="tab-btn" id="tab-btn-trans" data-tab="trans" role="tab" aria-selected="false">② 透明传输<br>字节 vs 零比特</button>
+    <button class="tab-btn" id="tab-btn-fsm" data-tab="fsm" role="tab" aria-selected="false">③ 链路状态机<br>LCP/鉴别/NCP</button>
+  </nav>
+
+  <!-- TAB 1: PPP FRAME FORMAT -->
+  <section class="tab-panel active" id="panel-frame" role="tabpanel">
+    <div class="card">
+      <div class="section-title">
+        <span>PPP 帧格式交互解剖</span>
+        <span class="section-sub">点击任意字段查看 408 考点</span>
+      </div>
+
+      <!-- Mini Signal Flow SVG for Frame -->
+      <div class="svg-stage">
+        <svg viewBox="0 0 500 96" aria-label="PPP 帧封装信号流">
+          <defs>
+            <marker id="arr-frame" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 z" fill="#94a3b8"></path>
+            </marker>
+          </defs>
+          <!-- Pipeline line -->
+          <line x1="36" y1="36" x2="464" y2="36" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#arr-frame)"></line>
+          <!-- Field nodes -->
+          <g id="frame-svg-nodes">
+            <rect x="14" y="18" width="44" height="36" rx="7" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5" class="svg-clickable" data-field="f1"></rect>
+            <text x="36" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#e11d48" font-family="monospace">7E</text>
+            <text x="36" y="48" text-anchor="middle" font-size="9" fill="#64748b">1B</text>
+
+            <rect x="64" y="18" width="42" height="36" rx="7" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" class="svg-clickable" data-field="addr"></rect>
+            <text x="85" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" font-family="monospace">FF</text>
+            <text x="85" y="48" text-anchor="middle" font-size="9" fill="#64748b">1B</text>
+
+            <rect x="112" y="18" width="42" height="36" rx="7" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5" class="svg-clickable" data-field="ctrl"></rect>
+            <text x="133" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#334155" font-family="monospace">03</text>
+            <text x="133" y="48" text-anchor="middle" font-size="9" fill="#64748b">1B</text>
+
+            <rect x="160" y="18" width="64" height="36" rx="7" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5" class="svg-clickable" data-field="proto"></rect>
+            <text x="192" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#7c3aed">协议</text>
+            <text x="192" y="48" text-anchor="middle" font-size="9" fill="#64748b">2B</text>
+
+            <rect x="230" y="18" width="136" height="36" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5" class="svg-clickable" data-field="info"></rect>
+            <text x="298" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#2563eb">信息部分 (≤1500B)</text>
+            <text x="298" y="48" text-anchor="middle" font-size="9" fill="#64748b">变长 · MTU上限</text>
+
+            <rect x="372" y="18" width="60" height="36" rx="7" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5" class="svg-clickable" data-field="fcs"></rect>
+            <text x="402" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#059669">FCS</text>
+            <text x="402" y="48" text-anchor="middle" font-size="9" fill="#64748b">2B CRC</text>
+
+            <rect x="438" y="18" width="46" height="36" rx="7" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5" class="svg-clickable" data-field="f2"></rect>
+            <text x="461" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#e11d48" font-family="monospace">7E</text>
+            <text x="461" y="48" text-anchor="middle" font-size="9" fill="#64748b">1B</text>
+          </g>
+          <!-- Glowing pointer dot -->
+          <circle id="frame-pulse-ring" cx="192" cy="72" r="7" fill="none" stroke="#2563eb" stroke-width="2" class="pulse-ring"></circle>
+          <circle id="frame-pulse-dot" cx="192" cy="72" r="5.5" fill="#2563eb"></circle>
+          <text id="frame-pulse-label" x="192" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2563eb">当前聚焦：协议字段 (2B)</text>
+        </svg>
+      </div>
+
+      <!-- Interactive Field Buttons -->
+      <div class="frame-grid" id="frame-btn-grid">
+        <button class="frame-field f-flag" data-field="f1">
+          <span class="f-code">7E</span>
+          <span class="f-name">标志 F</span>
+          <span class="f-size">1B</span>
+        </button>
+        <button class="frame-field f-ctrl" data-field="addr">
+          <span class="f-code">FF</span>
+          <span class="f-name">地址 A</span>
+          <span class="f-size">1B</span>
+        </button>
+        <button class="frame-field f-ctrl" data-field="ctrl">
+          <span class="f-code">03</span>
+          <span class="f-name">控制 C</span>
+          <span class="f-size">1B</span>
+        </button>
+        <button class="frame-field f-proto selected" data-field="proto">
+          <span class="f-code">协议</span>
+          <span class="f-name">Type</span>
+          <span class="f-size">2B</span>
+        </button>
+        <button class="frame-field f-info" data-field="info">
+          <span class="f-code">信息</span>
+          <span class="f-name">Payload</span>
+          <span class="f-size">≤1500B</span>
+        </button>
+        <button class="frame-field f-fcs" data-field="fcs">
+          <span class="f-code">FCS</span>
+          <span class="f-name">校验</span>
+          <span class="f-size">2B</span>
+        </button>
+        <button class="frame-field f-flag" data-field="f2">
+          <span class="f-code">7E</span>
+          <span class="f-name">标志 F</span>
+          <span class="f-size">1B</span>
+        </button>
+      </div>
+
+      <div class="frame-brackets">
+        <div class="bracket-bar b-head">首部固定 5 字节 (F+A+C+协议)</div>
+        <div class="bracket-bar b-body">变长</div>
+        <div class="bracket-bar b-tail">尾部 3B</div>
+      </div>
+
+      <!-- Field Explanation Card -->
+      <div class="detail-card" id="frame-detail-card">
+        <div class="detail-head">
+          <h3 class="detail-title" id="fd-title">协议字段（2 字节）</h3>
+          <span class="badge badge-purple" id="fd-badge">多路复用关键</span>
+        </div>
+        <p class="detail-body" id="fd-desc">指明信息部分封装的是哪一种协议的数据，使 PPP 能够同时支持多种网络层协议与链路控制协议。</p>
+        <ul class="detail-list" id="fd-points">
+          <li><span class="code-inline">0x0021</span>：信息部分是 <strong>IP 数据报</strong>。</li>
+          <li><span class="code-inline">0xC021</span>：信息部分是 <strong>LCP（链路控制协议）</strong> 分组。</li>
+          <li><span class="code-inline">0x8021</span>：信息部分是 <strong>NCP（网络控制协议）</strong> 分组。</li>
+        </ul>
+      </div>
+
+      <div class="controls" style="margin-top: 10px; margin-bottom: 0; grid-template-columns: 1fr 1fr;">
+        <button class="ctrl-btn" id="frame-prev-btn">◀ 上一个字段</button>
+        <button class="ctrl-btn primary" id="frame-next-btn">下一个字段 ▶</button>
+      </div>
+    </div>
+
+    <!-- PPP Core Properties Card -->
+    <div class="card">
+      <div class="section-title">
+        <span>408 高频性质速记</span>
+        <span class="badge badge-rose">必考判断</span>
+      </div>
+      <div class="card-white">
+        <ul class="detail-list">
+          <li><strong>面向字节</strong>：PPP 帧长度必须是整数字节（哪怕用零比特填充，成帧前本身也是按字节组织的）。</li>
+          <li><strong>只检错，不纠错（不可靠传输）</strong>：通过 2B FCS 做 CRC 校验；出错直接丢弃，<strong>无序号、无确认、无重传、无流量控制</strong>（可靠传输交给上层 TCP）。</li>
+          <li><strong>全双工点对点链路</strong>：通信双方只有两个端点，因此<strong>不需要 MAC 地址</strong>，也不需要 CSMA/CD 介质访问控制。</li>
+          <li><strong>支持多种网络层协议</strong>：不仅支持 IPv4，也支持 IPv6 等，由 2B 协议字段区分。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TRANSPARENT TRANSMISSION -->
+  <section class="tab-panel" id="panel-trans" role="tabpanel">
+    <div class="card">
+      <div class="section-title">
+        <span>透明传输动态扫描</span>
+        <span class="section-sub">解决数据中出现 0x7E 误判</span>
+      </div>
+
+      <!-- Sub-toggle -->
+      <div class="sub-toggle">
+        <button class="sub-btn active" id="sub-btn-byte" data-mode="byte">字节填充（异步传输）</button>
+        <button class="sub-btn" id="sub-btn-bit" data-mode="bit">零比特填充（同步 SONET/SDH）</button>
+      </div>
+
+      <!-- Dynamic SVG Canvas for Transparent Transmission -->
+      <div class="svg-stage">
+        <svg id="trans-svg" viewBox="0 0 500 286" aria-label="透明传输动态信号图"></svg>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="ctrl-btn" id="trans-prev">上一步</button>
+        <button class="ctrl-btn primary" id="trans-next">下一步</button>
+        <button class="ctrl-btn" id="trans-play">自动播放</button>
+        <button class="ctrl-btn" id="trans-reset">重播</button>
+      </div>
+
+      <!-- Narration -->
+      <div class="step-box">
+        <div class="step-meta">
+          <span id="trans-step-title">字节填充 · 准备就绪</span>
+          <span id="trans-step-counter">0 / 8</span>
+        </div>
+        <p class="step-text" id="trans-step-desc">点击「下一步」或「自动播放」，观察光点逐字节扫描原始数据 7E 45 7D 20 并完成填充与接收端还原。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PPP LINK STATE MACHINE -->
+  <section class="tab-panel" id="panel-fsm" role="tabpanel">
+    <div class="card">
+      <div class="section-title">
+        <span>PPP 链路状态机（全流程）</span>
+        <span class="section-sub">点击节点或逐步推进</span>
+      </div>
+
+      <div class="svg-stage">
+        <svg id="fsm-svg" viewBox="0 0 500 308" aria-label="PPP 链路状态机图">
+          <defs>
+            <marker id="arr-fsm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 z" fill="#64748b"></path>
+            </marker>
+            <marker id="arr-fsm-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L9,5 L0,9 z" fill="#2563eb"></path>
+            </marker>
+          </defs>
+
+          <!-- Edges -->
+          <g id="fsm-edges" fill="none" stroke="#cbd5e1" stroke-width="2.5">
+            <!-- 0->1 静止 to 建立 -->
+            <path id="edge-0-1" d="M 122 52 L 182 52" marker-end="url(#arr-fsm)"></path>
+            <!-- 1->2 建立 to 鉴别 -->
+            <path id="edge-1-2" d="M 318 52 L 372 52" marker-end="url(#arr-fsm)"></path>
+            <!-- 2->3 鉴别 to 网络层协议 -->
+            <path id="edge-2-3" d="M 432 82 L 432 132" marker-end="url(#arr-fsm)"></path>
+            <!-- 3->4 网络层协议 to 打开 -->
+            <path id="edge-3-4" d="M 366 164 L 318 164" marker-end="url(#arr-fsm)"></path>
+            <!-- 4->5 打开 to 终止 -->
+            <path id="edge-4-5" d="M 182 164 L 126 164" marker-end="url(#arr-fsm)"></path>
+            <!-- 5->0 终止 to 静止 -->
+            <path id="edge-5-0" d="M 66 134 L 66 84" marker-end="url(#arr-fsm)"></path>
+            <!-- Failure dashed fallback -->
+            <path d="M 250 82 Q 160 112 96 134" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="4 4"></path>
+            <text x="172" y="108" font-size="9.5" fill="#94a3b8" text-anchor="middle">协商/鉴别失败 → 终止</text>
+          </g>
+
+          <!-- Edge Labels -->
+          <g font-size="9.5" font-weight="700" fill="#64748b" text-anchor="middle">
+            <text x="152" y="42">载波检测</text>
+            <text x="345" y="42">LCP成功</text>
+            <text x="462" y="112">认证通过</text>
+            <text x="342" y="154">NCP分配IP</text>
+            <text x="154" y="154">断开请求</text>
+            <text x="35" y="112">释放载波</text>
+          </g>
+
+          <!-- State Nodes -->
+          <g id="fsm-nodes">
+            <!-- 0: 静止 -->
+            <g class="svg-clickable" data-state="0">
+              <rect id="node-rect-0" x="12" y="24" width="108" height="56" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"></rect>
+              <text x="66" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">① 静止</text>
+              <text x="66" y="66" text-anchor="middle" font-size="10" fill="#64748b">Dead (无物理链路)</text>
+            </g>
+            <!-- 1: 建立 -->
+            <g class="svg-clickable" data-state="1">
+              <rect id="node-rect-1" x="184" y="24" width="132" height="56" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"></rect>
+              <text x="250" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">② 建立 (LCP)</text>
+              <text x="250" y="66" text-anchor="middle" font-size="10" fill="#64748b">Establish · 0xC021</text>
+            </g>
+            <!-- 2: 鉴别 -->
+            <g class="svg-clickable" data-state="2">
+              <rect id="node-rect-2" x="374" y="24" width="114" height="56" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"></rect>
+              <text x="431" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">③ 鉴别</text>
+              <text x="431" y="66" text-anchor="middle" font-size="10" fill="#64748b">PAP / CHAP</text>
+            </g>
+            <!-- 3: 网络层协议 -->
+            <g class="svg-clickable" data-state="3">
+              <rect id="node-rect-3" x="368" y="136" width="120" height="56" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"></rect>
+              <text x="428" y="159" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">④ 网络层协议</text>
+              <text x="428" y="177" text-anchor="middle" font-size="10" fill="#64748b">NCP/IPCP · 0x8021</text>
+            </g>
+            <!-- 4: 打开 -->
+            <g class="svg-clickable" data-state="4">
+              <rect id="node-rect-4" x="184" y="136" width="132" height="56" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"></rect>
+              <text x="250" y="159" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">⑤ 打开 (Open)</text>
+              <text x="250" y="177" text-anchor="middle" font-size="10" fill="#64748b">传输 IP 数据报 0x0021</text>
+            </g>
+            <!-- 5: 终止 -->
+            <g class="svg-clickable" data-state="5">
+              <rect id="node-rect-5" x="12" y="136" width="112" height="56" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"></rect>
+              <text x="68" y="159" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">⑥ 终止</text>
+              <text x="68" y="177" text-anchor="middle" font-size="10" fill="#64748b">Terminate · 拆链</text>
+            </g>
+          </g>
+
+          <!-- Packet Exchange Box inside SVG -->
+          <rect x="14" y="212" width="472" height="82" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"></rect>
+          <text x="28" y="232" font-size="11" font-weight="800" fill="#475569">链路报文交互示意图（用户 PC ⇄ ISP 接入路由器）</text>
+          <rect x="28" y="244" width="76" height="36" rx="7" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"></rect>
+          <text x="66" y="266" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2563eb">用户主机</text>
+          <rect x="396" y="244" width="76" height="36" rx="7" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"></rect>
+          <text x="434" y="266" text-anchor="middle" font-size="11.5" font-weight="800" fill="#7c3aed">ISP 路由器</text>
+
+          <line x1="112" y1="262" x2="388" y2="262" stroke="#cbd5e1" stroke-width="2.5"></line>
+          <rect x="154" y="247" width="192" height="30" rx="15" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.5"></rect>
+          <text id="fsm-pkt-label" x="250" y="266" text-anchor="middle" font-size="11" font-weight="800" fill="#2563eb">物理层等待载波信号</text>
+
+          <!-- Glowing Pulse Dot -->
+          <circle id="fsm-pulse-ring" cx="66" cy="52" r="8" fill="none" stroke="#2563eb" stroke-width="2.5" class="pulse-ring"></circle>
+          <circle id="fsm-pulse-dot" cx="66" cy="52" r="6" fill="#2563eb"></circle>
+        </svg>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="ctrl-btn" id="fsm-prev">上一步</button>
+        <button class="ctrl-btn primary" id="fsm-next">下一步</button>
+        <button class="ctrl-btn" id="fsm-play">自动播放</button>
+        <button class="ctrl-btn" id="fsm-reset">重播</button>
+      </div>
+
+      <!-- Step Narration -->
+      <div class="step-box">
+        <div class="step-meta">
+          <span id="fsm-step-title">状态 ①：链路静止 (Dead)</span>
+          <span id="fsm-step-counter">1 / 6</span>
+        </div>
+        <p class="step-text" id="fsm-step-desc">物理层尚未建立连接。当调制解调器检测到物理层载波信号后，链路状态转入「链路建立」。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIMPLE INTEGER MENTAL MATH & 408 EXAM CHECKPOINTS -->
+  <section class="card">
+    <div class="section-title">
+      <span>简单整数心算示例 &amp; 408 考点对照</span>
+      <span class="badge badge-amber">心算秒杀</span>
+    </div>
+
+    <div class="math-grid">
+      <div class="math-item">
+        <div class="math-title">🧮 心算 1：字节填充规则与总帧长</div>
+        <div class="math-formula">0x7E → 0x7D 0x5E &nbsp;|&nbsp; 0x7D → 0x7D 0x5D &nbsp;|&nbsp; &lt;0x20 → 0x7D (原⊕0x20)</div>
+        <p class="math-desc">
+          例：原始信息 4 字节 <span class="code-inline">7E 45 7D 20</span>，含 1 个 <span class="code-inline">7E</span>(+1B) 和 1 个 <span class="code-inline">7D</span>(+1B)，<span class="code-inline">20</span> 不小于 0x20 不转义 → 填充后 <strong>4 + 2 = 6B</strong>。加上固定首尾 <strong>8B</strong>（1+1+1+2+2+1），总帧长 = <strong>6 + 8 = 14 字节</strong>。
+        </p>
+      </div>
+
+      <div class="math-item">
+        <div class="math-title">🧮 心算 2：零比特填充（5连1插0）</div>
+        <div class="math-formula">原始 14 位: 01111110111110 → 填充后 16 位: 011111[0]1011111[0]0</div>
+        <p class="math-desc">
+          口诀：<strong>发端遇 5 个连续 1 立刻插 1 个 0；收端遇 5 个连续 1 立刻删后 1 个 0</strong>。上面有 2 处 5 连 1，共插入 <strong>2 位</strong>，总长度 <strong>14 + 2 = 16 位</strong>。
+        </p>
+      </div>
+
+      <div class="math-item">
+        <div class="math-title">⚡ 心算 3：0x5E / 0x5D 从哪来？（异或 0x20）</div>
+        <div class="math-formula">0x7E ⊕ 0x20 = 0x5E (7-2=5) &nbsp;|&nbsp; 0x7D ⊕ 0x20 = 0x5D (7-2=5)</div>
+        <p class="math-desc">
+          十六进制高位 <span class="code-inline">7</span>（0111）与 <span class="code-inline">2</span>（0010）异或得 <span class="code-inline">5</span>（0101）。接收端见到 <span class="code-inline">7D</span> 就丢弃它，并把下一字节再异或 <span class="code-inline">0x20</span>，立刻还原！
+        </p>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-top: 14px;">
+      <span>408 经典对比：PPP vs HDLC vs 以太网</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>对比维度</th>
+            <th>PPP</th>
+            <th>HDLC</th>
+            <th>以太网 (Ethernet)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>链路类型</strong></td>
+            <td>点对点全双工</td>
+            <td>点对点/多点</td>
+            <td>广播式/交换式局域网</td>
+          </tr>
+          <tr>
+            <td><strong>面向单位</strong></td>
+            <td><strong>面向字节</strong></td>
+            <td>面向比特</td>
+            <td>面向字节</td>
+          </tr>
+          <tr>
+            <td><strong>地址字段</strong></td>
+            <td>0xFF（<strong>无MAC</strong>）</td>
+            <td>站地址</td>
+            <td>6B 目的 + 6B 源 MAC</td>
+          </tr>
+          <tr>
+            <td><strong>透明传输</strong></td>
+            <td>字节填充 / 零比特</td>
+            <td>零比特填充</td>
+            <td>前导码 + 帧间最小间隔</td>
+          </tr>
+          <tr>
+            <td><strong>可靠性</strong></td>
+            <td><strong>不可靠</strong>（仅检错丢弃）</td>
+            <td>可靠（编号+确认）</td>
+            <td>不可靠（CRC检错丢弃）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE SANDBOX -->
+  <section class="card" id="sandbox-section">
+    <div class="section-title">
+      <span>🧪 交互实验台（实时填充与还原）</span>
+      <span class="badge badge-emerald">动手验证</span>
+    </div>
+
+    <div class="sub-toggle">
+      <button class="sub-btn active" id="sb-tab-hex" data-sb="hex">十六进制字节填充</button>
+      <button class="sub-btn" id="sb-tab-bit" data-sb="bit">零比特填充（5连1插0）</button>
+    </div>
+
+    <!-- Hex Sandbox -->
+    <div id="sb-panel-hex">
+      <div class="preset-row" id="hex-presets">
+        <button class="preset-btn active" data-val="7E 12 7D 7E">7E 12 7D 7E</button>
+        <button class="preset-btn" data-val="7E 45 7D 20">7E 45 7D 20</button>
+        <button class="preset-btn" data-val="7D 7D 03 7E">7D 7D 03 7E</button>
+        <button class="preset-btn" data-val="1A 7E 05 7D">1A 7E 05 7D</button>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="hex-input">
+          <span>输入原始信息字节（十六进制，空格分隔）</span>
+          <span id="hex-err" style="color:#e11d48;"></span>
+        </label>
+        <input class="sandbox-input" id="hex-input" type="text" value="7E 12 7D 7E" placeholder="例如：7E 12 7D 7E" autocomplete="off" spellcheck="false">
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="hex-ctrl-opt" checked>
+        <span>同时转义小于 <span class="code-inline">0x20</span> 的 ASCII 控制字符（如 03 → 7D 23）</span>
+      </label>
+
+      <div class="result-box">
+        <div class="result-label">
+          <span>① 发送端字节填充输出（橙色=转义符7D，红色=变换字节）</span>
+          <span id="hex-stuffed-len">0 B</span>
+        </div>
+        <div class="token-stream" id="hex-stuffed-out"></div>
+        <div class="stat-strip" id="hex-stats"></div>
+      </div>
+
+      <div class="result-box">
+        <div class="result-label">
+          <span>② 接收端去填充还原结果</span>
+          <span id="hex-verify-badge" class="badge badge-emerald">100% 一致</span>
+        </div>
+        <div class="token-stream" id="hex-restored-out"></div>
+      </div>
+    </div>
+
+    <!-- Bit Sandbox -->
+    <div id="sb-panel-bit" style="display: none;">
+      <div class="preset-row" id="bit-presets">
+        <button class="preset-btn active" data-val="011111110111110">011111110111110</button>
+        <button class="preset-btn" data-val="01111110111110">01111110111110</button>
+        <button class="preset-btn" data-val="1111111111">1111111111</button>
+        <button class="preset-btn" data-val="011110111110">011110111110</button>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label" for="bit-input">
+          <span>输入原始比特流（仅 0 和 1）</span>
+          <span id="bit-err" style="color:#e11d48;"></span>
+        </label>
+        <input class="sandbox-input" id="bit-input" type="text" value="011111110111110" placeholder="例如：011111110111110" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="result-box">
+        <div class="result-label">
+          <span>① 发送端零比特填充输出（红底白字 = 插入的 0）</span>
+          <span id="bit-stuffed-len">0 bit</span>
+        </div>
+        <div class="bit-stream" id="bit-stuffed-out"></div>
+        <div class="stat-strip" id="bit-stats"></div>
+      </div>
+
+      <div class="result-box">
+        <div class="result-label">
+          <span>② 接收端删除插入 0 后还原</span>
+          <span id="bit-verify-badge" class="badge badge-emerald">100% 一致</span>
+        </div>
+        <div class="bit-stream" id="bit-restored-out"></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* =========================================================
+     1. TAB SWITCHING
+     ========================================================= */
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  var tabPanels = {
+    frame: document.getElementById('panel-frame'),
+    trans: document.getElementById('panel-trans'),
+    fsm: document.getElementById('panel-fsm')
+  };
+
+  function stopAllTimers() {
+    stopTransPlay();
+    stopFsmPlay();
+  }
+
+  tabBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var target = btn.getAttribute('data-tab');
+      stopAllTimers();
+      tabBtns.forEach(function(b) {
+        var active = b.getAttribute('data-tab') === target;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      Object.keys(tabPanels).forEach(function(k) {
+        tabPanels[k].classList.toggle('active', k === target);
+      });
+    });
+  });
+
+  /* =========================================================
+     2. TAB 1: PPP FRAME INTERACTIVE INSPECTOR
+     ========================================================= */
+  var frameOrder = ['f1', 'addr', 'ctrl', 'proto', 'info', 'fcs', 'f2'];
+  var frameData = {
+    f1: {
+      title: '标志字段 F（帧头定界符，1 字节）',
+      badge: '固定 0x7E',
+      badgeClass: 'badge-rose',
+      x: 36,
+      shortLabel: '标志 F (0x7E)',
+      desc: '标志字段 F 固定为十六进制 0x7E（二进制 01111110），用于标识一个 PPP 帧的开始。',
+      points: [
+        '连续两帧之间可以只用一个 <span class="code-inline">0x7E</span> 分隔，也可以各自带首尾。',
+        '若信息部分恰好出现 <span class="code-inline">0x7E</span>，必须使用<strong>透明传输</strong>（字节填充或零比特填充）避免误判帧边界。'
+      ]
+    },
+    addr: {
+      title: '地址字段 A（1 字节）',
+      badge: '固定 0xFF',
+      badgeClass: 'badge-amber',
+      x: 85,
+      shortLabel: '地址 A (0xFF)',
+      desc: '固定为 0xFF（全 1 广播地址）。因为 PPP 运行在点对点链路上，两端唯一确定，实际上<strong>并不需要 MAC 地址</strong>。',
+      points: [
+        '保留该字段是为了与 HDLC 帧格式保持兼容。',
+        '408 常见陷阱：PPP 帧中<strong>没有</strong>源/目的 MAC 地址！'
+      ]
+    },
+    ctrl: {
+      title: '控制字段 C（1 字节）',
+      badge: '固定 0x03',
+      badgeClass: 'badge-amber',
+      x: 133,
+      shortLabel: '控制 C (0x03)',
+      desc: '固定为 0x03，表示无编号信息帧（UI 帧）。这意味着 PPP 默认<strong>不使用序号和确认机制</strong>。',
+      points: [
+        '不提供可靠传输，不进行滑动窗口流量控制与重传。',
+        '可靠传输（如丢包重传）留给传输层的 TCP 去完成，从而降低数据链路层开销。'
+      ]
+    },
+    proto: {
+      title: '协议字段（2 字节）',
+      badge: '多路复用关键',
+      badgeClass: 'badge-purple',
+      x: 192,
+      shortLabel: '协议字段 (2B)',
+      desc: '指明信息部分封装的是哪一种协议的数据，使 PPP 能够支持多种网络层协议以及自身的链路控制协议。',
+      points: [
+        '<span class="code-inline">0x0021</span>：信息部分是 <strong>IP 数据报</strong>。',
+        '<span class="code-inline">0xC021</span>：信息部分是 <strong>LCP（链路控制协议）</strong> 分组。',
+        '<span class="code-inline">0x8021</span>：信息部分是 <strong>NCP（网络控制协议）</strong> 分组。'
+      ]
+    },
+    info: {
+      title: '信息部分（变长，0 ~ 1500 字节）',
+      badge: 'MTU ≤ 1500B',
+      badgeClass: 'badge-blue',
+      x: 298,
+      shortLabel: '信息部分 (≤1500B)',
+      desc: '存放上层网络层分组（如 IP 数据报）或 LCP/NCP 控制报文，长度可变但上限（MTU）默认为 1500 字节。',
+      points: [
+        'PPP 是<strong>面向字节</strong>的协议，信息部分长度必须是整数字节。',
+        '发送前需对该部分执行透明传输处理，防止出现伪定界符 <span class="code-inline">0x7E</span>。'
+      ]
+    },
+    fcs: {
+      title: '帧检验序列 FCS（2 字节）',
+      badge: 'CRC 检错',
+      badgeClass: 'badge-emerald',
+      x: 402,
+      shortLabel: 'FCS 校验 (2B)',
+      desc: '使用循环冗余校验（CRC-16）对地址、控制、协议及信息部分进行差错检测。',
+      points: [
+        '<strong>只检错，不纠错</strong>：接收端校验出错时直接丢弃该帧，不请求重传。',
+        '注意：首尾两个 <span class="code-inline">0x7E</span> 标志字段不参与 FCS 校验计算。'
+      ]
+    },
+    f2: {
+      title: '标志字段 F（帧尾定界符，1 字节）',
+      badge: '固定 0x7E',
+      badgeClass: 'badge-rose',
+      x: 461,
+      shortLabel: '标志 F (0x7E)',
+      desc: '固定为 0x7E（01111110），标识本 PPP 帧的结束。',
+      points: [
+        '帧首部固定 5B（F+A+C+协议），帧尾部固定 3B（FCS+F），首尾总开销固定为 <strong>8 字节</strong>。',
+        '若信息部分为空，PPP 帧最短为 8 字节；满载 1500B 时未填充帧长为 1508 字节。'
+      ]
+    }
+  };
+
+  var currentFieldIdx = 3; // start at proto
+  var frameBtns = document.querySelectorAll('#frame-btn-grid .frame-field');
+  var frameSvgRects = document.querySelectorAll('#frame-svg-nodes rect');
+
+  function renderFrameField(fieldKey) {
+    var d = frameData[fieldKey];
+    if (!d) return;
+    currentFieldIdx = frameOrder.indexOf(fieldKey);
+
+    frameBtns.forEach(function(btn) {
+      btn.classList.toggle('selected', btn.getAttribute('data-field') === fieldKey);
+    });
+    frameSvgRects.forEach(function(r) {
+      var active = r.getAttribute('data-field') === fieldKey;
+      r.setAttribute('stroke-width', active ? '3' : '1.5');
+    });
+
+    document.getElementById('fd-title').textContent = d.title;
+    var badgeEl = document.getElementById('fd-badge');
+    badgeEl.textContent = d.badge;
+    badgeEl.className = 'badge ' + d.badgeClass;
+    document.getElementById('fd-desc').innerHTML = d.desc;
+    document.getElementById('fd-points').innerHTML = d.points.map(function(p) {
+      return '<li>' + p + '</li>';
+    }).join('');
+
+    document.getElementById('frame-pulse-ring').setAttribute('cx', d.x);
+    document.getElementById('frame-pulse-dot').setAttribute('cx', d.x);
+    var lbl = document.getElementById('frame-pulse-label');
+    lbl.setAttribute('x', Math.max(76, Math.min(424, d.x)));
+    lbl.textContent = '当前聚焦：' + d.shortLabel;
+  }
+
+  frameBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      renderFrameField(btn.getAttribute('data-field'));
+    });
+  });
+  frameSvgRects.forEach(function(r) {
+    r.addEventListener('click', function() {
+      renderFrameField(r.getAttribute('data-field'));
+    });
+  });
+  document.getElementById('frame-prev-btn').addEventListener('click', function() {
+    var nextIdx = (currentFieldIdx - 1 + frameOrder.length) % frameOrder.length;
+    renderFrameField(frameOrder[nextIdx]);
+  });
+  document.getElementById('frame-next-btn').addEventListener('click', function() {
+    var nextIdx = (currentFieldIdx + 1) % frameOrder.length;
+    renderFrameField(frameOrder[nextIdx]);
+  });
+
+  /* =========================================================
+     3. TAB 2: TRANSPARENT TRANSMISSION ANIMATION
+     ========================================================= */
+  var transMode = 'byte'; // 'byte' | 'bit'
+  var transStep = 0;
+  var transTimer = null;
+
+  // Byte stuffing steps for raw payload: 7E 45 7D 20
+  var byteRaw = ['7E', '45', '7D', '20'];
+  var byteSteps = [
+    {
+      phase: 'init', scanIdx: -1, stuffed: [], restored: [], dot: { x: 86, y: 50 },
+      title: '字节填充 · 准备扫描（异步传输）',
+      desc: '原始数据为 4 字节：7E 45 7D 20。注意其中混入了与帧定界符相同的 7E 和转义字符 7D！'
+    },
+    {
+      phase: 'send', scanIdx: 0, stuffed: [{ v: '7D', t: 'esc' }, { v: '5E', t: 'mod' }], restored: [], dot: { x: 102, y: 50 },
+      title: '发端扫描第 1 字节：0x7E → 0x7D 0x5E',
+      desc: '发现 0x7E（与帧定界符冲突）！插入转义符 0x7D，并将 7E 异或 0x20 变为 0x5E，输出 7D 5E。'
+    },
+    {
+      phase: 'send', scanIdx: 1, stuffed: [{ v: '7D', t: 'esc' }, { v: '5E', t: 'mod' }, { v: '45', t: 'norm' }], restored: [], dot: { x: 192, y: 50 },
+      title: '发端扫描第 2 字节：0x45 → 原样输出',
+      desc: '0x45 既不是 7E/7D，也不小于 0x20，直接原样送入链路，无需填充。'
+    },
+    {
+      phase: 'send', scanIdx: 2, stuffed: [{ v: '7D', t: 'esc' }, { v: '5E', t: 'mod' }, { v: '45', t: 'norm' }, { v: '7D', t: 'esc' }, { v: '5D', t: 'mod' }], restored: [], dot: { x: 282, y: 50 },
+      title: '发端扫描第 3 字节：0x7D → 0x7D 0x5D',
+      desc: '发现数据中本身含有转义符 0x7D！必须转义：先插 0x7D，再将 7D 异或 0x20 得 0x5D，输出 7D 5D。'
+    },
+    {
+      phase: 'send', scanIdx: 3, stuffed: [{ v: '7D', t: 'esc' }, { v: '5E', t: 'mod' }, { v: '45', t: 'norm' }, { v: '7D', t: 'esc' }, { v: '5D', t: 'mod' }, { v: '20', t: 'norm' }], restored: [], dot: { x: 372, y: 50 },
+      title: '发端扫描第 4 字节：0x20 → 原样输出',
+      desc: '0x20 是空格字符，不小于 0x20（仅 <0x20 的控制字符才需转义），因此原样输出！填充完成（共 6 字节）。'
+    },
+    {
+      phase: 'recv', scanIdx: 0, stuffed: [{ v: '7D', t: 'esc' }, { v: '5E', t: 'mod' }, { v: '45', t: 'norm' }, { v: '7D', t: 'esc' }, { v: '5D', t: 'mod' }, { v: '20', t: 'norm' }],
+      restored: ['7E'], recvHighlight: [0, 1], dot: { x: 112, y: 156 },
+      title: '收端还原 ①：遇到 7D 5E → 还原为 7E',
+      desc: '接收端读到 0x7D，立即丢弃它，并将紧随其后的 0x5E 异或 0x20，完美还原出 0x7E！'
+    },
+    {
+      phase: 'recv', scanIdx: 1, stuffed: [{ v: '7D', t: 'esc' }, { v: '5E', t: 'mod' }, { v: '45', t: 'norm' }, { v: '7D', t: 'esc' }, { v: '5D', t: 'mod' }, { v: '20', t: 'norm' }],
+      restored: ['7E', '45'], recvHighlight: [2], dot: { x: 214, y: 156 },
+      title: '收端还原 ②：普通字节 45 直接保留',
+      desc: '0x45 不是转义符，直接写入接收缓冲区。'
+    },
+    {
+      phase: 'recv', scanIdx: 2, stuffed: [{ v: '7D', t: 'esc' }, { v: '5E', t: 'mod' }, { v: '45', t: 'norm' }, { v: '7D', t: 'esc' }, { v: '5D', t: 'mod' }, { v: '20', t: 'norm' }],
+      restored: ['7E', '45', '7D'], recvHighlight: [3, 4], dot: { x: 300, y: 156 },
+      title: '收端还原 ③：遇到 7D 5D → 还原为 7D',
+      desc: '接收端丢弃 0x7D，并将 0x5D 异或 0x20 还原为原始数据中的 0x7D。'
+    },
+    {
+      phase: 'done', scanIdx: 3, stuffed: [{ v: '7D', t: 'esc' }, { v: '5E', t: 'mod' }, { v: '45', t: 'norm' }, { v: '7D', t: 'esc' }, { v: '5D', t: 'mod' }, { v: '20', t: 'norm' }],
+      restored: ['7E', '45', '7D', '20'], recvHighlight: [5], dot: { x: 372, y: 244 },
+      title: '收端还原完成：7E 45 7D 20（100% 无损）',
+      desc: '0x20 直接保留。最终还原结果与原始数据完全一致，实现了异步链路下的透明传输！'
+    }
+  ];
+
+  // Zero-bit stuffing steps for raw bits: 01111110111110 (14 bits)
+  var bitRaw = '01111110111110';
+  var bitSteps = [
+    {
+      phase: 'init', hiRaw: [], stuffed: [], restored: '', dot: { x: 70, y: 56 },
+      title: '零比特填充 · 准备扫描（同步 SONET/SDH）',
+      desc: '原始比特流共 14 位：01111110111110。内含伪定界符 01111110，硬件扫描器将实时监测「连续 5 个 1」。'
+    },
+    {
+      phase: 'send', hiRaw: [0, 1, 2, 3, 4, 5],
+      stuffed: [
+        { b: '0', t: 'n' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'ins' }
+      ],
+      restored: '', dot: { x: 185, y: 56 },
+      title: '发端扫描前 6 位：发现第 1 处「5 个连续 1」→ 立即插 0',
+      desc: '扫描到 0 11111 时，计数器满 5 个连续 1，硬件立刻在其后强行插入 1 个 0（红色高亮），打断 6 连 1！'
+    },
+    {
+      phase: 'send', hiRaw: [6, 7],
+      stuffed: [
+        { b: '0', t: 'n' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'ins' }, { b: '1', t: 'n' }, { b: '0', t: 'n' }
+      ],
+      restored: '', dot: { x: 256, y: 56 },
+      title: '发端继续扫描第 7~8 位：10 → 计数器清零',
+      desc: '接着输出原本的第 7 位 1 和第 8 位 0。遇到 0 后连续 1 计数器归零，继续向后扫描。'
+    },
+    {
+      phase: 'send', hiRaw: [8, 9, 10, 11, 12],
+      stuffed: [
+        { b: '0', t: 'n' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'ins' }, { b: '1', t: 'n' }, { b: '0', t: 'n' },
+        { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'ins' }
+      ],
+      restored: '', dot: { x: 376, y: 56 },
+      title: '发端扫描第 9~13 位：发现第 2 处「5 个连续 1」→ 再次插 0',
+      desc: '无论下一位是 0 还是 1，只要连续出现 5 个 1 就必须立刻插入 1 个 0！这里插入第 2 个 0。'
+    },
+    {
+      phase: 'send', hiRaw: [13],
+      stuffed: [
+        { b: '0', t: 'n' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'ins' }, { b: '1', t: 'n' }, { b: '0', t: 'n' },
+        { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'ins' }, { b: '0', t: 'n' }
+      ],
+      restored: '', dot: { x: 432, y: 56 },
+      title: '发端扫描末位 0 → 填充完成（14位 → 16位）',
+      desc: '输出最后 1 位 0。链路上实际传输 16 位，绝对不会出现 6 个连续 1（0x7E）。'
+    },
+    {
+      phase: 'recv', hiRaw: [],
+      stuffed: [
+        { b: '0', t: 'n' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'del' }, { b: '1', t: 'n' }, { b: '0', t: 'n' },
+        { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'ins' }, { b: '0', t: 'n' }
+      ],
+      restored: '01111110', dot: { x: 204, y: 156 },
+      title: '收端还原 ①：遇第 1 处 5 连 1 → 删掉紧随的 0',
+      desc: '接收端监测到 5 个连续 1 后，自动剔除紧跟其后的那个 0，前半段还原为 01111110。'
+    },
+    {
+      phase: 'done', hiRaw: [],
+      stuffed: [
+        { b: '0', t: 'n' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'del' }, { b: '1', t: 'n' }, { b: '0', t: 'n' },
+        { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' }, { b: '1', t: 'g' },
+        { b: '0', t: 'del' }, { b: '0', t: 'n' }
+      ],
+      restored: '01111110111110', dot: { x: 392, y: 244 },
+      title: '收端还原完成：01111110111110（14 位 100% 一致）',
+      desc: '剔除第 2 处 5 连 1 后的 0，保留末尾原本的 0，完整无损还原原始 14 位数据！'
+    }
+  ];
+
+  function renderTransSvg() {
+    var svg = document.getElementById('trans-svg');
+    var steps = transMode === 'byte' ? byteSteps : bitSteps;
+    var st = steps[transStep];
+    var html = '';
+
+    if (transMode === 'byte') {
+      // Background bands
+      html += '<rect x="10" y="10" width="480" height="78" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>';
+      html += '<text x="22" y="28" font-size="11" font-weight="800" fill="#475569">① 发送端原始数据（4 字节）</text>';
+
+      // Raw bytes
+      byteRaw.forEach(function(b, idx) {
+        var x = 64 + idx * 90;
+        var active = (st.phase === 'send' && st.scanIdx === idx);
+        var special = (b === '7E' || b === '7D');
+        var fill = active ? '#eff6ff' : (special ? '#fff1f2' : '#ffffff');
+        var stroke = active ? '#2563eb' : (special ? '#fda4af' : '#cbd5e1');
+        var sw = active ? '2.5' : '1.5';
+        html += '<rect x="' + x + '" y="38" width="76" height="38" rx="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+        html += '<text x="' + (x + 38) + '" y="62" text-anchor="middle" font-size="14" font-weight="800" font-family="monospace" fill="' + (special ? '#e11d48' : '#0f172a') + '">0x' + b + '</text>';
+      });
+
+      // Connector arrow down
+      html += '<line x1="250" y1="88" x2="250" y2="112" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 3"/>';
+      html += '<rect x="148" y="92" width="204" height="20" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>';
+      html += '<text x="250" y="106" text-anchor="middle" font-size="10.5" font-weight="800" fill="#2563eb">字节填充引擎：7E→7D 5E | 7D→7D 5D</text>';
+
+      // Channel stuffed band
+      html += '<rect x="10" y="116" width="480" height="78" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>';
+      html += '<text x="22" y="134" font-size="11" font-weight="800" fill="#475569">② 链路传输字节流（填充后最多 6 字节）</text>';
+
+      if (st.stuffed.length === 0) {
+        html += '<text x="250" y="168" text-anchor="middle" font-size="12" fill="#94a3b8">等待发送端扫描输出...</text>';
+      } else {
+        st.stuffed.forEach(function(item, idx) {
+          var x = 32 + idx * 74;
+          var hi = st.recvHighlight && st.recvHighlight.indexOf(idx) !== -1;
+          var fill = item.t === 'esc' ? '#fffbeb' : (item.t === 'mod' ? '#fff1f2' : '#ffffff');
+          var stroke = hi ? '#2563eb' : (item.t === 'esc' ? '#f59e0b' : (item.t === 'mod' ? '#f43f5e' : '#cbd5e1'));
+          var sw = hi ? '2.5' : '1.5';
+          var col = item.t === 'esc' ? '#d97706' : (item.t === 'mod' ? '#e11d48' : '#0f172a');
+          html += '<rect x="' + x + '" y="144" width="64" height="38" rx="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+          html += '<text x="' + (x + 32) + '" y="168" text-anchor="middle" font-size="13.5" font-weight="800" font-family="monospace" fill="' + col + '">' + item.v + '</text>';
+        });
+      }
+
+      // Connector arrow down
+      html += '<line x1="250" y1="194" x2="250" y2="216" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 3"/>';
+      html += '<rect x="148" y="196" width="204" height="20" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>';
+      html += '<text x="250" y="210" text-anchor="middle" font-size="10.5" font-weight="800" fill="#059669">接收端逆变换：删 7D，下字节 ⊕ 0x20</text>';
+
+      // Receiver restored band
+      html += '<rect x="10" y="218" width="480" height="60" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>';
+      html += '<text x="22" y="235" font-size="11" font-weight="800" fill="#475569">③ 接收端还原结果</text>';
+      if (st.restored.length === 0) {
+        html += '<text x="250" y="261" text-anchor="middle" font-size="12" fill="#94a3b8">等待接收端去填充...</text>';
+      } else {
+        st.restored.forEach(function(b, idx) {
+          var x = 64 + idx * 90;
+          html += '<rect x="' + x + '" y="241" width="76" height="30" rx="7" fill="#ecfdf5" stroke="#34d399" stroke-width="1.5"/>';
+          html += '<text x="' + (x + 38) + '" y="261" text-anchor="middle" font-size="13" font-weight="800" font-family="monospace" fill="#059669">0x' + b + '</text>';
+        });
+      }
+    } else {
+      // ZERO-BIT STUFFING SVG
+      html += '<rect x="10" y="10" width="480" height="78" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>';
+      html += '<text x="22" y="28" font-size="11" font-weight="800" fill="#475569">① 发送端原始比特流（14 bit）</text>';
+
+      for (var i = 0; i < bitRaw.length; i++) {
+        var bx = 36 + i * 31;
+        var isHi = st.hiRaw.indexOf(i) !== -1;
+        var bFill = isHi ? '#eff6ff' : '#ffffff';
+        var bStroke = isHi ? '#2563eb' : '#cbd5e1';
+        var bCol = isHi ? '#2563eb' : '#0f172a';
+        html += '<rect x="' + bx + '" y="40" width="27" height="34" rx="6" fill="' + bFill + '" stroke="' + bStroke + '" stroke-width="' + (isHi ? '2.2' : '1.2') + '"/>';
+        html += '<text x="' + (bx + 13.5) + '" y="62" text-anchor="middle" font-size="14" font-weight="800" font-family="monospace" fill="' + bCol + '">' + bitRaw[i] + '</text>';
+      }
+
+      // Engine pill
+      html += '<line x1="250" y1="88" x2="250" y2="112" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 3"/>';
+      html += '<rect x="136" y="92" width="228" height="20" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>';
+      html += '<text x="250" y="106" text-anchor="middle" font-size="10.5" font-weight="800" fill="#2563eb">零比特填充硬件：遇 5 个连续 1 立刻插 0</text>';
+
+      // Channel stuffed bits
+      html += '<rect x="10" y="116" width="480" height="78" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>';
+      html += '<text x="22" y="134" font-size="11" font-weight="800" fill="#475569">② 链路传输比特流（红底 = 插入的 0，灰虚线 = 收端已删）</text>';
+
+      if (st.stuffed.length === 0) {
+        html += '<text x="250" y="168" text-anchor="middle" font-size="12" fill="#94a3b8">等待发送端扫描输出...</text>';
+      } else {
+        st.stuffed.forEach(function(item, idx) {
+          var sx = 22 + idx * 28.5;
+          var sFill = '#ffffff';
+          var sStroke = '#cbd5e1';
+          var sCol = '#0f172a';
+          var dash = '';
+          if (item.t === 'g') { sFill = '#eff6ff'; sStroke = '#93c5fd'; sCol = '#2563eb'; }
+          if (item.t === 'ins') { sFill = '#e11d48'; sStroke = '#be123c'; sCol = '#ffffff'; }
+          if (item.t === 'del') { sFill = '#f1f5f9'; sStroke = '#94a3b8'; sCol = '#94a3b8'; dash = ' stroke-dasharray="3 2"'; }
+          html += '<rect x="' + sx + '" y="144" width="25" height="34" rx="6" fill="' + sFill + '" stroke="' + sStroke + '" stroke-width="1.5"' + dash + '/>';
+          html += '<text x="' + (sx + 12.5) + '" y="166" text-anchor="middle" font-size="13.5" font-weight="800" font-family="monospace" fill="' + sCol + '">' + item.b + '</text>';
+        });
+      }
+
+      // Receiver pill
+      html += '<line x1="250" y1="194" x2="250" y2="216" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 3"/>';
+      html += '<rect x="136" y="196" width="228" height="20" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>';
+      html += '<text x="250" y="210" text-anchor="middle" font-size="10.5" font-weight="800" fill="#059669">接收端去填充：遇 5 个连续 1 删后 1 个 0</text>';
+
+      // Restored bits
+      html += '<rect x="10" y="218" width="480" height="60" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>';
+      html += '<text x="22" y="235" font-size="11" font-weight="800" fill="#475569">③ 接收端还原结果</text>';
+      if (!st.restored) {
+        html += '<text x="250" y="261" text-anchor="middle" font-size="12" fill="#94a3b8">等待接收端删除插入的 0...</text>';
+      } else {
+        for (var j = 0; j < st.restored.length; j++) {
+          var rx = 36 + j * 31;
+          html += '<rect x="' + rx + '" y="241" width="27" height="29" rx="6" fill="#ecfdf5" stroke="#34d399" stroke-width="1.4"/>';
+          html += '<text x="' + (rx + 13.5) + '" y="260" text-anchor="middle" font-size="13.5" font-weight="800" font-family="monospace" fill="#059669">' + st.restored[j] + '</text>';
+        }
+      }
+    }
+
+    // Glowing pulse dot
+    html += '<circle cx="' + st.dot.x + '" cy="' + st.dot.y + '" r="8" fill="none" stroke="#2563eb" stroke-width="2.5" class="pulse-ring"/>';
+    html += '<circle cx="' + st.dot.x + '" cy="' + st.dot.y + '" r="5.5" fill="#2563eb"/>';
+
+    svg.innerHTML = html;
+
+    // Update narration
+    document.getElementById('trans-step-title').textContent = st.title;
+    document.getElementById('trans-step-counter').textContent = transStep + ' / ' + (steps.length - 1);
+    document.getElementById('trans-step-desc').textContent = st.desc;
+    document.getElementById('trans-prev').disabled = (transStep === 0);
+    document.getElementById('trans-next').disabled = (transStep === steps.length - 1);
+  }
+
+  function stopTransPlay() {
+    if (transTimer) {
+      clearInterval(transTimer);
+      transTimer = null;
+    }
+    var btn = document.getElementById('trans-play');
+    btn.textContent = '自动播放';
+    btn.classList.remove('playing');
+  }
+
+  document.getElementById('sub-btn-byte').addEventListener('click', function() {
+    stopTransPlay();
+    transMode = 'byte';
+    transStep = 0;
+    document.getElementById('sub-btn-byte').classList.add('active');
+    document.getElementById('sub-btn-bit').classList.remove('active');
+    renderTransSvg();
+  });
+
+  document.getElementById('sub-btn-bit').addEventListener('click', function() {
+    stopTransPlay();
+    transMode = 'bit';
+    transStep = 0;
+    document.getElementById('sub-btn-bit').classList.add('active');
+    document.getElementById('sub-btn-byte').classList.remove('active');
+    renderTransSvg();
+  });
+
+  document.getElementById('trans-prev').addEventListener('click', function() {
+    stopTransPlay();
+    if (transStep > 0) {
+      transStep--;
+      renderTransSvg();
+    }
+  });
+
+  document.getElementById('trans-next').addEventListener('click', function() {
+    stopTransPlay();
+    var steps = transMode === 'byte' ? byteSteps : bitSteps;
+    if (transStep < steps.length - 1) {
+      transStep++;
+      renderTransSvg();
+    }
+  });
+
+  document.getElementById('trans-reset').addEventListener('click', function() {
+    stopTransPlay();
+    transStep = 0;
+    renderTransSvg();
+  });
+
+  document.getElementById('trans-play').addEventListener('click', function() {
+    var steps = transMode === 'byte' ? byteSteps : bitSteps;
+    if (transTimer) {
+      stopTransPlay();
+      return;
+    }
+    if (transStep >= steps.length - 1) {
+      transStep = 0;
+      renderTransSvg();
+    }
+    var btn = document.getElementById('trans-play');
+    btn.textContent = '暂停';
+    btn.classList.add('playing');
+    transTimer = setInterval(function() {
+      if (transStep < steps.length - 1) {
+        transStep++;
+        renderTransSvg();
+      } else {
+        stopTransPlay();
+      }
+    }, 1500);
+  });
+
+  /* =========================================================
+     4. TAB 3: PPP STATE MACHINE
+     ========================================================= */
+  var fsmStates = [
+    {
+      idx: 0, x: 66, y: 52, edge: null,
+      title: '状态 ①：链路静止 (Dead)',
+      pkt: '物理层等待载波信号',
+      desc: '起始与最终状态，此时没有物理层连接。当物理层检测到载波（如拨号接通）后，状态立即跃迁至「链路建立」。'
+    },
+    {
+      idx: 1, x: 250, y: 52, edge: 'edge-0-1',
+      title: '状态 ②：链路建立 (Establish · LCP)',
+      pkt: 'LCP Configure-Request ⇄ Ack (0xC021)',
+      desc: '双方交换 LCP（链路控制协议，协议号 0xC021）分组，协商最大帧长 MTU、是否鉴别、是否压缩等链路参数。协商成功后进入「鉴别」。'
+    },
+    {
+      idx: 2, x: 431, y: 52, edge: 'edge-1-2',
+      title: '状态 ③：鉴别 (Authenticate · PAP/CHAP)',
+      pkt: 'PAP 账号密码 / CHAP 挑战握手认证',
+      desc: '可选阶段。使用 PAP（明文口令，两次握手）或更安全的 CHAP（挑战-应答哈希，三次握手）验证用户身份。失败则直接转入「终止」。'
+    },
+    {
+      idx: 3, x: 428, y: 164, edge: 'edge-2-3',
+      title: '状态 ④：网络层协议 (Network · NCP/IPCP)',
+      pkt: 'NCP/IPCP 动态分配临时 IP 地址 (0x8021)',
+      desc: '核心考点！通过 NCP（对 IPv4 即 IPCP，协议号 0x8021）协商网络层参数，由 ISP 路由器给用户主机动态分配一个临时的 IP 地址。'
+    },
+    {
+      idx: 4, x: 250, y: 164, edge: 'edge-3-4',
+      title: '状态 ⑤：链路打开 (Open)',
+      pkt: '全双工传输 IP 数据报 (0x0021)',
+      desc: '物理层、数据链路层和网络层均已就绪！此时链路正式用于双向传输上层 IP 数据报（协议号 0x0021）。'
+    },
+    {
+      idx: 5, x: 68, y: 164, edge: 'edge-4-5',
+      title: '状态 ⑥：链路终止 (Terminate)',
+      pkt: 'LCP Terminate-Request ⇄ Terminate-Ack',
+      desc: '通信结束、用户主动断开或鉴别失败时进入此状态。交换 LCP 终止分组释放链路，随后关闭物理层载波回到「静止」。'
+    }
+  ];
+
+  var fsmIdx = 0;
+  var fsmTimer = null;
+
+  function renderFsm() {
+    var st = fsmStates[fsmIdx];
+    for (var i = 0; i < fsmStates.length; i++) {
+      var rect = document.getElementById('node-rect-' + i);
+      var active = (i === fsmIdx);
+      var visited = (i < fsmIdx);
+      if (active) {
+        rect.setAttribute('fill', '#eff6ff');
+        rect.setAttribute('stroke', '#2563eb');
+        rect.setAttribute('stroke-width', '3');
+      } else if (visited) {
+        rect.setAttribute('fill', '#ecfdf5');
+        rect.setAttribute('stroke', '#34d399');
+        rect.setAttribute('stroke-width', '2');
+      } else {
+        rect.setAttribute('fill', '#f8fafc');
+        rect.setAttribute('stroke', '#94a3b8');
+        rect.setAttribute('stroke-width', '1.8');
+      }
+    }
+
+    var edgeIds = ['edge-0-1', 'edge-1-2', 'edge-2-3', 'edge-3-4', 'edge-4-5', 'edge-5-0'];
+    edgeIds.forEach(function(eid) {
+      var el = document.getElementById(eid);
+      var isAct = (eid === st.edge);
+      el.setAttribute('stroke', isAct ? '#2563eb' : '#cbd5e1');
+      el.setAttribute('stroke-width', isAct ? '3.2' : '2.2');
+      el.setAttribute('marker-end', isAct ? 'url(#arr-fsm-active)' : 'url(#arr-fsm)');
+    });
+
+    document.getElementById('fsm-pulse-ring').setAttribute('cx', st.x);
+    document.getElementById('fsm-pulse-ring').setAttribute('cy', st.y);
+    document.getElementById('fsm-pulse-dot').setAttribute('cx', st.x);
+    document.getElementById('fsm-pulse-dot').setAttribute('cy', st.y);
+    document.getElementById('fsm-pkt-label').textContent = st.pkt;
+
+    document.getElementById('fsm-step-title').textContent = st.title;
+    document.getElementById('fsm-step-counter').textContent = (fsmIdx + 1) + ' / ' + fsmStates.length;
+    document.getElementById('fsm-step-desc').textContent = st.desc;
+    document.getElementById('fsm-prev').disabled = (fsmIdx === 0);
+    document.getElementById('fsm-next').disabled = (fsmIdx === fsmStates.length - 1);
+  }
+
+  function stopFsmPlay() {
+    if (fsmTimer) {
+      clearInterval(fsmTimer);
+      fsmTimer = null;
+    }
+    var btn = document.getElementById('fsm-play');
+    btn.textContent = '自动播放';
+    btn.classList.remove('playing');
+  }
+
+  document.querySelectorAll('#fsm-nodes [data-state]').forEach(function(g) {
+    g.addEventListener('click', function() {
+      stopFsmPlay();
+      fsmIdx = parseInt(g.getAttribute('data-state'), 10);
+      renderFsm();
+    });
+  });
+
+  document.getElementById('fsm-prev').addEventListener('click', function() {
+    stopFsmPlay();
+    if (fsmIdx > 0) { fsmIdx--; renderFsm(); }
+  });
+  document.getElementById('fsm-next').addEventListener('click', function() {
+    stopFsmPlay();
+    if (fsmIdx < fsmStates.length - 1) { fsmIdx++; renderFsm(); }
+  });
+  document.getElementById('fsm-reset').addEventListener('click', function() {
+    stopFsmPlay();
+    fsmIdx = 0;
+    renderFsm();
+  });
+  document.getElementById('fsm-play').addEventListener('click', function() {
+    if (fsmTimer) {
+      stopFsmPlay();
+      return;
+    }
+    if (fsmIdx >= fsmStates.length - 1) {
+      fsmIdx = 0;
+      renderFsm();
+    }
+    var btn = document.getElementById('fsm-play');
+    btn.textContent = '暂停';
+    btn.classList.add('playing');
+    fsmTimer = setInterval(function() {
+      if (fsmIdx < fsmStates.length - 1) {
+        fsmIdx++;
+        renderFsm();
+      } else {
+        stopFsmPlay();
+      }
+    }, 1600);
+  });
+
+  /* =========================================================
+     5. INTERACTIVE SANDBOX (HEX BYTE STUFFING & ZERO-BIT)
+     ========================================================= */
+  var sbTabHex = document.getElementById('sb-tab-hex');
+  var sbTabBit = document.getElementById('sb-tab-bit');
+  var sbPanelHex = document.getElementById('sb-panel-hex');
+  var sbPanelBit = document.getElementById('sb-panel-bit');
+
+  sbTabHex.addEventListener('click', function() {
+    sbTabHex.classList.add('active');
+    sbTabBit.classList.remove('active');
+    sbPanelHex.style.display = 'block';
+    sbPanelBit.style.display = 'none';
+  });
+
+  sbTabBit.addEventListener('click', function() {
+    sbTabBit.classList.add('active');
+    sbTabHex.classList.remove('active');
+    sbPanelBit.style.display = 'block';
+    sbPanelHex.style.display = 'none';
+  });
+
+  function toHex2(n) {
+    return (n & 0xFF).toString(16).toUpperCase().padStart(2, '0');
+  }
+
+  function runHexSandbox() {
+    var rawText = document.getElementById('hex-input').value.trim();
+    var escapeCtrl = document.getElementById('hex-ctrl-opt').checked;
+    var errEl = document.getElementById('hex-err');
+    var stuffedOut = document.getElementById('hex-stuffed-out');
+    var restoredOut = document.getElementById('hex-restored-out');
+    var statsEl = document.getElementById('hex-stats');
+    var lenEl = document.getElementById('hex-stuffed-len');
+    var verifyEl = document.getElementById('hex-verify-badge');
+
+    if (!rawText) {
+      errEl.textContent = '请输入十六进制字节';
+      stuffedOut.innerHTML = '';
+      restoredOut.innerHTML = '';
+      statsEl.innerHTML = '';
+      lenEl.textContent = '0 B';
+      return;
+    }
+
+    var parts = rawText.replace(/0x/gi, '').split(/[\s,]+/).filter(Boolean);
+    var bytes = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (!/^[0-9a-fA-F]{1,2}$/.test(parts[i])) {
+        errEl.textContent = '非法字节: ' + parts[i];
+        return;
+      }
+      bytes.push(parseInt(parts[i], 16));
+    }
+    errEl.textContent = '';
+
+    // Stuff
+    var stuffedTokens = [];
+    var stuffedBytes = [];
+    var addedCount = 0;
+    bytes.forEach(function(b) {
+      var needEsc = (b === 0x7E || b === 0x7D || (escapeCtrl && b < 0x20));
+      if (needEsc) {
+        var mod = b ^ 0x20;
+        stuffedTokens.push('<span class="tok tok-esc">7D</span>');
+        stuffedTokens.push('<span class="tok tok-stuffed">' + toHex2(mod) + '</span>');
+        stuffedBytes.push(0x7D, mod);
+        addedCount++;
+      } else {
+        stuffedTokens.push('<span class="tok">' + toHex2(b) + '</span>');
+        stuffedBytes.push(b);
+      }
+    });
+
+    // Unstuff (receiver)
+    var restored = [];
+    for (var j = 0; j < stuffedBytes.length; j++) {
+      if (stuffedBytes[j] === 0x7D && j + 1 < stuffedBytes.length) {
+        restored.push(stuffedBytes[j + 1] ^ 0x20);
+        j++;
+      } else {
+        restored.push(stuffedBytes[j]);
+      }
+    }
+
+    var ok = (restored.length === bytes.length) && restored.every(function(v, idx) { return v === bytes[idx]; });
+    stuffedOut.innerHTML = stuffedTokens.join('');
+    restoredOut.innerHTML = restored.map(function(b) {
+      return '<span class="tok tok-ok">' + toHex2(b) + '</span>';
+    }).join('');
+
+    lenEl.textContent = stuffedBytes.length + ' B';
+    statsEl.innerHTML =
+      '<span class="stat-pill">原始 ' + bytes.length + ' B</span>' +
+      '<span class="stat-pill warn">新增转义 +' + addedCount + ' B</span>' +
+      '<span class="stat-pill good">含8B首尾总帧长 = ' + (stuffedBytes.length + 8) + ' B</span>';
+    verifyEl.textContent = ok ? '100% 一致' : '还原异常';
+  }
+
+  document.getElementById('hex-input').addEventListener('input', runHexSandbox);
+  document.getElementById('hex-ctrl-opt').addEventListener('change', runHexSandbox);
+  document.querySelectorAll('#hex-presets .preset-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#hex-presets .preset-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('hex-input').value = btn.getAttribute('data-val');
+      runHexSandbox();
+    });
+  });
+
+  function runBitSandbox() {
+    var raw = document.getElementById('bit-input').value.replace(/\s+/g, '');
+    var errEl = document.getElementById('bit-err');
+    var stuffedOut = document.getElementById('bit-stuffed-out');
+    var restoredOut = document.getElementById('bit-restored-out');
+    var statsEl = document.getElementById('bit-stats');
+    var lenEl = document.getElementById('bit-stuffed-len');
+    var verifyEl = document.getElementById('bit-verify-badge');
+
+    if (!raw) {
+      errEl.textContent = '请输入 0/1 比特流';
+      stuffedOut.innerHTML = '';
+      restoredOut.innerHTML = '';
+      statsEl.innerHTML = '';
+      lenEl.textContent = '0 bit';
+      return;
+    }
+    if (!/^[01]+$/.test(raw)) {
+      errEl.textContent = '仅允许输入 0 或 1';
+      return;
+    }
+    errEl.textContent = '';
+
+    // Zero-bit stuffing
+    var ones = 0;
+    var stuffedStr = '';
+    var htmlParts = [];
+    var inserted = 0;
+    var runBuf = '';
+
+    function flushRun() {
+      if (runBuf) {
+        htmlParts.push(runBuf);
+        runBuf = '';
+      }
+    }
+
+    for (var i = 0; i < raw.length; i++) {
+      var ch = raw[i];
+      stuffedStr += ch;
+      if (ch === '1') {
+        ones++;
+        runBuf += '1';
+        if (ones === 5) {
+          htmlParts.push('<span class="bit-one-group">11111</span>');
+          htmlParts.push('<span class="bit-ins-zero" title="插入的0">0</span>');
+          runBuf = '';
+          stuffedStr += '0';
+          ones = 0;
+          inserted++;
+        }
+      } else {
+        flushRun();
+        htmlParts.push('0');
+        ones = 0;
+      }
+    }
+    flushRun();
+
+    // Receiver unstuffing
+    var rOnes = 0;
+    var restored = '';
+    for (var j = 0; j < stuffedStr.length; j++) {
+      var c = stuffedStr[j];
+      restored += c;
+      if (c === '1') {
+        rOnes++;
+        if (rOnes === 5) {
+          // skip next stuffed '0'
+          if (j + 1 < stuffedStr.length && stuffedStr[j + 1] === '0') {
+            j++;
+          }
+          rOnes = 0;
+        }
+      } else {
+        rOnes = 0;
+      }
+    }
+
+    var ok = (restored === raw);
+    stuffedOut.innerHTML = htmlParts.join('');
+    restoredOut.textContent = restored;
+    lenEl.textContent = stuffedStr.length + ' bit';
+    statsEl.innerHTML =
+      '<span class="stat-pill">原始 ' + raw.length + ' bit</span>' +
+      '<span class="stat-pill warn">插入 +' + inserted + ' 个 0</span>' +
+      '<span class="stat-pill good">传输 ' + stuffedStr.length + ' bit</span>';
+    verifyEl.textContent = ok ? '100% 一致' : '还原异常';
+  }
+
+  document.getElementById('bit-input').addEventListener('input', runBitSandbox);
+  document.querySelectorAll('#bit-presets .preset-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('#bit-presets .preset-btn').forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('bit-input').value = btn.getAttribute('data-val');
+      runBitSandbox();
+    });
+  });
+
+  /* =========================================================
+     6. INITIALIZE
+     ========================================================= */
+  renderFrameField('proto');
+  renderTransSvg();
+  renderFsm();
+  runHexSandbox();
+  runBitSandbox();
+})();
+</script>
+</body>
+</html>

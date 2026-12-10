@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 20 个交互动画）
+## 在线直达链接（共 23 个交互动画）
 
 ### 数据结构 (`data-structures/` · 8 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -28,11 +28,14 @@
 - [RAID 6 双重校验（P+Q）全动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-6-dual-parity.html)
 - [IEEE 754 单精度浮点数编码交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/ieee754-floating-point.html)
 
-### 计算机网络 (`computer-networks/` · 4 个)
+### 计算机网络 (`computer-networks/` · 7 个)
 - [TCP 三次握手与四次挥手交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-handshake-and-teardown.html)
 - [停等、GBN 与 SR 滑动窗口交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/sliding-window-and-arq.html)
 - [TCP 拥塞控制（慢开始 / 拥塞避免 / 快重传 / 快恢复）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-congestion-control.html)
 - [IPv4 子网划分、CIDR 聚合与最长前缀匹配转发动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/ipv4-subnetting-and-lpm.html)
+- [五层协议数据封装解封装与帧结构交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/osi-tcpip-encapsulation.html)
+- [PPP 点对点协议（帧结构、透明传输与状态机）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/ppp-protocol-and-framing.html)
+- [路由选择协议 OSPF、RIP 与 BGP 工作原理交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/routing-protocols-rip-ospf-bgp.html)
 
 ## 命名规范
 - 所有目录和文件均采用 **小写英文 + 连字符 (`kebab-case`)**，避免中文和空格导致的 URL 转义问题，方便分享与长期维护。

@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>考研408 计算机网络：五层协议数据封装解封装与帧结构交互动画</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --card-2: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+
+      /* Layer colors */
+      --c-app: #2563eb;
+      --c-app-bg: #eff6ff;
+      --c-app-bd: #bfdbfe;
+
+      --c-trans: #0d9488;
+      --c-trans-bg: #f0fdfa;
+      --c-trans-bd: #99f6e4;
+
+      --c-net: #d97706;
+      --c-net-bg: #fffbeb;
+      --c-net-bd: #fde68a;
+
+      --c-link: #7c3aed;
+      --c-link-bg: #f5f3ff;
+      --c-link-bd: #ddd6fe;
+
+      --c-fcs: #e11d48;
+      --c-fcs-bg: #fff1f2;
+      --c-fcs-bd: #fecdd3;
+
+      --c-phy: #334155;
+      --c-phy-bg: #f1f5f9;
+      --c-phy-bd: #cbd5e1;
+
+      --c-pad: #64748b;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.55;
+      font-size: 15px;
+    }
+
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 14px 14px 36px;
+      background: var(--bg);
+    }
+
+    /* Header */
+    .hero {
+      padding: 14px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--c-app);
+      background: var(--c-app-bg);
+      border: 1px solid var(--c-app-bd);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 19px;
+      line-height: 1.35;
+      color: var(--text);
+      letter-spacing: -0.2px;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    /* Section Card */
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 10px;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Mode Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px 8px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+    }
+
+    /* SVG Stage */
+    .svg-wrap {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 6px 6px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    svg.arch-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .layer-box {
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { r: 8; opacity: 0.95; }
+      50% { r: 12; opacity: 0.45; }
+    }
+
+    .pulse-halo {
+      animation: pulseGlow 1.2s ease-in-out infinite;
+    }
+
+    /* Live PDU Growth Bar */
+    .pdu-panel {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .pdu-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pdu-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .pdu-name-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--c-app-bg);
+      color: var(--c-app);
+      border: 1px solid var(--c-app-bd);
+    }
+
+    .pdu-direction-hint {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pdu-track {
+      display: flex;
+      align-items: stretch;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 54px;
+      padding: 6px;
+      background: var(--card);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 10px;
+    }
+
+    .pdu-block {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      text-align: center;
+      min-width: 60px;
+      flex: 1 1 auto;
+      position: relative;
+      animation: popIn 0.28s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .pdu-block:active {
+      transform: scale(0.97);
+    }
+
+    .pdu-block.highlight-new {
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.28);
+    }
+
+    .pdu-block .blk-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      opacity: 0.9;
+    }
+
+    .pdu-block .blk-main {
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .pdu-block .blk-size {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.85;
+    }
+
+    .blk-app { background: var(--c-app-bg); border-color: var(--c-app-bd); color: #1d4ed8; }
+    .blk-trans { background: var(--c-trans-bg); border-color: var(--c-trans-bd); color: #0f766e; }
+    .blk-net { background: var(--c-net-bg); border-color: var(--c-net-bd); color: #b45309; }
+    .blk-link { background: var(--c-link-bg); border-color: var(--c-link-bd); color: #6d28d9; }
+    .blk-fcs { background: var(--c-fcs-bg); border-color: var(--c-fcs-bd); color: #be123c; }
+    .blk-phy { background: var(--c-phy-bg); border-color: var(--c-phy-bd); color: #1e293b; }
+
+    .bit-stream-box {
+      width: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      color: #0f172a;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    .bit-preamble {
+      color: #6d28d9;
+      font-weight: 700;
+    }
+
+    .pdu-tap-tip {
+      margin-top: 7px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Step Explanation */
+    .step-desc {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--c-app);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .step-desc-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-desc-body {
+      font-size: 13.5px;
+      color: var(--text-sub);
+      margin: 0;
+    }
+
+    /* Controls */
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      background: var(--card-2);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--c-app);
+      border-color: var(--c-app);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.primary:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    .ctrl-btn.playing {
+      background: #e11d48;
+      border-color: #e11d48;
+      color: #ffffff;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Layer Inspector Chips */
+    .inspector-chips {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .chip-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 9px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .chip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .chip-btn.active {
+      border-color: var(--text);
+      background: var(--text);
+      color: #ffffff;
+    }
+
+    .inspector-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      animation: popIn 0.2s ease;
+    }
+
+    .insp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .insp-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .insp-size {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--text-sub);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .field-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+
+    .field-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .field-item.fcs-item {
+      background: var(--c-fcs-bg);
+      border-color: var(--c-fcs-bd);
+    }
+
+    .field-name {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .field-len {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--c-app);
+      white-space: nowrap;
+    }
+
+    .fcs-item .field-len {
+      color: var(--c-fcs);
+    }
+
+    .field-note {
+      font-size: 11.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      line-height: 1.4;
+    }
+
+    .exam-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      color: #92400e;
+      line-height: 1.5;
+    }
+
+    .exam-box strong {
+      color: #78350f;
+    }
+
+    /* Mental Math Cards */
+    .math-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .math-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 12px;
+    }
+
+    .math-card-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .math-formula {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      color: #0f172a;
+      margin-bottom: 5px;
+      overflow-x: auto;
+    }
+
+    .math-note {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin: 0;
+    }
+
+    /* Sandbox */
+    .sandbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .proto-toggle {
+      display: inline-flex;
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .proto-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .proto-btn.active {
+      background: var(--c-trans);
+      color: #ffffff;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 4px;
+      border-radius: 9px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .preset-btn span {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .preset-btn.active {
+      border-color: var(--c-app);
+      background: var(--c-app-bg);
+      color: var(--c-app);
+    }
+
+    .slider-wrap {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .slider-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .num-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .num-input {
+      width: 78px;
+      padding: 4px 7px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 7px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+      background: #ffffff;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--c-app);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    /* Sandbox alerts */
+    .alert-strip {
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .alert-ok {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+    }
+
+    .alert-pad {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+    }
+
+    .alert-frag {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      color: #9f1239;
+    }
+
+    /* Proportional Frame Bar */
+    .prop-bar-wrap {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .prop-bar-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .prop-bar {
+      display: flex;
+      height: 22px;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+    }
+
+    .prop-seg {
+      height: 100%;
+      transition: width 0.25s ease;
+    }
+
+    .prop-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 7px;
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+    }
+
+    /* Sandbox Metrics Table */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .metric-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .metric-card.full {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .metric-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .metric-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 1px;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Hero -->
+    <header class="hero">
+      <div class="hero-badge">考研 408 · 计算机网络高频核心</div>
+      <h1>五层协议数据封装解封装与帧结构交互动画</h1>
+      <p>看清「哪些首部插在前面、唯一帧尾 FCS 插在后面」，点开任意层直查 408 必考字段与字节心算。</p>
+    </header>
+
+    <!-- Section 1: Animation Stage -->
+    <section class="section">
+      <div class="section-title">
+        <span>动态协议栈与封装演示</span>
+        <span class="section-sub" id="stepCounter">步骤 1 / 5</span>
+      </div>
+
+      <div class="mode-tabs">
+        <button class="mode-btn active" id="btnModeEncap" type="button">① 发送端逐层封装</button>
+        <button class="mode-btn" id="btnModeDecap" type="button">② 接收端逐层解封装</button>
+      </div>
+
+      <!-- Dynamic 5-Layer SVG -->
+      <div class="svg-wrap">
+        <svg class="arch-svg" viewBox="0 0 480 286" xmlns="http://www.w3.org/2000/svg" aria-label="五层协议栈动态封装解封装架构图">
+          <defs>
+            <marker id="arrowDown" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#2563eb" />
+            </marker>
+            <marker id="arrowUp" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#0d9488" />
+            </marker>
+          </defs>
+
+          <!-- Vertical Bus Rail -->
+          <line id="railLine" x1="38" y1="28" x2="38" y2="258" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" />
+          <line id="railActive" x1="38" y1="28" x2="38" y2="28" stroke="#2563eb" stroke-width="4" stroke-linecap="round" />
+
+          <!-- Direction Label on Left -->
+          <text id="dirLabel" x="38" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb">↓ 封装</text>
+
+          <!-- Layer 5: Application -->
+          <g class="layer-box" id="svgLayer0" data-layer="app">
+            <rect id="rectLayer0" x="66" y="14" width="398" height="44" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+            <text x="80" y="33" font-size="13" font-weight="800" fill="#1d4ed8">5. 应用层 Application</text>
+            <text x="80" y="49" font-size="11" font-weight="600" fill="#475569">HTTP / DNS / SMTP · 生成原始报文</text>
+            <rect x="364" y="24" width="88" height="24" rx="6" fill="#ffffff" stroke="#bfdbfe" stroke-width="1" />
+            <text x="408" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">PDU: 报文</text>
+          </g>
+
+          <!-- Layer 4: Transport -->
+          <g class="layer-box" id="svgLayer1" data-layer="tcp">
+            <rect id="rectLayer1" x="66" y="68" width="398" height="44" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="80" y="87" font-size="13" font-weight="800" fill="#0f766e">4. 传输层 Transport</text>
+            <text x="80" y="103" font-size="11" font-weight="600" fill="#475569">TCP(20B) / UDP(8B) · 前插端口号与序号</text>
+            <rect x="364" y="78" width="88" height="24" rx="6" fill="#ffffff" stroke="#99f6e4" stroke-width="1" />
+            <text x="408" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">PDU: 报文段</text>
+          </g>
+
+          <!-- Layer 3: Network -->
+          <g class="layer-box" id="svgLayer2" data-layer="ip">
+            <rect id="rectLayer2" x="66" y="122" width="398" height="44" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="80" y="141" font-size="13" font-weight="800" fill="#b45309">3. 网络层 Network</text>
+            <text x="80" y="157" font-size="11" font-weight="600" fill="#475569">IPv4(20B) · 前插源/目的 IP 与 TTL</text>
+            <rect x="364" y="132" width="88" height="24" rx="6" fill="#ffffff" stroke="#fde68a" stroke-width="1" />
+            <text x="408" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">PDU: 数据报</text>
+          </g>
+
+          <!-- Layer 2: Data Link -->
+          <g class="layer-box" id="svgLayer3" data-layer="eth">
+            <rect id="rectLayer3" x="66" y="176" width="398" height="44" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="80" y="195" font-size="13" font-weight="800" fill="#6d28d9">2. 数据链路层 Data Link</text>
+            <text x="80" y="211" font-size="11" font-weight="600" fill="#475569">前插 MAC 帧头(14B) + 唯一后追加 FCS 帧尾(4B)</text>
+            <rect x="364" y="186" width="88" height="24" rx="6" fill="#ffffff" stroke="#ddd6fe" stroke-width="1" />
+            <text x="408" y="202" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">PDU: 帧</text>
+          </g>
+
+          <!-- Layer 1: Physical -->
+          <g class="layer-box" id="svgLayer4" data-layer="eth">
+            <rect id="rectLayer4" x="66" y="230" width="398" height="44" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="80" y="249" font-size="13" font-weight="800" fill="#334155">1. 物理层 Physical</text>
+            <text x="80" y="265" font-size="11" font-weight="600" fill="#475569">前导码 7B + 定界符 1B + 0101 电/光比特流</text>
+            <rect x="364" y="240" width="88" height="24" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+            <text x="408" y="256" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">PDU: 比特</text>
+          </g>
+
+          <!-- Rail Nodes -->
+          <circle cx="38" cy="36" r="5" fill="#ffffff" stroke="#2563eb" stroke-width="2.5" id="node0" />
+          <circle cx="38" cy="90" r="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5" id="node1" />
+          <circle cx="38" cy="144" r="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5" id="node2" />
+          <circle cx="38" cy="198" r="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5" id="node3" />
+          <circle cx="38" cy="252" r="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5" id="node4" />
+
+          <!-- Animated Pulse Dot -->
+          <g id="pulseGroup" style="transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);">
+            <circle class="pulse-halo" cx="38" cy="36" r="10" fill="#2563eb" opacity="0.35" id="pulseHalo" />
+            <circle cx="38" cy="36" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="2" id="pulseCore" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Live Horizontal PDU Growth Bar -->
+      <div class="pdu-panel">
+        <div class="pdu-header-row">
+          <span class="pdu-title">实时 PDU 增长条（假设应用数据 = 100 B）</span>
+          <span class="pdu-name-badge" id="pduNameBadge">报文 · 100 B</span>
+        </div>
+        <div class="pdu-direction-hint">
+          <span>⬅️ 首部统一插在<strong>最前面</strong></span>
+          <span style="color:#be123c;font-weight:700;">FCS 帧尾唯一插在最后 ➡️</span>
+        </div>
+        <div class="pdu-track" id="pduTrack"></div>
+        <div class="pdu-tap-tip">👆 直接点击上方任意色块，即可展开该层的详细首部/帧尾字段！</div>
+      </div>
+
+      <!-- Step Explanation -->
+      <div class="step-desc" id="stepDescBox">
+        <div class="step-desc-title">
+          <span id="stepTitle">应用层：生成原始应用数据</span>
+          <span id="stepTag" style="font-size:12px;color:#2563eb;">+0 B</span>
+        </div>
+        <p class="step-desc-body" id="stepBody"></p>
+      </div>
+
+      <!-- Step Controls -->
+      <div class="controls">
+        <button class="ctrl-btn" id="btnPrev" type="button">上一步</button>
+        <button class="ctrl-btn primary" id="btnNext" type="button">下一步</button>
+        <button class="ctrl-btn" id="btnAuto" type="button">自动播放</button>
+        <button class="ctrl-btn" id="btnReset" type="button">重播</button>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive Layer Structure Inspector -->
+    <section class="section" id="inspectorSection">
+      <div class="section-title">
+        <span>各层首部与帧结构解剖</span>
+        <span class="section-sub">点选即看 408 考点</span>
+      </div>
+
+      <div class="inspector-chips">
+        <button class="chip-btn active" data-inspect="eth" id="chipEth" type="button">
+          <span class="chip-dot" style="background:#7c3aed;"></span>以太网帧头+FCS
+        </button>
+        <button class="chip-btn" data-inspect="ip" id="chipIp" type="button">
+          <span class="chip-dot" style="background:#d97706;"></span>IPv4 首部 20B
+        </button>
+        <button class="chip-btn" data-inspect="tcp" id="chipTcp" type="button">
+          <span class="chip-dot" style="background:#0d9488;"></span>TCP 首部 20B
+        </button>
+        <button class="chip-btn" data-inspect="app" id="chipApp" type="button">
+          <span class="chip-dot" style="background:#2563eb;"></span>应用层数据
+        </button>
+      </div>
+
+      <div class="inspector-card" id="inspectorCard"></div>
+    </section>
+
+    <!-- Section 3: Simple Integer Mental Math -->
+    <section class="section">
+      <div class="section-title">
+        <span>408 经典整数心算速记</span>
+        <span class="section-sub">必背三组数字</span>
+      </div>
+
+      <div class="math-list">
+        <div class="math-card">
+          <div class="math-card-title">① 标准逐层累加（应用数据 = 100 B）</div>
+          <div class="math-formula">100B (App) → +20 = 120B (TCP) → +20 = 140B (IP) → +14+4 = 158B (以太网帧)</div>
+          <p class="math-note">记口诀：<strong>TCP 加 20、IP 加 20、以太网前 14 后 4 共加 18</strong>。总开销 = 20+20+18 = 58 B。</p>
+        </div>
+
+        <div class="math-card">
+          <div class="math-card-title">② 最小帧长填充陷阱（应用数据 = 2 B）</div>
+          <div class="math-formula">2B (App) → 22B (TCP) → 42B (IP) &lt; 46B ⇒ 必须填充 4B → 14+46+4 = 64B</div>
+          <p class="math-note">以太网最小帧长 <strong>64 B</strong>（数据部分至少 46 B）。IP 层只有 42 B 时，链路层自动补 <strong>4 B 零填充</strong>！</p>
+        </div>
+
+        <div class="math-card">
+          <div class="math-card-title">③ MTU 与 MSS 黄金公式（最大不触发分片）</div>
+          <div class="math-formula">MTU = 1500B ⇒ MSS = 1500 - 20(IP) - 20(TCP) = 1460B；最大帧 = 1518B</div>
+          <p class="math-note">物理层还会加 <strong>8 B（7B 前导码 + 1B 定界符 SFD）</strong>，但 408 算帧长（64~1518 B）时<strong>不计入这 8 B</strong>。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Interactive Sandbox -->
+    <section class="section">
+      <div class="section-title">
+        <span>交互实验台：自定义载荷字节计算器</span>
+        <span class="section-sub">实时检测填充与分片</span>
+      </div>
+
+      <div class="sandbox-row">
+        <span style="font-size:13px;font-weight:700;color:#334155;">传输层协议：</span>
+        <div class="proto-toggle">
+          <button class="proto-btn active" id="protoTcp" type="button">TCP (20B)</button>
+          <button class="proto-btn" id="protoUdp" type="button">UDP (8B)</button>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" data-val="2" id="preset2" type="button">2 B<span>触发填充</span></button>
+        <button class="preset-btn active" data-val="100" id="preset100" type="button">100 B<span>经典例题</span></button>
+        <button class="preset-btn" data-val="1460" id="preset1460" type="button">1460 B<span>满载 MSS</span></button>
+        <button class="preset-btn" data-val="2000" id="preset2000" type="button">2000 B<span>触发分片</span></button>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-top">
+          <span class="slider-label">应用层载荷大小 (App Data)</span>
+          <div class="num-input-wrap">
+            <input class="num-input" id="payloadInput" type="number" min="1" max="4000" value="100" />
+            <span style="font-size:12.5px;font-weight:700;color:#475569;">B</span>
+          </div>
+        </div>
+        <input id="payloadSlider" type="range" min="1" max="4000" step="1" value="100" />
+      </div>
+
+      <!-- Status Alert -->
+      <div class="alert-strip alert-ok" id="sandboxAlert"></div>
+
+      <!-- Proportional Visual Bar -->
+      <div class="prop-bar-wrap">
+        <div class="prop-bar-title">
+          <span>单帧 / 总传输字节构成比例</span>
+          <span id="propEffLabel" style="color:#2563eb;">有效载荷比 63.3%</span>
+        </div>
+        <div class="prop-bar" id="propBar"></div>
+        <div class="prop-legend" id="propLegend"></div>
+      </div>
+
+      <!-- Calculated Metrics -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">4. 传输层 PDU</div>
+          <div class="metric-val" id="mTrans">120 B</div>
+          <div class="metric-sub" id="mTransSub">TCP 首部 20B + 数据 100B</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">3. 网络层 IP 数据报</div>
+          <div class="metric-val" id="mIp">140 B</div>
+          <div class="metric-sub" id="mIpSub">IP 首部 20B + 传输层 120B</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">2. 数据链路层帧长</div>
+          <div class="metric-val" id="mFrame">158 B</div>
+          <div class="metric-sub" id="mFrameSub">帧头 14B + 载荷 140B + FCS 4B</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">1. 物理层线上总字节</div>
+          <div class="metric-val" id="mPhy">166 B</div>
+          <div class="metric-sub" id="mPhySub">含 8B 前导码+SFD（共 1328 bit）</div>
+        </div>
+        <div class="metric-card full">
+          <div>
+            <div class="metric-label">有效载荷占比（应用数据 ÷ 以太网总帧长）</div>
+            <div class="metric-sub" id="mEffDetail">100 ÷ 158（含物理层前导码为 60.2%）</div>
+          </div>
+          <div class="metric-val" style="color:#2563eb;font-size:19px;" id="mEff">63.3%</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">考研 408 计算机网络交互复习卡 · 纯本地单文件零依赖</div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. State & Data Definitions
+      // ==========================================
+      var mode = 'encap'; // 'encap' | 'decap'
+      var stepIndex = 0;  // 0..4
+      var autoTimer = null;
+      var currentInspect = 'eth';
+      var sandboxProto = 'tcp'; // 'tcp' (20B) | 'udp' (8B)
+      var sandboxPayload = 100;
+
+      // Layer Y positions in SVG
+      var layerY = [36, 90, 144, 198, 252];
+      var layerColors = ['#2563eb', '#0d9488', '#d97706', '#7c3aed', '#334155'];
+      var layerBgColors = ['#eff6ff', '#f0fdfa', '#fffbeb', '#f5f3ff', '#f1f5f9'];
+
+      var encapSteps = [
+        {
+          layerIdx: 0,
+          pduName: '报文 (Message) · 100 B',
+          title: '应用层：生成原始应用数据',
+          tag: '原始数据 100 B',
+          color: '#2563eb',
+          body: '浏览器或应用程序生成 100 B 的应用层报文（如 HTTP 请求），准备向下交付给传输层。',
+          blocks: [
+            { cls: 'blk-app', tag: '原始载荷', main: '应用数据 Data', size: '100 B', inspect: 'app', isNew: true }
+          ]
+        },
+        {
+          layerIdx: 1,
+          pduName: '报文段 (Segment) · 120 B',
+          title: '传输层：前面插入 20B TCP 首部',
+          tag: '前插 +20 B',
+          color: '#0d9488',
+          body: 'TCP 在应用数据的【最前面】加上 20 B 首部，写入源/目的端口号、序号 seq、确认号 ack 与窗口 rwnd，封装为「报文段」。',
+          blocks: [
+            { cls: 'blk-trans', tag: '⬅ 前插首部', main: 'TCP 首部', size: '20 B', inspect: 'tcp', isNew: true },
+            { cls: 'blk-app', tag: '数据', main: 'Data', size: '100 B', inspect: 'app', isNew: false }
+          ]
+        },
+        {
+          layerIdx: 2,
+          pduName: 'IP 数据报 (Datagram) · 140 B',
+          title: '网络层：前面插入 20B IPv4 首部',
+          tag: '前插 +20 B',
+          color: '#d97706',
+          body: 'IP 协议在 TCP 报文段的【最前面】加上 20 B IPv4 首部，写入源/目的 IP 地址、TTL 与协议号（TCP=6），封装为「IP 数据报（分组）」。',
+          blocks: [
+            { cls: 'blk-net', tag: '⬅ 前插首部', main: 'IP 首部', size: '20 B', inspect: 'ip', isNew: true },
+            { cls: 'blk-trans', tag: '首部', main: 'TCP', size: '20 B', inspect: 'tcp', isNew: false },
+            { cls: 'blk-app', tag: '数据', main: 'Data', size: '100 B', inspect: 'app', isNew: false }
+          ]
+        },
+        {
+          layerIdx: 3,
+          pduName: '以太网帧 (Frame) · 158 B',
+          title: '数据链路层：前插 14B 帧头 + 后追加 4B FCS 帧尾！',
+          tag: '前+14B 后+4B',
+          color: '#7c3aed',
+          body: '以太网在【最前面】加上 14 B 帧头（目的 MAC、源 MAC、类型），并在【最后面】追加 4 B 的 FCS（CRC-32 校验码）。记住：只有数据链路层有帧尾！',
+          blocks: [
+            { cls: 'blk-link', tag: '⬅ 前插帧头', main: '以太网头', size: '14 B', inspect: 'eth', isNew: true },
+            { cls: 'blk-net', tag: '首部', main: 'IP', size: '20 B', inspect: 'ip', isNew: false },
+            { cls: 'blk-trans', tag: '首部', main: 'TCP', size: '20 B', inspect: 'tcp', isNew: false },
+            { cls: 'blk-app', tag: '数据', main: 'Data', size: '100 B', inspect: 'app', isNew: false },
+            { cls: 'blk-fcs', tag: '唯一后插 ➡', main: 'FCS 帧尾', size: '4 B', inspect: 'eth', isNew: true }
+          ]
+        },
+        {
+          layerIdx: 4,
+          pduName: '比特流 (Bits) · 166 B (1328 bit)',
+          title: '物理层：加 8B 前导码并转为 0101 比特流发送',
+          tag: '前导码 +8 B',
+          color: '#334155',
+          body: '物理层在帧的最前面加上 7 B 前导码 + 1 B 帧开始定界符（SFD，10101011）用于时钟同步，再编码为电/光信号送上信道。注意：这 8 B 不计入 64~1518 B 帧长！',
+          isBits: true
+        }
+      ];
+
+      var decapSteps = [
+        {
+          layerIdx: 4,
+          pduName: '比特流 (Bits) · 接收同步',
+          title: '物理层：接收电/光信号，剥离 8B 前导码',
+          tag: '剥离 -8 B',
+          color: '#334155',
+          body: '接收端网卡物理层通过 7 B 前导码完成时钟同步，识别 1 B 定界符（SFD）后将后续比特还原为以太网帧，上交数据链路层。',
+          isBits: true
+        },
+        {
+          layerIdx: 3,
+          pduName: '以太网帧 (Frame) · 158 B → 140 B',
+          title: '数据链路层：CRC 校验 FCS 帧尾，核对目的 MAC',
+          tag: '脱去 14B头 + 4B尾',
+          color: '#7c3aed',
+          body: '先用尾部 4 B FCS 做 CRC 差错检测（出错直接丢弃），再核对目的 MAC 是否为本机，确认后剥离帧头和帧尾，根据类型字段（0x0800）交给 IP 层。',
+          blocks: [
+            { cls: 'blk-link', tag: '✂ 剥离帧头', main: '以太网头', size: '14 B', inspect: 'eth', isNew: true },
+            { cls: 'blk-net', tag: '首部', main: 'IP', size: '20 B', inspect: 'ip', isNew: false },
+            { cls: 'blk-trans', tag: '首部', main: 'TCP', size: '20 B', inspect: 'tcp', isNew: false },
+            { cls: 'blk-app', tag: '数据', main: 'Data', size: '100 B', inspect: 'app', isNew: false },
+            { cls: 'blk-fcs', tag: '✂ 校验剥离', main: 'FCS 帧尾', size: '4 B', inspect: 'eth', isNew: true }
+          ]
+        },
+        {
+          layerIdx: 2,
+          pduName: 'IP 数据报 (Datagram) · 140 B → 120 B',
+          title: '网络层：检验 IP 首部，按协议字段上交 TCP',
+          tag: '脱去 20B 首部',
+          color: '#d97706',
+          body: '校验 IPv4 首部检验和并核对目的 IP，若是分片则先重组；随后剥离 20 B IP 首部，看到「协议 = 6」后上交给传输层 TCP。',
+          blocks: [
+            { cls: 'blk-net', tag: '✂ 剥离首部', main: 'IP 首部', size: '20 B', inspect: 'ip', isNew: true },
+            { cls: 'blk-trans', tag: '首部', main: 'TCP', size: '20 B', inspect: 'tcp', isNew: false },
+            { cls: 'blk-app', tag: '数据', main: 'Data', size: '100 B', inspect: 'app', isNew: false }
+          ]
+        },
+        {
+          layerIdx: 1,
+          pduName: '报文段 (Segment) · 120 B → 100 B',
+          title: '传输层：按序重组并按目的端口号分用',
+          tag: '脱去 20B 首部',
+          color: '#0d9488',
+          body: 'TCP 检验伪首部+首部+数据，按序号 seq 确认按序到达并回复 ACK，剥离 20 B TCP 首部后，依据「目的端口号」精准交付对应应用进程。',
+          blocks: [
+            { cls: 'blk-trans', tag: '✂ 剥离首部', main: 'TCP 首部', size: '20 B', inspect: 'tcp', isNew: true },
+            { cls: 'blk-app', tag: '数据', main: 'Data', size: '100 B', inspect: 'app', isNew: false }
+          ]
+        },
+        {
+          layerIdx: 0,
+          pduName: '报文 (Message) · 100 B',
+          title: '应用层：完整还原 100 B 原始应用数据！',
+          tag: '还原完成',
+          color: '#2563eb',
+          body: '目标进程拿到完整无误的 100 B 应用层报文，整个五层端到端封装与解封装过程圆满完成！',
+          blocks: [
+            { cls: 'blk-app', tag: '完整还原', main: '应用数据 Data', size: '100 B', inspect: 'app', isNew: true }
+          ]
+        }
+      ];
+
+      // Inspector Data
+      var inspectorData = {
+        eth: {
+          title: '以太网 V2 帧结构（数据链路层）',
+          size: '帧头 14B + 帧尾 4B = 18B',
+          fields: [
+            { name: '目的 MAC 地址', len: '6 B', note: '接收方网卡硬件地址，全 F 为广播帧' },
+            { name: '源 MAC 地址', len: '6 B', note: '发送方网卡硬件地址（逐跳改变！）' },
+            { name: '类型 (Type)', len: '2 B', note: '0x0800=IPv4，0x0806=ARP，区分上层协议' },
+            { name: '数据载荷 (Payload)', len: '46~1500 B', note: '即 IP 数据报；不足 46B 必须填零补齐' },
+            { name: 'FCS 帧检验序列（唯一帧尾！）', len: '4 B', note: '采用 CRC-32 循环冗余校验，仅检错不纠错，出错直接丢弃', isFcs: true, full: true }
+          ],
+          exam: '<strong>408 高频考点：</strong>① 以太网帧长范围 <strong>64 ~ 1518 B</strong>（不含物理层 7B 前导码 + 1B 定界符 SFD）；② 帧经过路由器转发时，<strong>源/目的 MAC 每跳都变</strong>，而源/目的 IP（无 NAT 时）保持不变。'
+        },
+        ip: {
+          title: 'IPv4 固定首部结构（网络层）',
+          size: '固定 20 B（最大 60 B）',
+          fields: [
+            { name: '版本 + 首部长度', len: '4b + 4b', note: '版本=4；首部长度单位为 4B，最小值 5 (20B)' },
+            { name: '总长度', len: '16 bit', note: '首部+数据总字节数，单位 1B，最大 65535B' },
+            { name: '标识 + 标志 + 片偏移', len: '16+3+13b', note: '分片三剑客！DF=1 禁分片，MF=1 有后续片；片偏移单位 8B' },
+            { name: '生存时间 TTL', len: '8 bit', note: '每经一台路由器减 1，减至 0 丢弃并回 ICMP 超时' },
+            { name: '协议 (Protocol)', len: '8 bit', note: '指明载荷交给谁：TCP=6，UDP=17，ICMP=1' },
+            { name: '首部检验和', len: '16 bit', note: '只检验 IP 首部！每跳因 TTL 变化都要重算' },
+            { name: '源 IP 地址 & 目的 IP 地址', len: '4B + 4B', note: '逻辑地址（点分十进制），决定端到端逻辑终点', full: true }
+          ],
+          exam: '<strong>408 必考单位口诀：</strong>「<strong>首 4 总 1 片 8</strong>」——首部长度单位 4B、总长度单位 1B、片偏移单位 8B！分片时除最后一片外，数据长度必须是 8B 的整数倍。'
+        },
+        tcp: {
+          title: 'TCP 固定首部结构（传输层）',
+          size: '固定 20 B（最大 60 B）',
+          fields: [
+            { name: '源端口 & 目的端口', len: '2B + 2B', note: '标识主机内进程，实现传输层复用与分用' },
+            { name: '序号 (seq)', len: '4 B', note: '本报文段所发数据第一个字节的编号' },
+            { name: '确认号 (ack)', len: '4 B', note: '期望收到对方下一个报文段的首字节序号（累积确认）' },
+            { name: '数据偏移 (首部长度)', len: '4 bit', note: '单位 4B，最小 5 (20B)，最大 15 (60B)' },
+            { name: '6 个核心标志位', len: '6 bit', note: 'SYN(同步)、ACK(确认)、FIN(终止)、RST、PSH、URG' },
+            { name: '窗口 (rwnd)', len: '2 B', note: '接收窗口大小，用于流量控制（告诉对方还能收多少）' },
+            { name: '检验和 & 紧急指针', len: '2B + 2B', note: '检验和覆盖：12B 伪首部 + TCP 首部 + 数据部分', full: true }
+          ],
+          exam: '<strong>408 高频考点：</strong>① UDP 首部仅 <strong>8 B</strong>（源端口、目的端口、长度、检验和各 2B）；② TCP 三次握手 SYN=1 与四次挥手 FIN=1 虽不携数据，但都要<strong>消耗 1 个序号</strong>。'
+        },
+        app: {
+          title: '应用层报文与常见默认端口',
+          size: '可变长度（载荷 Data）',
+          fields: [
+            { name: 'HTTP / HTTPS', len: 'TCP 80 / 443', note: '超文本传输协议，基于 TCP 面向连接' },
+            { name: 'DNS 域名解析', len: 'UDP 53', note: '短报文查询优先用 UDP 53（区域传送用 TCP）' },
+            { name: 'FTP 文件传输', len: 'TCP 21 / 20', note: '双连接：21 控制连接持续保持，20 数据连接按需建' },
+            { name: 'SMTP / POP3', len: 'TCP 25 / 110', note: 'SMTP 负责发邮件，POP3 负责拉取邮件' }
+          ],
+          exam: '<strong>408 高频考点：</strong>应用层数据本身没有固定长度限制，但在往下封装时，TCP 会按 <strong>MSS（通常 1460B）</strong>将大报文切分成多个报文段，避免在网络层触发 IP 分片。'
+        }
+      };
+
+      // ==========================================
+      // 2. DOM Elements
+      // ==========================================
+      var btnModeEncap = document.getElementById('btnModeEncap');
+      var btnModeDecap = document.getElementById('btnModeDecap');
+      var stepCounter = document.getElementById('stepCounter');
+      var dirLabel = document.getElementById('dirLabel');
+      var railActive = document.getElementById('railActive');
+      var pulseGroup = document.getElementById('pulseGroup');
+      var pulseHalo = document.getElementById('pulseHalo');
+      var pulseCore = document.getElementById('pulseCore');
+      var pduNameBadge = document.getElementById('pduNameBadge');
+      var pduTrack = document.getElementById('pduTrack');
+      var stepDescBox = document.getElementById('stepDescBox');
+      var stepTitle = document.getElementById('stepTitle');
+      var stepTag = document.getElementById('stepTag');
+      var stepBody = document.getElementById('stepBody');
+      var btnPrev = document.getElementById('btnPrev');
+      var btnNext = document.getElementById('btnNext');
+      var btnAuto = document.getElementById('btnAuto');
+      var btnReset = document.getElementById('btnReset');
+      var inspectorCard = document.getElementById('inspectorCard');
+      var inspectorSection = document.getElementById('inspectorSection');
+
+      // Sandbox elements
+      var protoTcp = document.getElementById('protoTcp');
+      var protoUdp = document.getElementById('protoUdp');
+      var payloadInput = document.getElementById('payloadInput');
+      var payloadSlider = document.getElementById('payloadSlider');
+      var sandboxAlert = document.getElementById('sandboxAlert');
+      var propBar = document.getElementById('propBar');
+      var propLegend = document.getElementById('propLegend');
+      var propEffLabel = document.getElementById('propEffLabel');
+      var mTrans = document.getElementById('mTrans');
+      var mTransSub = document.getElementById('mTransSub');
+      var mIp = document.getElementById('mIp');
+      var mIpSub = document.getElementById('mIpSub');
+      var mFrame = document.getElementById('mFrame');
+      var mFrameSub = document.getElementById('mFrameSub');
+      var mPhy = document.getElementById('mPhy');
+      var mPhySub = document.getElementById('mPhySub');
+      var mEff = document.getElementById('mEff');
+      var mEffDetail = document.getElementById('mEffDetail');
+
+      // ==========================================
+      // 3. Render Animation Stage
+      // ==========================================
+      function getSteps() {
+        return mode === 'encap' ? encapSteps : decapSteps;
+      }
+
+      function renderStage() {
+        var steps = getSteps();
+        var cur = steps[stepIndex];
+        var activeLayer = cur.layerIdx;
+
+        // Mode button state
+        btnModeEncap.classList.toggle('active', mode === 'encap');
+        btnModeDecap.classList.toggle('active', mode === 'decap');
+        stepCounter.textContent = '步骤 ' + (stepIndex + 1) + ' / ' + steps.length;
+
+        // Direction label & rail
+        if (mode === 'encap') {
+          dirLabel.textContent = '↓ 封装';
+          dirLabel.setAttribute('fill', '#2563eb');
+          railActive.setAttribute('y1', '28');
+          railActive.setAttribute('y2', String(layerY[activeLayer]));
+          railActive.setAttribute('stroke', cur.color);
+        } else {
+          dirLabel.textContent = '↑ 解封装';
+          dirLabel.setAttribute('fill', '#0d9488');
+          railActive.setAttribute('y1', '258');
+          railActive.setAttribute('y2', String(layerY[activeLayer]));
+          railActive.setAttribute('stroke', cur.color);
+        }
+
+        // Pulse dot transform relative to initial y=36
+        var dy = layerY[activeLayer] - 36;
+        pulseGroup.setAttribute('transform', 'translate(0,' + dy + ')');
+        pulseHalo.setAttribute('fill', cur.color);
+        pulseCore.setAttribute('fill', cur.color);
+
+        // Update 5 layer boxes and rail nodes
+        for (var i = 0; i < 5; i++) {
+          var rect = document.getElementById('rectLayer' + i);
+          var node = document.getElementById('node' + i);
+          var isActive = (i === activeLayer);
+          var isVisited = mode === 'encap' ? (i <= activeLayer) : (i >= activeLayer);
+
+          if (isActive) {
+            rect.setAttribute('fill', layerBgColors[i]);
+            rect.setAttribute('stroke', layerColors[i]);
+            rect.setAttribute('stroke-width', '2.4');
+            node.setAttribute('stroke', layerColors[i]);
+            node.setAttribute('fill', layerColors[i]);
+          } else if (isVisited) {
+            rect.setAttribute('fill', '#ffffff');
+            rect.setAttribute('stroke', layerColors[i]);
+            rect.setAttribute('stroke-width', '1.4');
+            node.setAttribute('stroke', layerColors[i]);
+            node.setAttribute('fill', '#ffffff');
+          } else {
+            rect.setAttribute('fill', '#f8fafc');
+            rect.setAttribute('stroke', '#cbd5e1');
+            rect.setAttribute('stroke-width', '1.2');
+            node.setAttribute('stroke', '#cbd5e1');
+            node.setAttribute('fill', '#ffffff');
+          }
+        }
+
+        // PDU Badge & Track
+        pduNameBadge.textContent = cur.pduName;
+        pduNameBadge.style.color = cur.color;
+        pduNameBadge.style.borderColor = cur.color;
+        pduNameBadge.style.background = layerBgColors[activeLayer];
+
+        pduTrack.innerHTML = '';
+        if (cur.isBits) {
+          var bitBox = document.createElement('div');
+          bitBox.className = 'bit-stream-box';
+          bitBox.innerHTML =
+            '<span class="bit-preamble">[前导码 7B: 10101010… + SFD 1B: 10101011]</span> ' +
+            '<span>01100101 11010010 00101100 10110001 01001110 … (共 158 B 帧 = 1264 bit)</span>';
+          bitBox.addEventListener('click', function () {
+            selectInspector('eth', true);
+          });
+          pduTrack.appendChild(bitBox);
+        } else {
+          cur.blocks.forEach(function (blk) {
+            var div = document.createElement('div');
+            div.className = 'pdu-block ' + blk.cls + (blk.isNew ? ' highlight-new' : '');
+            div.innerHTML =
+              '<span class="blk-tag">' + blk.tag + '</span>' +
+              '<span class="blk-main">' + blk.main + '</span>' +
+              '<span class="blk-size">' + blk.size + '</span>';
+            div.addEventListener('click', function () {
+              selectInspector(blk.inspect, true);
+            });
+            pduTrack.appendChild(div);
+          });
+        }
+
+        // Step Description
+        stepDescBox.style.borderLeftColor = cur.color;
+        stepTitle.textContent = cur.title;
+        stepTag.textContent = cur.tag;
+        stepTag.style.color = cur.color;
+        stepBody.textContent = cur.body;
+
+        // Controls
+        btnPrev.disabled = (stepIndex === 0);
+        btnNext.disabled = (stepIndex === steps.length - 1);
+      }
+
+      function stopAuto() {
+        if (autoTimer !== null) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          btnAuto.textContent = '自动播放';
+          btnAuto.classList.remove('playing');
+        }
+      }
+
+      function toggleAuto() {
+        if (autoTimer !== null) {
+          stopAuto();
+          return;
+        }
+        var steps = getSteps();
+        if (stepIndex >= steps.length - 1) {
+          stepIndex = 0;
+          renderStage();
+        }
+        btnAuto.textContent = '暂停播放';
+        btnAuto.classList.add('playing');
+        autoTimer = setInterval(function () {
+          if (stepIndex < steps.length - 1) {
+            stepIndex++;
+            renderStage();
+          } else {
+            stopAuto();
+          }
+        }, 1600);
+      }
+
+      // ==========================================
+      // 4. Layer Inspector
+      // ==========================================
+      function selectInspector(key, scrollIntoView) {
+        currentInspect = key;
+        var chips = document.querySelectorAll('.chip-btn');
+        chips.forEach(function (c) {
+          c.classList.toggle('active', c.getAttribute('data-inspect') === key);
+        });
+
+        var info = inspectorData[key];
+        var fieldsHtml = info.fields.map(function (f) {
+          var cls = 'field-item' + (f.full ? ' full' : '') + (f.isFcs ? ' fcs-item' : '');
+          return (
+            '<div class="' + cls + '">' +
+              '<div class="field-name"><span>' + f.name + '</span><span class="field-len">' + f.len + '</span></div>' +
+              '<div class="field-note">' + f.note + '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        inspectorCard.innerHTML =
+          '<div class="insp-head">' +
+            '<span class="insp-title">' + info.title + '</span>' +
+            '<span class="insp-size">' + info.size + '</span>' +
+          '</div>' +
+          '<div class="field-grid">' + fieldsHtml + '</div>' +
+          '<div class="exam-box">' + info.exam + '</div>';
+
+        if (scrollIntoView) {
+          inspectorSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+
+      // ==========================================
+      // 5. Interactive Sandbox
+      // ==========================================
+      function updateSandbox() {
+        var data = Math.max(1, Math.min(4000, parseInt(sandboxPayload, 10) || 1));
+        sandboxPayload = data;
+        payloadInput.value = String(data);
+        payloadSlider.value = String(data);
+
+        // Update preset active styles
+        var presets = document.querySelectorAll('.preset-btn');
+        presets.forEach(function (btn) {
+          btn.classList.toggle('active', parseInt(btn.getAttribute('data-val'), 10) === data);
+        });
+
+        var transHdr = (sandboxProto === 'tcp') ? 20 : 8;
+        var transName = (sandboxProto === 'tcp') ? 'TCP' : 'UDP';
+        var ipHdr = 20;
+        var ethHdr = 14;
+        var fcs = 4;
+        var preamble = 8;
+        var mtu = 1500;
+        var mss = mtu - ipHdr - transHdr; // 1460 for TCP, 1472 for UDP
+
+        var transSize = data + transHdr;
+        var ipSize = transSize + ipHdr;
+
+        var padding = 0;
+        var frameCount = 1;
+        var totalFrameBytes = 0;
+        var totalPhyBytes = 0;
+        var alertCls = 'alert-ok';
+        var alertText = '';
+
+        if (ipSize < 46) {
+          // Padding triggered
+          padding = 46 - ipSize;
+          totalFrameBytes = ethHdr + 46 + fcs; // 64
+          totalPhyBytes = totalFrameBytes + preamble;
+          alertCls = 'alert-pad';
+          alertText =
+            '⚠️ 触发以太网最小帧长填充！IP 数据报仅 ' + ipSize + ' B < 46 B，数据链路层自动填充 ' +
+            padding + ' B 零字节至 46 B，最终构成最小合法帧 64 B。';
+        } else if (ipSize <= mtu) {
+          // Normal single frame
+          totalFrameBytes = ethHdr + ipSize + fcs;
+          totalPhyBytes = totalFrameBytes + preamble;
+          alertCls = 'alert-ok';
+          alertText =
+            '✅ 正常单帧发送（46 B ≤ IP 数据报 ' + ipSize + ' B ≤ MTU 1500 B）：无需填充，也无需分片！' +
+            (data === mss ? '（刚好达到最大不触发分片载荷 ' + mss + ' B！）' : '');
+        } else {
+          // Exceeds MTU 1500B
+          if (sandboxProto === 'tcp') {
+            // TCP segments by MSS (1460B)
+            frameCount = Math.ceil(data / mss);
+            var lastData = data - (frameCount - 1) * mss;
+            var lastIp = lastData + transHdr + ipHdr;
+            var lastPad = lastIp < 46 ? (46 - lastIp) : 0;
+            padding = lastPad;
+            var fullFrameBytes = ethHdr + mtu + fcs; // 1518
+            var lastFrameBytes = ethHdr + (lastIp + lastPad) + fcs;
+            totalFrameBytes = (frameCount - 1) * fullFrameBytes + lastFrameBytes;
+            totalPhyBytes = totalFrameBytes + frameCount * preamble;
+            alertCls = 'alert-frag';
+            alertText =
+              '🚨 超过以太网 MTU (1500 B)！TCP 将按 MSS=' + mss + ' B 拆分为 ' + frameCount +
+              ' 个报文段发送（前 ' + (frameCount - 1) + ' 帧各 1518 B，末帧载荷 ' + lastData +
+              ' B → 帧长 ' + lastFrameBytes + ' B' + (lastPad > 0 ? '，含 ' + lastPad + ' B 填充' : '') + '）。';
+          } else {
+            // UDP triggers IP fragmentation (max IP payload per fragment must be multiple of 8: 1480B)
+            var maxFragPayload = 1480; // floor((1500-20)/8)*8
+            frameCount = Math.ceil(transSize / maxFragPayload);
+            var lastFragPayload = transSize - (frameCount - 1) * maxFragPayload;
+            var lastFragIp = ipHdr + lastFragPayload;
+            var lastFragPad = lastFragIp < 46 ? (46 - lastFragIp) : 0;
+            padding = lastFragPad;
+            var fullUdpFrame = ethHdr + (ipHdr + maxFragPayload) + fcs; // 1518
+            var lastUdpFrame = ethHdr + (lastFragIp + lastFragPad) + fcs;
+            totalFrameBytes = (frameCount - 1) * fullUdpFrame + lastUdpFrame;
+            totalPhyBytes = totalFrameBytes + frameCount * preamble;
+            alertCls = 'alert-frag';
+            alertText =
+              '🚨 超过以太网 MTU (1500 B)！UDP 触发网络层 IP 分片（每片数据须为 8B 整数倍，最大 1480 B），共拆分为 ' +
+              frameCount + ' 片（前 ' + (frameCount - 1) + ' 帧各 1518 B，末帧 ' + lastUdpFrame + ' B）。';
+          }
+        }
+
+        sandboxAlert.className = 'alert-strip ' + alertCls;
+        sandboxAlert.textContent = alertText;
+
+        // Metrics
+        mTrans.textContent = transSize + ' B';
+        mTransSub.textContent = transName + ' 首部 ' + transHdr + 'B + 数据 ' + data + 'B';
+
+        mIp.textContent = ipSize + ' B';
+        mIpSub.textContent = 'IP 首部 20B + ' + transName + ' ' + transSize + 'B' + (frameCount > 1 ? '（拆 ' + frameCount + ' 帧）' : '');
+
+        mFrame.textContent = totalFrameBytes + ' B';
+        if (frameCount === 1) {
+          mFrameSub.textContent = '帧头 14B + IP ' + ipSize + 'B' + (padding > 0 ? ' + 填充 ' + padding + 'B' : '') + ' + FCS 4B';
+        } else {
+          mFrameSub.textContent = '共 ' + frameCount + ' 帧累计总帧长（含 ' + frameCount + ' 组帧头/FCS）';
+        }
+
+        mPhy.textContent = totalPhyBytes + ' B';
+        mPhySub.textContent = '含 ' + (frameCount * preamble) + 'B 前导码（共 ' + (totalPhyBytes * 8) + ' bit）';
+
+        var effFrame = (data / totalFrameBytes) * 100;
+        var effPhy = (data / totalPhyBytes) * 100;
+        mEff.textContent = effFrame.toFixed(1) + '%';
+        mEffDetail.textContent = data + ' ÷ ' + totalFrameBytes + '（含物理层前导码为 ' + effPhy.toFixed(1) + '%）';
+        propEffLabel.textContent = '有效载荷比 ' + effFrame.toFixed(1) + '%';
+
+        // Proportional visual bar (based on totalFrameBytes)
+        var totalEthHdr = frameCount * ethHdr;
+        var totalIpHdr = frameCount * ipHdr;
+        var totalTransHdr = (sandboxProto === 'tcp') ? (frameCount * transHdr) : transHdr;
+        var totalFcs = frameCount * fcs;
+
+        var segments = [
+          { name: '以太网头', bytes: totalEthHdr, color: '#7c3aed' },
+          { name: 'IP首部', bytes: totalIpHdr, color: '#d97706' },
+          { name: transName + '首部', bytes: totalTransHdr, color: '#0d9488' },
+          { name: '应用数据', bytes: data, color: '#2563eb' }
+        ];
+        if (padding > 0) {
+          segments.push({ name: '零填充', bytes: padding, color: '#94a3b8' });
+        }
+        segments.push({ name: 'FCS帧尾', bytes: totalFcs, color: '#e11d48' });
+
+        propBar.innerHTML = segments.map(function (s) {
+          var pct = (s.bytes / totalFrameBytes) * 100;
+          return '<div class="prop-seg" style="width:' + pct.toFixed(2) + '%;background:' + s.color + ';" title="' + s.name + ' ' + s.bytes + 'B"></div>';
+        }).join('');
+
+        propLegend.innerHTML = segments.map(function (s) {
+          return '<span class="legend-item"><span class="legend-swatch" style="background:' + s.color + ';"></span>' + s.name + ' ' + s.bytes + 'B</span>';
+        }).join('');
+      }
+
+      // ==========================================
+      // 6. Event Bindings
+      // ==========================================
+      btnModeEncap.addEventListener('click', function () {
+        stopAuto();
+        mode = 'encap';
+        stepIndex = 0;
+        renderStage();
+      });
+
+      btnModeDecap.addEventListener('click', function () {
+        stopAuto();
+        mode = 'decap';
+        stepIndex = 0;
+        renderStage();
+      });
+
+      btnPrev.addEventListener('click', function () {
+        stopAuto();
+        if (stepIndex > 0) {
+          stepIndex--;
+          renderStage();
+        }
+      });
+
+      btnNext.addEventListener('click', function () {
+        stopAuto();
+        if (stepIndex < getSteps().length - 1) {
+          stepIndex++;
+          renderStage();
+        }
+      });
+
+      btnAuto.addEventListener('click', toggleAuto);
+
+      btnReset.addEventListener('click', function () {
+        stopAuto();
+        stepIndex = 0;
+        renderStage();
+      });
+
+      // Clicking SVG layers opens inspector or jumps
+      for (var k = 0; k < 5; k++) {
+        (function (idx) {
+          var g = document.getElementById('svgLayer' + idx);
+          g.addEventListener('click', function () {
+            var target = g.getAttribute('data-layer');
+            selectInspector(target, false);
+          });
+        })(k);
+      }
+
+      // Inspector chips
+      document.querySelectorAll('.chip-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectInspector(btn.getAttribute('data-inspect'), false);
+        });
+      });
+
+      // Sandbox controls
+      protoTcp.addEventListener('click', function () {
+        sandboxProto = 'tcp';
+        protoTcp.classList.add('active');
+        protoUdp.classList.remove('active');
+        updateSandbox();
+      });
+
+      protoUdp.addEventListener('click', function () {
+        sandboxProto = 'udp';
+        protoUdp.classList.add('active');
+        protoTcp.classList.remove('active');
+        updateSandbox();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          sandboxPayload = parseInt(btn.getAttribute('data-val'), 10);
+          updateSandbox();
+        });
+      });
+
+      payloadSlider.addEventListener('input', function () {
+        sandboxPayload = parseInt(payloadSlider.value, 10);
+        updateSandbox();
+      });
+
+      payloadInput.addEventListener('change', function () {
+        sandboxPayload = parseInt(payloadInput.value, 10) || 1;
+        updateSandbox();
+      });
+
+      // ==========================================
+      // 7. Initial Render
+      // ==========================================
+      renderStage();
+      selectInspector('eth', false);
+      updateSandbox();
+    })();
+  </script>
+</body>
+</html>
