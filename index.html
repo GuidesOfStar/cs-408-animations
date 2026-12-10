@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>CS 408 交互式动画图解库</title>
   <style>
     :root {
@@ -16,75 +16,169 @@
       --accent-os: #7c3aed;
       --accent-co: #ea580c;
       --accent-cn: #059669;
+      --amber: #d97706;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
       background: #ffffff;
       color: var(--text);
       min-height: 100vh;
-      line-height: 1.6;
-      padding: 2.5rem 1.25rem 4rem;
+      line-height: 1.55;
+      padding-bottom: 4.5rem;
     }
 
-    .container {
+    /* Header */
+    .hero {
       max-width: 1040px;
       margin: 0 auto;
+      padding: 1.5rem 1rem 0.85rem;
     }
 
-    header {
-      text-align: center;
-      margin-bottom: 2.5rem;
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.45rem;
     }
 
     .badge {
-      display: inline-block;
-      padding: 0.25rem 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.22rem 0.7rem;
       border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
+      font-size: 0.76rem;
+      font-weight: 700;
       background: #eff6ff;
       color: #0369a1;
       border: 1px solid #bae6fd;
-      margin-bottom: 0.9rem;
+    }
+
+    .progress-pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #047857;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 0.22rem 0.7rem;
+      border-radius: 999px;
     }
 
     h1 {
-      font-size: clamp(1.8rem, 4vw, 2.5rem);
+      font-size: clamp(1.35rem, 4.2vw, 2rem);
       font-weight: 800;
       letter-spacing: -0.02em;
-      margin-bottom: 0.6rem;
       color: #0f172a;
+      margin-bottom: 0.3rem;
     }
 
     .subtitle {
       color: var(--muted);
-      font-size: 1rem;
-      max-width: 620px;
-      margin: 0 auto 1.5rem;
+      font-size: 0.88rem;
     }
+
+    /* Sticky Toolbar */
+    .toolbar-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.65rem 1rem 0.7rem;
+    }
+
+    .toolbar {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 0.85rem;
+      font-size: 0.95rem;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    #searchInput {
+      width: 100%;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 0.62rem 2.4rem 0.62rem 2.35rem;
+      font-size: 0.92rem;
+      color: #0f172a;
+      background: #f8fafc;
+      transition: all 0.15s ease;
+    }
+
+    #searchInput:focus {
+      outline: none;
+      border-color: var(--accent-ds);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 0.6rem;
+      border: none;
+      background: #e2e8f0;
+      color: #475569;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clear-btn.show { display: inline-flex; }
 
     .tabs {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0.6rem;
-      margin-bottom: 2.25rem;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
     }
+    .tabs::-webkit-scrollbar { display: none; }
 
     .tab {
+      flex: none;
       background: #ffffff;
       color: #475569;
       border: 1px solid #cbd5e1;
-      padding: 0.5rem 1rem;
+      padding: 0.4rem 0.82rem;
       border-radius: 999px;
-      font-size: 0.9rem;
-      font-weight: 600;
+      font-size: 0.83rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: all 0.15s ease;
+      white-space: nowrap;
     }
 
     .tab:hover {
@@ -99,695 +193,584 @@
       border-color: #0f172a;
     }
 
-    .category-section {
-      margin-bottom: 2.25rem;
+    /* Main Container */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 1rem 1rem 0;
     }
 
-    .category-section.hidden {
+    /* Quick Recent Bar */
+    .recent-bar {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.7rem 0.9rem;
+      margin-bottom: 1.15rem;
       display: none;
     }
+    .recent-bar.show { display: block; }
+    .recent-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 0.45rem;
+    }
+    .recent-chips {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .recent-chips::-webkit-scrollbar { display: none; }
+    .recent-chip {
+      flex: none;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #0369a1;
+      background: #ffffff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 0.3rem 0.65rem;
+      white-space: nowrap;
+    }
 
-    .category-header {
+    /* Search Status */
+    .result-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Subject Section */
+    .subject-section {
+      margin-bottom: 1.9rem;
+    }
+
+    .subject-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 1rem;
-      padding-bottom: 0.6rem;
-      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.85rem;
+      border-bottom: 2px solid var(--border);
     }
 
-    .category-title {
+    .subject-title {
       display: flex;
       align-items: center;
-      gap: 0.65rem;
-      font-size: 1.25rem;
-      font-weight: 700;
+      gap: 0.55rem;
+      font-size: 1.15rem;
+      font-weight: 800;
       color: #0f172a;
     }
 
     .dot {
-      width: 10px;
-      height: 10px;
+      width: 11px;
+      height: 11px;
       border-radius: 50%;
       flex-shrink: 0;
     }
-
     .dot-ds { background: var(--accent-ds); }
     .dot-os { background: var(--accent-os); }
     .dot-co { background: var(--accent-co); }
     .dot-cn { background: var(--accent-cn); }
 
-    .category-slug {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.8rem;
+    .subject-count {
+      font-size: 0.78rem;
+      font-weight: 700;
       color: #475569;
       background: #f1f5f9;
-      padding: 0.2rem 0.55rem;
-      border-radius: 6px;
+      padding: 0.18rem 0.58rem;
+      border-radius: 999px;
+    }
+
+    /* Chapter Sub-Group */
+    .chapter-group {
+      margin-bottom: 1.1rem;
+    }
+
+    .chapter-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 0.55rem;
+      padding-left: 0.5rem;
+      border-left: 3px solid #cbd5e1;
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 1rem;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 0.75rem;
     }
 
     .card {
+      position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      text-decoration: none;
-      color: inherit;
       background: #ffffff;
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 1.25rem;
+      border-radius: 13px;
+      padding: 0.95rem 1rem;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .card:hover {
-      transform: translateY(-3px);
-      background: var(--surface);
+      transform: translateY(-2px);
       border-color: #94a3b8;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+    }
+
+    .card.is-done {
+      background: #fafdfb;
+      border-color: #bbf7d0;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .card-link {
+      text-decoration: none;
+      color: inherit;
+      flex: 1;
     }
 
     .card-title {
-      font-size: 1.05rem;
+      font-size: 0.96rem;
       font-weight: 700;
-      margin-bottom: 0.45rem;
       color: #0f172a;
+      line-height: 1.4;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 0.25rem;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #94a3b8;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .icon-btn:hover { border-color: #cbd5e1; color: #475569; }
+    .icon-btn.fav-on {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #d97706;
+    }
+    .icon-btn.done-on {
+      background: #d1fae5;
+      border-color: #6ee7b7;
+      color: #059669;
     }
 
     .card-desc {
-      font-size: 0.88rem;
+      font-size: 0.82rem;
       color: var(--muted);
-      margin-bottom: 1rem;
+      margin-bottom: 0.7rem;
+      line-height: 1.5;
     }
 
     .card-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #0284c7;
-      padding-top: 0.75rem;
+      gap: 0.5rem;
+      padding-top: 0.55rem;
       border-top: 1px solid #f1f5f9;
     }
 
-    .filename {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 400;
-      color: #64748b;
-      font-size: 0.75rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 72%;
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
     }
 
-    .empty-state {
+    .mini-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 0.12rem 0.45rem;
+      border-radius: 5px;
+    }
+
+    .go-btn {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #0284c7;
+      white-space: nowrap;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 2.5rem 1rem;
       background: #f8fafc;
       border: 1px dashed #cbd5e1;
       border-radius: 14px;
-      padding: 1.5rem;
-      text-align: center;
       color: var(--muted);
       font-size: 0.92rem;
     }
 
+    /* Back to Top */
+    .top-btn {
+      position: fixed;
+      right: 1rem;
+      bottom: 1.25rem;
+      z-index: 50;
+      border: 1px solid #cbd5e1;
+      background: rgba(255, 255, 255, 0.95);
+      color: #0f172a;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      font-size: 1.05rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .top-btn.show { display: inline-flex; }
+
     footer {
-      margin-top: 3rem;
+      max-width: 1040px;
+      margin: 2.5rem auto 0;
+      padding: 0 1rem;
       text-align: center;
       color: var(--muted);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
-
-    footer a {
-      color: #0284c7;
-      text-decoration: none;
-    }
-
-    footer a:hover {
-      text-decoration: underline;
-    }
+    footer a { color: #0284c7; text-decoration: none; font-weight: 600; }
+    footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="badge">CS 408 · Interactive Visualizers</div>
-      <h1>计算机专业基础交互式动画图解</h1>
-      <p class="subtitle">
-        按数据结构、操作系统、计算机组成原理、计算机网络四大核心课程分类整理的点击交互式 HTML 动画，打开浏览器即可直接演练。
-      </p>
-      <div class="tabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (44)</button>
-        <button class="tab" data-filter="data-structures">数据结构 (13)</button>
-        <button class="tab" data-filter="operating-systems">操作系统 (11)</button>
-        <button class="tab" data-filter="computer-organization">计算机组成原理 (10)</button>
-        <button class="tab" data-filter="computer-networks">计算机网络 (10)</button>
+
+  <header class="hero">
+    <div class="hero-top">
+      <span class="badge">CS 408 · 全科交互式动画库</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 44</span>
+    </div>
+    <h1>计算机 408 交互式动画图解</h1>
+    <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
+  </header>
+
+  <div class="toolbar-wrap">
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="搜索知识点：如 KMP、Cache、死锁、OSPF、溢出、排序..." autocomplete="off" />
+        <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
-    </header>
-
-    <main>
-      <section class="category-section" data-category="data-structures">
-        <div class="category-header">
-          <h2 class="category-title"><span class="dot dot-ds"></span>数据结构</h2>
-          <span class="category-slug">data-structures/</span>
-        </div>
-        <div class="grid">
-          <a class="card" href="./data-structures/sorting-algorithms-visualizer.html">
-            <div>
-              <div class="card-title">常见排序算法分步交互动画图解</div>
-              <div class="card-desc">覆盖 408 七大排序（插排、冒泡、选择、希尔、快排、堆排、归并），含动态光点、交换弧线与自定义压测台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">sorting-algorithms-visualizer.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/non-comparison-sorts.html">
-            <div>
-              <div class="card-title">计数排序、桶排序与基数排序（LSD）</div>
-              <div class="card-desc">三大线性时间非比较排序：动态演示计数前缀和倒序回填、区间分桶、0~9 队列分配与收集。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">non-comparison-sorts.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/sorting-complexity-derivation.html">
-            <div>
-              <div class="card-title">排序算法最好 / 最坏时间复杂度推导动画</div>
-              <div class="card-desc">用逐趟面积图与递归树直观推导 O(n)、O(n log n) 与 O(n²) 的来历，带规模 n 增长对比实验台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">sorting-complexity-derivation.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/expression-stack-conversion.html">
-            <div>
-              <div class="card-title">前 / 中 / 后缀表达式栈转换与求值动画</div>
-              <div class="card-desc">完整演示中缀转后缀、中缀转前缀、后缀/前缀求值的入栈出栈轨迹与 408 必考易错点。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">expression-stack-conversion.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/kmp-pattern-matching.html">
-            <div>
-              <div class="card-title">KMP 模式匹配与 next / nextval 数组</div>
-              <div class="card-desc">408 1-indexed 口径演示 next/nextval 推导与主串指针不回溯滑动匹配，支持自定义串。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">kmp-pattern-matching.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/binary-tree-traversal-and-threading.html">
-            <div>
-              <div class="card-title">二叉树四种遍历与中序线索化</div>
-              <div class="card-desc">覆盖前/中/后/层序遍历栈与队列追踪，以及中序线索二叉树 ltag/rtag 虚线前驱后继。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">binary-tree-traversal-and-threading.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/dijkstra-shortest-path.html">
-            <div>
-              <div class="card-title">Dijkstra 单源最短路径算法</div>
-              <div class="card-desc">带权有向图动态光点松弛，同步更新 final[] / dist[] / path[] 三表并支持切换源点与改权。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">dijkstra-shortest-path.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/b-tree-operations.html">
-            <div>
-              <div class="card-title">B 树插入分裂与删除合并</div>
-              <div class="card-desc">演示 3 阶/4 阶 B 树关键字插入上溢分裂、删除下溢借位与合并，支持实时插删实验。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">b-tree-operations.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/avl-tree-rotations.html">
-            <div>
-              <div class="card-title">AVL 平衡二叉树四种旋转（LL/RR/LR/RL）</div>
-              <div class="card-desc">实时标注平衡因子 BF 与最小不平衡子树，分步演示四种旋转动画并支持自由插入节点。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">avl-tree-rotations.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/aoe-critical-path-and-toposort.html">
-            <div>
-              <div class="card-title">AOE 网关键路径与拓扑排序（ve / vl / e / l）</div>
-              <div class="card-desc">正推 ve、倒推 vl 并计算关键活动余量 d=0，带自由改边权与双关键路径陷阱实验台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">aoe-critical-path-and-toposort.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/mst-prim-vs-kruskal.html">
-            <div>
-              <div class="card-title">最小生成树：Prim 加点法 vs Kruskal 加边法</div>
-              <div class="card-desc">动态对比 Prim 与 Kruskal+并查集判环舍弃过程，支持切换起点与等权多解预设。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">mst-prim-vs-kruskal.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/hash-table-collision-and-asl.html">
-            <div>
-              <div class="card-title">散列表冲突处理与 ASL 成功/失败计算</div>
-              <div class="card-desc">覆盖线性探测、平方探测与拉链法，动态演示 ASL_失败 分母陷阱并支持实时插查。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">hash-table-collision-and-asl.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./data-structures/huffman-tree-and-coding.html">
-            <div>
-              <div class="card-title">哈夫曼树构造、前缀编码与 WPL 计算</div>
-              <div class="card-desc">动态合并最小权值子树生成左 0 右 1 前缀码，实时双法校验 WPL 并支持自定义编解码。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">huffman-tree-and-coding.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-        </div>
-      </section>
-
-      <section class="category-section" data-category="operating-systems">
-        <div class="category-header">
-          <h2 class="category-title"><span class="dot dot-os"></span>操作系统</h2>
-          <span class="category-slug">operating-systems/</span>
-        </div>
-        <div class="grid">
-          <a class="card" href="./operating-systems/spooling-step-by-step.html">
-            <div>
-              <div class="card-title">SPOOLing（假脱机技术）分步交互图解</div>
-              <div class="card-desc">分步演示输入井、输出井、缓冲池与外设并发共享的核心流程。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">spooling-step-by-step.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/spooling-bidirectional-architecture.html">
-            <div>
-              <div class="card-title">SPOOLing 完整双向架构与三程序动态图解</div>
-              <div class="card-desc">完整展示预输入程序、缓输出程序、井管理程序之间的双向数据流。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">spooling-bidirectional-architecture.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/disk-sector-and-cluster.html">
-            <div>
-              <div class="card-title">磁盘“扇区”与“簇”交互式动画演示</div>
-              <div class="card-desc">直观对比磁盘物理扇区与文件系统分配单元（簇）的映射与内部碎片。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">disk-sector-and-cluster.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/bankers-algorithm-deadlock.html">
-            <div>
-              <div class="card-title">银行家算法与安全性检查</div>
-              <div class="card-desc">动态扫描 Max/Alloc/Need 矩阵与 Work 向量，逐步构造安全序列并支持自定义资源请求试探。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">bankers-algorithm-deadlock.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/unix-group-linking.html">
-            <div>
-              <div class="card-title">UNIX 空闲盘块成组链接法交互动画图解</div>
-              <div class="card-desc">演示超级块栈与分组链接的空闲盘块分配、倒空载入下一组及回收成组全过程。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">unix-group-linking.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/bitmap-free-space-management.html">
-            <div>
-              <div class="card-title">位示图法空闲空间管理交互动画图解</div>
-              <div class="card-desc">直观演示二进制位图与磁盘物理块号的行列换算、盘块分配与回收。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">bitmap-free-space-management.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/free-block-linked-list.html">
-            <div>
-              <div class="card-title">空闲盘块链交互动画图解</div>
-              <div class="card-desc">动态展示空闲盘块链表的链头分配、链尾回收与链式指针追踪过程。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">free-block-linked-list.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/page-replacement-algorithms.html">
-            <div>
-              <div class="card-title">页面置换算法（OPT / FIFO / LRU / 改进型 CLOCK）</div>
-              <div class="card-desc">直观演示 Belady 异常与改进型 CLOCK (A,M) 四轮表盘扫描，带物理块数对比实验台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">page-replacement-algorithms.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/pv-synchronization-and-deadlock.html">
-            <div>
-              <div class="card-title">PV 操作同步互斥与死锁交互动画</div>
-              <div class="card-desc">对比生产者-消费者正确顺序与 P 顺序写反致死锁现场，含读者-写者与手动触发死锁实验台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">pv-synchronization-and-deadlock.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/unix-indexed-file-allocation.html">
-            <div>
-              <div class="card-title">UNIX 多级混合索引文件分配</div>
-              <div class="card-desc">动态追踪直接地址与一/二/三级间址读盘次数，带块大小与逻辑块号寻址计算实验台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">unix-indexed-file-allocation.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./operating-systems/cpu-scheduling-algorithms.html">
-            <div>
-              <div class="card-title">进程调度算法（FCFS / SJF / SRTF / RR）</div>
-              <div class="card-desc">动态甘特图与就绪队列追踪，实时计算周转时间与带权周转时间，支持调整时间片 q。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">cpu-scheduling-algorithms.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-        </div>
-      </section>
-
-      <section class="category-section" data-category="computer-organization">
-        <div class="category-header">
-          <h2 class="category-title"><span class="dot dot-co"></span>计算机组成原理</h2>
-          <span class="category-slug">computer-organization/</span>
-        </div>
-        <div class="grid">
-          <a class="card" href="./computer-organization/multilevel-cache-explorer.html">
-            <div>
-              <div class="card-title">多级 Cache 命中与效率计算交互动画</div>
-              <div class="card-desc">动态调整各级 Cache 命中率与访问时间，直观观察平均访存时间与加速比。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">multilevel-cache-explorer.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/raid-01-vs-raid-10.html">
-            <div>
-              <div class="card-title">RAID 01 与 RAID 10 命名顺序与分步数据写入动画</div>
-              <div class="card-desc">对比先条带后镜像与先镜像后条带的写入路径与容错能力差异。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">raid-01-vs-raid-10.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/raid-6-dual-parity.html">
-            <div>
-              <div class="card-title">RAID 6 双重校验（P+Q）全动画</div>
-              <div class="card-desc">交互演示 P/Q 双重校验块分布以及任意两块磁盘故障时的数据重建。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">raid-6-dual-parity.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/ieee754-floating-point.html">
-            <div>
-              <div class="card-title">IEEE 754 单精度浮点数编码拆解</div>
-              <div class="card-desc">分步拆解 32 位 S / E(移码+127) / M(隐含1) 编码与十六进制转换，支持任意十进制实时实验。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">ieee754-floating-point.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/cache-mapping-and-lru.html">
-            <div>
-              <div class="card-title">Cache 三种映射与 LRU 替换</div>
-              <div class="card-desc">动态对比直接映射、全相联与 2 路组相联地址拆分、并行比较器与 LRU 冲突替换实验台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">cache-mapping-and-lru.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/virtual-memory-tlb-pagetable-cache.html">
-            <div>
-              <div class="card-title">TLB 快表、页表与 Cache 联动访存</div>
-              <div class="card-desc">覆盖 4 大访存通路与缺页异常，交互检验 408 必考“可能/不可能组合”并计算访存耗时。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">virtual-memory-tlb-pagetable-cache.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/cpu-pipeline-and-hazards.html">
-            <div>
-              <div class="card-title">CPU 五段流水线与三大冒险</div>
-              <div class="card-desc">时空图演示 IF/ID/EX/MEM/WB、RAW 气泡停顿、旁路转发 Forwarding、Load-Use 与分支冲刷。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">cpu-pipeline-and-hazards.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/booth-multiplication-and-overflow.html">
-            <div>
-              <div class="card-title">Booth 补码一位乘与双符号位溢出</div>
-              <div class="card-desc">动态演示寄存器 A/Q/Q₋₁ 算术右移与双符号位 01/10 溢出判断，支持 [-7, 7] 任意整数实验。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">booth-multiplication-and-overflow.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/overflow-and-alu-flags.html">
-            <div>
-              <div class="card-title">溢出判断三大方法与 ALU 标志位（OF/CF/ZF/SF）</div>
-              <div class="card-desc">彻底分清有符号溢出 OF 与无符号进借位 CF，动态展示进位链 Cₛ⊕C₁ 与 4 位加减实验台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">overflow-and-alu-flags.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-organization/cpu-registers-visibility.html">
-            <div>
-              <div class="card-title">CPU 内部寄存器与“汇编程序员是否可见”</div>
-              <div class="card-desc">指令周期数据通路红绿分色标注可见与透明寄存器（PC/PSW vs IR/MAR/MDR），带真题自测台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">cpu-registers-visibility.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-        </div>
-      </section>
-
-      <section class="category-section" data-category="computer-networks">
-        <div class="category-header">
-          <h2 class="category-title"><span class="dot dot-cn"></span>计算机网络</h2>
-          <span class="category-slug">computer-networks/</span>
-        </div>
-        <div class="grid">
-          <a class="card" href="./computer-networks/tcp-handshake-and-teardown.html">
-            <div>
-              <div class="card-title">TCP 三次握手与四次挥手</div>
-              <div class="card-desc">时序图动态演示 SYN/ACK/FIN、seq/ack 变化、TCP 状态机与 2MSL 丢包重传实验。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">tcp-handshake-and-teardown.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/sliding-window-and-arq.html">
-            <div>
-              <div class="card-title">停等、GBN 与 SR 滑动窗口协议</div>
-              <div class="card-desc">动态对比发送/接收窗口滑动、丢包超时重传（后退 N 帧 vs 选择重传）与信道利用率公式。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">sliding-window-and-arq.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/tcp-congestion-control.html">
-            <div>
-              <div class="card-title">TCP 拥塞控制（慢开始 / 拥塞避免 / 快恢复）</div>
-              <div class="card-desc">动态 cwnd / ssthresh 折线图逐轮演进，支持任意轮次注入超时或 3 个冗余 ACK 观察曲线变化。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">tcp-congestion-control.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/ipv4-subnetting-and-lpm.html">
-            <div>
-              <div class="card-title">IPv4 子网划分、CIDR 聚合与最长前缀匹配</div>
-              <div class="card-desc">按位与比特对齐可视化、路由表最长前缀匹配查找与交互式 /24~/30 子网计算器。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">ipv4-subnetting-and-lpm.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/osi-tcpip-encapsulation.html">
-            <div>
-              <div class="card-title">五层协议数据封装解封装与帧结构</div>
-              <div class="card-desc">动态展示各层首部前插与链路层 FCS 尾插，点开任意层可查看字段结构，带 MTU/MSS 实验台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">osi-tcpip-encapsulation.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/ppp-protocol-and-framing.html">
-            <div>
-              <div class="card-title">PPP 点对点协议（帧格式、透明传输与状态机）</div>
-              <div class="card-desc">点击查看 7E/协议/FCS 字段、对比异步字节填充与同步零比特填充，并演示 LCP/鉴别/NCP 状态机。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">ppp-protocol-and-framing.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/routing-protocols-rip-ospf-bgp.html">
-            <div>
-              <div class="card-title">路由选择协议：OSPF、RIP 与 BGP 工作原理</div>
-              <div class="card-desc">动态演示 OSPF 洪泛 LSA 与 Dijkstra 算路、RIP 距离向量与慢收敛、BGP 防环路及断链重算实验。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">routing-protocols-rip-ospf-bgp.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/arp-switch-router-forwarding.html">
-            <div>
-              <div class="card-title">跨网段转发全过程（ARP + 交换机自学习 + 路由器）</div>
-              <div class="card-desc">动态追踪帧头“IP 全程不变、MAC 逐跳变”，演示 ARP 解析、MAC 表学习与跨网段转发。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">arp-switch-router-forwarding.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/csma-cd-and-backoff.html">
-            <div>
-              <div class="card-title">CSMA/CD 冲突检测、争用期 2τ 与指数退避</div>
-              <div class="card-desc">总线信号对撞动画直观推导 64B 最小帧长，带总线长度/速率计算器与 16 次退避模拟器。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">csma-cd-and-backoff.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-
-          <a class="card" href="./computer-networks/ipv4-fragmentation-and-reassembly.html">
-            <div>
-              <div class="card-title">IPv4 数据报分片与重组计算</div>
-              <div class="card-desc">可视化演示 MTU 限制、8 字节对齐切分与片偏移计算，带自定义总长度与 MTU 实时分片台。</div>
-            </div>
-            <div class="card-footer">
-              <span class="filename">ipv4-fragmentation-and-reassembly.html</span>
-              <span>打开演示 →</span>
-            </div>
-          </a>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      Hosted on <a href="https://github.com/GuidesOfStar/cs-408-animations" target="_blank" rel="noopener">GitHub Pages</a> · GuidesOfStar
-    </footer>
+      <div class="tabs" id="subjectTabs" role="tablist">
+        <button class="tab active" data-filter="all">全部 (44)</button>
+        <button class="tab" data-filter="ds">数据结构 (13)</button>
+        <button class="tab" data-filter="os">操作系统 (11)</button>
+        <button class="tab" data-filter="co">计组 (10)</button>
+        <button class="tab" data-filter="cn">计网 (10)</button>
+        <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
+        <button class="tab" data-filter="todo">📌 待复习</button>
+      </div>
+    </div>
   </div>
 
+  <main class="container">
+    <div class="recent-bar" id="recentBar">
+      <div class="recent-title">🕒 最近打开</div>
+      <div class="recent-chips" id="recentChips"></div>
+    </div>
+
+    <div class="result-meta" id="resultMeta"></div>
+    <div id="catalogRoot"></div>
+  </main>
+
+  <button class="top-btn" id="backTopBtn" aria-label="返回顶部">↑</button>
+
+  <footer>
+    Hosted on <a href="https://github.com/GuidesOfStar/cs-408-animations" target="_blank" rel="noopener">GitHub Pages</a> · GuidesOfStar · 建议在 iPhone Safari「添加到主屏幕」随时复习
+  </footer>
+
   <script>
-    const tabs = document.querySelectorAll('.tab');
-    const sections = document.querySelectorAll('.category-section');
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        tabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        const filter = tab.dataset.filter;
-        sections.forEach(sec => {
-          sec.classList.toggle('hidden', filter !== 'all' && sec.dataset.category !== filter);
-        });
+    const SUBJECTS = [
+      { id: "ds", name: "数据结构", dot: "dot-ds", color: "#0284c7" },
+      { id: "os", name: "操作系统", dot: "dot-os", color: "#7c3aed" },
+      { id: "co", name: "计算机组成原理", dot: "dot-co", color: "#ea580c" },
+      { id: "cn", name: "计算机网络", dot: "dot-cn", color: "#059669" }
+    ];
+
+    const ITEMS = [
+      // ==================== 数据结构 (13) ====================
+      { id: "ds-expr", subject: "ds", chapter: "栈、串与二叉树", title: "前 / 中 / 后缀表达式栈转换与求值", desc: "中缀转后缀/前缀、后缀/前缀求值入栈出栈轨迹与左结合易错点。", href: "./data-structures/expression-stack-conversion.html", tags: ["栈", "逆波兰", "波兰"], kw: "栈 表达式 前缀 中缀 后缀 波兰 逆波兰 括号 优先级" },
+      { id: "ds-kmp", subject: "ds", chapter: "栈、串与二叉树", title: "KMP 模式匹配与 next / nextval 数组", desc: "1-indexed 推导 next/nextval，可视化展示失配查表与前缀复用机制。", href: "./data-structures/kmp-pattern-matching.html", tags: ["KMP", "nextval"], kw: "kmp 串 模式匹配 next nextval 前后缀 失配" },
+      { id: "ds-bt", subject: "ds", chapter: "栈、串与二叉树", title: "二叉树四种遍历与中序线索化", desc: "前/中/后/层序遍历栈与队列追踪，及 ltag/rtag 线索前驱后继。", href: "./data-structures/binary-tree-traversal-and-threading.html", tags: ["遍历", "线索树"], kw: "二叉树 前序 中序 后序 层序 bfs dfs 线索二叉树 ltag rtag" },
+      { id: "ds-huff", subject: "ds", chapter: "栈、串与二叉树", title: "哈夫曼树构造、前缀编码与 WPL 计算", desc: "最小权值子树合并生成左 0 右 1 前缀码，双法校验 WPL 与编解码。", href: "./data-structures/huffman-tree-and-coding.html", tags: ["哈夫曼", "WPL"], kw: "哈夫曼 huffman 赫夫曼 前缀编码 wpl 带权路径长度" },
+
+      { id: "ds-avl", subject: "ds", chapter: "查找树与散列表", title: "AVL 平衡二叉树四种旋转（LL/RR/LR/RL）", desc: "标注平衡因子 BF 与最小不平衡子树，动态演示旋转与自由插入。", href: "./data-structures/avl-tree-rotations.html", tags: ["AVL", "平衡因子"], kw: "avl 平衡二叉树 旋转 ll rr lr rl bf 平衡因子 bst" },
+      { id: "ds-btree", subject: "ds", chapter: "查找树与散列表", title: "B 树插入分裂与删除合并", desc: "3 阶/4 阶 B 树上溢分裂、下溢借位与合并，支持实时插删实验。", href: "./data-structures/b-tree-operations.html", tags: ["B树", "分裂合并"], kw: "b树 b-tree 多路平衡查找树 分裂 合并 上溢 下溢" },
+      { id: "ds-hash", subject: "ds", chapter: "查找树与散列表", title: "散列表冲突处理与 ASL 成功/失败计算", desc: "线性探测、平方探测与拉链法，直观破解 ASL_失败 分母陷阱。", href: "./data-structures/hash-table-collision-and-asl.html", tags: ["散列表", "ASL"], kw: "散列表 哈希 hash 线性探测 平方探测 拉链法 asl 成功 失败 装填因子" },
+
+      { id: "ds-dijk", subject: "ds", chapter: "图论核心算法", title: "Dijkstra 单源最短路径算法", desc: "带权有向图动态光点松弛，同步更新 final / dist / path 三表。", href: "./data-structures/dijkstra-shortest-path.html", tags: ["最短路径", "图"], kw: "dijkstra 迪杰斯特拉 最短路径 dist path 松弛 图" },
+      { id: "ds-mst", subject: "ds", chapter: "图论核心算法", title: "最小生成树：Prim vs Kruskal", desc: "加点法与加边法+并查集判环同图对比，支持切换起点与等权预设。", href: "./data-structures/mst-prim-vs-kruskal.html", tags: ["Prim", "Kruskal"], kw: "最小生成树 mst prim kruskal 并查集 贪心 图" },
+      { id: "ds-aoe", subject: "ds", chapter: "图论核心算法", title: "AOE 网关键路径与拓扑排序", desc: "正推 ve、倒推 vl 与活动余量 d=0，含双关键路径陷阱实验台。", href: "./data-structures/aoe-critical-path-and-toposort.html", tags: ["AOE", "关键路径"], kw: "aoe 关键路径 拓扑排序 ve vl 最早 最迟 活动" },
+
+      { id: "ds-sort", subject: "ds", chapter: "排序算法专题", title: "常见七大比较排序分步交互动画", desc: "插排、冒泡、选择、希尔、快排(挖坑法)、堆排、归并，含自定义压测。", href: "./data-structures/sorting-algorithms-visualizer.html", tags: ["七大排序", "快排/堆排"], kw: "排序 插入 冒泡 选择 希尔 快速 堆 归并 挖坑" },
+      { id: "ds-noncmp", subject: "ds", chapter: "排序算法专题", title: "计数排序、桶排序与基数排序（LSD）", desc: "三大线性时间非比较排序：前缀和倒序回填、分桶与 0~9 队列分配收集。", href: "./data-structures/non-comparison-sorts.html", tags: ["基数排序", "桶/计数"], kw: "计数排序 桶排序 基数排序 lsd 线性排序 分配 收集" },
+      { id: "ds-sortcmp", subject: "ds", chapter: "排序算法专题", title: "排序算法最好 / 最坏时间复杂度推导", desc: "用逐趟面积图与递归树推导 O(n)、O(n log n) 与 O(n²) 的来历。", href: "./data-structures/sorting-complexity-derivation.html", tags: ["复杂度推导", "递归树"], kw: "时间复杂度 最好 最坏 推导 递归树 排序 比较次数" },
+
+      // ==================== 操作系统 (11) ====================
+      { id: "os-sched", subject: "os", chapter: "进程调度、同步与死锁", title: "进程调度算法（FCFS / SJF / SRTF / RR）", desc: "动态甘特图与就绪队列，实时计算周转时间与带权周转时间。", href: "./operating-systems/cpu-scheduling-algorithms.html", tags: ["调度", "时间片RR"], kw: "进程调度 fcfs sjf srtf rr 时间片轮转 周转时间 甘特图 mlfq" },
+      { id: "os-pv", subject: "os", chapter: "进程调度、同步与死锁", title: "PV 操作同步互斥与死锁交互动画", desc: "对比生产者-消费者正确顺序与 P 顺序写反致死锁，含读者-写者。", href: "./operating-systems/pv-synchronization-and-deadlock.html", tags: ["PV操作", "信号量"], kw: "pv 信号量 同步 互斥 死锁 生产者 消费者 读者 写者 mutex" },
+      { id: "os-banker", subject: "os", chapter: "进程调度、同步与死锁", title: "银行家算法与安全性检查", desc: "扫描 Max/Alloc/Need 与 Work 向量构造安全序列，支持请求试探。", href: "./operating-systems/bankers-algorithm-deadlock.html", tags: ["银行家", "安全序列"], kw: "银行家算法 死锁避免 安全序列 max allocation need available work" },
+
+      { id: "os-pagerep", subject: "os", chapter: "虚拟内存管理", title: "页面置换算法（OPT / FIFO / LRU / 改进型 CLOCK）", desc: "演示 Belady 异常与改进型 CLOCK (A, M) 四轮表盘旋转扫描。", href: "./operating-systems/page-replacement-algorithms.html", tags: ["页面置换", "CLOCK"], kw: "页面置换 opt fifo lru clock 时钟 belady 缺页 虚拟内存" },
+
+      { id: "os-unixidx", subject: "os", chapter: "文件系统与磁盘空间管理", title: "UNIX 多级混合索引文件分配", desc: "直接与一/二/三级间址读盘次数追踪，带块大小与逻辑块寻址计算。", href: "./operating-systems/unix-indexed-file-allocation.html", tags: ["混合索引", "Inode"], kw: "unix 混合索引 inode 直接地址 间接索引 读盘 最大文件" },
+      { id: "os-group", subject: "os", chapter: "文件系统与磁盘空间管理", title: "UNIX 空闲盘块成组链接法", desc: "演示超级块栈与分组链接的空闲盘块分配、载入下一组与回收。", href: "./operating-systems/unix-group-linking.html", tags: ["成组链接法"], kw: "unix 成组链接法 空闲盘块 超级块 分配 回收" },
+      { id: "os-bitmap", subject: "os", chapter: "文件系统与磁盘空间管理", title: "位示图法空闲空间管理", desc: "直观演示二进制位图与磁盘物理块号的行列换算、分配与回收。", href: "./operating-systems/bitmap-free-space-management.html", tags: ["位示图"], kw: "位示图 bitmap 空闲空间 盘块 字节 位" },
+      { id: "os-freelist", subject: "os", chapter: "文件系统与磁盘空间管理", title: "空闲盘块链管理", desc: "动态展示空闲盘块链表的链头分配、链尾回收与链式指针追踪。", href: "./operating-systems/free-block-linked-list.html", tags: ["空闲链"], kw: "空闲盘块链 链表 空闲空间 磁盘" },
+      { id: "os-sector", subject: "os", chapter: "文件系统与磁盘空间管理", title: "磁盘“扇区”与“簇”交互演示", desc: "对比磁盘物理扇区与文件系统分配单元（簇）的映射与内部碎片。", href: "./operating-systems/disk-sector-and-cluster.html", tags: ["扇区与簇", "内部碎片"], kw: "磁盘 扇区 簇 sector cluster 内部碎片 文件系统" },
+
+      { id: "os-spool1", subject: "os", chapter: "I/O 管理与假脱机", title: "SPOOLing（假脱机技术）分步交互图解", desc: "演示输入井、输出井、缓冲池与把独占打印机虚拟成共享设备。", href: "./operating-systems/spooling-step-by-step.html", tags: ["SPOOLing", "输出井"], kw: "spooling 假脱机 输出井 打印机 虚拟设备 io" },
+      { id: "os-spool2", subject: "os", chapter: "I/O 管理与假脱机", title: "SPOOLing 完整双向架构与三程序图解", desc: "完整还原预输入 SPi、井管理程序与缓输出 SPo 的双向数据通路。", href: "./operating-systems/spooling-bidirectional-architecture.html", tags: ["双向架构", "三程序"], kw: "spooling 双向 输入井 输出井 spi spo 井管理程序" },
+
+      // ==================== 计算机组成原理 (10) ====================
+      { id: "co-ieee", subject: "co", chapter: "数据表示、运算与溢出", title: "IEEE 754 单精度浮点数编码拆解", desc: "32 位 S / E(移码+127) / M(隐含1) 与十六进制转换，支持任意十进制。", href: "./computer-organization/ieee754-floating-point.html", tags: ["IEEE 754", "浮点数"], kw: "ieee754 浮点数 阶码 尾数 移码 规格化 单精度" },
+      { id: "co-booth", subject: "co", chapter: "数据表示、运算与溢出", title: "Booth 补码一位乘与双符号位溢出", desc: "寄存器 A/Q/Q₋₁ 算术右移与双符号位 01/10 溢出判断，全穷举校验。", href: "./computer-organization/booth-multiplication-and-overflow.html", tags: ["Booth", "补码乘"], kw: "booth 布斯 补码一位乘 算术右移 双符号位 变形补码" },
+      { id: "co-flags", subject: "co", chapter: "数据表示、运算与溢出", title: "溢出判断三大方法与 ALU 标志位（OF/CF/ZF/SF）", desc: "彻底分清有符号溢出 OF 与无符号进借位 CF，动态展示进位链 Cₛ⊕C₁。", href: "./computer-organization/overflow-and-alu-flags.html", tags: ["OF/CF", "溢出判断"], kw: "溢出 of cf zf sf alu 标志位 有符号 无符号 进位 借位" },
+
+      { id: "co-cachemap", subject: "co", chapter: "存储系统与 RAID", title: "Cache 三种映射与 LRU 替换", desc: "直接/全相联/2 路组相联地址位拆分、并行比较器与冲突缺失对比。", href: "./computer-organization/cache-mapping-and-lru.html", tags: ["Cache映射", "LRU"], kw: "cache 直接映射 全相联 组相联 tag 块内偏移 lru 替换" },
+      { id: "co-multicache", subject: "co", chapter: "存储系统与 RAID", title: "多级 Cache 命中与效率计算", desc: "动态调整 L1/L2/L3 命中率与访存时间，直观观察 AMAT 与效率。", href: "./computer-organization/multilevel-cache-explorer.html", tags: ["多级Cache", "AMAT"], kw: "多级cache l1 l2 l3 命中率 平均访存时间 amat" },
+      { id: "co-tlb", subject: "co", chapter: "存储系统与 RAID", title: "TLB 快表、页表与 Cache 联动访存", desc: "4 大访存通路与缺页异常，交互检验 408 必考“可能/不可能组合”。", href: "./computer-organization/virtual-memory-tlb-pagetable-cache.html", tags: ["TLB快表", "页表"], kw: "tlb 快表 页表 cache 虚拟地址 物理地址 缺页 联动" },
+      { id: "co-raid01", subject: "co", chapter: "存储系统与 RAID", title: "RAID 01 与 RAID 10 命名顺序与写入动画", desc: "对比先条带后镜像与先镜像后条带的写入路径与双盘容错差异。", href: "./computer-organization/raid-01-vs-raid-10.html", tags: ["RAID 01/10"], kw: "raid01 raid10 磁盘阵列 条带 镜像 容错" },
+      { id: "co-raid6", subject: "co", chapter: "存储系统与 RAID", title: "RAID 6 双重校验（P+Q）全动画", desc: "演示 P/Q 双重校验块分布及任意两块磁盘故障时的数据重建。", href: "./computer-organization/raid-6-dual-parity.html", tags: ["RAID 6", "P+Q校验"], kw: "raid6 双重校验 异或 重建 磁盘阵列" },
+
+      { id: "co-regs", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "CPU 内部寄存器与“汇编程序员是否可见”", desc: "指令周期通路红绿分色标注可见与透明寄存器，带 408 真题自测台。", href: "./computer-organization/cpu-registers-visibility.html", tags: ["寄存器可见性", "真题测验"], kw: "寄存器 可见 不可见 透明 pc psw ir mar mdr 暂存器 通用寄存器" },
+      { id: "co-pipe", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "CPU 五段流水线与三大冒险", desc: "IF/ID/EX/MEM/WB 时空图、RAW 气泡、旁路转发 Forwarding 与分支冲刷。", href: "./computer-organization/cpu-pipeline-and-hazards.html", tags: ["五段流水线", "旁路转发"], kw: "流水线 pipeline 数据冒险 结构冒险 控制冒险 转发 forwarding 气泡 stall load-use" },
+
+      // ==================== 计算机网络 (10) ====================
+      { id: "cn-encap", subject: "cn", chapter: "体系结构与数据链路层", title: "五层协议数据封装解封装与帧结构", desc: "首部前插与链路层 FCS 尾插，点开任意层看字段结构与 MTU/MSS。", href: "./computer-networks/osi-tcpip-encapsulation.html", tags: ["封装解封装", "帧结构"], kw: "五层协议 osi tcpip 封装 解封装 首部 尾部 fcs mtu mss 以太网" },
+      { id: "cn-ppp", subject: "cn", chapter: "体系结构与数据链路层", title: "PPP 点对点协议（帧格式、透明传输与状态机）", desc: "点击看 7E/协议/FCS 字段、异步字节填充 vs 同步零比特填充与 LCP/NCP。", href: "./computer-networks/ppp-protocol-and-framing.html", tags: ["PPP", "字节/零比特填充"], kw: "ppp 点对点 透明传输 字节填充 零比特填充 7e 7d lcp ncp" },
+      { id: "cn-csmacd", subject: "cn", chapter: "体系结构与数据链路层", title: "CSMA/CD 冲突检测、争用期 2τ 与指数退避", desc: "总线波前对撞推导 64B 最小帧长，带总线长度计算器与退避模拟器。", href: "./computer-networks/csma-cd-and-backoff.html", tags: ["CSMA/CD", "64B最小帧"], kw: "csmacd 冲突检测 争用期 2τ 最小帧长 64b 二进制指数退避 总线" },
+      { id: "cn-arp", subject: "cn", chapter: "体系结构与数据链路层", title: "跨网段转发全过程（ARP + 交换机 + 路由器）", desc: "动态追踪“IP 全程不变、MAC 逐跳变”，演示 ARP 与交换机自学习。", href: "./computer-networks/arp-switch-router-forwarding.html", tags: ["ARP", "IP不变MAC变"], kw: "arp 交换机 自学习 路由器 跨网段 mac ip 广播域 冲突域" },
+
+      { id: "cn-subnet", subject: "cn", chapter: "网络层与路由协议", title: "IPv4 子网划分、CIDR 聚合与最长前缀匹配", desc: "按位与比特对齐、路由表最长前缀匹配查找与 /24~/30 计算器。", href: "./computer-networks/ipv4-subnetting-and-lpm.html", tags: ["CIDR", "最长前缀"], kw: "ipv4 子网划分 子网掩码 cidr 聚合 最长前缀匹配 lpm" },
+      { id: "cn-frag", subject: "cn", chapter: "网络层与路由协议", title: "IPv4 数据报分片与重组计算", desc: "演示 MTU 限制、8 字节对齐切分与总长度/MF/片偏移精确计算。", href: "./computer-networks/ipv4-fragmentation-and-reassembly.html", tags: ["IP分片", "片偏移÷8"], kw: "ipv4 分片 重组 mtu mf df 片偏移 8字节" },
+      { id: "cn-route", subject: "cn", chapter: "网络层与路由协议", title: "路由选择协议：OSPF、RIP 与 BGP", desc: "OSPF 洪泛 LSA 与 Dijkstra、RIP 坏消息传得慢、BGP 防环路与断链实验。", href: "./computer-networks/routing-protocols-rip-ospf-bgp.html", tags: ["OSPF", "RIP/BGP"], kw: "ospf rip bgp 路由协议 链路状态 洪泛 lsa lsdb 距离向量 慢收敛 路径向量" },
+
+      { id: "cn-arq", subject: "cn", chapter: "传输层与可靠传输", title: "停等、GBN 与 SR 滑动窗口协议", desc: "对比发送/接收窗口滑动、丢包后退 N 帧 vs 选择重传与信道利用率。", href: "./computer-networks/sliding-window-and-arq.html", tags: ["GBN/SR", "滑动窗口"], kw: "滑动窗口 停等 gbn 后退n帧 sr 选择重传 arq 丢包 重传 信道利用率" },
+      { id: "cn-tcp", subject: "cn", chapter: "传输层与可靠传输", title: "TCP 三次握手与四次挥手", desc: "时序图演示 SYN/ACK/FIN、seq/ack 变化、TCP 状态机与 2MSL 重传。", href: "./computer-networks/tcp-handshake-and-teardown.html", tags: ["三次握手", "四次挥手"], kw: "tcp 三次握手 四次挥手 syn ack fin seq time_wait 2msl 状态机" },
+      { id: "cn-cong", subject: "cn", chapter: "传输层与可靠传输", title: "TCP 拥塞控制（慢开始 / 拥塞避免 / 快恢复）", desc: "cwnd 与 ssthresh 折线图逐轮演进，支持任意轮次注入超时或 3-DUP-ACK。", href: "./computer-networks/tcp-congestion-control.html", tags: ["拥塞控制", "cwnd"], kw: "tcp 拥塞控制 慢开始 拥塞避免 快重传 快恢复 cwnd ssthresh rtt" }
+    ];
+
+    const STORE_FAV = "cs408_fav_v1";
+    const STORE_DONE = "cs408_done_v1";
+    const STORE_RECENT = "cs408_recent_v1";
+
+    function loadSet(key) {
+      try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return new Set(); }
+    }
+    function saveSet(key, set) {
+      try { localStorage.setItem(key, JSON.stringify(Array.from(set))); } catch {}
+    }
+    function loadList(key) {
+      try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; }
+    }
+    function saveList(key, arr) {
+      try { localStorage.setItem(key, JSON.stringify(arr)); } catch {}
+    }
+
+    let favSet = loadSet(STORE_FAV);
+    let doneSet = loadSet(STORE_DONE);
+    let recentIds = loadList(STORE_RECENT);
+    let activeFilter = "all";
+    let searchQuery = "";
+
+    function recordVisit(id) {
+      recentIds = [id, ...recentIds.filter(x => x !== id)].slice(0, 6);
+      saveList(STORE_RECENT, recentIds);
+    }
+
+    function toggleFav(id, e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (favSet.has(id)) favSet.delete(id); else favSet.add(id);
+      saveSet(STORE_FAV, favSet);
+      renderAll();
+    }
+
+    function toggleDone(id, e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (doneSet.has(id)) doneSet.delete(id); else doneSet.add(id);
+      saveSet(STORE_DONE, doneSet);
+      renderAll();
+    }
+
+    function renderRecent() {
+      const bar = document.getElementById("recentBar");
+      const chips = document.getElementById("recentChips");
+      const valid = recentIds.map(id => ITEMS.find(x => x.id === id)).filter(Boolean);
+      if (valid.length === 0 || searchQuery) {
+        bar.classList.remove("show");
+        return;
+      }
+      bar.classList.add("show");
+      chips.innerHTML = valid.map(it =>
+        `<a class="recent-chip" href="${it.href}" data-visit="${it.id}">${it.title}</a>`
+      ).join("");
+    }
+
+    function renderAll() {
+      document.getElementById("progressPill").textContent = `已复习 ${doneSet.size} / ${ITEMS.length}`;
+      document.getElementById("favCount").textContent = String(favSet.size);
+      renderRecent();
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = ITEMS.filter(it => {
+        if (activeFilter === "fav" && !favSet.has(it.id)) return false;
+        if (activeFilter === "todo" && doneSet.has(it.id)) return false;
+        if (["ds", "os", "co", "cn"].includes(activeFilter) && it.subject !== activeFilter) return false;
+        if (!q) return true;
+        const hay = `${it.title} ${it.desc} ${it.chapter} ${it.tags.join(" ")} ${it.kw}`.toLowerCase();
+        return q.split(/\s+/).every(tok => hay.includes(tok));
       });
+
+      const meta = document.getElementById("resultMeta");
+      if (q || activeFilter !== "all") {
+        meta.innerHTML = `<span>当前显示 <strong>${filtered.length}</strong> / ${ITEMS.length} 个动画</span>` +
+          `<span>点 ☆ 收藏 · 点 ✓ 打卡已复习</span>`;
+      } else {
+        meta.innerHTML = `<span>共收录 <strong>${ITEMS.length}</strong> 个交互动画（按 408 考纲章节归类）</span>` +
+          `<span>点 ☆ 收藏 · 点 ✓ 打卡</span>`;
+      }
+
+      const root = document.getElementById("catalogRoot");
+      if (filtered.length === 0) {
+        root.innerHTML = `<div class="empty-box">没有找到匹配的动画，试试换个关键词（如 KMP、Cache、死锁、OSPF）或切换回「全部」。</div>`;
+        return;
+      }
+
+      let html = "";
+      SUBJECTS.forEach(sub => {
+        const subItems = filtered.filter(it => it.subject === sub.id);
+        if (subItems.length === 0) return;
+
+        // Group by chapter in declaration order
+        const chapters = [];
+        subItems.forEach(it => {
+          let grp = chapters.find(c => c.name === it.chapter);
+          if (!grp) { grp = { name: it.chapter, items: [] }; chapters.push(grp); }
+          grp.items.push(it);
+        });
+
+        html += `<section class="subject-section">
+          <div class="subject-header">
+            <h2 class="subject-title"><span class="dot ${sub.dot}"></span>${sub.name}</h2>
+            <span class="subject-count">${subItems.length} 个</span>
+          </div>`;
+
+        chapters.forEach(ch => {
+          html += `<div class="chapter-group">
+            <div class="chapter-label" style="border-left-color:${sub.color};">${ch.name}（${ch.items.length}）</div>
+            <div class="grid">`;
+          ch.items.forEach(it => {
+            const isFav = favSet.has(it.id);
+            const isDone = doneSet.has(it.id);
+            html += `<article class="card ${isDone ? "is-done" : ""}">
+              <div>
+                <div class="card-top">
+                  <a class="card-link" href="${it.href}" data-visit="${it.id}">
+                    <div class="card-title">${it.title}</div>
+                  </a>
+                  <div class="card-actions">
+                    <button class="icon-btn ${isFav ? "fav-on" : ""}" title="收藏重点" data-fav="${it.id}">${isFav ? "★" : "☆"}</button>
+                    <button class="icon-btn ${isDone ? "done-on" : ""}" title="标记已复习" data-done="${it.id}">✓</button>
+                  </div>
+                </div>
+                <a class="card-link" href="${it.href}" data-visit="${it.id}">
+                  <div class="card-desc">${it.desc}</div>
+                </a>
+              </div>
+              <div class="card-footer">
+                <div class="tag-list">${it.tags.map(t => `<span class="mini-tag">${t}</span>`).join("")}</div>
+                <a class="go-btn" href="${it.href}" data-visit="${it.id}">进入演示 →</a>
+              </div>
+            </article>`;
+          });
+          html += `</div></div>`;
+        });
+        html += `</section>`;
+      });
+
+      root.innerHTML = html;
+    }
+
+    // Event delegation
+    document.addEventListener("click", (e) => {
+      const favBtn = e.target.closest("[data-fav]");
+      if (favBtn) { toggleFav(favBtn.dataset.fav, e); return; }
+      const doneBtn = e.target.closest("[data-done]");
+      if (doneBtn) { toggleDone(doneBtn.dataset.done, e); return; }
+      const visitLink = e.target.closest("[data-visit]");
+      if (visitLink) { recordVisit(visitLink.dataset.visit); }
     });
+
+    document.getElementById("subjectTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      document.querySelectorAll("#subjectTabs .tab").forEach(t => t.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      renderAll();
+    });
+
+    const searchInput = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("clearSearchBtn");
+    searchInput.addEventListener("input", () => {
+      searchQuery = searchInput.value;
+      clearBtn.classList.toggle("show", searchQuery.length > 0);
+      renderAll();
+    });
+    clearBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      searchQuery = "";
+      clearBtn.classList.remove("show");
+      renderAll();
+      searchInput.focus();
+    });
+
+    const backTopBtn = document.getElementById("backTopBtn");
+    window.addEventListener("scroll", () => {
+      backTopBtn.classList.toggle("show", window.scrollY > 360);
+    }, { passive: true });
+    backTopBtn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+    renderAll();
   </script>
 </body>
 </html>
