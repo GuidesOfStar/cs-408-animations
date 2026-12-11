@@ -509,6 +509,83 @@
     border-color: #6ee7b7;
     color: #064e3b;
   }
+
+  /* 408 考场手写标准答案卡片 */
+  .std-ans-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+  }
+  .std-ans-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: #7c3aed;
+    background: #ede9fe;
+    border: 1px solid #ddd6fe;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .std-ans-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .std-ans-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .std-ans-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  }
+  .std-ans-panel {
+    display: none;
+  }
+  .std-ans-panel.active {
+    display: block;
+  }
+  .std-ans-code {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+  }
+  .std-ans-code .kw { color: #7c3aed; font-weight: 700; }
+  .std-ans-code .op-p { color: #0284c7; font-weight: 700; }
+  .std-ans-code .op-v { color: #059669; font-weight: 700; }
+  .std-ans-code .cm { color: #64748b; }
+  .std-ans-tip {
+    margin-top: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #78350f;
+  }
+  .std-ans-tip strong {
+    color: #b45309;
+  }
 </style>
 </head>
 <body>
@@ -596,6 +673,71 @@
       <div class="lab-status" id="labVisualStatus"></div>
       <div class="lab-btn-row" id="labBtnRow"></div>
       <div class="lab-log" id="labLog">点击上方按钮，亲手触发 P() / V() 观察信号量与阻塞队列变化！</div>
+    </div>
+  </div>
+
+  <!-- 模块四：408 考场手写标准答案（可直接背诵默写） -->
+  <div class="card std-ans-card" id="stdAnsCard">
+    <div class="card-title">
+      <span>📝 408 考场手写标准答案（可直接背诵默写）</span>
+      <span class="std-ans-badge">满分模板</span>
+    </div>
+    <div class="std-ans-tabs" role="tablist">
+      <button type="button" class="std-ans-tab active" id="stdTabBridge" onclick="switchStdAnsTab('bridge')">① 南北独木桥<br>（同向并发）</button>
+      <button type="button" class="std-ans-tab" id="stdTabMuseum" onclick="switchStdAnsTab('museum')">② 博物馆参观<br>（2013 408 真题同源）</button>
+    </div>
+
+    <div class="std-ans-panel active" id="stdPanelBridge">
+      <pre class="std-ans-code"><span class="kw">semaphore</span> bridge = 1;  <span class="cm">// 互斥占用独木桥（南北互斥）</span>
+<span class="kw">int</span> countN = 0, countS = 0;  <span class="cm">// 桥上北/南行人计数</span>
+<span class="kw">semaphore</span> mutexN = 1, mutexS = 1;  <span class="cm">// 保护各自计数器</span>
+
+North() {  <span class="cm">// 从北向南过桥</span>
+  <span class="op-p">P(mutexN)</span>;
+  <span class="kw">if</span> (countN == 0)
+    <span class="op-p">P(bridge)</span>;         <span class="cm">// 第1个北岸行人上桥：抢占桥权</span>
+  countN++;
+  <span class="op-v">V(mutexN)</span>;
+  从北向南过独木桥();
+  <span class="op-p">P(mutexN)</span>;
+  countN--;
+  <span class="kw">if</span> (countN == 0)
+    <span class="op-v">V(bridge)</span>;         <span class="cm">// 最后1个北岸行人下桥：释放桥权</span>
+  <span class="op-v">V(mutexN)</span>;
+}
+
+South() {  <span class="cm">// 从南向北过桥（与 North 完全对称）</span>
+  <span class="op-p">P(mutexS)</span>;
+  <span class="kw">if</span> (countS == 0)
+    <span class="op-p">P(bridge)</span>;         <span class="cm">// 第1个南岸行人上桥：抢占桥权</span>
+  countS++;
+  <span class="op-v">V(mutexS)</span>;
+  从南向北过独木桥();
+  <span class="op-p">P(mutexS)</span>;
+  countS--;
+  <span class="kw">if</span> (countS == 0)
+    <span class="op-v">V(bridge)</span>;         <span class="cm">// 最后1个南岸行人下桥：释放桥权</span>
+  <span class="op-v">V(mutexS)</span>;
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示：</strong>① 本质是<strong>双向读者-写者变形</strong>：“同向第 1 人 <code>P(bridge)</code>，最后 1 人 <code>V(bridge)</code>”；② 南北必须分别用 <code>mutexN</code> 和 <code>mutexS</code>，不能共用一个 <code>mutex</code>（否则一方等桥时会卡死另一方计数）；③ 过桥动作必须在 <code>V(mutex)</code> 之外，否则退化为每次仅 1 人过桥。</div>
+    </div>
+
+    <div class="std-ans-panel" id="stdPanelMuseum">
+      <pre class="std-ans-code"><span class="kw">semaphore</span> empty = 500; <span class="cm">// 馆内剩余可容纳人数（容量500）</span>
+<span class="kw">semaphore</span> mutex = 1;   <span class="cm">// 互斥通过出入口（每次仅1人）</span>
+
+Visitor() {  <span class="cm">// 2013 408 真题同源</span>
+  <span class="op-p">P(empty)</span>;            <span class="cm">// 先申请馆内名额（同步P必在前！）</span>
+  <span class="op-p">P(mutex)</span>;            <span class="cm">// 再申请通过出入口</span>
+  进门;
+  <span class="op-v">V(mutex)</span>;            <span class="cm">// 进门立刻让出出入口</span>
+  参观;
+  <span class="op-p">P(mutex)</span>;            <span class="cm">// 申请通过出入口离开</span>
+  出门;
+  <span class="op-v">V(mutex)</span>;            <span class="cm">// 释放出入口</span>
+  <span class="op-v">V(empty)</span>;            <span class="cm">// 归还1个馆内名额</span>
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示：</strong>① <strong>进门必须先 <code>P(empty)</code> 再 <code>P(mutex)</code></strong>（若反写：馆满 500 人时第 501 人占住出入口等空位，馆内人出不去 → 直接死锁！）；② <code>参观;</code> 必须在 <code>V(mutex)</code> 之外，保证 500 人并发参观。</div>
     </div>
   </div>
 
@@ -1578,6 +1720,14 @@ function labMuseumAct(act) {
     }
   }
   renderLab();
+}
+
+function switchStdAnsTab(key) {
+  const map = { bridge: ['stdTabBridge', 'stdPanelBridge'], museum: ['stdTabMuseum', 'stdPanelMuseum'] };
+  Object.keys(map).forEach(k => {
+    document.getElementById(map[k][0]).classList.toggle('active', k === key);
+    document.getElementById(map[k][1]).classList.toggle('active', k === key);
+  });
 }
 
 // 初始化

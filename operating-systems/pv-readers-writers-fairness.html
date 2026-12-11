@@ -481,6 +481,71 @@
     color: #0f172a;
     line-height: 1.55;
   }
+
+  /* 408 Exam Standard Answer Card */
+  .std-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .std-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.35;
+    transition: all 0.15s ease;
+  }
+  .std-tab.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+  .std-pane { display: none; }
+  .std-pane.active { display: block; }
+  .std-code {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 10px;
+  }
+  .std-code .kw { color: #7c3aed; font-weight: 700; }
+  .std-code .op-p { color: #0284c7; font-weight: 700; }
+  .std-code .op-v { color: #059669; font-weight: 700; }
+  .std-code .cm { color: #64748b; }
+  .std-tips {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #78350f;
+  }
+  .std-tips-title {
+    font-weight: 800;
+    color: #92400e;
+    margin-bottom: 4px;
+  }
+  .std-tips ul {
+    padding-left: 16px;
+    margin: 0;
+  }
+  .std-tips li { margin-bottom: 3px; }
+  .std-tips li:last-child { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -601,6 +666,96 @@
       <button class="sub-btn" onclick="resetLab()" style="width:100%;">↺ 重置实验台</button>
 
       <div class="lab-log" id="labLog"></div>
+    </div>
+  </div>
+
+  <!-- 模块四：408 考场手写标准答案 -->
+  <div class="card" id="stdAnswerCard">
+    <div class="card-title">
+      <span>4. 📝 408 考场手写标准答案（可直接背诵默写）</span>
+    </div>
+
+    <div class="std-tabs">
+      <button class="std-tab" id="stdTabA" onclick="switchStdTab('A')">版本A：读优先<br>（经典版）</button>
+      <button class="std-tab active" id="stdTabB" onclick="switchStdTab('B')">版本B：读写公平<br>（加 w=1，408推荐满分）</button>
+    </div>
+
+    <div class="std-pane" id="stdPaneA">
+      <div class="std-code"><span class="kw">int</span> count = 0;          <span class="cm">// 当前正在读文件的读者数</span>
+<span class="kw">semaphore</span> rw = 1;       <span class="cm">// 实现对共享文件的互斥访问</span>
+<span class="kw">semaphore</span> mutex = 1;    <span class="cm">// 保证对 count 变量的互斥更新</span>
+
+Reader() {
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// 互斥访问 count</span>
+    <span class="kw">if</span> (count == 0)     <span class="cm">// 第 1 个读者负责给文件加锁</span>
+      <span class="op-p">P(rw)</span>;            <span class="cm">// 阻止写者进入</span>
+    count++;            <span class="cm">// 读者数 +1</span>
+    <span class="op-v">V(mutex)</span>;           <span class="cm">// 释放 count 锁</span>
+
+    读共享文件;
+
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// 互斥访问 count</span>
+    count--;            <span class="cm">// 读者数 -1</span>
+    <span class="kw">if</span> (count == 0)     <span class="cm">// 最后 1 个读者负责给文件解锁</span>
+      <span class="op-v">V(rw)</span>;            <span class="cm">// 允许写者进入</span>
+    <span class="op-v">V(mutex)</span>;           <span class="cm">// 释放 count 锁</span>
+  }
+}
+
+Writer() {
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(rw)</span>;              <span class="cm">// 写之前加文件锁</span>
+    写共享文件;
+    <span class="op-v">V(rw)</span>;              <span class="cm">// 写完释放文件锁</span>
+  }
+}</div>
+    </div>
+
+    <div class="std-pane active" id="stdPaneB">
+      <div class="std-code"><span class="kw">int</span> count = 0;          <span class="cm">// 当前正在读文件的读者数</span>
+<span class="kw">semaphore</span> rw = 1;       <span class="cm">// 实现对共享文件的互斥访问</span>
+<span class="kw">semaphore</span> mutex = 1;    <span class="cm">// 保证对 count 变量的互斥更新</span>
+<span class="kw">semaphore</span> w = 1;        <span class="cm">// 读写公平排队闸机（防写者饥饿）</span>
+
+Reader() {
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(w)</span>;               <span class="cm">// ① 先过公平闸机（有写者等则排队）</span>
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// 互斥访问 count</span>
+    <span class="kw">if</span> (count == 0)     <span class="cm">// 第 1 个读者给文件加锁</span>
+      <span class="op-p">P(rw)</span>;
+    count++;
+    <span class="op-v">V(mutex)</span>;
+    <span class="op-v">V(w)</span>;               <span class="cm">// ② 进屋读之前立刻放开闸机</span>
+
+    读共享文件;
+
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// 离开时互斥更新 count</span>
+    count--;
+    <span class="kw">if</span> (count == 0)     <span class="cm">// 最后 1 个读者释放文件锁</span>
+      <span class="op-v">V(rw)</span>;
+    <span class="op-v">V(mutex)</span>;
+  }
+}
+
+Writer() {
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(w)</span>;               <span class="cm">// ① 占住闸机，阻止新读者插队</span>
+    <span class="op-p">P(rw)</span>;              <span class="cm">// ② 等当前读者离开后独占文件</span>
+    写共享文件;
+    <span class="op-v">V(rw)</span>;              <span class="cm">// 释放文件锁</span>
+    <span class="op-v">V(w)</span>;               <span class="cm">// 释放闸机，唤醒后续排队进程</span>
+  }
+}</div>
+    </div>
+
+    <div class="std-tips">
+      <div class="std-tips-title">🎯 408 阅卷采分点提示</div>
+      <ul>
+        <li><strong>必加 <code>mutex</code> 保护 <code>count</code></strong>：<code>if (count == 0)</code> 与 <code>count++ / count--</code> 必须整体包在 <code>P(mutex)</code>、<code>V(mutex)</code> 中，否则多读者并发改写 <code>count</code> 必出错扣分。</li>
+        <li><strong>考场优先默写版本 B</strong>：只要题干未指定「读优先」，加 <code>semaphore w = 1</code> 实现读写公平、避免写者饥饿是 408 真题推荐满分写法。</li>
+        <li><strong><code>V(w)</code> 位置是核心易错点</strong>：<code>Reader()</code> 的 <code>V(w)</code> 必须在「读共享文件」<strong>之前</strong>执行，否则将退化为同一时刻仅允许 1 个读者读！</li>
+      </ul>
     </div>
   </div>
 
@@ -1222,6 +1377,13 @@
       : `<span class="person-tag empty">无人排队</span>`;
 
     document.getElementById("labLog").innerHTML = lab.log;
+  }
+
+  function switchStdTab(ver) {
+    document.getElementById("stdTabA").classList.toggle("active", ver === "A");
+    document.getElementById("stdTabB").classList.toggle("active", ver === "B");
+    document.getElementById("stdPaneA").classList.toggle("active", ver === "A");
+    document.getElementById("stdPaneB").classList.toggle("active", ver === "B");
   }
 
   // 初始化

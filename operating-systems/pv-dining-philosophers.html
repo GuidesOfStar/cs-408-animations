@@ -565,6 +565,83 @@
     border-color: #fda4af;
     color: #9f1239;
   }
+
+  /* 408 考场手写标准答案卡片 */
+  .std-ans-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+  }
+  .std-ans-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: #7c3aed;
+    background: #ede9fe;
+    border: 1px solid #ddd6fe;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .std-ans-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .std-ans-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .std-ans-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  }
+  .std-ans-panel {
+    display: none;
+  }
+  .std-ans-panel.active {
+    display: block;
+  }
+  .std-ans-code {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+  }
+  .std-ans-code .kw { color: #7c3aed; font-weight: 700; }
+  .std-ans-code .op-p { color: #0284c7; font-weight: 700; }
+  .std-ans-code .op-v { color: #059669; font-weight: 700; }
+  .std-ans-code .cm { color: #64748b; }
+  .std-ans-tip {
+    margin-top: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #78350f;
+  }
+  .std-ans-tip strong {
+    color: #b45309;
+  }
 </style>
 </head>
 <body>
@@ -717,6 +794,79 @@
       <div class="lab-result" id="labResult"></div>
 
       <button class="sub-btn" onclick="resetLab()">↺ 重置实验台餐桌</button>
+    </div>
+  </div>
+
+  <!-- 模块四：408 考场手写标准答案（可直接背诵默写） -->
+  <div class="card std-ans-card" id="stdAnsCard">
+    <div class="card-title">
+      <span>📝 408 考场手写标准答案（可直接背诵默写）</span>
+      <span class="std-ans-badge">满分模板</span>
+    </div>
+    <div class="std-ans-tabs" role="tablist">
+      <button type="button" class="std-ans-tab" id="stdTabRoom" onclick="switchStdAnsTab('room')">解法①<br>限制4人 (room=4)</button>
+      <button type="button" class="std-ans-tab" id="stdTabOddeven" onclick="switchStdAnsTab('oddeven')">解法②<br>奇偶反向拿筷</button>
+      <button type="button" class="std-ans-tab active" id="stdTabMutex" onclick="switchStdAnsTab('mutex')">解法③ ★推荐<br>mutex 原子拿双筷</button>
+    </div>
+
+    <div class="std-ans-panel" id="stdPanelRoom">
+      <pre class="std-ans-code"><span class="kw">semaphore</span> chopstick[5] = {1, 1, 1, 1, 1};
+<span class="kw">semaphore</span> room = 4;  <span class="cm">// 最多允许4人同时进餐厅拿筷子</span>
+
+Philosopher(<span class="kw">int</span> i) {  <span class="cm">// i = 0, 1, 2, 3, 4</span>
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(room)</span>;                  <span class="cm">// 申请进餐厅（必放最前！）</span>
+    <span class="op-p">P(chopstick[i])</span>;          <span class="cm">// 拿左手边筷子</span>
+    <span class="op-p">P(chopstick[(i+1)%5])</span>;    <span class="cm">// 拿右手边筷子</span>
+    进餐;
+    <span class="op-v">V(chopstick[i])</span>;          <span class="cm">// 放下左筷</span>
+    <span class="op-v">V(chopstick[(i+1)%5])</span>;    <span class="cm">// 放下右筷</span>
+    <span class="op-v">V(room)</span>;                  <span class="cm">// 离开餐厅</span>
+    思考;
+  }
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示：</strong>① <code>room = 4</code> 初值正确；② <strong>必须先 <code>P(room)</code> 再拿筷子</strong>（顺序颠倒仍会死锁，直接 0 分）；③ 右筷下标必须写 <code>(i+1)%5</code>，切勿漏掉取模。</div>
+    </div>
+
+    <div class="std-ans-panel" id="stdPanelOddeven">
+      <pre class="std-ans-code"><span class="kw">semaphore</span> chopstick[5] = {1, 1, 1, 1, 1};
+<span class="cm">// 无需额外信号量，靠奇偶反向打破循环等待</span>
+
+Philosopher(<span class="kw">int</span> i) {  <span class="cm">// i = 0, 1, 2, 3, 4</span>
+  <span class="kw">while</span> (1) {
+    <span class="kw">if</span> (i % 2 == 1) {         <span class="cm">// 奇数号：先左后右</span>
+      <span class="op-p">P(chopstick[i])</span>;
+      <span class="op-p">P(chopstick[(i+1)%5])</span>;
+    } <span class="kw">else</span> {                  <span class="cm">// 偶数号：先右后左</span>
+      <span class="op-p">P(chopstick[(i+1)%5])</span>;
+      <span class="op-p">P(chopstick[i])</span>;
+    }
+    进餐;
+    <span class="op-v">V(chopstick[i])</span>;          <span class="cm">// 放下两根筷子（V顺序任意）</span>
+    <span class="op-v">V(chopstick[(i+1)%5])</span>;
+    思考;
+  }
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示：</strong>① 奇偶分支（<code>i % 2 == 1</code> 与 <code>else</code>）拿筷顺序相反，打破循环等待条件；② 释放两根筷子的 <code>V</code> 顺序不影响正确性；③ 注释标明 <code>i=0..4</code> 更稳妥。</div>
+    </div>
+
+    <div class="std-ans-panel active" id="stdPanelMutex">
+      <pre class="std-ans-code"><span class="kw">semaphore</span> chopstick[5] = {1, 1, 1, 1, 1};
+<span class="kw">semaphore</span> mutex = 1;  <span class="cm">// 互斥取左右两根筷子（408最简洁推荐！）</span>
+
+Philosopher(<span class="kw">int</span> i) {  <span class="cm">// i = 0, 1, 2, 3, 4</span>
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(mutex)</span>;                 <span class="cm">// 加锁：原子化拿双筷</span>
+    <span class="op-p">P(chopstick[i])</span>;          <span class="cm">// 拿左筷</span>
+    <span class="op-p">P(chopstick[(i+1)%5])</span>;    <span class="cm">// 拿右筷</span>
+    <span class="op-v">V(mutex)</span>;                 <span class="cm">// 拿到双筷立刻解锁（切勿包住进餐！）</span>
+    进餐;
+    <span class="op-v">V(chopstick[i])</span>;          <span class="cm">// 放下左筷</span>
+    <span class="op-v">V(chopstick[(i+1)%5])</span>;    <span class="cm">// 放下右筷</span>
+    思考;
+  }
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示（408 最简洁推荐！）：</strong>① 代码最短不易错；② <strong><code>V(mutex)</code> 必须在 <code>进餐;</code> 之前</strong>，否则同一时刻只能 1 人进餐、丧失并发度会被扣分；③ 本质打破“请求与保持”条件。</div>
     </div>
   </div>
 
@@ -1421,6 +1571,14 @@ function renderLab() {
   strip.innerHTML = pills;
 
   document.getElementById('labResult').textContent = labMsg;
+}
+
+function switchStdAnsTab(key) {
+  const map = { room: ['stdTabRoom', 'stdPanelRoom'], oddeven: ['stdTabOddeven', 'stdPanelOddeven'], mutex: ['stdTabMutex', 'stdPanelMutex'] };
+  Object.keys(map).forEach(k => {
+    document.getElementById(map[k][0]).classList.toggle('active', k === key);
+    document.getElementById(map[k][1]).classList.toggle('active', k === key);
+  });
 }
 
 // Init

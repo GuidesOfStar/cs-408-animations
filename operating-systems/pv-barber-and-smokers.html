@@ -528,6 +528,83 @@
     color: #0f172a;
     line-height: 1.6;
   }
+
+  /* 408 考场手写标准答案卡片 */
+  .std-ans-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+  }
+  .std-ans-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: #7c3aed;
+    background: #ede9fe;
+    border: 1px solid #ddd6fe;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .std-ans-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .std-ans-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .std-ans-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  }
+  .std-ans-panel {
+    display: none;
+  }
+  .std-ans-panel.active {
+    display: block;
+  }
+  .std-ans-code {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+  }
+  .std-ans-code .kw { color: #7c3aed; font-weight: 700; }
+  .std-ans-code .op-p { color: #0284c7; font-weight: 700; }
+  .std-ans-code .op-v { color: #059669; font-weight: 700; }
+  .std-ans-code .cm { color: #64748b; }
+  .std-ans-tip {
+    margin-top: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #78350f;
+  }
+  .std-ans-tip strong {
+    color: #b45309;
+  }
 </style>
 </head>
 <body>
@@ -632,6 +709,91 @@
   <div class="card">
     <div class="card-title"><span id="labTitle">3. 动手实验台：抽烟者精准唤醒测试</span></div>
     <div class="lab-box" id="labBox"></div>
+  </div>
+
+  <!-- 模块四：408 考场手写标准答案（可直接背诵默写） -->
+  <div class="card std-ans-card" id="stdAnsCard">
+    <div class="card-title">
+      <span>📝 408 考场手写标准答案（可直接背诵默写）</span>
+      <span class="std-ans-badge">满分模板</span>
+    </div>
+    <div class="std-ans-tabs" role="tablist">
+      <button type="button" class="std-ans-tab active" id="stdTabSmoker" onclick="switchStdAnsTab('smoker')">① 抽烟者问题<br>（单产多消）</button>
+      <button type="button" class="std-ans-tab" id="stdTabBarber" onclick="switchStdAnsTab('barber')">② 理发师睡觉问题<br>（经典真题）</button>
+    </div>
+
+    <div class="std-ans-panel active" id="stdPanelSmoker">
+      <pre class="std-ans-code"><span class="kw">semaphore</span> offer1 = 0;  <span class="cm">// 桌上有组合1（纸+胶水）</span>
+<span class="kw">semaphore</span> offer2 = 0;  <span class="cm">// 桌上有组合2（烟草+胶水）</span>
+<span class="kw">semaphore</span> offer3 = 0;  <span class="cm">// 桌上有组合3（烟草+纸）</span>
+<span class="kw">semaphore</span> finish = 0;  <span class="cm">// 抽烟完成，通知供应者放下一轮</span>
+<span class="kw">int</span> i = 0;             <span class="cm">// 轮流供应索引（0,1,2）</span>
+
+Provider() {
+  <span class="kw">while</span> (1) {
+    <span class="kw">if</span> (i == 0) {
+      放组合1(纸+胶水);
+      <span class="op-v">V(offer1)</span>;       <span class="cm">// 精准唤醒抽烟者1</span>
+    } <span class="kw">else if</span> (i == 1) {
+      放组合2(烟草+胶水);
+      <span class="op-v">V(offer2)</span>;       <span class="cm">// 精准唤醒抽烟者2</span>
+    } <span class="kw">else</span> {
+      放组合3(烟草+纸);
+      <span class="op-v">V(offer3)</span>;       <span class="cm">// 精准唤醒抽烟者3</span>
+    }
+    i = (i + 1) % 3;
+    <span class="op-p">P(finish)</span>;         <span class="cm">// 等待抽烟者抽完再放下一轮</span>
+  }
+}
+
+Smoker1() {  <span class="cm">// 自带烟草；Smoker2/3 结构完全对称</span>
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(offer1)</span>;         <span class="cm">// 等待组合1</span>
+    从桌上拿组合1，卷烟并抽掉;
+    <span class="op-v">V(finish)</span>;         <span class="cm">// 通知供应者</span>
+  }
+}
+Smoker2() {
+  <span class="kw">while</span> (1) { <span class="op-p">P(offer2)</span>; 拿组合2卷烟抽掉; <span class="op-v">V(finish)</span>; }
+}
+Smoker3() {
+  <span class="kw">while</span> (1) { <span class="op-p">P(offer3)</span>; 拿组合3卷烟抽掉; <span class="op-v">V(finish)</span>; }
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示：</strong>① 桌子容量=1 且三组材料互斥出现，<strong>无需 <code>mutex</code></strong>；② 4 个同步信号量 <code>offer1/2/3</code> 和 <code>finish</code> 初值全为 0；③ 若把 <code>P(finish)</code> 写在 <code>Provider()</code> 开头，则初值改为 <code>finish = 1</code>（放末尾更不易错）。</div>
+    </div>
+
+    <div class="std-ans-panel" id="stdPanelBarber">
+      <pre class="std-ans-code"><span class="kw">int</span> waiting = 0;       <span class="cm">// 等候区当前顾客数</span>
+<span class="kw">int</span> CHAIRS = N;        <span class="cm">// 等候区椅子总数 N</span>
+<span class="kw">semaphore</span> mutex = 1;   <span class="cm">// 互斥访问 waiting</span>
+<span class="kw">semaphore</span> customers = 0; <span class="cm">// 等待理发的顾客数（叫醒理发师）</span>
+<span class="kw">semaphore</span> barbers = 0;   <span class="cm">// 空闲理发师数（叫醒顾客）</span>
+
+Barber() {
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(customers)</span>;      <span class="cm">// 无顾客则睡觉</span>
+    <span class="op-p">P(mutex)</span>;          <span class="cm">// 互斥修改 waiting</span>
+    waiting--;         <span class="cm">// 等候区顾客数-1</span>
+    <span class="op-v">V(barbers)</span>;        <span class="cm">// 通知1位顾客来理发</span>
+    <span class="op-v">V(mutex)</span>;          <span class="cm">// 释放锁（切勿占锁理发！）</span>
+    理发();
+  }
+}
+
+Customer() {
+  <span class="op-p">P(mutex)</span>;            <span class="cm">// 互斥检查空椅</span>
+  <span class="kw">if</span> (waiting &lt; CHAIRS) {
+    waiting++;         <span class="cm">// 坐下等候</span>
+    <span class="op-v">V(customers)</span>;      <span class="cm">// 唤醒理发师</span>
+    <span class="op-v">V(mutex)</span>;          <span class="cm">// 释放锁</span>
+    <span class="op-p">P(barbers)</span>;        <span class="cm">// 等待理发师叫号</span>
+    接受理发();
+  } <span class="kw">else</span> {
+    <span class="op-v">V(mutex)</span>;          <span class="cm">// 满座直接离开（绝不能漏 V(mutex)！）</span>
+  }
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示：</strong>① <code>else</code> 分支<strong>必须写 <code>V(mutex)</code></strong>，漏写直接死锁扣大半分数！② <code>理发()</code> 放在 <code>V(mutex)</code> 之后，否则理发期间新顾客无法检查空位；③ <code>Customer()</code> 没有 <code>while(1)</code>，每个顾客只来一次。</div>
+    </div>
   </div>
 
 </div>
@@ -1386,6 +1548,14 @@ function renderLab() {
       <button class="sub-btn" onclick="resetBarberLab()">↺ 重置理发店</button>
     `;
   }
+}
+
+function switchStdAnsTab(key) {
+  const map = { smoker: ['stdTabSmoker', 'stdPanelSmoker'], barber: ['stdTabBarber', 'stdPanelBarber'] };
+  Object.keys(map).forEach(k => {
+    document.getElementById(map[k][0]).classList.toggle('active', k === key);
+    document.getElementById(map[k][1]).classList.toggle('active', k === key);
+  });
 }
 
 // Init

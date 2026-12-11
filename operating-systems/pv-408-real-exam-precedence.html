@@ -520,6 +520,83 @@
     border-color: #6ee7b7;
     color: #064e3b;
   }
+
+  /* 408 考场手写标准答案卡片 */
+  .std-ans-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+  }
+  .std-ans-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: #7c3aed;
+    background: #ede9fe;
+    border: 1px solid #ddd6fe;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .std-ans-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .std-ans-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .std-ans-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  }
+  .std-ans-panel {
+    display: none;
+  }
+  .std-ans-panel.active {
+    display: block;
+  }
+  .std-ans-code {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0;
+  }
+  .std-ans-code .kw { color: #7c3aed; font-weight: 700; }
+  .std-ans-code .op-p { color: #0284c7; font-weight: 700; }
+  .std-ans-code .op-v { color: #059669; font-weight: 700; }
+  .std-ans-code .cm { color: #64748b; }
+  .std-ans-tip {
+    margin-top: 8px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #78350f;
+  }
+  .std-ans-tip strong {
+    color: #b45309;
+  }
 </style>
 </head>
 <body>
@@ -607,6 +684,96 @@
       <div class="lab-status" id="labVisualStatus"></div>
       <div class="lab-btn-row" id="labBtnRow"></div>
       <div class="lab-log" id="labLog">点击上方按钮，亲手验证 PV 如何阻止乱序或控制库存！</div>
+    </div>
+  </div>
+
+  <!-- 模块四：408 考场手写标准答案（可直接背诵默写） -->
+  <div class="card std-ans-card" id="stdAnsCard">
+    <div class="card-title">
+      <span>📝 408 考场手写标准答案（可直接背诵默写）</span>
+      <span class="std-ans-badge">满分模板</span>
+    </div>
+    <div class="std-ans-tabs" role="tablist">
+      <button type="button" class="std-ans-tab active" id="stdTabDag" onclick="switchStdAnsTab('dag')">① 前驱图 DAG<br>加边填 PV</button>
+      <button type="button" class="std-ans-tab" id="stdTabFactory" onclick="switchStdAnsTab('factory')">② 汽车组装流水线<br>（2019/2020 真题同源）</button>
+    </div>
+
+    <div class="std-ans-panel active" id="stdPanelDag">
+      <pre class="std-ans-code"><span class="cm">// 每条有向边对应1个初值为0的同步信号量</span>
+<span class="kw">semaphore</span> s12 = 0, s13 = 0;
+<span class="kw">semaphore</span> s24 = 0, s34 = 0;
+<span class="kw">semaphore</span> s45 = 0;
+
+P1() {
+  执行 S1;
+  <span class="op-v">V(s12)</span>;  <span class="cm">// 通知 P2 可开始</span>
+  <span class="op-v">V(s13)</span>;  <span class="cm">// 通知 P3 可开始</span>
+}
+P2() {
+  <span class="op-p">P(s12)</span>;  <span class="cm">// 等 P1 完成</span>
+  执行 S2;
+  <span class="op-v">V(s24)</span>;  <span class="cm">// 通知 P4</span>
+}
+P3() {
+  <span class="op-p">P(s13)</span>;  <span class="cm">// 等 P1 完成</span>
+  执行 S3;
+  <span class="op-v">V(s34)</span>;  <span class="cm">// 通知 P4</span>
+}
+P4() {
+  <span class="op-p">P(s24)</span>;  <span class="cm">// 等 P2 完成（P顺序可互换）</span>
+  <span class="op-p">P(s34)</span>;  <span class="cm">// 等 P3 完成</span>
+  执行 S4;
+  <span class="op-v">V(s45)</span>;  <span class="cm">// 通知 P5</span>
+}
+P5() {
+  <span class="op-p">P(s45)</span>;  <span class="cm">// 等 P4 完成</span>
+  执行 S5;
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示：</strong>① <strong>黄金口诀：一箭一信号，初值全为 0；前驱做完 V，后继做前 P</strong>；② 汇合节点 <code>P4()</code> 有 2 条入边，必须写满 <code>P(s24)</code> 和 <code>P(s34)</code>（先后顺序可互换）；③ 若考题要求写出并发框架，外层包上 <code>cobegin ... coend</code> 即可。</div>
+    </div>
+
+    <div class="std-ans-panel" id="stdPanelFactory">
+      <pre class="std-ans-code"><span class="cm">// 共享货架总容量 N，1辆车 = 1车架 + 2车轮</span>
+<span class="kw">semaphore</span> empty  = N;     <span class="cm">// 货架总空位数</span>
+<span class="kw">semaphore</span> mutex  = 1;     <span class="cm">// 互斥访问共享货架</span>
+<span class="kw">semaphore</span> frame  = 0;     <span class="cm">// 已有车架数</span>
+<span class="kw">semaphore</span> wheel  = 0;     <span class="cm">// 已有车轮数</span>
+<span class="kw">semaphore</span> emptyF = N - 2; <span class="cm">// 车架上限 N-2（留2位给车轮防死锁！）</span>
+<span class="kw">semaphore</span> emptyW = N - 1; <span class="cm">// 车轮上限 N-1（留1位给车架防死锁！）</span>
+
+A() {  <span class="cm">// 车间 A：生产车架</span>
+  <span class="kw">while</span> (1) {
+    生产 1 个车架;
+    <span class="op-p">P(emptyF)</span>;  <span class="op-p">P(empty)</span>;  <span class="op-p">P(mutex)</span>;
+    放车架入货架;
+    <span class="op-v">V(mutex)</span>;   <span class="op-v">V(frame)</span>;
+  }
+}
+
+B() {  <span class="cm">// 车间 B：生产车轮</span>
+  <span class="kw">while</span> (1) {
+    生产 1 个车轮;
+    <span class="op-p">P(emptyW)</span>;  <span class="op-p">P(empty)</span>;  <span class="op-p">P(mutex)</span>;
+    放车轮入货架;
+    <span class="op-v">V(mutex)</span>;   <span class="op-v">V(wheel)</span>;
+  }
+}
+
+C() {  <span class="cm">// 车间 C：取1车架 + 2车轮组装</span>
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(frame)</span>;   <span class="op-p">P(mutex)</span>;
+    取 1 个车架;
+    <span class="op-v">V(mutex)</span>;   <span class="op-v">V(empty)</span>;  <span class="op-v">V(emptyF)</span>;
+
+    <span class="op-p">P(wheel)</span>;   <span class="op-p">P(wheel)</span>;  <span class="op-p">P(mutex)</span>;
+    取 2 个车轮;
+    <span class="op-v">V(mutex)</span>;
+    <span class="op-v">V(empty)</span>;   <span class="op-v">V(empty)</span>;
+    <span class="op-v">V(emptyW)</span>;  <span class="op-v">V(emptyW)</span>;
+    组装成 1 辆汽车;
+  }
+}</pre>
+      <div class="std-ans-tip"><strong>📌 阅卷采分点提示：</strong>① <strong>核心防死锁套路</strong>：共享货架必须配 <code>emptyF = N-2</code> 与 <code>emptyW = N-1</code>，防止货架被单一零件塞满导致 C 永远凑不齐 1架+2轮；② 若考题是<strong>车架、车轮各自独立货架</strong>（如本页动画简版），则省去 <code>empty</code> 和 <code>mutex</code>，只保留 <code>emptyF, frame, emptyW, wheel</code> 四信号量即可！</div>
     </div>
   </div>
 
@@ -1534,6 +1701,14 @@ function labFacAct(act) {
     }
   }
   renderLab();
+}
+
+function switchStdAnsTab(key) {
+  const map = { dag: ['stdTabDag', 'stdPanelDag'], factory: ['stdTabFactory', 'stdPanelFactory'] };
+  Object.keys(map).forEach(k => {
+    document.getElementById(map[k][0]).classList.toggle('active', k === key);
+    document.getElementById(map[k][1]).classList.toggle('active', k === key);
+  });
 }
 
 // 初始化

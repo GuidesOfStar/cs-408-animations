@@ -492,6 +492,71 @@
     color: #0f172a;
     line-height: 1.55;
   }
+
+  /* 408 Exam Standard Answer Card */
+  .std-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .std-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    line-height: 1.35;
+    transition: all 0.15s ease;
+  }
+  .std-tab.active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+  .std-pane { display: none; }
+  .std-pane.active { display: block; }
+  .std-code {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 10px;
+  }
+  .std-code .kw { color: #7c3aed; font-weight: 700; }
+  .std-code .op-p { color: #0284c7; font-weight: 700; }
+  .std-code .op-v { color: #059669; font-weight: 700; }
+  .std-code .cm { color: #64748b; }
+  .std-tips {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #78350f;
+  }
+  .std-tips-title {
+    font-weight: 800;
+    color: #92400e;
+    margin-bottom: 4px;
+  }
+  .std-tips ul {
+    padding-left: 16px;
+    margin: 0;
+  }
+  .std-tips li { margin-bottom: 3px; }
+  .std-tips li:last-child { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -608,6 +673,120 @@
 
       <!-- 实时 PV 日志 -->
       <div class="lab-log" id="labLog"></div>
+    </div>
+  </div>
+
+  <!-- 模块四：408 考场手写标准答案 -->
+  <div class="card" id="stdAnswerCard">
+    <div class="card-title">
+      <span>4. 📝 408 考场手写标准答案（可直接背诵默写）</span>
+    </div>
+
+    <div class="std-tabs">
+      <button class="std-tab active" id="stdTabA" onclick="switchStdTab('A')">版本A：盘容量=1<br>（无需mutex）</button>
+      <button class="std-tab" id="stdTabB" onclick="switchStdTab('B')">版本B：盘容量=N<br>（必须加mutex）</button>
+    </div>
+
+    <div class="std-pane active" id="stdPaneA">
+      <div class="std-code"><span class="kw">semaphore</span> plate = 1;    <span class="cm">// 盘子空位数（容量=1 自带互斥，无需 mutex）</span>
+<span class="kw">semaphore</span> apple = 0;    <span class="cm">// 盘中苹果数</span>
+<span class="kw">semaphore</span> orange = 0;   <span class="cm">// 盘中橘子数</span>
+
+Dad() {                 <span class="cm">// 爸爸进程：放苹果</span>
+  <span class="kw">while</span> (1) {
+    准备一个苹果;
+    <span class="op-p">P(plate)</span>;           <span class="cm">// 申请空盘子</span>
+    把苹果放入盘子;
+    <span class="op-v">V(apple)</span>;           <span class="cm">// 通知女儿吃苹果</span>
+  }
+}
+
+Mom() {                 <span class="cm">// 妈妈进程：放橘子</span>
+  <span class="kw">while</span> (1) {
+    准备一个橘子;
+    <span class="op-p">P(plate)</span>;           <span class="cm">// 申请空盘子</span>
+    把橘子放入盘子;
+    <span class="op-v">V(orange)</span>;          <span class="cm">// 通知儿子吃橘子</span>
+  }
+}
+
+Daughter() {            <span class="cm">// 女儿进程：吃苹果</span>
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(apple)</span>;           <span class="cm">// 等待盘中出现苹果</span>
+    从盘子取出苹果;
+    <span class="op-v">V(plate)</span>;           <span class="cm">// 归还空盘子</span>
+    吃掉苹果;
+  }
+}
+
+Son() {                 <span class="cm">// 儿子进程：吃橘子</span>
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(orange)</span>;          <span class="cm">// 等待盘中出现橘子</span>
+    从盘子取出橘子;
+    <span class="op-v">V(plate)</span>;           <span class="cm">// 归还空盘子</span>
+    吃掉橘子;
+  }
+}</div>
+    </div>
+
+    <div class="std-pane" id="stdPaneB">
+      <div class="std-code"><span class="kw">semaphore</span> plate = N;    <span class="cm">// 盘子空位数（容量 N ≥ 2）</span>
+<span class="kw">semaphore</span> apple = 0;    <span class="cm">// 盘中苹果数</span>
+<span class="kw">semaphore</span> orange = 0;   <span class="cm">// 盘中橘子数</span>
+<span class="kw">semaphore</span> mutex = 1;    <span class="cm">// 互斥访问盘子（容量 ≥ 2 必须加！）</span>
+
+Dad() {                 <span class="cm">// 爸爸进程：放苹果</span>
+  <span class="kw">while</span> (1) {
+    准备一个苹果;
+    <span class="op-p">P(plate)</span>;           <span class="cm">// ① 先同步：申请空位</span>
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// ② 后互斥：锁住盘子</span>
+    把苹果放入盘子;
+    <span class="op-v">V(mutex)</span>;           <span class="cm">// 释放盘子锁</span>
+    <span class="op-v">V(apple)</span>;           <span class="cm">// 苹果数 +1</span>
+  }
+}
+
+Mom() {                 <span class="cm">// 妈妈进程：放橘子</span>
+  <span class="kw">while</span> (1) {
+    准备一个橘子;
+    <span class="op-p">P(plate)</span>;           <span class="cm">// ① 先同步：申请空位</span>
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// ② 后互斥：锁住盘子</span>
+    把橘子放入盘子;
+    <span class="op-v">V(mutex)</span>;           <span class="cm">// 释放盘子锁</span>
+    <span class="op-v">V(orange)</span>;          <span class="cm">// 橘子数 +1</span>
+  }
+}
+
+Daughter() {            <span class="cm">// 女儿进程：吃苹果</span>
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(apple)</span>;           <span class="cm">// ① 先同步：等苹果</span>
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// ② 后互斥：锁住盘子</span>
+    从盘子取出苹果;
+    <span class="op-v">V(mutex)</span>;           <span class="cm">// 释放盘子锁</span>
+    <span class="op-v">V(plate)</span>;           <span class="cm">// 空位数 +1</span>
+    吃掉苹果;
+  }
+}
+
+Son() {                 <span class="cm">// 儿子进程：吃橘子</span>
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(orange)</span>;          <span class="cm">// ① 先同步：等橘子</span>
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// ② 后互斥：锁住盘子</span>
+    从盘子取出橘子;
+    <span class="op-v">V(mutex)</span>;           <span class="cm">// 释放盘子锁</span>
+    <span class="op-v">V(plate)</span>;           <span class="cm">// 空位数 +1</span>
+    吃掉橘子;
+  }
+}</div>
+    </div>
+
+    <div class="std-tips">
+      <div class="std-tips-title">🎯 408 阅卷采分点提示</div>
+      <ul>
+        <li><strong>审题先看盘子容量</strong>：容量 <code>= 1</code> 时 <code>plate+apple+orange=1</code> 天然互斥，可省 <code>mutex</code>；容量 <code>= N (N ≥ 2)</code> 时<strong>必须</strong>增设 <code>mutex = 1</code>，漏写必扣分。</li>
+        <li><strong>死锁红线</strong>：版本 B 中 4 个进程均须「先同步 <code>P(plate/apple/orange)</code>，后互斥 <code>P(mutex)</code>」，写反立即死锁。</li>
+        <li><strong>V 操作可互换</strong>：<code>V(mutex)</code> 与 <code>V(apple/orange/plate)</code> 顺序可互换；信号量初值旁务必写清中文含义。</li>
+      </ul>
     </div>
   </div>
 
@@ -1169,6 +1348,13 @@
       : `<span style="color:#059669;font-weight:700;">阻塞队列：无</span>`;
 
     document.getElementById("labLog").innerHTML = lab.log;
+  }
+
+  function switchStdTab(ver) {
+    document.getElementById("stdTabA").classList.toggle("active", ver === "A");
+    document.getElementById("stdTabB").classList.toggle("active", ver === "B");
+    document.getElementById("stdPaneA").classList.toggle("active", ver === "A");
+    document.getElementById("stdPaneB").classList.toggle("active", ver === "B");
   }
 
   // 初始化

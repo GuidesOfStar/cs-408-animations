@@ -421,6 +421,45 @@
   .pulse-ring {
     animation: pulseRing 1.25s ease-out infinite;
   }
+
+  /* 408 Exam Standard Answer Card */
+  .std-code {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.65;
+    color: #0f172a;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 10px;
+  }
+  .std-code .kw { color: #7c3aed; font-weight: 700; }
+  .std-code .op-p { color: #0284c7; font-weight: 700; }
+  .std-code .op-v { color: #059669; font-weight: 700; }
+  .std-code .cm { color: #64748b; }
+  .std-tips {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #78350f;
+  }
+  .std-tips-title {
+    font-weight: 800;
+    color: #92400e;
+    margin-bottom: 4px;
+  }
+  .std-tips ul {
+    padding-left: 16px;
+    margin: 0;
+  }
+  .std-tips li { margin-bottom: 3px; }
+  .std-tips li:last-child { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -554,6 +593,47 @@
     <button class="act-reset" id="btnSbReset">↺ 重置实验台</button>
 
     <div class="sb-log" id="sbLog"></div>
+  </section>
+
+  <!-- 408 Exam Standard Answer Card -->
+  <section class="card" id="stdAnswerCard">
+    <div class="card-title">📝 408 考场手写标准答案（可直接背诵默写）</div>
+
+    <div class="std-code"><span class="kw">semaphore</span> empty = N;    <span class="cm">// 空缓冲区数（初值为缓冲区容量 N）</span>
+<span class="kw">semaphore</span> full = 0;     <span class="cm">// 满缓冲区数（初值为 0）</span>
+<span class="kw">semaphore</span> mutex = 1;    <span class="cm">// 互斥访问缓冲区（初值为 1）</span>
+
+Producer() {
+  <span class="kw">while</span> (1) {
+    生产一个产品;
+    <span class="op-p">P(empty)</span>;           <span class="cm">// ① 先同步：申请空缓冲区</span>
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// ② 后互斥：加缓冲区锁</span>
+    把产品放入缓冲区;
+    <span class="op-v">V(mutex)</span>;           <span class="cm">// 释放互斥锁</span>
+    <span class="op-v">V(full)</span>;            <span class="cm">// 满缓冲区数 +1（两个 V 可互换）</span>
+  }
+}
+
+Consumer() {
+  <span class="kw">while</span> (1) {
+    <span class="op-p">P(full)</span>;            <span class="cm">// ① 先同步：申请满缓冲区产品</span>
+    <span class="op-p">P(mutex)</span>;           <span class="cm">// ② 后互斥：加缓冲区锁</span>
+    从缓冲区取出产品;
+    <span class="op-v">V(mutex)</span>;           <span class="cm">// 释放互斥锁</span>
+    <span class="op-v">V(empty)</span>;           <span class="cm">// 空缓冲区数 +1（两个 V 可互换）</span>
+    消费该产品;
+  }
+}</div>
+
+    <div class="std-tips">
+      <div class="std-tips-title">🎯 408 阅卷采分点提示</div>
+      <ul>
+        <li><strong>信号量定义与初值（必写注释）</strong>：<code>empty = N</code>、<code>full = 0</code>、<code>mutex = 1</code> 必须先声明并标明物理含义，通常单占 2 分。</li>
+        <li><strong>同步 P 必须在互斥 P 之前</strong>：<code>P(empty)</code> / <code>P(full)</code> 必须写在 <code>P(mutex)</code> 之前；一旦写反会导致带锁阻塞死锁，直接扣大分。</li>
+        <li><strong>两个 V 操作可互换</strong>：<code>V(mutex)</code> 与 <code>V(full)</code>/<code>V(empty)</code> 不会引起阻塞，顺序可调换。</li>
+        <li><strong>临界区最小化</strong>：「生产产品」和「消费产品」写在 P/V 之外，保证缓冲区最高并发度。</li>
+      </ul>
+    </div>
   </section>
 </div>
 
