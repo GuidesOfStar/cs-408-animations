@@ -488,6 +488,14 @@
         <button class="chip-btn" id="bw0" onclick="setLabBw(0)">💥 模拟 A—D 断开</button>
       </div>
       <div class="lab-result" id="labResult"></div>
+
+      <div style="border-top:1px dashed #e2e8f0;padding-top:10px;margin-top:2px;font-size:12.5px;font-weight:700;color:#334155;">🌐 顺手体验 BGP 选路决策（去目标 <code>202.10/16</code>）：</div>
+      <div class="lab-row">
+        <button class="chip-btn active" id="bgpPol1" onclick="setBgpLab('coop')">合作优先 AS3</button>
+        <button class="chip-btn" id="bgpPol2" onclick="setBgpLab('ban')">商业拉黑 AS3</button>
+        <button class="chip-btn" id="bgpPol3" onclick="setBgpLab('loop')">收到含 AS1 路径</button>
+      </div>
+      <div class="lab-result" id="bgpLabResult" style="background:#f5f3ff;border-color:#ddd6fe;"></div>
     </div>
   </div>
 
@@ -502,12 +510,14 @@
     D: { x: 392, y: 120, label: "D" }
   };
 
-  // Fixed 3-AS + Target X positions for BGP
+  // Richer 4-AS + Internal Router + Target Prefix topology for BGP
   const NODES_BGP = {
-    AS1: { x: 78, y: 118, label: "AS1" },
-    AS2: { x: 225, y: 50, label: "AS2" },
-    AS3: { x: 368, y: 118, label: "AS3" },
-    X:   { x: 225, y: 175, label: "网段X" }
+    IN1: { x: 42,  y: 162, label: "内网", sub: "AS1内" },
+    R1:  { x: 102, y: 108, label: "R1",   sub: "AS1" },
+    R2:  { x: 222, y: 42,  label: "R2",   sub: "AS2" },
+    R3:  { x: 222, y: 168, label: "R3",   sub: "AS3" },
+    R4:  { x: 342, y: 108, label: "R4",   sub: "AS4" },
+    X:   { x: 420, y: 108, label: "202.10/16" }
   };
 
   const DATA = {
@@ -669,61 +679,114 @@
     },
 
     bgp: {
-      analogy: "🌐 BGP 一句话：像“跨省/跨运营商外交官”——在自治系统（AS）之间走 TCP 179 传递【经过的 AS 名单】，靠名单防绕圈！",
-      nbTitle: "🛂 BGP 发言人收到的 AS-PATH 路径清单",
+      analogy: "🌐 BGP 一句话：跨自治系统（AS）的边界路由器通过 TCP 179 互发 OPEN / UPDATE 报文，携带【AS-PATH 路径名单 + 商业策略】选路并防环！",
+      nbTitle: "🛂 边界路由器 R1 (AS1) 的 BGP 路由表与属性",
       steps: [
         {
-          title: "第 1 步：为什么需要 BGP？（AS 内部用 OSPF，外部用 BGP）",
-          text: "把 AS1(电信)、AS2(联通)、AS3(移动) 看成 3 个独立大网。网内部用 OSPF 算路；但不同运营商之间要考虑商业策略与结算，必须用 BGP（走 TCP 179）！",
+          title: "第 1 步：建邻！边界发言人走 TCP 179 互发 OPEN 报文",
+          text: "每个自治系统选出边界路由器作 BGP 发言人（R1~R4）。先在相邻 AS 间建立 TCP 179 连接，再互发【OPEN 报文】确认对方 AS 号，建立 eBGP 邻居关系！",
           bgpMode: true,
-          links: [["AS1","AS2","TCP 179"], ["AS2","AS3","TCP 179"], ["AS1","AS3","TCP 179"], ["AS3","X","拥有网段X"]],
-          activeLinks: [["AS3","X"]],
-          packets: [],
-          hiNodes: ["AS3", "X"],
-          rows: [
-            { dst: "网段 X", metric: "归属 AS3", next: "准备对外宣告", cls: "row-new" }
-          ]
-        },
-        {
-          title: "第 2 步：AS3 对外宣告“去 X 经过 [AS3]”",
-          text: "AS3 的 BGP 发言人分别告诉邻居 AS2 和 AS1：“要去网段 X，可以从我这走，路径名单记为 [AS3]”。",
-          bgpMode: true,
-          links: [["AS1","AS2","TCP 179"], ["AS2","AS3","TCP 179"], ["AS1","AS3","TCP 179"], ["AS3","X","拥有网段X"]],
-          activeLinks: [["AS3","AS2"], ["AS3","AS1"]],
+          links: [["IN1","R1","iBGP/OSPF"], ["R1","R2","eBGP"], ["R1","R3","eBGP"], ["R2","R4","eBGP"], ["R3","R4","eBGP"], ["R4","X","直连"]],
+          activeLinks: [["R1","R2"], ["R1","R3"], ["R2","R4"], ["R3","R4"]],
           packets: [
-            { from: "AS3", to: "AS2", text: "X: [AS3]", color: "#7c3aed" },
-            { from: "AS3", to: "AS1", text: "X: [AS3]", color: "#7c3aed" }
+            { from: "R1", to: "R2", text: "OPEN(TCP179)", color: "#7c3aed" },
+            { from: "R3", to: "R4", text: "OPEN(TCP179)", color: "#7c3aed" }
           ],
-          hiNodes: ["AS3", "AS2", "AS1"],
+          hiNodes: ["R1", "R2", "R3", "R4"],
           rows: [
-            { dst: "AS2 收到", metric: "路径 [AS3]", next: "下一跳 AS3", cls: "row-new" },
-            { dst: "AS1 收到", metric: "路径 [AS3]", next: "下一跳 AS3", cls: "row-new" }
+            { dst: "邻居 R2 (AS2)", metric: "TCP 179 已连", next: "OPEN 确认成功", cls: "row-new" },
+            { dst: "邻居 R3 (AS3)", metric: "TCP 179 已连", next: "OPEN 确认成功", cls: "row-new" },
+            { dst: "目标 202.10/16", metric: "尚未学到", next: "等待 UPDATE", cls: "" }
           ]
         },
         {
-          title: "第 3 步：AS2 转发给 AS1 时，把自己的名字拼在前面！",
-          text: "AS2 把消息继续转告给 AS1，但必须把自己的编号加在路径最前面：变成【AS2 → AS3】。现在 AS1 手里有两条路可以选！",
+          title: "第 2 步：源头宣告！R4 发 UPDATE 广播可达前缀与 AS-PATH",
+          text: "AS4 拥有目标网段 202.10.0.0/16。R4 构造【UPDATE 报文】发给相邻的 R2 和 R3，里面写清三大核心属性：前缀=202.10/16、AS-PATH=[AS4]、NEXT-HOP=R4。",
           bgpMode: true,
-          links: [["AS1","AS2","TCP 179"], ["AS2","AS3","TCP 179"], ["AS1","AS3","TCP 179"], ["AS3","X","拥有网段X"]],
-          activeLinks: [["AS2","AS1"]],
-          packets: [{ from: "AS2", to: "AS1", text: "X: [AS2, AS3]", color: "#7c3aed" }],
-          hiNodes: ["AS2", "AS1"],
+          links: [["IN1","R1","iBGP/OSPF"], ["R1","R2","eBGP"], ["R1","R3","eBGP"], ["R2","R4","eBGP"], ["R3","R4","eBGP"], ["R4","X","直连"]],
+          activeLinks: [["R4","X"], ["R4","R2"], ["R4","R3"]],
+          packets: [
+            { from: "R4", to: "R2", text: "UPDATE:[AS4]", color: "#0284c7" },
+            { from: "R4", to: "R3", text: "UPDATE:[AS4]", color: "#0284c7" }
+          ],
+          hiNodes: ["R4", "X", "R2", "R3"],
+          nbTitleOverride: "📨 R2 与 R3 收到的 UPDATE 报文内容",
           rows: [
-            { dst: "路线 1（直达）", metric: "[AS3] (1 跳 AS)", next: "更短/优选!", cls: "row-best" },
-            { dst: "路线 2（中转）", metric: "[AS2, AS3] (2 跳)", next: "备用路线", cls: "" }
+            { dst: "可达前缀", metric: "202.10.0.0/16", next: "来自 R4", cls: "row-new" },
+            { dst: "AS-PATH 属性", metric: "[AS4]", next: "NEXT-HOP = R4", cls: "row-best" }
           ]
         },
         {
-          title: "第 4 步：🛡️ 408 必考！BGP 怎么 100% 防止兜圈子（环路）？",
-          text: "假设 AS1 把 [AS1, AS2, AS3] 又发回给了 AS3！AS3 一看路径名单：“里面已经有我自己 AS3 了！”——立刻丢弃拒绝接收！靠 AS-PATH 名单彻底消灭环路！",
+          title: "第 3 步：逐跳追加 AS 号！R2 与 R3 各自修改属性再转给 R1",
+          text: "BGP 规则：每跨过一个 AS 转发 UPDATE，必须把【自己的 AS 号拼在 AS-PATH 最前面】，并把 NEXT-HOP 改成自己！于是 R1 同时收到两条不同路径。",
           bgpMode: true,
-          links: [["AS1","AS2","TCP 179"], ["AS2","AS3","TCP 179"], ["AS1","AS3","🚫拒收环路",true], ["AS3","X","拥有网段X"]],
-          activeLinks: [["AS1","AS3"]],
-          packets: [{ from: "AS1", to: "AS3", text: "含AS3→拒收!", color: "#e11d48" }],
-          hiNodes: ["AS3"],
+          links: [["IN1","R1","iBGP/OSPF"], ["R1","R2","eBGP"], ["R1","R3","eBGP"], ["R2","R4","eBGP"], ["R3","R4","eBGP"], ["R4","X","直连"]],
+          activeLinks: [["R2","R1"], ["R3","R1"]],
+          packets: [
+            { from: "R2", to: "R1", text: "[AS2,AS4] 贵", color: "#d97706" },
+            { from: "R3", to: "R1", text: "[AS3,AS4] 优", color: "#059669" }
+          ],
+          hiNodes: ["R1", "R2", "R3"],
           rows: [
-            { dst: "收到异常路径", metric: "[AS1, AS2, AS3]", next: "发现自己名字!", cls: "row-bad" },
-            { dst: "BGP 动作", metric: "立刻丢弃", next: "彻底防止环路!", cls: "row-best" }
+            { dst: "路线① 经 R2", metric: "AS-PATH=[AS2,AS4]", next: "策略权重=100(贵)", cls: "" },
+            { dst: "路线② 经 R3", metric: "AS-PATH=[AS3,AS4]", next: "策略权重=200(合作)", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 4 步：商业策略选路！R1 选合作线路 R3，而非单纯看带宽",
+          text: "408 核心区别：OSPF 拼命找最短/最快；BGP 优先按【本地商业策略（LOCAL-PREF）】选路，策略相同时才比较 AS-PATH 跳数更短！R1 选中路线②（下一跳 R3），把路线①留作备用。",
+          bgpMode: true,
+          links: [["IN1","R1","iBGP/OSPF"], ["R1","R2","备用"], ["R1","R3","★主选"], ["R2","R4","eBGP"], ["R3","R4","★主选"], ["R4","X","直连"]],
+          activeLinks: [["R1","R3"], ["R3","R4"], ["R4","X"]],
+          packets: [{ from: "R1", to: "R3", text: "选中出口→R3", color: "#059669" }],
+          hiNodes: ["R1", "R3", "R4", "X"],
+          rows: [
+            { dst: "202.10/16 (主)", metric: "[AS3, AS4]", next: "NEXT-HOP = R3 ★", cls: "row-best" },
+            { dst: "202.10/16 (备)", metric: "[AS2, AS4]", next: "NEXT-HOP = R2", cls: "" }
+          ]
+        },
+        {
+          title: "第 5 步：内外联动！R1 用 iBGP 告诉 AS1 内网“出境找我”",
+          text: "光边界路由器 R1 知道还不够！R1 通过【iBGP】把学到的外网路由同步给 AS1 内部路由器，内部路由器再用【OSPF】查出怎么最快走到 R1，完成全网贯通！",
+          bgpMode: true,
+          links: [["IN1","R1","iBGP同步"], ["R1","R2","备用"], ["R1","R3","★主选"], ["R2","R4","eBGP"], ["R3","R4","★主选"], ["R4","X","直连"]],
+          activeLinks: [["R1","IN1"], ["R1","R3"], ["R3","R4"]],
+          packets: [{ from: "R1", to: "IN1", text: "iBGP:去X找R1", color: "#7c3aed" }],
+          hiNodes: ["IN1", "R1"],
+          nbTitleOverride: "📒 AS1 内部路由器的转发联动",
+          rows: [
+            { dst: "iBGP 学到", metric: "202.10/16 → R1", next: "知道该找边界 R1", cls: "row-new" },
+            { dst: "OSPF 算出", metric: "内网 → R1 最短", next: "内外协议协同工作!", cls: "row-best" }
+          ]
+        },
+        {
+          title: "第 6 步：🛡️ 防环绝招！AS-PATH 里看到自己名字立刻拒收",
+          text: "假设某条异常 UPDATE 绕了一圈发回给 R1，里面的路径写着 [AS2, AS1, AS3, AS4]。R1 一扫 AS-PATH：发现【里面已经有我自己 AS1 了！】立刻扔掉拒收，100% 杜绝跨 AS 环路！",
+          bgpMode: true,
+          links: [["IN1","R1","iBGP"], ["R1","R2","🚫含AS1拒收",true], ["R1","R3","★主选"], ["R2","R4","eBGP"], ["R3","R4","★主选"], ["R4","X","直连"]],
+          activeLinks: [["R2","R1"]],
+          packets: [{ from: "R2", to: "R1", text: "[AS2,AS1,AS4]拒!", color: "#e11d48" }],
+          hiNodes: ["R1"],
+          nbTitleOverride: "🛡️ R1 的 AS-PATH 环路检测",
+          rows: [
+            { dst: "异常 UPDATE", metric: "[AS2, AS1, AS4]", next: "检测到自身 AS1!", cls: "row-bad" },
+            { dst: "BGP 防环动作", metric: "直接丢弃该报文", next: "彻底消除路径环路", cls: "row-best" }
+          ]
+        },
+        {
+          title: "第 7 步：⚡ 断链秒切！R3 发 UPDATE(撤销)，R1 切换备用 R2",
+          text: "平时邻居间靠【KEEPALIVE】保活；一旦 R3—R4 断开，R3 立刻发【UPDATE 撤销报文】通知 R1“经我无法去 X 了”，R1 立即删掉主路由，秒切备用路线 [AS2, AS4]！",
+          bgpMode: true,
+          links: [["IN1","R1","iBGP"], ["R1","R2","★切备用"], ["R1","R3","撤销通知"], ["R2","R4","★切备用"], ["R3","R4","💥断开",true], ["R4","X","直连"]],
+          activeLinks: [["R3","R1"], ["R1","R2"], ["R2","R4"], ["R4","X"]],
+          packets: [
+            { from: "R3", to: "R1", text: "UPDATE:撤销X!", color: "#e11d48" },
+            { from: "R1", to: "R2", text: "切换走AS2!", color: "#059669" }
+          ],
+          hiNodes: ["R1", "R2", "R4", "X"],
+          rows: [
+            { dst: "原主路 [AS3,AS4]", metric: "收到撤销报文", next: "立即删除失效路由", cls: "row-bad" },
+            { dst: "新主路 [AS2,AS4]", metric: "启用备用路由", next: "NEXT-HOP = R2 ★", cls: "row-best" }
           ]
         }
       ]
@@ -835,19 +898,26 @@
           fill: isHi ? "#ede9fe" : "#f8fafc", stroke: "#7c3aed", "stroke-width": 2
         }));
         layer.appendChild(svgEl("text", {
-          x: n.x, y: n.y + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#5b21b6"
+          x: n.x, y: n.y + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#5b21b6"
         }, n.label));
       } else {
+        const rad = n.sub ? 22 : 23;
         layer.appendChild(svgEl("circle", {
-          cx: n.x, cy: n.y, r: 23,
+          cx: n.x, cy: n.y, r: rad,
           fill: isHi ? themeCol : "#ffffff",
           stroke: isHi ? themeCol : "#94a3b8",
           "stroke-width": isHi ? 2.5 : 2
         }));
         layer.appendChild(svgEl("text", {
-          x: n.x, y: n.y + 5, "text-anchor": "middle", "font-size": 13, "font-weight": 800,
+          x: n.x, y: n.sub ? n.y + 1 : n.y + 5, "text-anchor": "middle", "font-size": n.sub ? 12 : 13, "font-weight": 800,
           fill: isHi ? "#ffffff" : "#0f172a"
         }, n.label));
+        if (n.sub) {
+          layer.appendChild(svgEl("text", {
+            x: n.x, y: n.y + 13, "text-anchor": "middle", "font-size": 9.5, "font-weight": 700,
+            fill: isHi ? "#e0e7ff" : "#64748b"
+          }, n.sub));
+        }
       }
     });
 
@@ -914,8 +984,23 @@
     }
   }
 
+  function setBgpLab(mode) {
+    document.getElementById("bgpPol1").classList.toggle("active", mode === "coop");
+    document.getElementById("bgpPol2").classList.toggle("active", mode === "ban");
+    document.getElementById("bgpPol3").classList.toggle("active", mode === "loop");
+    const box = document.getElementById("bgpLabResult");
+    if (mode === "coop") {
+      box.innerHTML = `<div>• <strong>R1 决策</strong>：两条路都是 2 跳（<code>[AS2,AS4]</code> vs <code>[AS3,AS4]</code>），但 AS3 商业合作优先级更高（<code>LOCAL-PREF=200</code>）→ 选中 <strong>下一跳 R3</strong>，R2 留作热备！</div>`;
+    } else if (mode === "ban") {
+      box.innerHTML = `<div>• <strong>R1 决策</strong>：管理员配置“拒绝经过竞争对手 AS3”策略 → 即使 AS3 更便宜或更快，BGP 也会果断过滤掉 <code>[AS3,AS4]</code>，改选 <strong>下一跳 R2（[AS2,AS4]）</strong>！</div>`;
+    } else {
+      box.innerHTML = `<div>• <strong>R1 防环触发</strong>：收到 <code>UPDATE: AS-PATH=[AS2, AS1, AS4]</code>，扫描发现里面已经出现自己的 <strong>AS1</strong> → 立即丢弃该报文，杜绝跨自治系统死循环！</div>`;
+    }
+  }
+
   render();
   setLabBw(10);
+  setBgpLab("coop");
 </script>
 </body>
 </html>
