@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>考研408 计组核心：地址总线 / 数据总线 / 控制总线与带宽计算动画</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #ea580c;
+      --accent-soft: #fff7ed;
+      --blue: #0284c7;
+      --blue-soft: #f0f9ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #ffffff;
+      color: var(--text);
+      line-height: 1.55;
+      padding: 12px 12px 44px;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid #bae6fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: 19.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.32;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-tab {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .mode-tab.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-pill {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { r: 7; opacity: 0.95; }
+      50% { r: 11; opacity: 0.4; }
+    }
+
+    .pulse-ring {
+      animation: pulseGlow 1.05s ease-in-out infinite;
+    }
+
+    .explain-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .explain-head {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dir-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .explain-body {
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .explain-tip {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #9a3412;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-next {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-next:active { transform: scale(0.985); }
+
+    .btn-next.done {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sec {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .btn-sec:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .pdot {
+      width: 22px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pdot.done { background: #fdba74; }
+    .pdot.active { background: var(--accent); width: 32px; }
+
+    /* Comparison Table */
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .cmp-table th, .cmp-table td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .cmp-table th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    .pill-uni {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .pill-bi {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .formula-box {
+      margin-top: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.65;
+    }
+
+    /* Sandbox */
+    .preset-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #9a3412;
+    }
+
+    .ctrl-group {
+      margin-bottom: 9px;
+    }
+
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .chip-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .chip-row.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .chip {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 9px;
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .chip.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #0369a1;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .res-card {
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 11px;
+      padding: 9px 10px;
+    }
+
+    .res-card.hi {
+      border-color: #fb923c;
+      background: #fff7ed;
+    }
+
+    .res-k {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #475569;
+    }
+
+    .res-v {
+      font-size: 17px;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 2px 0;
+    }
+
+    .res-s {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .calc-steps {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <a class="back-link" href="../index.html">← 返回 408 目录</a>
+      <span class="badge">计组第 3 课 · 系统总线考点</span>
+    </div>
+
+    <h1>系统总线三剑客：地址总线、数据总线与控制总线</h1>
+    <p class="subtitle">彻底吃透 408 高频考点：<b>单向 vs 双向</b>、<b>寻址空间 2ⁿ</b>、<b>数据线不够宽分次传</b>、<b>地址/数据分时复用</b>与<b>总线带宽计算</b>！</p>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabRw" onclick="switchMode('rw')">① 读/写事务与宽窄总线（5步）</button>
+      <button class="mode-tab" id="tabMux" onclick="switchMode('mux')">② 地址/数据分时复用省引脚（3步）</button>
+    </div>
+
+    <!-- Main Animation Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>CPU ↔ 主存 三总线动态通路图</span>
+        <span class="step-pill" id="stepCounter">第 1 / 5 步</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="busSvg" viewBox="0 0 380 390" xmlns="http://www.w3.org/2000/svg" aria-label="系统三总线交互动画图">
+          <defs>
+            <marker id="arrBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#0284c7" />
+            </marker>
+            <marker id="arrGreenR" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#059669" />
+            </marker>
+            <marker id="arrGreenL" viewBox="0 0 10 10" refX="3" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 10 1 L 2 5 L 10 9 z" fill="#059669" />
+            </marker>
+            <marker id="arrPurple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 8 5 L 0 9 z" fill="#7c3aed" />
+            </marker>
+          </defs>
+
+          <rect x="0" y="0" width="380" height="390" fill="#ffffff" />
+
+          <!-- TOP: CPU Box -->
+          <rect id="boxCpu" x="14" y="10" width="352" height="74" rx="13" fill="#fff7ed" stroke="#fdba74" stroke-width="2" />
+          <text x="26" y="29" font-size="12" font-weight="800" fill="#9a3412">CPU（总线主控者 · 32 位机器字长）</text>
+
+          <rect id="boxMar" x="24" y="38" width="104" height="36" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+          <text x="76" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0369a1">MAR（20位）</text>
+          <text id="valMar" x="76" y="67" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0f172a">0x0010</text>
+
+          <rect id="boxMdr" x="138" y="38" width="104" height="36" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+          <text x="190" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#047857">MDR（接DB）</text>
+          <text id="valMdr" x="190" y="67" text-anchor="middle" font-size="11.5" font-weight="900" fill="#64748b">空</text>
+
+          <rect id="boxCu" x="252" y="38" width="104" height="36" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+          <text x="304" y="52" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6d28d9">CU 控制信号</text>
+          <text id="valCu" x="304" y="67" text-anchor="middle" font-size="11" font-weight="800" fill="#5b21b6">待机</text>
+
+          <!-- MIDDLE: THREE SYSTEM BUSES (Vertical Lanes) -->
+          <!-- Lane 1: Address Bus (Unidirectional Down) -->
+          <rect id="laneAbBg" x="24" y="102" width="104" height="174" rx="11" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5" />
+          <text id="abTitle" x="76" y="120" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0369a1">地址总线 AB</text>
+          <text id="abSub" x="76" y="135" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0284c7">单向 ↓ (20根)</text>
+          <line id="lineAb" x1="76" y1="145" x2="76" y2="262" stroke="#0284c7" stroke-width="5" marker-end="url(#arrBlue)" />
+          <rect x="32" y="188" width="88" height="24" rx="6" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.2" />
+          <text id="abVal" x="76" y="204" text-anchor="middle" font-size="11" font-weight="800" fill="#0369a1">空闲</text>
+
+          <!-- Lane 2: Data Bus (Bidirectional Up & Down) -->
+          <rect id="laneDbBg" x="138" y="102" width="104" height="174" rx="11" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5" />
+          <text id="dbTitle" x="190" y="120" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">数据总线 DB</text>
+          <text id="dbSub" x="190" y="135" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">双向 ↑↓ (16根)</text>
+          <line id="lineDb" x1="190" y1="150" x2="190" y2="260" stroke="#059669" stroke-width="5" marker-start="url(#arrGreenL)" marker-end="url(#arrGreenR)" />
+          <rect x="146" y="188" width="88" height="24" rx="6" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.2" />
+          <text id="dbVal" x="190" y="204" text-anchor="middle" font-size="11" font-weight="800" fill="#047857">空闲</text>
+
+          <!-- Lane 3: Control Bus -->
+          <rect id="laneCbBg" x="252" y="102" width="104" height="174" rx="11" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.5" />
+          <text id="cbTitle" x="304" y="120" text-anchor="middle" font-size="11.5" font-weight="800" fill="#6d28d9">控制总线 CB</text>
+          <text id="cbSub" x="304" y="135" text-anchor="middle" font-size="10.5" font-weight="700" fill="#7c3aed">单根单向/整体双向</text>
+          <line id="lineCb" x1="304" y1="145" x2="304" y2="262" stroke="#7c3aed" stroke-width="4.5" marker-end="url(#arrPurple)" />
+          <rect x="260" y="188" width="88" height="24" rx="6" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.2" />
+          <text id="cbVal" x="304" y="204" text-anchor="middle" font-size="11" font-weight="800" fill="#6d28d9">空闲</text>
+
+          <!-- Address Latch (shown/highlighted in Mux mode) -->
+          <rect id="latchBox" x="24" y="280" width="104" height="24" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+          <text id="latchText" x="76" y="296" text-anchor="middle" font-size="10.5" font-weight="800" fill="#64748b">地址译码器</text>
+
+          <!-- BOTTOM: Main Memory RAM -->
+          <rect id="boxRam" x="14" y="310" width="352" height="70" rx="13" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+          <text x="26" y="329" font-size="12" font-weight="800" fill="#0f172a">主存 RAM（20位地址 → 最大寻址 2²⁰ = 1 MB）</text>
+
+          <rect id="memCellLo" x="24" y="338" width="160" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+          <text x="104" y="351" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">0x0010~0x0011（低16位）</text>
+          <text id="valMemLo" x="104" y="365" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0f172a">0x5678</text>
+
+          <rect id="memCellHi" x="196" y="338" width="160" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4" />
+          <text x="276" y="351" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">0x0012~0x0013（高16位）</text>
+          <text id="valMemHi" x="276" y="365" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0f172a">0x1234</text>
+
+          <!-- Moving Signal Pulse -->
+          <g id="packetGroup" visibility="hidden">
+            <circle id="pulseRing" class="pulse-ring" cx="76" cy="150" r="8" fill="#0284c7" opacity="0.4" />
+            <circle id="pulseDot" cx="76" cy="150" r="5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" />
+            <rect id="packetPill" x="130" y="138" width="128" height="22" rx="11" fill="#0284c7" />
+            <text id="packetText" x="194" y="153" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">信号传输</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Explanation -->
+      <div class="explain-box">
+        <div class="explain-head">
+          <span id="stepHeading">第 1 步</span>
+          <span class="dir-badge" id="stepTag">AB 单向</span>
+        </div>
+        <div class="explain-body" id="stepBody"></div>
+        <div class="explain-tip" id="stepTip"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="btn-next" id="nextBtn" onclick="nextStep()">👆 点一下进一步 →（第 1 / 5 步）</button>
+        <div class="sub-controls">
+          <button class="btn-sec" id="prevBtn" onclick="prevStep()">← 上一步</button>
+          <button class="btn-sec" onclick="resetSteps()">↺ 重头看</button>
+        </div>
+      </div>
+
+      <div class="progress-dots" id="progressDots"></div>
+    </div>
+
+    <!-- 408 Core Exam Summary Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>📌 408 系统总线必背对照表（选择题秒杀）</span>
+      </div>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>总线类型</th>
+            <th>传输方向</th>
+            <th>决定什么（408 必考）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>地址总线 AB</b></td>
+            <td><span class="pill-uni">单向</span><br>CPU→外设</td>
+            <td>宽度 <b>n 位</b> → 决定最大寻址空间 <b>2ⁿ</b> 个单元（与 <b>MAR</b> 位数对应）</td>
+          </tr>
+          <tr>
+            <td><b>数据总线 DB</b></td>
+            <td><span class="pill-bi">双向</span><br>CPU↔主存</td>
+            <td>宽度 <b>m 位</b> → 决定<b>一次传输位数</b>与<b>总线带宽</b>（与 <b>MDR</b> 位数对应）</td>
+          </tr>
+          <tr>
+            <td><b>控制总线 CB</b></td>
+            <td><span class="pill-bi">整体双向</span><br>单根单向</td>
+            <td>传读写命令（MemRead/Write）、时钟、中断请求 INTR、总线仲裁信号</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="formula-box">
+        <b>📐 408 两大黄金公式：</b><br>
+        1️⃣ <b>最大寻址空间</b> = <code>2^(地址线根数) × 编址单位</code>（按字节编址就是 <code>2^n B</code>）<br>
+        2️⃣ <b>总线带宽（最大传输率）</b> = <code>(数据线位数 ÷ 8) × (工作频率 ÷ 每次传输占几拍)</code><br>
+        ⚠️ <b>真题坑点：</b>地址总线宽度 ≠ 机器字长！数据总线比字长窄时，读一个字必须<b>分多次访存</b>！
+      </div>
+    </div>
+
+    <!-- Interactive Bus Calculator Sandbox -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧪 408 总线计算器实验台（寻址空间 + 访存次数 + 带宽）</span>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn active" id="pre1" onclick="applyPreset(20, 16, 100, 2, 'pre1')">经典题①：20位AB + 16位DB + 100MHz（2拍/次）</button>
+        <button class="preset-btn" id="pre2" onclick="applyPreset(32, 32, 200, 1, 'pre2')">经典题②：32位AB + 32位DB + 200MHz（1拍突发）</button>
+        <button class="preset-btn" id="pre3" onclick="applyPreset(32, 64, 400, 4, 'pre3')">经典题③：32位AB + 64位DB + 400MHz（4拍/次）</button>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">地址总线宽度（AB 根数 → 决定寻址空间）</div>
+        <div class="chip-row" id="abChips">
+          <button class="chip" data-val="16" onclick="setParam('ab', 16)">16 位</button>
+          <button class="chip active" data-val="20" onclick="setParam('ab', 20)">20 位</button>
+          <button class="chip" data-val="24" onclick="setParam('ab', 24)">24 位</button>
+          <button class="chip" data-val="32" onclick="setParam('ab', 32)">32 位</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">数据总线宽度（DB 根数 → 决定单次搬运量）</div>
+        <div class="chip-row" id="dbChips">
+          <button class="chip" data-val="8" onclick="setParam('db', 8)">8 位 (1B)</button>
+          <button class="chip active" data-val="16" onclick="setParam('db', 16)">16 位 (2B)</button>
+          <button class="chip" data-val="32" onclick="setParam('db', 32)">32 位 (4B)</button>
+          <button class="chip" data-val="64" onclick="setParam('db', 64)">64 位 (8B)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">总线时钟频率</div>
+        <div class="chip-row three" id="freqChips">
+          <button class="chip active" data-val="100" onclick="setParam('freq', 100)">100 MHz</button>
+          <button class="chip" data-val="200" onclick="setParam('freq', 200)">200 MHz</button>
+          <button class="chip" data-val="400" onclick="setParam('freq', 400)">400 MHz</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">每次数据传输占用时钟周期数</div>
+        <div class="chip-row three" id="cycChips">
+          <button class="chip" data-val="1" onclick="setParam('cyc', 1)">1 拍（突发）</button>
+          <button class="chip active" data-val="2" onclick="setParam('cyc', 2)">2 拍</button>
+          <button class="chip" data-val="4" onclick="setParam('cyc', 4)">4 拍</button>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="res-card hi">
+          <div class="res-k">最大寻址空间（按字节）</div>
+          <div class="res-v" id="resAddr">1 MB</div>
+          <div class="res-s" id="resAddrSub">2²⁰ B = 1 MB</div>
+        </div>
+        <div class="res-card hi">
+          <div class="res-k">总线带宽（最大传输率）</div>
+          <div class="res-v" id="resBw">100 MB/s</div>
+          <div class="res-s" id="resBwSub">每秒最高搬运量</div>
+        </div>
+        <div class="res-card">
+          <div class="res-k">读 1 个 32 位字需访存</div>
+          <div class="res-v" id="resReads">2 次</div>
+          <div class="res-s" id="resReadsSub">32位 ÷ 16位 = 2次</div>
+        </div>
+        <div class="res-card">
+          <div class="res-k">总数据+地址引脚数</div>
+          <div class="res-v" id="resPins">36 根</div>
+          <div class="res-s" id="resPinsSub">复用可省至 20 根</div>
+        </div>
+      </div>
+
+      <div class="calc-steps" id="calcSteps"></div>
+    </div>
+  </div>
+
+  <script>
+    const RW_STEPS = [
+      {
+        heading: "1. 发地址 + 读命令：AB 单向发出，CB 同步通知",
+        tag: "AB 单向 ↓ + CB 读信号",
+        body: "32 位 CPU 想读一个 32 位整数（0x12345678），但数据总线 DB 只有 16 根线！第 1 步：MAR 把起始地址 0x0010 经【单向地址总线 AB】发给主存，同时 CU 经【控制总线 CB】发出 MemRead = 1。",
+        tip: "💡 408 考点：地址总线永远只能由主控设备（CPU/DMA）发往主存，主存绝不会往 AB 上发地址！",
+        mar: "0x0010", mdr: "等待数据", cu: "MemRead=1",
+        abTitle: "地址总线 AB", abSub: "单向 ↓ (20根)", abVal: "0x0010 ↓",
+        dbTitle: "数据总线 DB", dbSub: "双向 ↑↓ (16根)", dbVal: "空闲",
+        cbVal: "MemRead=1", latch: "译码选中 0x0010",
+        memLo: "0x5678", memHi: "0x1234",
+        hl: ["boxMar", "boxCu", "laneAbBg", "laneCbBg", "memCellLo"],
+        pkt: { x: 76, fromY: 145, toY: 262, label: "AB送地址 0x0010", color: "#0284c7" }
+      },
+      {
+        heading: "2. 第 1 趟回传：16 位 DB 只能先搬低 16 位（0x5678）！",
+        tag: "DB 向上 ↑（第 1 趟）",
+        body: "因为数据总线只有 16 根线（一次最多运 2 字节），主存先把 0x0010~0x0011 里的低 16 位「0x5678」送上【双向数据总线 DB】，向上传回 CPU 的 MDR！",
+        tip: "💡 408 真题高频坑：机器字长 32 位，数据总线宽 16 位 → 读一个完整 32 位字必须分 32÷16 = 2 次总线传输！",
+        mar: "0x0010", mdr: "0x5678 (半个字)", cu: "MemRead=1",
+        abTitle: "地址总线 AB", abSub: "单向 ↓ (20根)", abVal: "0x0010",
+        dbTitle: "数据总线 DB", dbSub: "双向 ↑↓ (16根)", dbVal: "0x5678 ↑",
+        cbVal: "MemRead=1", latch: "输出 0x5678",
+        memLo: "0x5678", memHi: "0x1234",
+        hl: ["boxMdr", "laneDbBg", "memCellLo"],
+        pkt: { x: 190, fromY: 260, toY: 150, label: "DB回传低16位 5678", color: "#059669" }
+      },
+      {
+        heading: "3. 发下一地址 0x0012，再搬高 16 位（0x1234）！",
+        tag: "DB 向上 ↑（第 2 趟）",
+        body: "CPU 把 MAR 改成 0x0012 经 AB 发下去，主存再把高 16 位「0x1234」经 DB 送回 MDR。CPU 把两趟拼起来，终于凑齐了完整的 32 位数据 0x12345678！",
+        tip: "💡 这就是为什么“数据总线越宽，总线带宽越高”——如果 DB 是 32 位，1 趟就全搬完了，速度直接翻倍！",
+        mar: "0x0012", mdr: "0x12345678 ✓", cu: "MemRead=1",
+        abTitle: "地址总线 AB", abSub: "单向 ↓ (20根)", abVal: "0x0012 ↓",
+        dbTitle: "数据总线 DB", dbSub: "双向 ↑↓ (16根)", dbVal: "0x1234 ↑",
+        cbVal: "MemRead=1", latch: "输出 0x1234",
+        memLo: "0x5678", memHi: "0x1234",
+        hl: ["boxMar", "boxMdr", "laneDbBg", "memCellHi"],
+        pkt: { x: 190, fromY: 260, toY: 150, label: "DB回传高16位 1234", color: "#059669" }
+      },
+      {
+        heading: "4. 反过来看看“写内存”：DB 反向向下传递数据！",
+        tag: "DB 向下 ↓（双向证明）",
+        body: "现在 CPU 想把新结果 0x8888 写回主存 0x0010：AB 依然【向下】送地址 0x0010，CB 发 MemWrite = 1，而【数据总线 DB】此时反方向【向下】把 0x8888 送进主存！",
+        tip: "💡 记死：读内存时 DB 向上（主存→CPU），写内存时 DB 向下（CPU→主存），所以 DB 是双向的；AB 无论读写永远向下！",
+        mar: "0x0010", mdr: "0x8888", cu: "MemWrite=1",
+        abTitle: "地址总线 AB", abSub: "单向 ↓ (20根)", abVal: "0x0010 ↓",
+        dbTitle: "数据总线 DB", dbSub: "双向 ↑↓ (16根)", dbVal: "0x8888 ↓",
+        cbVal: "MemWrite=1", latch: "写入 0x0010",
+        memLo: "0x8888 (已改!)", memHi: "0x1234",
+        hl: ["boxMdr", "boxCu", "laneDbBg", "laneCbBg", "memCellLo"],
+        pkt: { x: 190, fromY: 150, toY: 260, label: "DB写入 0x8888 ↓", color: "#ea580c" }
+      },
+      {
+        heading: "5. 事务结束：控制总线撤销信号，总线释放",
+        tag: "总线释放",
+        body: "主存完成写入后，CPU 撤销 MemWrite 信号，三总线恢复空闲，等待下一次访存或 DMA 请求。",
+        tip: "💡 既然 AB 和 DB 一共要 20+16=36 根引脚，芯片太贵怎么办？点上方「② 地址/数据分时复用」看大招！",
+        mar: "0x0010", mdr: "0x8888", cu: "空闲",
+        abTitle: "地址总线 AB", abSub: "单向 ↓ (20根)", abVal: "空闲",
+        dbTitle: "数据总线 DB", dbSub: "双向 ↑↓ (16根)", dbVal: "空闲",
+        cbVal: "空闲", latch: "地址译码器",
+        memLo: "0x8888", memHi: "0x1234",
+        hl: ["boxRam"],
+        pkt: null
+      }
+    ];
+
+    const MUX_STEPS = [
+      {
+        heading: "1. 分时复用第 1 拍（地址期）：AD 复用线先传地址！",
+        tag: "ALE = 1 锁存地址",
+        body: "为了省下芯片引脚，把地址线和数据线合用同一组【AD 复用线】！第 1 拍，CU 在控制总线上拉高 ALE = 1（地址锁存允许），AD 线上传送地址 0x0010，主存门口的【地址锁存器】瞬间把 0x0010 锁住！",
+        tip: "💡 408 必考：地址/数据复用最核心的好处是“减少引脚数、降低成本”，代价是“多花拍数、降低速度”。",
+        mar: "0x0010", mdr: "准备接收", cu: "ALE=1 (锁地址)",
+        abTitle: "AD 复用总线", abSub: "第1拍传地址 ↓", abVal: "0x0010 ↓",
+        dbTitle: "（已合并省掉!）", dbSub: "少用 16 根引脚", dbVal: "省引脚 ✓",
+        cbVal: "ALE = 1", latch: "🔒 锁存 0x0010!",
+        memLo: "0x5678", memHi: "0x1234",
+        hl: ["boxMar", "boxCu", "laneAbBg", "laneCbBg", "latchBox"],
+        pkt: { x: 76, fromY: 145, toY: 274, label: "第1拍: AD传地址", color: "#0284c7" }
+      },
+      {
+        heading: "2. 分时复用第 2 拍（数据期）：同一组 AD 线改传数据！",
+        tag: "ALE = 0 传数据",
+        body: "地址 0x0010 已经牢牢锁在外部锁存器里了！第 2 拍 CU 把 ALE 拉低为 0 并发出 MemRead = 1，同一组【AD 复用线】立刻腾出来反向向上回传数据 0x5678！",
+        tip: "💡 就像一条单行道隧道：奇数分钟放行地址车，偶数分钟放行数据车，省了一半修路钱！",
+        mar: "0x0010", mdr: "0x5678 ✓", cu: "ALE=0, Read=1",
+        abTitle: "AD 复用总线", abSub: "第2拍传数据 ↑", abVal: "0x5678 ↑",
+        dbTitle: "（已合并省掉!）", dbSub: "少用 16 根引脚", dbVal: "省引脚 ✓",
+        cbVal: "MemRead=1", latch: "🔒 保持 0x0010",
+        memLo: "0x5678", memHi: "0x1234",
+        hl: ["boxMdr", "laneAbBg", "latchBox", "memCellLo"],
+        pkt: { x: 76, fromY: 262, toY: 145, label: "第2拍: AD传数据 ↑", color: "#059669" }
+      },
+      {
+        heading: "3. 总结对比：独立总线 vs 分时复用（真题常考！）",
+        tag: "408 考点总结",
+        body: "① 独立总线（AB/DB 分开）：引脚多、成本高，但地址和数据可以并行流水，速度快；② 分时复用（AD 合用）：引脚大幅减少，但每次传数据前必须先锁存地址，降低总线带宽。",
+        tip: "💡 现在滑到最下面「🧪 408 总线计算器实验台」，亲手练一下 408 真题常考的寻址空间和带宽计算吧！",
+        mar: "0x0010", mdr: "0x5678 ✓", cu: "对比完成 ✓",
+        abTitle: "AD 复用总线", abSub: "省引脚 · 需多拍", abVal: "分时复用 ✓",
+        dbTitle: "独立 DB 对比", dbSub: "引脚多 · 速度快", dbVal: "按需选择",
+        cbVal: "控制协调", latch: "外部地址锁存器",
+        memLo: "0x5678", memHi: "0x1234",
+        hl: ["boxCpu", "boxRam"],
+        pkt: null
+      }
+    ];
+
+    let mode = "rw";
+    let stepIdx = 0;
+    let animFrame = null;
+
+    function getSteps() {
+      return mode === "rw" ? RW_STEPS : MUX_STEPS;
+    }
+
+    function switchMode(m) {
+      mode = m;
+      stepIdx = 0;
+      document.getElementById("tabRw").classList.toggle("active", m === "rw");
+      document.getElementById("tabMux").classList.toggle("active", m === "mux");
+      renderStep();
+    }
+
+    function animatePacket(pkt) {
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+      const grp = document.getElementById("packetGroup");
+      if (!pkt) {
+        grp.setAttribute("visibility", "hidden");
+        return;
+      }
+      grp.setAttribute("visibility", "visible");
+      const dot = document.getElementById("pulseDot");
+      const ring = document.getElementById("pulseRing");
+      const pill = document.getElementById("packetPill");
+      const text = document.getElementById("packetText");
+
+      dot.setAttribute("fill", pkt.color);
+      ring.setAttribute("fill", pkt.color);
+      pill.setAttribute("fill", pkt.color);
+      text.textContent = pkt.label;
+
+      const duration = 850;
+      let start = null;
+
+      function tick(ts) {
+        if (!start) start = ts;
+        const p = Math.min(1, (ts - start) / duration);
+        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const cy = pkt.fromY + (pkt.toY - pkt.fromY) * ease;
+        const cx = pkt.x;
+
+        dot.setAttribute("cx", cx.toFixed(1));
+        dot.setAttribute("cy", cy.toFixed(1));
+        ring.setAttribute("cx", cx.toFixed(1));
+        ring.setAttribute("cy", cy.toFixed(1));
+
+        const pillX = cx < 140 ? cx + 12 : cx - 140;
+        pill.setAttribute("x", pillX.toFixed(1));
+        pill.setAttribute("y", (cy - 11).toFixed(1));
+        text.setAttribute("x", (pillX + 64).toFixed(1));
+        text.setAttribute("y", (cy + 4).toFixed(1));
+
+        if (p < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else {
+          animFrame = null;
+        }
+      }
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    function renderStep() {
+      const steps = getSteps();
+      const s = steps[stepIdx];
+      const total = steps.length;
+
+      document.getElementById("stepCounter").textContent = `第 ${stepIdx + 1} / ${total} 步`;
+      document.getElementById("stepHeading").textContent = s.heading;
+      document.getElementById("stepTag").textContent = s.tag;
+      document.getElementById("stepBody").textContent = s.body;
+      document.getElementById("stepTip").textContent = s.tip;
+
+      document.getElementById("valMar").textContent = s.mar;
+      document.getElementById("valMdr").textContent = s.mdr;
+      document.getElementById("valCu").textContent = s.cu;
+      document.getElementById("abTitle").textContent = s.abTitle;
+      document.getElementById("abSub").textContent = s.abSub;
+      document.getElementById("abVal").textContent = s.abVal;
+      document.getElementById("dbTitle").textContent = s.dbTitle;
+      document.getElementById("dbSub").textContent = s.dbSub;
+      document.getElementById("dbVal").textContent = s.dbVal;
+      document.getElementById("cbVal").textContent = s.cbVal;
+      document.getElementById("latchText").textContent = s.latch;
+      document.getElementById("valMemLo").textContent = s.memLo;
+      document.getElementById("valMemHi").textContent = s.memHi;
+
+      // Dim DB lane in Mux mode
+      document.getElementById("laneDbBg").setAttribute("opacity", mode === "mux" ? "0.4" : "1");
+      document.getElementById("lineDb").setAttribute("opacity", mode === "mux" ? "0.25" : "1");
+
+      // Highlight active elements
+      const boxes = ["boxMar", "boxMdr", "boxCu", "laneAbBg", "laneDbBg", "laneCbBg", "latchBox", "memCellLo", "memCellHi", "boxCpu", "boxRam"];
+      boxes.forEach(id => {
+        const el = document.getElementById(id);
+        const active = s.hl.includes(id);
+        el.setAttribute("stroke-width", active ? "2.8" : "1.5");
+        if (id === "latchBox") {
+          el.setAttribute("fill", active ? "#fffbeb" : "#f8fafc");
+          el.setAttribute("stroke", active ? "#f59e0b" : "#cbd5e1");
+        } else if (id === "memCellLo" || id === "memCellHi") {
+          el.setAttribute("fill", active ? "#ecfdf5" : "#ffffff");
+          el.setAttribute("stroke", active ? "#059669" : "#cbd5e1");
+        } else if (id === "boxMar" || id === "boxMdr" || id === "boxCu") {
+          el.setAttribute("stroke", active ? "#ea580c" : "#cbd5e1");
+        }
+      });
+
+      animatePacket(s.pkt);
+
+      const nextBtn = document.getElementById("nextBtn");
+      if (stepIdx < total - 1) {
+        nextBtn.classList.remove("done");
+        nextBtn.textContent = `👆 点一下进一步 →（第 ${stepIdx + 1} / ${total} 步）`;
+      } else if (mode === "rw") {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "✅ 看懂读写啦！点我看「② 分时复用省引脚」→";
+      } else {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "🎉 全部看懂！点我重新播放 ↺";
+      }
+
+      document.getElementById("prevBtn").disabled = stepIdx === 0;
+
+      const wrap = document.getElementById("progressDots");
+      wrap.innerHTML = "";
+      for (let i = 0; i < total; i++) {
+        const d = document.createElement("div");
+        d.className = "pdot" + (i === stepIdx ? " active" : i < stepIdx ? " done" : "");
+        d.onclick = () => { stepIdx = i; renderStep(); };
+        wrap.appendChild(d);
+      }
+    }
+
+    function nextStep() {
+      const steps = getSteps();
+      if (stepIdx < steps.length - 1) {
+        stepIdx++;
+        renderStep();
+      } else if (mode === "rw") {
+        switchMode("mux");
+      } else {
+        switchMode("rw");
+      }
+    }
+
+    function prevStep() {
+      if (stepIdx > 0) {
+        stepIdx--;
+        renderStep();
+      }
+    }
+
+    function resetSteps() {
+      stepIdx = 0;
+      renderStep();
+    }
+
+    // ==================== Interactive 408 Bus Calculator ====================
+    const calc = { ab: 20, db: 16, freq: 100, cyc: 2 };
+
+    function formatMemSize(bits) {
+      if (bits === 16) return { main: "64 KB", sub: "2¹⁶ B = 64 × 1024 B" };
+      if (bits === 20) return { main: "1 MB", sub: "2²⁰ B = 1 MB" };
+      if (bits === 24) return { main: "16 MB", sub: "2²⁴ B = 16 MB" };
+      return { main: "4 GB", sub: "2³² B = 4 GB" };
+    }
+
+    function syncChips() {
+      [["abChips", calc.ab], ["dbChips", calc.db], ["freqChips", calc.freq], ["cycChips", calc.cyc]].forEach(([cid, val]) => {
+        document.querySelectorAll(`#${cid} .chip`).forEach(btn => {
+          btn.classList.toggle("active", Number(btn.dataset.val) === val);
+        });
+      });
+    }
+
+    function setParam(key, val) {
+      calc[key] = val;
+      ["pre1", "pre2", "pre3"].forEach(id => document.getElementById(id).classList.remove("active"));
+      syncChips();
+      renderCalc();
+    }
+
+    function applyPreset(ab, db, freq, cyc, btnId) {
+      calc.ab = ab;
+      calc.db = db;
+      calc.freq = freq;
+      calc.cyc = cyc;
+      ["pre1", "pre2", "pre3"].forEach(id => document.getElementById(id).classList.toggle("active", id === btnId));
+      syncChips();
+      renderCalc();
+    }
+
+    function renderCalc() {
+      const mem = formatMemSize(calc.ab);
+      const dbBytes = calc.db / 8;
+      const bw = (dbBytes * calc.freq) / calc.cyc; // MB/s
+      const reads32 = Math.max(1, Math.ceil(32 / calc.db));
+      const totalPins = calc.ab + calc.db;
+      const muxPins = Math.max(calc.ab, calc.db);
+
+      document.getElementById("resAddr").textContent = mem.main;
+      document.getElementById("resAddrSub").textContent = mem.sub;
+
+      document.getElementById("resBw").textContent = bw >= 1000 ? `${(bw / 1000).toFixed(2)} GB/s` : `${bw} MB/s`;
+      document.getElementById("resBwSub").textContent = `${dbBytes}B × ${calc.freq}MHz ÷ ${calc.cyc}拍`;
+
+      document.getElementById("resReads").textContent = `${reads32} 次`;
+      document.getElementById("resReadsSub").textContent = calc.db >= 32
+        ? `DB(${calc.db}位) ≥ 32位，1次搬完`
+        : `32位 ÷ ${calc.db}位 = ${reads32}次访存`;
+
+      document.getElementById("resPins").textContent = `${totalPins} 根`;
+      document.getElementById("resPinsSub").textContent = `分时复用可省至 ${muxPins} 根`;
+
+      document.getElementById("calcSteps").innerHTML =
+        `<b>📝 408 答题心算步骤：</b><br>` +
+        `① <b>寻址空间</b>：AB 有 ${calc.ab} 根 → <code>2^${calc.ab} B = ${mem.main}</code>（与 DB 位数无关！）。<br>` +
+        `② <b>单次传输量</b>：DB 有 ${calc.db} 根 → 每次传 <code>${calc.db} ÷ 8 = ${dbBytes} B</code>。<br>` +
+        `③ <b>每秒传输次数</b>：时钟 ${calc.freq} MHz，每次占 ${calc.cyc} 拍 → 每秒传 <code>${calc.freq} ÷ ${calc.cyc} = ${calc.freq / calc.cyc} M 次</code>。<br>` +
+        `④ <b>总线带宽</b>：<code>${dbBytes} B × ${calc.freq / calc.cyc} M 次/s = <b>${bw} MB/s</b></code>！`;
+    }
+
+    renderStep();
+    syncChips();
+    renderCalc();
+  </script>
+</body>
+</html>
