@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>考研408 计组总览：整机数据全链路（硬盘→内存→Cache→寄存器→ALU）</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #ea580c;
+      --accent-soft: #fff7ed;
+      --blue: #0284c7;
+      --blue-soft: #f0f9ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #ffffff;
+      color: var(--text);
+      line-height: 1.55;
+      padding: 12px 12px 44px;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid #bae6fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* Mode Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-tab {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .mode-tab.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Card */
+    .card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-pill {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    /* SVG Stage */
+    .svg-wrap {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .tier-box {
+      transition: stroke 0.25s ease, fill 0.25s ease, stroke-width 0.25s ease;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { r: 7.5; opacity: 1; }
+      50% { r: 10.5; opacity: 0.72; }
+    }
+
+    .pulse-ring {
+      animation: pulseGlow 1.1s ease-in-out infinite;
+    }
+
+    /* Explanation Box */
+    .explain-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .explain-head {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .latency-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .explain-body {
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .explain-tip {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #9a3412;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-weight: 600;
+    }
+
+    /* Tap-to-advance controls */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-next {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-next:active {
+      transform: scale(0.985);
+    }
+
+    .btn-next.done {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sec {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .btn-sec:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Progress Dots */
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .pdot {
+      width: 24px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .pdot.done { background: #fdba74; }
+    .pdot.active { background: var(--accent); width: 34px; }
+
+    /* Speed Hierarchy Table */
+    .speed-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 6px;
+    }
+
+    .speed-table th, .speed-table td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 6px;
+      text-align: left;
+    }
+
+    .speed-table th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 800;
+    }
+
+    .speed-bar-bg {
+      height: 6px;
+      background: #f1f5f9;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .speed-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .rule-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .rule-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      color: #1e293b;
+    }
+
+    .rule-item b { color: #0f172a; }
+
+    /* Interactive Sandbox */
+    .sandbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .num-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .num-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      cursor: pointer;
+    }
+
+    .policy-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .policy-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .policy-btn.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #0369a1;
+    }
+
+    .lab-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .lab-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 9px 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .lab-btn.primary {
+      border-color: #fb923c;
+      background: #fff7ed;
+      color: #9a3412;
+    }
+
+    .lab-btn.save {
+      border-color: #34d399;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+
+    .lab-btn.danger {
+      border-color: #f87171;
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    .state-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .state-cell {
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 11px;
+      padding: 8px 10px;
+      transition: all 0.2s ease;
+    }
+
+    .state-cell.fresh {
+      border-color: #10b981;
+      background: #ecfdf5;
+    }
+
+    .state-cell.dirty {
+      border-color: #f59e0b;
+      background: #fffbeb;
+    }
+
+    .state-cell.lost {
+      border-color: #ef4444;
+      background: #fef2f2;
+    }
+
+    .state-name {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+
+    .state-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .state-sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .lab-log {
+      font-size: 12.5px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      color: #1e293b;
+      line-height: 1.55;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <a class="back-link" href="../index.html">← 返回 408 目录</a>
+      <span class="badge">计组第 1 课 · 整机总览</span>
+    </div>
+
+    <h1>整机数据全链路：硬盘 → 内存 → Cache → 寄存器 → ALU</h1>
+    <p class="subtitle">用最简单心算 <b>c = 3 + 5 = 8</b>，一步步看懂 CPU 怎么把硬盘里的数搬进大脑算完，再安全存回硬盘。</p>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabRead" onclick="switchMode('read')">① 读数与计算（向上搬）</button>
+      <button class="mode-tab" id="tabWrite" onclick="switchMode('write')">② 写回与落盘（向下存）</button>
+    </div>
+
+    <!-- Main Animation Card -->
+    <div class="card">
+      <div class="card-title">
+        <span id="stageTitle">动态硬件架构通路图</span>
+        <span class="step-pill" id="stepCounter">第 1 / 7 步</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="archSvg" viewBox="0 0 380 436" xmlns="http://www.w3.org/2000/svg" aria-label="整机存储层级与CPU运算通路图">
+          <defs>
+            <marker id="arrowUp" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 10 L 5 0 L 10 10 z" fill="#ea580c" />
+            </marker>
+            <marker id="arrowDown" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 0 L 5 10 L 10 0 z" fill="#0284c7" />
+            </marker>
+          </defs>
+
+          <!-- Background subtle grid -->
+          <rect x="0" y="0" width="380" height="436" fill="#ffffff" />
+
+          <!-- Connection Channels (Vertical Buses) -->
+          <!-- CPU <-> Cache -->
+          <line id="busCpuCache" x1="190" y1="112" x2="190" y2="144" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+          <!-- Cache <-> RAM -->
+          <line id="busCacheRam" x1="190" y1="216" x2="190" y2="248" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+          <!-- RAM <-> DMA -->
+          <line id="busRamDma" x1="190" y1="308" x2="190" y2="330" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+          <!-- DMA <-> Disk -->
+          <line id="busDmaDisk" x1="190" y1="364" x2="190" y2="384" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+
+          <!-- TIER 1: CPU Core (ALU + Registers) -->
+          <g id="tierCpu">
+            <rect id="boxCpu" class="tier-box" x="14" y="10" width="352" height="102" rx="14" fill="#fff7ed" stroke="#fdba74" stroke-width="2" />
+            <text x="26" y="29" font-size="12" font-weight="800" fill="#9a3412">CPU 核心（大脑 · 仅能直接算寄存器里的数）</text>
+            <rect x="296" y="16" width="60" height="19" rx="6" fill="#ffedd5" stroke="#fdba74" stroke-width="1" />
+            <text x="326" y="29" text-anchor="middle" font-size="11" font-weight="800" fill="#c2410c">~0.3 ns</text>
+
+            <!-- Registers Box -->
+            <rect id="boxRegs" x="24" y="38" width="198" height="64" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+            <text x="33" y="53" font-size="11" font-weight="800" fill="#475569">通用寄存器堆（Registers）</text>
+
+            <rect id="regR1Box" x="32" y="60" width="56" height="34" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="60" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">R1</text>
+            <text id="regR1Val" x="60" y="89" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">空</text>
+
+            <rect id="regR2Box" x="95" y="60" width="56" height="34" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="123" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">R2</text>
+            <text id="regR2Val" x="123" y="89" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">空</text>
+
+            <rect id="regR3Box" x="158" y="60" width="56" height="34" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="186" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#64748b">R3</text>
+            <text id="regR3Val" x="186" y="89" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">空</text>
+
+            <!-- Internal bus Reg <-> ALU -->
+            <line id="busRegAlu" x1="222" y1="70" x2="242" y2="70" stroke="#cbd5e1" stroke-width="3.5" />
+
+            <!-- ALU Box -->
+            <rect id="boxAlu" x="242" y="38" width="114" height="64" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5" />
+            <text x="299" y="55" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">ALU 运算器</text>
+            <text id="aluExpr" x="299" y="75" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">待命中</text>
+            <text id="aluSub" x="299" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#94a3b8">只认寄存器</text>
+          </g>
+
+          <!-- TIER 2: L1 / L2 / L3 Cache -->
+          <g id="tierCache">
+            <rect id="boxCache" class="tier-box" x="14" y="144" width="352" height="72" rx="14" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2" />
+            <text x="26" y="164" font-size="12" font-weight="800" fill="#0369a1">高速缓存 L1 / L2 / L3 Cache（按 64B 块搬运）</text>
+            <rect x="290" y="150" width="66" height="19" rx="6" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1" />
+            <text x="323" y="163" text-anchor="middle" font-size="11" font-weight="800" fill="#0369a1">1~20 ns</text>
+
+            <!-- Cache Block Display -->
+            <rect id="cacheLineBox" x="24" y="174" width="218" height="32" rx="8" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5" />
+            <text id="cacheContent" x="133" y="194" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">L1 块：[ 暂无 a, b ]</text>
+
+            <!-- Cache Status Badge (Hit/Miss/Dirty) -->
+            <rect id="cacheBadgeBox" x="248" y="174" width="108" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+            <text id="cacheBadgeText" x="302" y="194" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">Dirty = 0</text>
+          </g>
+
+          <!-- TIER 3: Main Memory RAM -->
+          <g id="tierRam">
+            <rect id="boxRam" class="tier-box" x="14" y="248" width="352" height="60" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2" />
+            <text x="26" y="268" font-size="12" font-weight="800" fill="#6d28d9">主存 RAM（内存条 · 按 4KB 页管理 · 断电丢失）</text>
+            <rect x="296" y="254" width="60" height="19" rx="6" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1" />
+            <text x="326" y="267" text-anchor="middle" font-size="11" font-weight="800" fill="#6d28d9">~100 ns</text>
+
+            <rect x="24" y="276" width="332" height="24" rx="7" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.2" />
+            <text id="ramContent" x="190" y="292" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">页帧 #12：[ 尚未从硬盘加载 ]</text>
+          </g>
+
+          <!-- TIER 4: DMA / System Bus -->
+          <g id="tierDma">
+            <rect id="boxDma" class="tier-box" x="58" y="330" width="264" height="34" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+            <text id="dmaText" x="190" y="351" text-anchor="middle" font-size="12" font-weight="800" fill="#475569">DMA 控制器 + 系统总线（不占 CPU 搬整页）</text>
+          </g>
+
+          <!-- TIER 5: Disk SSD / HDD -->
+          <g id="tierDisk">
+            <rect id="boxDisk" class="tier-box" x="14" y="384" width="352" height="44" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="2" />
+            <text x="26" y="402" font-size="12" font-weight="800" fill="#047857">硬盘 SSD / HDD（永久存储 · 断电不丢）</text>
+            <text id="diskContent" x="26" y="420" font-size="12" font-weight="800" fill="#065f46">文件 data.txt：a = 3, b = 5, c = 0（旧值）</text>
+            <rect x="278" y="390" width="78" height="20" rx="6" fill="#d1fae5" stroke="#6ee7b7" stroke-width="1" />
+            <text x="317" y="404" text-anchor="middle" font-size="11" font-weight="800" fill="#047857">100μs~10ms</text>
+          </g>
+
+          <!-- Moving Data Packet + Glowing Pulse Dot -->
+          <g id="packetGroup" visibility="hidden">
+            <circle id="pulseRing" class="pulse-ring" cx="190" cy="390" r="8" fill="#fb923c" opacity="0.4" />
+            <circle id="pulseDot" cx="190" cy="390" r="5.5" fill="#ea580c" stroke="#ffffff" stroke-width="1.5" />
+            <rect id="packetPill" x="202" y="378" width="128" height="24" rx="12" fill="#0f172a" />
+            <text id="packetText" x="266" y="394" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">搬运中</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Step Explanation -->
+      <div class="explain-box">
+        <div class="explain-head">
+          <span id="stepHeading">第 1 步</span>
+          <span class="latency-tag" id="stepLatency">耗时：0</span>
+        </div>
+        <div class="explain-body" id="stepBody"></div>
+        <div class="explain-tip" id="stepTip"></div>
+      </div>
+
+      <!-- Tap-to-advance Controls -->
+      <div class="controls">
+        <button class="btn-next" id="nextBtn" onclick="nextStep()">👆 点一下进一步 →（第 1 / 7 步）</button>
+        <div class="sub-controls">
+          <button class="btn-sec" id="prevBtn" onclick="prevStep()">← 上一步</button>
+          <button class="btn-sec" onclick="resetSteps()">↺ 重头看</button>
+        </div>
+      </div>
+
+      <div class="progress-dots" id="progressDots"></div>
+    </div>
+
+    <!-- 408 Speed & Capacity Hierarchy Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>⚡ 为什么不能让 CPU 直接算硬盘？速度差超乎想象！</span>
+      </div>
+      <p style="font-size:12.5px; color:#475569; margin-bottom:6px;">
+        把 <b>1 次寄存器访问（0.3 ns）</b> 放大成人类感受的 <b>1 秒</b>，看看各层有多慢：
+      </p>
+      <table class="speed-table">
+        <thead>
+          <tr>
+            <th>存储层级</th>
+            <th>真实耗时</th>
+            <th>放大成人话</th>
+            <th>传输单位</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>CPU 寄存器</b></td>
+            <td>~0.3 ns</td>
+            <td><b>1 秒</b>（随手拿）</td>
+            <td>1 个字（4B/8B）</td>
+          </tr>
+          <tr>
+            <td><b>L1 / L2 / L3 Cache</b></td>
+            <td>1 ~ 20 ns</td>
+            <td><b>3 秒 ~ 1 分钟</b></td>
+            <td>Cache 块（64B）</td>
+          </tr>
+          <tr>
+            <td><b>主存 RAM</b></td>
+            <td>~100 ns</td>
+            <td><b>5 分钟</b></td>
+            <td>64B 块 / 4KB 页</td>
+          </tr>
+          <tr>
+            <td><b>固态硬盘 SSD</b></td>
+            <td>~100 μs</td>
+            <td><b>约 3.8 天</b></td>
+            <td>4KB 页（DMA）</td>
+          </tr>
+          <tr>
+            <td><b>机械硬盘 HDD</b></td>
+            <td>~10 ms</td>
+            <td><b>超过 1 年！</b></td>
+            <td>扇区 / 4KB 页</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="rule-grid">
+        <div class="rule-item"><b>🔑 408 铁律 ①：</b>CPU 里的 <b>ALU 只能直接操作寄存器</b>，不能直接去主存或硬盘里做加法（Load/Store 架构）。</div>
+        <div class="rule-item"><b>🔑 408 铁律 ②：</b>主存与 Cache 之间按 <b>Cache 块（如 64B）</b> 搬运，利用<b>空间局部性</b>顺带把相邻数据（如 `b`）一起预取进来。</div>
+        <div class="rule-item"><b>🔑 408 铁律 ③：</b>硬盘与主存之间按 <b>页（如 4KB）</b> 由 <b>DMA</b> 搬运；没刷盘前结果只在易失性存储器里，<b>断电即丢</b>！</div>
+      </div>
+    </div>
+
+    <!-- Interactive Bottom Sandbox -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧪 动手实验台：调数值 + 测写策略 + 突然断电！</span>
+      </div>
+      <p style="font-size:12.5px; color:#475569; margin-bottom:10px;">
+        自己改 `a` 和 `b`，切换 <b>写回法 vs 写直达</b>，按顺序点按钮，再点 <b>⚡ 突然断电</b> 看看各层数据谁活下来！
+      </p>
+
+      <div class="sandbox-row">
+        <div class="num-picker">
+          <span>a =</span>
+          <button class="num-btn" onclick="changeVal('a', -1)">−</button>
+          <span id="labAVal" style="min-width:22px; text-align:center;">3</span>
+          <button class="num-btn" onclick="changeVal('a', 1)">+</button>
+        </div>
+        <div class="num-picker">
+          <span>b =</span>
+          <button class="num-btn" onclick="changeVal('b', -1)">−</button>
+          <span id="labBVal" style="min-width:22px; text-align:center;">5</span>
+          <button class="num-btn" onclick="changeVal('b', 1)">+</button>
+        </div>
+        <div style="font-size:13px; font-weight:800; color:#ea580c;">
+          目标 c = <span id="labTarget">8</span>
+        </div>
+      </div>
+
+      <div class="policy-switch">
+        <button class="policy-btn active" id="polWB" onclick="setPolicy('wb')">写回法 Write-Back（先改 Cache 标脏）</button>
+        <button class="policy-btn" id="polWT" onclick="setPolicy('wt')">写直达 Write-Through（同步改 RAM）</button>
+      </div>
+
+      <div class="lab-actions">
+        <button class="lab-btn primary" onclick="labCompute()">① 读数并 ALU 算 c</button>
+        <button class="lab-btn primary" onclick="labStore()">② 执行 SW 写回</button>
+        <button class="lab-btn save" onclick="labSaveDisk()">③ 点击保存（DMA 刷盘）</button>
+        <button class="lab-btn danger" onclick="labPowerOff()">⚡ 模拟突然断电！</button>
+      </div>
+
+      <div class="state-grid">
+        <div class="state-cell" id="cellReg">
+          <div class="state-name">CPU 寄存器 R3（易失）</div>
+          <div class="state-val" id="valReg">空</div>
+          <div class="state-sub" id="subReg">尚未计算</div>
+        </div>
+        <div class="state-cell" id="cellCache">
+          <div class="state-name">L1 Cache（易失）</div>
+          <div class="state-val" id="valCache">未缓存</div>
+          <div class="state-sub" id="subCache">Dirty = 0</div>
+        </div>
+        <div class="state-cell" id="cellRam">
+          <div class="state-name">主存 RAM（易失）</div>
+          <div class="state-val" id="valRam">c = 0（旧值）</div>
+          <div class="state-sub" id="subRam">内存条数据</div>
+        </div>
+        <div class="state-cell" id="cellDisk">
+          <div class="state-name">硬盘 SSD/HDD（永久）</div>
+          <div class="state-val" id="valDisk">c = 0（旧值）</div>
+          <div class="state-sub" id="subDisk">断电不丢失</div>
+        </div>
+      </div>
+
+      <div class="lab-log" id="labLog">
+        👆 先点 <b>① 读数并 ALU 算 c</b>，再依次点 <b>②</b>、<b>③</b>，或者在点 ③ 之前故意点 <b>⚡ 模拟突然断电</b> 试试！
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const READ_STEPS = [
+      {
+        heading: "1. 起点：数据静静躺在硬盘里",
+        latency: "准备阶段",
+        body: "文件 data.txt 存在硬盘里，记录着 a = 3、b = 5（旧结果 c = 0）。硬盘断电不丢，但速度极慢，且不在 CPU 地址空间内，CPU 无法直接对着硬盘做加法。",
+        tip: "💡 大白话：硬盘就像“远处大仓库”，做菜（计算）前必须先把食材搬进厨房！",
+        activeTiers: ["disk"],
+        activeBuses: [],
+        r1: "空", r2: "空", r3: "空",
+        aluExpr: "待命中", aluSub: "等待寄存器",
+        cacheContent: "L1 块：[ 暂无 a, b ]",
+        cacheBadge: "Dirty = 0", badgeColor: "neutral",
+        ramContent: "页帧 #12：[ 尚未加载 ]",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧值）",
+        packet: null
+      },
+      {
+        heading: "2. 硬盘 → DMA → 主存 RAM（整页搬运）",
+        latency: "耗时 ~100μs ~ 10ms",
+        body: "程序启动读文件，操作系统给 DMA 控制器下令：把 a=3, b=5 所在的 4KB 整页从硬盘直接搬进主存 RAM（页帧 #12）。搬运期间不占用 CPU！",
+        tip: "💡 408 考点：硬盘与主存以“页（4KB）”为单位交换，由 DMA 控制器完成，搬完发一次中断通知 CPU。",
+        activeTiers: ["disk", "dma", "ram"],
+        activeBuses: ["busDmaDisk", "busRamDma"],
+        r1: "空", r2: "空", r3: "空",
+        aluExpr: "待命中", aluSub: "DMA 搬运不占 CPU",
+        cacheContent: "L1 块：[ 暂无 a, b ]",
+        cacheBadge: "Dirty = 0", badgeColor: "neutral",
+        ramContent: "页帧 #12：已载入 a = 3, b = 5, c = 0",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧值）",
+        packet: { fromY: 398, toY: 288, label: "DMA 搬 4KB 页", color: "#059669" }
+      },
+      {
+        heading: "3. CPU 执行 LW R1, [a] → Cache 首次未命中（Miss）",
+        latency: "耗时 ~100 ns（访主存）",
+        body: "CPU 需要 a，先查 L1/L2/L3 Cache，发现都是空的——发生“冷缺失（Cold Miss）”！硬件只好沿着地址总线去主存 RAM 找 a。",
+        tip: "💡 408 考点：CPU 每次访存都先查 Cache；未命中时才访问主存，并把数据连带邻居整块搬进 Cache。",
+        activeTiers: ["cpu", "cache", "ram"],
+        activeBuses: ["busCpuCache", "busCacheRam"],
+        r1: "等待 a", r2: "空", r3: "空",
+        aluExpr: "待命中", aluSub: "正在取数 a",
+        cacheContent: "L1 块：[ 未命中 Miss！]",
+        cacheBadge: "Cache MISS", badgeColor: "red",
+        ramContent: "页帧 #12：命中 a = 3（与 b = 5 相邻）",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧值）",
+        packet: { fromY: 168, toY: 274, label: "查不到！找主存", color: "#dc2626" }
+      },
+      {
+        heading: "4. 主存 → L3/L2/L1 Cache（64B 整块搬运，顺带预取 b！）",
+        latency: "耗时 ~100 ns",
+        body: "主存把 a 所在的整个 64 字节（64B）Cache 块送进 L3 → L2 → L1 Cache。因为 b=5 就紧挨着 a=3，所以 b 被“顺手牵羊”一起搬进了 L1！",
+        tip: "💡 408 核心：这就是“空间局部性”！多搬 64B 看似多干了活，却让下一步读 b 爽到飞起。",
+        activeTiers: ["cache", "ram"],
+        activeBuses: ["busCacheRam"],
+        r1: "等待 a", r2: "空", r3: "空",
+        aluExpr: "待命中", aluSub: "装填 64B 块",
+        cacheContent: "L1 块：[ a = 3, b = 5, c = 0 ]",
+        cacheBadge: "64B 已装填", badgeColor: "blue",
+        ramContent: "页帧 #12：a = 3, b = 5, c = 0",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧值）",
+        packet: { fromY: 274, toY: 186, label: "搬 64B 块(含a,b)", color: "#0284c7" }
+      },
+      {
+        heading: "5. L1 Cache → 寄存器 R1（a = 3 就位）",
+        latency: "耗时 ~1 ns",
+        body: "a = 3 从 L1 Cache 送进 CPU 通用寄存器 R1。至此，第一条取数指令 LW R1, [a] 完成！",
+        tip: "💡 寄存器就在 CPU 内部，容量极小（几十个），但它是 ALU 唯一能直接伸手抓到的数据台。",
+        activeTiers: ["cpu", "cache"],
+        activeBuses: ["busCpuCache"],
+        r1: "a = 3", r2: "空", r3: "空",
+        aluExpr: "待命中", aluSub: "R1 已就绪",
+        cacheContent: "L1 块：[ a = 3, b = 5, c = 0 ]",
+        cacheBadge: "Dirty = 0", badgeColor: "neutral",
+        ramContent: "页帧 #12：a = 3, b = 5, c = 0",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧值）",
+        packet: { fromY: 176, toY: 96, label: "送入 R1 = 3", color: "#ea580c" }
+      },
+      {
+        heading: "6. CPU 执行 LW R2, [b] → L1 Cache 瞬间命中（Hit）！",
+        latency: "仅耗时 ~1 ns！（快 100 倍）",
+        body: "CPU 接着要读 b，一查 L1 Cache——刚才搬 64B 块时顺带把 b = 5 搬来了！直接命中（Hit），1 纳秒送入寄存器 R2，全程不碰主存和硬盘！",
+        tip: "💡 对比感受：读 a 花了 ~100ns（找主存），读 b 只花 1ns（L1 命中），这就是 Cache 存在的全部意义！",
+        activeTiers: ["cpu", "cache"],
+        activeBuses: ["busCpuCache"],
+        r1: "a = 3", r2: "b = 5", r3: "空",
+        aluExpr: "待命中", aluSub: "R1, R2 齐活！",
+        cacheContent: "L1 块：[ a = 3, b = 5, c = 0 ]",
+        cacheBadge: "L1 命中 HIT!", badgeColor: "green",
+        ramContent: "页帧 #12：a = 3, b = 5, c = 0",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧值）",
+        packet: { fromY: 176, toY: 96, label: "L1命中! R2=5", color: "#059669" }
+      },
+      {
+        heading: "7. ALU 执行 ADD R3, R1, R2 → 算出 c = 8 存入 R3！",
+        latency: "耗时 ~0.3 ns（1 个时钟周期）",
+        body: "R1（3）和 R2（5）同时送入 ALU 算术逻辑单元，加法器电路在 0.3 纳秒内算出 3 + 5 = 8，结果立刻写回目标寄存器 R3 = 8！",
+        tip: "💡 注意：此时新结果 c = 8 只存在于 CPU 寄存器 R3 里！Cache、主存、硬盘里都还是旧的 0。点上方「② 写回与落盘」看怎么存回去！",
+        activeTiers: ["cpu"],
+        activeBuses: ["busRegAlu"],
+        r1: "a = 3", r2: "b = 5", r3: "c = 8",
+        aluExpr: "3 + 5 = 8", aluSub: "写回 R3 ✓",
+        cacheContent: "L1 块：[ a = 3, b = 5, c = 0 ]",
+        cacheBadge: "Dirty = 0", badgeColor: "neutral",
+        ramContent: "页帧 #12：a = 3, b = 5, c = 0",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧值）",
+        packet: { fromY: 70, toY: 70, fromX: 256, toX: 186, label: "结果 8 → R3", color: "#ea580c" }
+      }
+    ];
+
+    const WRITE_STEPS = [
+      {
+        heading: "1. 写回起点：新结果 c = 8 目前只在寄存器 R3 里",
+        latency: "易失状态",
+        body: "ALU 刚算出 c = 8 放在 R3 里。此时 L1 Cache、主存 RAM 和硬盘里的 c 全都是旧值 0。如果现在断电，8 会瞬间消失。",
+        tip: "💡 CPU 不会每算完一个数就冲去写硬盘，而是逐层向下“懒写回”，既保速度又保一致。",
+        activeTiers: ["cpu"],
+        activeBuses: [],
+        r1: "a = 3", r2: "b = 5", r3: "c = 8",
+        aluExpr: "3 + 5 = 8", aluSub: "R3 持有新值",
+        cacheContent: "L1 块：[ a = 3, b = 5, c = 0 ]",
+        cacheBadge: "Dirty = 0", badgeColor: "neutral",
+        ramContent: "页帧 #12：a = 3, b = 5, c = 0（旧）",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧）",
+        packet: null
+      },
+      {
+        heading: "2. 执行 SW R3, [c] → 先写 L1 Cache，置脏位 Dirty = 1",
+        latency: "耗时 ~1 ns（写回法 Write-Back）",
+        body: "现代 CPU 默认采用“写回法”：先把 R3 的 8 写入 L1 Cache，把这一块的脏位（Dirty Bit）设为 1，表示“我和主存不一样了”。暂时不写慢速主存，省下 100ns！",
+        tip: "💡 408 高频考点：写回法（Write-Back）只写 Cache 并标 Dirty=1；若改用“写直达（Write-Through）”则会同时写 Cache 和主存。",
+        activeTiers: ["cpu", "cache"],
+        activeBuses: ["busCpuCache"],
+        r1: "a = 3", r2: "b = 5", r3: "c = 8",
+        aluExpr: "SW 指令", aluSub: "写进 L1 Cache",
+        cacheContent: "L1 块：[ a = 3, b = 5, c = 8 ]",
+        cacheBadge: "Dirty = 1 脏!", badgeColor: "amber",
+        ramContent: "页帧 #12：a = 3, b = 5, c = 0（暂未改）",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧）",
+        packet: { fromY: 96, toY: 176, label: "写入 c=8 标脏", color: "#d97706" }
+      },
+      {
+        heading: "3. Cache 块被替换 / 刷新 → 刷回主存 RAM，脏位清零",
+        latency: "耗时 ~100 ns",
+        body: "当 L1 Cache 满了要腾出位置（或系统主动 Flush）时，硬件发现该块 Dirty = 1，于是把整块写回主存 RAM，更新主存 c = 8，并把 Dirty 清零为 0。",
+        tip: "💡 此时主存里已经是 c = 8 了，但注意：内存条依然是易失性存储器，硬盘里还是旧的 0！",
+        activeTiers: ["cache", "ram"],
+        activeBuses: ["busCacheRam"],
+        r1: "a = 3", r2: "b = 5", r3: "c = 8",
+        aluExpr: "继续算别的", aluSub: "Cache 后台刷回",
+        cacheContent: "L1 块：[ a = 3, b = 5, c = 8 ]",
+        cacheBadge: "Dirty = 0 已同步", badgeColor: "green",
+        ramContent: "页帧 #12：a = 3, b = 5, c = 8（已更新）",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 0（旧）",
+        packet: { fromY: 196, toY: 274, label: "脏块刷回主存", color: "#0284c7" }
+      },
+      {
+        heading: "4. 用户点“保存” → DMA 把脏页刷回硬盘（永久落盘！）",
+        latency: "耗时 ~100μs ~ 10ms",
+        body: "你按下 Ctrl+S（触发系统调用 fsync），操作系统命令 DMA 控制器把主存中修改过的 4KB 脏页写回硬盘 data.txt。从此 c = 8 永久保存，断电也不丢！",
+        tip: "💡 整机闭环完成！现在去下面「🧪 动手实验台」亲自试一次“不点保存就断电”吧！",
+        activeTiers: ["ram", "dma", "disk"],
+        activeBuses: ["busRamDma", "busDmaDisk"],
+        r1: "a = 3", r2: "b = 5", r3: "c = 8",
+        aluExpr: "全部完成 ✓", aluSub: "数据已持久化",
+        cacheContent: "L1 块：[ a = 3, b = 5, c = 8 ]",
+        cacheBadge: "Dirty = 0", badgeColor: "green",
+        ramContent: "页帧 #12：a = 3, b = 5, c = 8",
+        diskContent: "文件 data.txt：a = 3, b = 5, c = 8（已落盘 ✓）",
+        packet: { fromY: 288, toY: 398, label: "DMA 刷盘落袋!", color: "#059669" }
+      }
+    ];
+
+    let mode = "read";
+    let stepIdx = 0;
+    let animFrameId = null;
+
+    function getSteps() {
+      return mode === "read" ? READ_STEPS : WRITE_STEPS;
+    }
+
+    function switchMode(newMode) {
+      mode = newMode;
+      stepIdx = 0;
+      document.getElementById("tabRead").classList.toggle("active", mode === "read");
+      document.getElementById("tabWrite").classList.toggle("active", mode === "write");
+      renderStep();
+    }
+
+    function animatePacket(pkt) {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      const group = document.getElementById("packetGroup");
+      if (!pkt) {
+        group.setAttribute("visibility", "hidden");
+        return;
+      }
+      group.setAttribute("visibility", "visible");
+      const dot = document.getElementById("pulseDot");
+      const ring = document.getElementById("pulseRing");
+      const pill = document.getElementById("packetPill");
+      const text = document.getElementById("packetText");
+
+      dot.setAttribute("fill", pkt.color);
+      ring.setAttribute("fill", pkt.color);
+      pill.setAttribute("fill", pkt.color);
+      text.textContent = pkt.label;
+
+      const fx = pkt.fromX !== undefined ? pkt.fromX : 190;
+      const tx = pkt.toX !== undefined ? pkt.toX : 190;
+      const fy = pkt.fromY;
+      const ty = pkt.toY;
+
+      const duration = 900;
+      let start = null;
+
+      function tick(ts) {
+        if (!start) start = ts;
+        const p = Math.min(1, (ts - start) / duration);
+        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const cx = fx + (tx - fx) * ease;
+        const cy = fy + (ty - fy) * ease;
+
+        dot.setAttribute("cx", cx.toFixed(1));
+        dot.setAttribute("cy", cy.toFixed(1));
+        ring.setAttribute("cx", cx.toFixed(1));
+        ring.setAttribute("cy", cy.toFixed(1));
+
+        const pillX = cx > 210 ? cx - 140 : cx + 12;
+        pill.setAttribute("x", pillX.toFixed(1));
+        pill.setAttribute("y", (cy - 12).toFixed(1));
+        text.setAttribute("x", (pillX + 64).toFixed(1));
+        text.setAttribute("y", (cy + 4).toFixed(1));
+
+        if (p < 1) {
+          animFrameId = requestAnimationFrame(tick);
+        } else {
+          animFrameId = null;
+        }
+      }
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    function renderStep() {
+      const steps = getSteps();
+      const s = steps[stepIdx];
+      const total = steps.length;
+
+      document.getElementById("stepCounter").textContent = `第 ${stepIdx + 1} / ${total} 步`;
+      document.getElementById("stepHeading").textContent = s.heading;
+      document.getElementById("stepLatency").textContent = s.latency;
+      document.getElementById("stepBody").textContent = s.body;
+      document.getElementById("stepTip").textContent = s.tip;
+
+      // Update SVG Texts
+      document.getElementById("regR1Val").textContent = s.r1;
+      document.getElementById("regR2Val").textContent = s.r2;
+      document.getElementById("regR3Val").textContent = s.r3;
+      document.getElementById("aluExpr").textContent = s.aluExpr;
+      document.getElementById("aluSub").textContent = s.aluSub;
+      document.getElementById("cacheContent").textContent = s.cacheContent;
+      document.getElementById("cacheBadgeText").textContent = s.cacheBadge;
+      document.getElementById("ramContent").textContent = s.ramContent;
+      document.getElementById("diskContent").textContent = s.diskContent;
+
+      // Highlight R1/R2/R3
+      document.getElementById("regR1Box").setAttribute("stroke", s.r1.includes("3") ? "#ea580c" : "#cbd5e1");
+      document.getElementById("regR2Box").setAttribute("stroke", s.r2.includes("5") ? "#059669" : "#cbd5e1");
+      document.getElementById("regR3Box").setAttribute("stroke", s.r3.includes("8") ? "#ea580c" : "#cbd5e1");
+      document.getElementById("regR3Box").setAttribute("fill", s.r3.includes("8") ? "#ffedd5" : "#f8fafc");
+
+      // Cache Badge Colors
+      const badgeStyles = {
+        neutral: { fill: "#f8fafc", stroke: "#cbd5e1", text: "#475569" },
+        red: { fill: "#fef2f2", stroke: "#f87171", text: "#b91c1c" },
+        blue: { fill: "#e0f2fe", stroke: "#38bdf8", text: "#0369a1" },
+        green: { fill: "#ecfdf5", stroke: "#34d399", text: "#047857" },
+        amber: { fill: "#fffbeb", stroke: "#f59e0b", text: "#b45309" }
+      };
+      const bs = badgeStyles[s.badgeColor] || badgeStyles.neutral;
+      document.getElementById("cacheBadgeBox").setAttribute("fill", bs.fill);
+      document.getElementById("cacheBadgeBox").setAttribute("stroke", bs.stroke);
+      document.getElementById("cacheBadgeText").setAttribute("fill", bs.text);
+
+      // Highlight Active Tiers
+      const tiers = {
+        cpu: { id: "boxCpu", defStroke: "#fdba74", actStroke: "#ea580c" },
+        cache: { id: "boxCache", defStroke: "#7dd3fc", actStroke: "#0284c7" },
+        ram: { id: "boxRam", defStroke: "#c4b5fd", actStroke: "#7c3aed" },
+        dma: { id: "boxDma", defStroke: "#cbd5e1", actStroke: "#0f172a" },
+        disk: { id: "boxDisk", defStroke: "#6ee7b7", actStroke: "#059669" }
+      };
+      Object.keys(tiers).forEach(k => {
+        const el = document.getElementById(tiers[k].id);
+        const active = s.activeTiers.includes(k);
+        el.setAttribute("stroke", active ? tiers[k].actStroke : tiers[k].defStroke);
+        el.setAttribute("stroke-width", active ? "3" : "1.6");
+      });
+
+      // Highlight Active Buses
+      const buses = ["busCpuCache", "busCacheRam", "busRamDma", "busDmaDisk", "busRegAlu"];
+      const busColor = mode === "read" ? "#ea580c" : "#0284c7";
+      buses.forEach(bid => {
+        const el = document.getElementById(bid);
+        const active = s.activeBuses.includes(bid);
+        el.setAttribute("stroke", active ? busColor : "#cbd5e1");
+        el.setAttribute("stroke-width", active ? "6" : "4");
+      });
+
+      animatePacket(s.packet);
+
+      // Update Controls
+      const nextBtn = document.getElementById("nextBtn");
+      if (stepIdx < total - 1) {
+        nextBtn.classList.remove("done");
+        nextBtn.textContent = `👆 点一下进一步 →（第 ${stepIdx + 1} / ${total} 步）`;
+      } else if (mode === "read") {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "✅ 算完了！点我进入「② 写回与落盘」→";
+      } else {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "🎉 全链路通关！点我重新播放 ↺";
+      }
+
+      document.getElementById("prevBtn").disabled = stepIdx === 0;
+
+      // Render Progress Dots
+      const dotsWrap = document.getElementById("progressDots");
+      dotsWrap.innerHTML = "";
+      for (let i = 0; i < total; i++) {
+        const d = document.createElement("div");
+        d.className = "pdot" + (i === stepIdx ? " active" : i < stepIdx ? " done" : "");
+        d.onclick = () => { stepIdx = i; renderStep(); };
+        dotsWrap.appendChild(d);
+      }
+    }
+
+    function nextStep() {
+      const steps = getSteps();
+      if (stepIdx < steps.length - 1) {
+        stepIdx++;
+        renderStep();
+      } else if (mode === "read") {
+        switchMode("write");
+      } else {
+        switchMode("read");
+      }
+    }
+
+    function prevStep() {
+      if (stepIdx > 0) {
+        stepIdx--;
+        renderStep();
+      }
+    }
+
+    function resetSteps() {
+      stepIdx = 0;
+      renderStep();
+    }
+
+    // ==================== Interactive Sandbox ====================
+    const lab = {
+      a: 3,
+      b: 5,
+      policy: "wb", // 'wb' or 'wt'
+      reg: null,
+      cache: null,
+      dirty: 0,
+      ram: 0,
+      disk: 0,
+      powerLost: false
+    };
+
+    function changeVal(key, delta) {
+      lab[key] = Math.max(1, Math.min(20, lab[key] + delta));
+      document.getElementById("labAVal").textContent = lab.a;
+      document.getElementById("labBVal").textContent = lab.b;
+      document.getElementById("labTarget").textContent = lab.a + lab.b;
+      document.getElementById("labLog").innerHTML = `已把输入改成 <b>a = ${lab.a}, b = ${lab.b}</b>（目标 c = ${lab.a + lab.b}）。点 <b>① 读数并 ALU 算 c</b> 开始实验！`;
+    }
+
+    function setPolicy(p) {
+      lab.policy = p;
+      document.getElementById("polWB").classList.toggle("active", p === "wb");
+      document.getElementById("polWT").classList.toggle("active", p === "wt");
+      document.getElementById("labLog").innerHTML = p === "wb"
+        ? "已切换为 <b>写回法（Write-Back）</b>：执行 SW 时只改 L1 Cache 并标记 Dirty = 1，主存暂不更新。"
+        : "已切换为 <b>写直达（Write-Through）</b>：执行 SW 时同时写入 L1 Cache 和主存 RAM，Dirty 始终为 0。";
+    }
+
+    function renderLab() {
+      const cellReg = document.getElementById("cellReg");
+      const cellCache = document.getElementById("cellCache");
+      const cellRam = document.getElementById("cellRam");
+      const cellDisk = document.getElementById("cellDisk");
+
+      [cellReg, cellCache, cellRam, cellDisk].forEach(c => c.className = "state-cell");
+
+      if (lab.powerLost) {
+        cellReg.classList.add("lost");
+        cellCache.classList.add("lost");
+        cellRam.classList.add("lost");
+        document.getElementById("valReg").textContent = "已清空（断电）";
+        document.getElementById("subReg").textContent = "易失性丢失";
+        document.getElementById("valCache").textContent = "已清空（断电）";
+        document.getElementById("subCache").textContent = "易失性丢失";
+        document.getElementById("valRam").textContent = "已清空（断电）";
+        document.getElementById("subRam").textContent = "易失性丢失";
+      } else {
+        document.getElementById("valReg").textContent = lab.reg === null ? "空" : `c = ${lab.reg}`;
+        document.getElementById("subReg").textContent = lab.reg === null ? "尚未计算" : "ALU 刚算出";
+        if (lab.reg !== null) cellReg.classList.add("fresh");
+
+        document.getElementById("valCache").textContent = lab.cache === null ? "未缓存" : `c = ${lab.cache}`;
+        document.getElementById("subCache").textContent = lab.dirty ? "Dirty = 1（未写主存）" : "Dirty = 0（干净）";
+        if (lab.dirty) cellCache.classList.add("dirty");
+        else if (lab.cache !== null) cellCache.classList.add("fresh");
+
+        document.getElementById("valRam").textContent = `c = ${lab.ram}`;
+        document.getElementById("subRam").textContent = lab.ram === lab.a + lab.b ? "已是最新值" : "旧值 / 未同步";
+        if (lab.ram === lab.a + lab.b) cellRam.classList.add("fresh");
+      }
+
+      document.getElementById("valDisk").textContent = `c = ${lab.disk}`;
+      document.getElementById("subDisk").textContent = lab.disk === lab.a + lab.b ? "已安全落盘 ✓" : "硬盘仍为旧值";
+      if (lab.disk === lab.a + lab.b) cellDisk.classList.add("fresh");
+    }
+
+    function labCompute() {
+      lab.powerLost = false;
+      lab.reg = lab.a + lab.b;
+      renderLab();
+      document.getElementById("labLog").innerHTML = `✅ <b>① 计算完成：</b>已把 a=${lab.a}, b=${lab.b} 搬入 R1/R2，ALU 算出 <b>c = ${lab.reg}</b> 存入寄存器 R3！注意：现在 Cache、主存和硬盘都还没变。`;
+    }
+
+    function labStore() {
+      if (lab.reg === null || lab.powerLost) {
+        document.getElementById("labLog").innerHTML = "⚠️ 寄存器 R3 里还没有新结果，请先点 <b>① 读数并 ALU 算 c</b>！";
+        return;
+      }
+      lab.cache = lab.reg;
+      if (lab.policy === "wb") {
+        lab.dirty = 1;
+        renderLab();
+        document.getElementById("labLog").innerHTML = `🟠 <b>② 写回法 SW：</b>已把 c = ${lab.reg} 写入 L1 Cache 并置 <b>Dirty = 1</b>！速度只要 1ns，但主存 RAM 还是旧值 ${lab.ram}。`;
+      } else {
+        lab.dirty = 0;
+        lab.ram = lab.reg;
+        renderLab();
+        document.getElementById("labLog").innerHTML = `🔵 <b>② 写直达 SW：</b>已把 c = ${lab.reg} <b>同时写入 L1 Cache 和主存 RAM</b>（Dirty = 0）。不过硬盘里依然是旧值 ${lab.disk}！`;
+      }
+    }
+
+    function labSaveDisk() {
+      if (lab.powerLost) {
+        document.getElementById("labLog").innerHTML = "⚠️ 电脑刚断过电，内存已经空了！请先重新点 <b>① 读数并 ALU 算 c</b>。";
+        return;
+      }
+      if (lab.cache !== null && lab.dirty === 1) {
+        lab.ram = lab.cache;
+        lab.dirty = 0;
+      }
+      lab.disk = lab.ram;
+      renderLab();
+      document.getElementById("labLog").innerHTML = `🟢 <b>③ DMA 刷盘成功：</b>脏块已同步主存并通过 DMA 写入硬盘！硬盘永久记录 <b>c = ${lab.disk}</b>，现在就算断电也不怕了！`;
+    }
+
+    function labPowerOff() {
+      lab.powerLost = true;
+      lab.reg = null;
+      lab.cache = null;
+      lab.dirty = 0;
+      lab.ram = 0;
+      renderLab();
+      const target = lab.a + lab.b;
+      if (lab.disk === target) {
+        document.getElementById("labLog").innerHTML = `⚡ <b>突然断电！</b>寄存器、Cache、主存 RAM 全部清零，但因为你提前刷盘了，<b>硬盘里成功保住了 c = ${lab.disk}</b>！`;
+      } else {
+        document.getElementById("labLog").innerHTML = `💥 <b>突然断电！惨剧发生：</b>寄存器、Cache、主存 RAM 全被清空，硬盘里只剩下旧值 <b>c = ${lab.disk}</b>，刚算出的 ${target} 彻底丢失！（这就是为什么做题/写文档要勤按保存！）`;
+      }
+    }
+
+    // Init
+    renderStep();
+    renderLab();
+  </script>
+</body>
+</html>
