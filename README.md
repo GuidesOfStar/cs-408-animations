@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 65 个交互动画）
+## 在线直达链接（共 66 个交互动画）
 
 ### 数据结构 (`data-structures/` · 17 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -46,7 +46,7 @@
 - [磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-scheduling-algorithms.html)
 - [二级页表省空间原理与工作集防抖动动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/multilevel-pagetable-and-workingset.html)
 
-### 计算机组成原理 (`computer-organization/` · 16 个)
+### 计算机组成原理 (`computer-organization/` · 17 个)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)
 - [RAID 01 与 RAID 10 命名顺序与分步数据写入动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-01-vs-raid-10.html)
 - [RAID 6 双重校验（P+Q）全动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-6-dual-parity.html)
@@ -63,6 +63,7 @@
 - [微程序控制器与字段直接编码逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/microprogram-vs-hardwired-cu.html)
 - [海明校验码与 CRC 循环冗余校验逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/hamming-and-crc-error-coding.html)
 - [浮点数加减运算五步法逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/floating-point-add-sub.html)
+- [与非 / 或非逻辑门与模 2 加减乘运算逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/logic-gates-and-mod2-arithmetic.html)
 
 ### 计算机网络 (`computer-networks/` · 13 个)
 - [TCP 三次握手与四次挥手交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-handshake-and-teardown.html)

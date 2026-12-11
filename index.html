@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 65</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 66</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,10 +488,10 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (65)</button>
+        <button class="tab active" data-filter="all">全部 (66)</button>
         <button class="tab" data-filter="ds">数据结构 (17)</button>
         <button class="tab" data-filter="os">操作系统 (19)</button>
-        <button class="tab" data-filter="co">计组 (16)</button>
+        <button class="tab" data-filter="co">计组 (17)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
         <button class="tab" data-filter="todo">📌 待复习</button>
@@ -577,6 +577,7 @@
       { id: "co-booth", subject: "co", chapter: "数据表示、运算与溢出", title: "Booth 补码一位乘与双符号位溢出", desc: "寄存器 A/Q/Q₋₁ 算术右移与双符号位 01/10 溢出判断，全穷举校验。", href: "./computer-organization/booth-multiplication-and-overflow.html", tags: ["Booth", "补码乘"], kw: "booth 布斯 补码一位乘 算术右移 双符号位 变形补码" },
       { id: "co-flags", subject: "co", chapter: "数据表示、运算与溢出", title: "溢出判断三大方法与 ALU 标志位（OF/CF/ZF/SF）", desc: "彻底分清有符号溢出 OF 与无符号进借位 CF，动态展示进位链 Cₛ⊕C₁。", href: "./computer-organization/overflow-and-alu-flags.html", tags: ["OF/CF", "溢出判断"], kw: "溢出 of cf zf sf alu 标志位 有符号 无符号 进位 借位" },
       { id: "co-hamming", subject: "co", chapter: "数据表示、运算与溢出", title: "海明校验码与 CRC 循环冗余校验", desc: "2^k≥n+k+1 分组偶校验与校验子纠 1 位错 + CRC 模 2 除法异或实验台。", href: "./computer-organization/hamming-and-crc-error-coding.html", tags: ["海明码", "CRC校验"], kw: "海明码 hamming 校验码 偶校验 纠错 crc 循环冗余 模2除法 异或 fcs" },
+      { id: "co-mod2", subject: "co", chapter: "数据表示、运算与溢出", title: "与非 / 或非逻辑门与模 2 加减乘运算", desc: "NAND/NOR/XOR 口诀与德摩根定律 + 无进位模 2 加/乘逐步竖式与实时开关台。", href: "./computer-organization/logic-gates-and-mod2-arithmetic.html", tags: ["与非/或非", "模2加乘"], kw: "与非 或非 nand nor xor xnor 异或 同或 逻辑门 德摩根 模2加 模2减 模2乘" },
 
       { id: "co-cachemap", subject: "co", chapter: "存储系统与 RAID", title: "Cache 三种映射与 LRU 替换", desc: "直接/全相联/2 路组相联地址位拆分、并行比较器与冲突缺失对比。", href: "./computer-organization/cache-mapping-and-lru.html", tags: ["Cache映射", "LRU"], kw: "cache 直接映射 全相联 组相联 tag 块内偏移 lru 替换" },
       { id: "co-multicache", subject: "co", chapter: "存储系统与 RAID", title: "多级 Cache 命中与效率计算", desc: "动态调整 L1/L2/L3 命中率与访存时间，直观观察 AMAT 与效率。", href: "./computer-organization/multilevel-cache-explorer.html", tags: ["多级Cache", "AMAT"], kw: "多级cache l1 l2 l3 命中率 平均访存时间 amat" },
