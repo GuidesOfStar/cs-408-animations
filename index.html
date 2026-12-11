@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 54</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 57</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,11 +488,11 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (54)</button>
+        <button class="tab active" data-filter="all">全部 (57)</button>
         <button class="tab" data-filter="ds">数据结构 (13)</button>
         <button class="tab" data-filter="os">操作系统 (17)</button>
-        <button class="tab" data-filter="co">计组 (14)</button>
-        <button class="tab" data-filter="cn">计网 (10)</button>
+        <button class="tab" data-filter="co">计组 (15)</button>
+        <button class="tab" data-filter="cn">计网 (12)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
         <button class="tab" data-filter="todo">📌 待复习</button>
       </div>
@@ -569,6 +569,7 @@
       { id: "co-ieee", subject: "co", chapter: "数据表示、运算与溢出", title: "IEEE 754 单精度浮点数编码拆解", desc: "32 位 S / E(移码+127) / M(隐含1) 与十六进制转换，支持任意十进制。", href: "./computer-organization/ieee754-floating-point.html", tags: ["IEEE 754", "浮点数"], kw: "ieee754 浮点数 阶码 尾数 移码 规格化 单精度" },
       { id: "co-booth", subject: "co", chapter: "数据表示、运算与溢出", title: "Booth 补码一位乘与双符号位溢出", desc: "寄存器 A/Q/Q₋₁ 算术右移与双符号位 01/10 溢出判断，全穷举校验。", href: "./computer-organization/booth-multiplication-and-overflow.html", tags: ["Booth", "补码乘"], kw: "booth 布斯 补码一位乘 算术右移 双符号位 变形补码" },
       { id: "co-flags", subject: "co", chapter: "数据表示、运算与溢出", title: "溢出判断三大方法与 ALU 标志位（OF/CF/ZF/SF）", desc: "彻底分清有符号溢出 OF 与无符号进借位 CF，动态展示进位链 Cₛ⊕C₁。", href: "./computer-organization/overflow-and-alu-flags.html", tags: ["OF/CF", "溢出判断"], kw: "溢出 of cf zf sf alu 标志位 有符号 无符号 进位 借位" },
+      { id: "co-hamming", subject: "co", chapter: "数据表示、运算与溢出", title: "海明校验码与 CRC 循环冗余校验", desc: "2^k≥n+k+1 分组偶校验与校验子纠 1 位错 + CRC 模 2 除法异或实验台。", href: "./computer-organization/hamming-and-crc-error-coding.html", tags: ["海明码", "CRC校验"], kw: "海明码 hamming 校验码 偶校验 纠错 crc 循环冗余 模2除法 异或 fcs" },
 
       { id: "co-cachemap", subject: "co", chapter: "存储系统与 RAID", title: "Cache 三种映射与 LRU 替换", desc: "直接/全相联/2 路组相联地址位拆分、并行比较器与冲突缺失对比。", href: "./computer-organization/cache-mapping-and-lru.html", tags: ["Cache映射", "LRU"], kw: "cache 直接映射 全相联 组相联 tag 块内偏移 lru 替换" },
       { id: "co-multicache", subject: "co", chapter: "存储系统与 RAID", title: "多级 Cache 命中与效率计算", desc: "动态调整 L1/L2/L3 命中率与访存时间，直观观察 AMAT 与效率。", href: "./computer-organization/multilevel-cache-explorer.html", tags: ["多级Cache", "AMAT"], kw: "多级cache l1 l2 l3 命中率 平均访存时间 amat" },
@@ -596,7 +597,10 @@
 
       { id: "cn-arq", subject: "cn", chapter: "传输层与可靠传输", title: "停等、GBN 与 SR 滑动窗口协议", desc: "对比发送/接收窗口滑动、丢包后退 N 帧 vs 选择重传与信道利用率。", href: "./computer-networks/sliding-window-and-arq.html", tags: ["GBN/SR", "滑动窗口"], kw: "滑动窗口 停等 gbn 后退n帧 sr 选择重传 arq 丢包 重传 信道利用率" },
       { id: "cn-tcp", subject: "cn", chapter: "传输层与可靠传输", title: "TCP 三次握手与四次挥手", desc: "时序图演示 SYN/ACK/FIN、seq/ack 变化、TCP 状态机与 2MSL 重传。", href: "./computer-networks/tcp-handshake-and-teardown.html", tags: ["三次握手", "四次挥手"], kw: "tcp 三次握手 四次挥手 syn ack fin seq time_wait 2msl 状态机" },
-      { id: "cn-cong", subject: "cn", chapter: "传输层与可靠传输", title: "TCP 拥塞控制（慢开始 / 拥塞避免 / 快恢复）", desc: "cwnd 与 ssthresh 折线图逐轮演进，支持任意轮次注入超时或 3-DUP-ACK。", href: "./computer-networks/tcp-congestion-control.html", tags: ["拥塞控制", "cwnd"], kw: "tcp 拥塞控制 慢开始 拥塞避免 快重传 快恢复 cwnd ssthresh rtt" }
+      { id: "cn-cong", subject: "cn", chapter: "传输层与可靠传输", title: "TCP 拥塞控制（慢开始 / 拥塞避免 / 快恢复）", desc: "cwnd 与 ssthresh 折线图逐轮演进，支持任意轮次注入超时或 3-DUP-ACK。", href: "./computer-networks/tcp-congestion-control.html", tags: ["拥塞控制", "cwnd"], kw: "tcp 拥塞控制 慢开始 拥塞避免 快重传 快恢复 cwnd ssthresh rtt" },
+
+      { id: "cn-dnshttp", subject: "cn", chapter: "应用层核心协议", title: "应用层①：DNS 域名解析与 HTTP 持久/非持久连接", desc: "DNS 递归 vs 迭代查询（UDP 53）+ HTTP/1.0 与 1.1 流水线 RTT 耗时对比。", href: "./computer-networks/dns-and-http-application-layer.html", tags: ["DNS", "HTTP/RTT"], kw: "应用层 dns 递归 迭代 udp53 http 持久 非持久 流水线 rtt cookie tcp80" },
+      { id: "cn-mailftp", subject: "cn", chapter: "应用层核心协议", title: "应用层②：电子邮件（SMTP/POP3/MIME）与 FTP 双连接", desc: "SMTP 推 / POP3 拉 / MIME / Webmail 坑点 + FTP 控制 21 与数据 20 双连接。", href: "./computer-networks/email-and-ftp-application-layer.html", tags: ["SMTP/POP3", "FTP双连接"], kw: "应用层 邮件 smtp pop3 imap mime webmail ftp 21 20 控制连接 数据连接" }
     ];
 
     const STORE_FAV = "cs408_fav_v1";

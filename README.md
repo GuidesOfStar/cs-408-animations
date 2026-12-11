@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 54 个交互动画）
+## 在线直达链接（共 57 个交互动画）
 
 ### 数据结构 (`data-structures/` · 13 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -40,7 +40,7 @@
 - [PV 专题⑤：南北独木桥 & 博物馆参观问题](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-bridge-and-museum.html)
 - [PV 专题⑥：408 真题前驱图（DAG）与车间流水线](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-408-real-exam-precedence.html)
 
-### 计算机组成原理 (`computer-organization/` · 14 个)
+### 计算机组成原理 (`computer-organization/` · 15 个)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)
 - [RAID 01 与 RAID 10 命名顺序与分步数据写入动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-01-vs-raid-10.html)
 - [RAID 6 双重校验（P+Q）全动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-6-dual-parity.html)
@@ -55,8 +55,9 @@
 - [DMA 周期挪用与多重中断屏蔽字逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/dma-and-interrupt-masking.html)
 - [主存扩展与低位多体交叉存储器逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/memory-expansion-and-interleaving.html)
 - [微程序控制器与字段直接编码逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/microprogram-vs-hardwired-cu.html)
+- [海明校验码与 CRC 循环冗余校验逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/hamming-and-crc-error-coding.html)
 
-### 计算机网络 (`computer-networks/` · 10 个)
+### 计算机网络 (`computer-networks/` · 12 个)
 - [TCP 三次握手与四次挥手交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-handshake-and-teardown.html)
 - [停等、GBN 与 SR 滑动窗口交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/sliding-window-and-arq.html)
 - [TCP 拥塞控制（慢开始 / 拥塞避免 / 快重传 / 快恢复）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-congestion-control.html)
@@ -67,6 +68,8 @@
 - [跨网段转发全过程（ARP + 交换机自学习 + 路由器）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/arp-switch-router-forwarding.html)
 - [CSMA/CD 冲突检测、争用期 2τ 与指数退避动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/csma-cd-and-backoff.html)
 - [IPv4 数据报分片与重组计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/ipv4-fragmentation-and-reassembly.html)
+- [应用层①：DNS 域名解析与 HTTP 持久/非持久连接动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/dns-and-http-application-layer.html)
+- [应用层②：电子邮件（SMTP/POP3/MIME）与 FTP 双连接动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/email-and-ftp-application-layer.html)
 
 ## 命名规范
 - 所有目录和文件均采用 **小写英文 + 连字符 (`kebab-case`)**，避免中文和空格导致的 URL 转义问题，方便分享与长期维护。
