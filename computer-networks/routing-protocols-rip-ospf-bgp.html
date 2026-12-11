@@ -1,1765 +1,921 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>考研408 计算机网络：路由协议 OSPF、RIP 与 BGP 工作原理交互动画</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 计算机网络：RIP、OSPF 与 BGP 逐步动画图解</title>
 <style>
   :root {
     --bg: #ffffff;
     --card: #f8fafc;
     --border: #e2e8f0;
     --text: #0f172a;
-    --text-sub: #475569;
-    --text-muted: #64748b;
-    --blue: #2563eb;
-    --blue-bg: #eff6ff;
-    --blue-border: #bfdbfe;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
     --amber: #d97706;
-    --amber-bg: #fffbeb;
-    --amber-border: #fde68a;
+    --amber-soft: #fef3c7;
     --purple: #7c3aed;
-    --purple-bg: #f5f3ff;
-    --purple-border: #ddd6fe;
+    --purple-soft: #ede9fe;
     --green: #059669;
-    --green-bg: #ecfdf5;
-    --green-border: #a7f3d0;
-    --red: #dc2626;
-    --red-bg: #fef2f2;
-    --red-border: #fecaca;
-    --radius: 14px;
-    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
   }
 
   * {
     box-sizing: border-box;
+    margin: 0;
+    padding: 0;
     -webkit-tap-highlight-color: transparent;
   }
 
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
     color: var(--text);
-    font-family: var(--font-sans);
     line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
+    padding: 14px 12px 48px;
   }
 
-  .app {
+  .container {
     max-width: 540px;
     margin: 0 auto;
-    padding: 16px 14px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
   }
 
   /* Header */
   .header {
-    margin-bottom: 14px;
-  }
-  .badge-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 8px;
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
   }
   .badge {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 9px;
-    border-radius: 999px;
+    display: inline-block;
     font-size: 11px;
-    font-weight: 600;
-    background: var(--blue-bg);
+    font-weight: 700;
     color: var(--blue);
-    border: 1px solid var(--blue-border);
-  }
-  .badge.neutral {
-    background: var(--card);
-    color: var(--text-sub);
-    border-color: var(--border);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
   }
   h1 {
-    margin: 0 0 6px;
-    font-size: 20px;
-    line-height: 1.3;
+    font-size: 19px;
     font-weight: 800;
-    letter-spacing: -0.01em;
-    color: var(--text);
+    color: #0f172a;
+    margin-bottom: 4px;
   }
   .subtitle {
-    margin: 0;
     font-size: 13px;
-    color: var(--text-sub);
+    color: var(--muted);
   }
 
-  /* Cards */
+  /* Card */
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: 16px;
     padding: 14px;
-    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   }
   .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin: 0 0 10px;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text);
   }
-  .card-title-tag {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 2px 8px;
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
     border-radius: 999px;
-    background: #ffffff;
-    border: 1px solid var(--border);
-    color: var(--text-sub);
+    white-space: nowrap;
   }
 
-  /* Mode Tabs */
-  .tabs {
+  /* Protocol Tabs */
+  .proto-tabs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 6px;
-    background: var(--card);
-    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .proto-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
     border-radius: 12px;
-    padding: 5px;
-    margin-bottom: 12px;
-  }
-  .tab-btn {
-    appearance: none;
-    border: 1px solid transparent;
-    background: transparent;
-    border-radius: 9px;
-    padding: 9px 4px;
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--text-sub);
+    padding: 8px 4px;
+    font-size: 13px;
+    font-weight: 800;
     cursor: pointer;
-    transition: all 0.18s ease;
     text-align: center;
-    line-height: 1.25;
+    transition: all 0.15s ease;
   }
-  .tab-btn small {
+  .proto-tab small {
     display: block;
     font-size: 10.5px;
-    font-weight: 500;
-    opacity: 0.85;
+    font-weight: 600;
     margin-top: 2px;
+    opacity: 0.85;
   }
-  .tab-btn.active[data-mode="ospf"] {
-    background: #ffffff;
-    color: var(--blue);
-    border-color: var(--blue-border);
-    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.1);
+  .proto-tab.active-rip {
+    background: #fffbeb;
+    border-color: var(--amber);
+    color: #b45309;
   }
-  .tab-btn.active[data-mode="rip"] {
-    background: #ffffff;
-    color: var(--amber);
-    border-color: var(--amber-border);
-    box-shadow: 0 1px 3px rgba(217, 119, 6, 0.1);
+  .proto-tab.active-ospf {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
   }
-  .tab-btn.active[data-mode="bgp"] {
-    background: #ffffff;
-    color: var(--purple);
-    border-color: var(--purple-border);
-    box-shadow: 0 1px 3px rgba(124, 58, 237, 0.1);
+  .proto-tab.active-bgp {
+    background: #f5f3ff;
+    border-color: var(--purple);
+    color: #6d28d9;
   }
 
-  /* Stage SVG Box */
-  .stage-box {
+  /* One-line Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-rip { background: var(--amber); }
+  .prog-seg.now-ospf { background: var(--blue); }
+  .prog-seg.now-bgp { background: var(--purple); }
+
+  /* SVG Stage */
+  .stage-wrap {
     background: #ffffff;
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 8px 6px 6px;
+    padding: 8px 6px;
     margin-bottom: 10px;
-    position: relative;
     overflow: hidden;
   }
-  .stage-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 6px 6px;
-    font-size: 11.5px;
-    color: var(--text-muted);
-    border-bottom: 1px dashed var(--border);
-    margin-bottom: 6px;
-  }
-  .stage-proto-pill {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background: var(--blue-bg);
-    color: var(--blue);
-  }
-  .stage-proto-pill.rip {
-    background: var(--amber-bg);
-    color: var(--amber);
-  }
-  .stage-proto-pill.bgp {
-    background: var(--purple-bg);
-    color: var(--purple);
-  }
-  svg.topo {
+  svg {
     width: 100%;
     height: auto;
     display: block;
     user-select: none;
   }
-
-  /* SVG Animations */
   @keyframes dashFlow {
-    to { stroke-dashoffset: -24; }
+    to { stroke-dashoffset: -20; }
   }
-  .flow-line {
-    stroke-dasharray: 7 5;
-    animation: dashFlow 0.9s linear infinite;
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
   }
-  @keyframes ringPulse {
-    0% { r: 22; opacity: 0.55; }
-    100% { r: 34; opacity: 0; }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
   }
-  .node-ring {
-    animation: ringPulse 1.5s ease-out infinite;
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
   }
 
-  /* Step Progress Dots */
-  .step-dots {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin: 8px 0 10px;
-  }
-  .step-dot {
-    height: 6px;
-    width: 24px;
-    border-radius: 999px;
-    background: var(--border);
-    transition: all 0.2s ease;
-    cursor: pointer;
-    border: none;
-    padding: 0;
-  }
-  .step-dot.active {
-    width: 38px;
-    background: var(--blue);
-  }
-  .step-dot.active.rip { background: var(--amber); }
-  .step-dot.active.bgp { background: var(--purple); }
-
-  /* Step Narration Panel */
-  .step-panel {
+  /* Live Table (Router A's Notebook) */
+  .notebook {
     background: #ffffff;
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 12px;
+    padding: 10px;
     margin-bottom: 10px;
   }
-  .step-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .notebook-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
     margin-bottom: 6px;
-  }
-  .step-num {
-    display: inline-flex;
+    display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 24px;
-    padding: 0 7px;
-    border-radius: 999px;
+  }
+  .notebook table {
+    width: 100%;
+    border-collapse: collapse;
     font-size: 12px;
+    text-align: center;
+  }
+  .notebook th, .notebook td {
+    padding: 6px 5px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .notebook th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  .row-new {
+    background: #fef3c7;
+    font-weight: 800;
+    color: #92400e;
+  }
+  .row-best {
+    background: #d1fae5;
+    font-weight: 800;
+    color: #065f46;
+  }
+  .row-bad {
+    background: #ffe4e6;
+    font-weight: 800;
+    color: #9f1239;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-rip {
+    background: #fffbeb;
+    border-color: #fde68a;
+    border-left-color: var(--amber);
+  }
+  .explain-box.theme-bgp {
+    background: #f5f3ff;
+    border-color: #ddd6fe;
+    border-left-color: var(--purple);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button! */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
     font-weight: 800;
     color: #ffffff;
     background: var(--blue);
-  }
-  .step-num.rip { background: var(--amber); }
-  .step-num.bgp { background: var(--purple); }
-  .step-title {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--text);
-  }
-  .step-desc {
-    margin: 0 0 8px;
-    font-size: 13px;
-    color: var(--text-sub);
-  }
-  .step-data {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 8px 10px;
-    font-size: 12px;
-    font-family: var(--font-mono);
-    color: var(--text);
-    overflow-x: auto;
-  }
-  .step-data table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 11.5px;
-  }
-  .step-data th, .step-data td {
-    padding: 4px 6px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-  }
-  .step-data tr:last-child td {
-    border-bottom: none;
-  }
-  .step-data th {
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-  .pill-ok {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 5px;
-    background: var(--green-bg);
-    color: var(--green);
-    font-weight: 700;
-  }
-  .pill-warn {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 5px;
-    background: var(--amber-bg);
-    color: var(--amber);
-    font-weight: 700;
-  }
-  .pill-err {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 5px;
-    background: var(--red-bg);
-    color: var(--red);
-    font-weight: 700;
-  }
-
-  /* Controls */
-  .controls {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-  }
-  .ctrl-btn {
-    appearance: none;
-    min-height: 40px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: #ffffff;
-    color: var(--text);
-    font-family: inherit;
-    font-size: 12.5px;
-    font-weight: 700;
     cursor: pointer;
-    transition: all 0.15s ease;
-    padding: 6px 4px;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
   }
-  .ctrl-btn:active {
-    transform: scale(0.97);
-  }
-  .ctrl-btn.primary {
-    background: var(--blue);
-    border-color: var(--blue);
-    color: #ffffff;
-  }
-  .ctrl-btn.primary.rip {
-    background: var(--amber);
-    border-color: var(--amber);
-  }
-  .ctrl-btn.primary.bgp {
-    background: var(--purple);
-    border-color: var(--purple);
-  }
-  .ctrl-btn.playing {
-    background: var(--green);
-    border-color: var(--green);
-    color: #ffffff;
-  }
-  .ctrl-btn:disabled {
-    opacity: 0.42;
-    cursor: not-allowed;
-  }
+  .big-next-btn.theme-rip { background: var(--amber); box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22); }
+  .big-next-btn.theme-bgp { background: var(--purple); box-shadow: 0 3px 10px rgba(124, 58, 237, 0.22); }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  /* Mental Math Card */
-  .math-grid {
-    display: grid;
-    grid-template-columns: 1fr;
+  .sub-btn-row {
+    display: flex;
     gap: 8px;
   }
-  .math-item {
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
     background: #ffffff;
-    border: 1px solid var(--border);
+    color: #334155;
     border-radius: 10px;
-    padding: 10px 12px;
+    padding: 9px 10px;
     font-size: 13px;
-  }
-  .math-item strong {
-    color: var(--text);
-  }
-  .math-eq {
-    margin-top: 5px;
-    padding: 6px 9px;
-    border-radius: 7px;
-    background: var(--blue-bg);
-    color: var(--blue);
-    font-family: var(--font-mono);
-    font-size: 12px;
     font-weight: 700;
+    cursor: pointer;
   }
-  .math-eq.amber {
-    background: var(--amber-bg);
-    color: var(--amber);
-  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-  /* Comparison Table */
-  .table-wrap {
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
     background: #ffffff;
     border: 1px solid var(--border);
     border-radius: 10px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
   }
-  table.cmp {
+  .cmp-wrap table {
     width: 100%;
     border-collapse: collapse;
     font-size: 12px;
-    min-width: 420px;
+    text-align: center;
   }
-  table.cmp th, table.cmp td {
-    padding: 8px 7px;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-    vertical-align: top;
-  }
-  table.cmp tr:last-child td {
-    border-bottom: none;
-  }
-  table.cmp thead th {
-    background: var(--card);
-    font-weight: 700;
-    color: var(--text);
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
     white-space: nowrap;
   }
-  table.cmp td:first-child {
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
     font-weight: 700;
-    color: var(--text);
-    background: #fcfdff;
-    white-space: nowrap;
   }
-  .th-rip { color: var(--amber) !important; }
-  .th-ospf { color: var(--blue) !important; }
-  .th-bgp { color: var(--purple) !important; }
 
-  /* Sandbox */
-  .sandbox-section {
+  /* Simple Sandbox */
+  .lab-box {
     background: #ffffff;
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 12px;
-    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
-  .sandbox-section:last-child {
-    margin-bottom: 0;
-  }
-  .sandbox-sub {
-    font-size: 13.5px;
-    font-weight: 700;
-    margin: 0 0 8px;
-    color: var(--text);
-  }
-  .preset-row {
+  .lab-row {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 10px;
   }
-  .preset-btn {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    font-family: var(--font-mono);
+  .chip-btn {
+    flex: 1;
+    min-width: 90px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
     font-size: 12px;
     font-weight: 700;
-    padding: 7px 10px;
-    border-radius: 8px;
     cursor: pointer;
-    transition: all 0.15s ease;
   }
-  .preset-btn.active {
-    background: var(--blue);
-    border-color: var(--blue);
+  .chip-btn.active {
+    background: #0f172a;
     color: #ffffff;
+    border-color: #0f172a;
   }
-  .calc-display {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-  }
-  .calc-formula {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    color: var(--text-sub);
-  }
-  .calc-result {
-    font-family: var(--font-mono);
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--blue);
-    white-space: nowrap;
-  }
-  .calc-note {
-    margin: 7px 0 0;
-    font-size: 11.5px;
-    color: var(--text-muted);
-  }
-
-  .fault-btn {
-    width: 100%;
-    appearance: none;
-    min-height: 44px;
-    border-radius: 10px;
-    border: 1px solid var(--red-border);
-    background: var(--red-bg);
-    color: var(--red);
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: all 0.18s ease;
-    margin-bottom: 10px;
-  }
-  .fault-btn.broken {
-    background: var(--green-bg);
-    border-color: var(--green-border);
-    color: var(--green);
-  }
-  .fault-btn:active {
-    transform: scale(0.985);
-  }
-
-  .sandbox-result {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-top: 8px;
-    font-size: 12.5px;
-  }
-  .path-highlight {
-    font-family: var(--font-mono);
-    font-weight: 800;
-    color: var(--green);
-  }
-  .path-highlight.rerouted {
-    color: var(--blue);
-  }
-  .race-row {
-    margin-top: 8px;
-    display: grid;
-    gap: 6px;
-  }
-  .race-item {
-    font-size: 11.5px;
-  }
-  .race-label {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 3px;
-    color: var(--text-sub);
-    font-weight: 600;
-  }
-  .race-track {
-    height: 8px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .race-fill {
-    height: 100%;
-    border-radius: 999px;
-    transition: width 0.6s ease;
-  }
-  .race-fill.ospf { background: var(--blue); }
-  .race-fill.rip { background: var(--amber); }
-
-  .footer-tip {
-    text-align: center;
-    font-size: 11.5px;
-    color: var(--text-muted);
-    margin-top: 10px;
+  .lab-result {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 12.8px;
+    color: #0f172a;
+    line-height: 1.6;
   }
 </style>
 </head>
 <body>
-<div class="app">
-  <!-- Header -->
-  <header class="header">
-    <div class="badge-row">
-      <span class="badge">考研 408 · 计算机网络</span>
-      <span class="badge neutral">网络层 · 动态路由协议</span>
-    </div>
-    <h1>路由协议 OSPF、RIP 与 BGP 工作原理</h1>
-    <p class="subtitle">点击切换三大协议，逐步观察报文扩散、路由表收敛与防环路机制。</p>
-  </header>
+<div class="container">
 
-  <!-- Mode Tabs -->
-  <nav class="tabs" role="tablist" aria-label="路由协议模式选择">
-    <button id="tab-ospf" class="tab-btn active" data-mode="ospf" role="tab" aria-selected="true">
-      ① OSPF<small>链路状态</small>
-    </button>
-    <button id="tab-rip" class="tab-btn" data-mode="rip" role="tab" aria-selected="false">
-      ② RIP<small>距离向量</small>
-    </button>
-    <button id="tab-bgp" class="tab-btn" data-mode="bgp" role="tab" aria-selected="false">
-      ③ BGP<small>路径向量</small>
-    </button>
-  </nav>
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 计算机网络路由协议</span>
+    <h1>RIP、OSPF、BGP 到底怎么工作？</h1>
+    <div class="subtitle">点一下走一小步 · 大白话拆解 + 亲眼看路由器小本本一行行更新</div>
+  </div>
 
-  <!-- Main Interactive Animation Card -->
-  <section class="card" aria-label="动态工作原理演示">
-    <div class="stage-box">
-      <div class="stage-meta">
-        <span id="stage-subtitle">Area 0 骨干区域 · 5 路由器拓扑</span>
-        <span id="stage-proto-pill" class="stage-proto-pill">IP 协议号 89</span>
-      </div>
-      <svg id="main-svg" class="topo" viewBox="0 0 480 260" role="img" aria-label="路由协议动态拓扑图"></svg>
-    </div>
-
-    <!-- Step Progress Dots -->
-    <div id="step-dots" class="step-dots" aria-label="步骤指示器"></div>
-
-    <!-- Step Explanation -->
-    <div class="step-panel">
-      <div class="step-header">
-        <span id="step-num" class="step-num">1/4</span>
-        <span id="step-title" class="step-title">Hello 报文发现邻居</span>
-      </div>
-      <p id="step-desc" class="step-desc"></p>
-      <div id="step-data" class="step-data"></div>
-    </div>
-
-    <!-- Step Controls -->
-    <div class="controls">
-      <button id="btn-prev" class="ctrl-btn" type="button">上一步</button>
-      <button id="btn-next" class="ctrl-btn primary" type="button">下一步</button>
-      <button id="btn-auto" class="ctrl-btn" type="button">自动播放</button>
-      <button id="btn-replay" class="ctrl-btn" type="button">重播</button>
-    </div>
-  </section>
-
-  <!-- Simple Integer Mental Math Card -->
-  <section class="card" aria-label="简单整数心算示例">
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
     <div class="card-title">
-      <span>简单整数心算示例</span>
-      <span class="card-title-tag">408 高频考点</span>
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 6 步</span>
     </div>
-    <div class="math-grid">
-      <div class="math-item">
-        <strong>① 为什么 OSPF 宁愿绕 2 跳也不走直连 1 跳？</strong><br>
-        在上图拓扑中，从 <code>R1</code> 到 <code>R3</code> 有两条路径：
-        <div class="math-eq">
-          直连 R1→R3：Cost = 4<br>
-          绕行 R1→R2→R3：Cost = 1 + 2 = 3 &lt; 4 ✅ 选绕行！
-        </div>
-        <div style="margin-top:5px;font-size:12px;color:var(--text-sub);">
-          OSPF 按<strong>带宽开销（Cost）之和</strong>选路，2 条高速链路（1+2=3）优于 1 条低速直连链路（4）。
-        </div>
-      </div>
-      <div class="math-item">
-        <strong>② 同样的路径，RIP 会怎么选？</strong><br>
-        RIP 只看<strong>跳数（Hop Count）</strong>，每经过 1 台路由器 +1 跳：
-        <div class="math-eq amber">
-          直连 R1→R3：1 跳 ✅ 选直连！<br>
-          绕行 R1→R2→R3：1 + 1 = 2 跳 &gt; 1
-        </div>
-        <div style="margin-top:5px;font-size:12px;color:var(--text-sub);">
-          即使 <code>R1-R3</code> 带宽只有 10 Mbps，RIP 也只认 1 跳最小；且跳数达到 <code>16</code> 即判定不可达。
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- 408 Core Comparison Table -->
-  <section class="card" aria-label="408核心对比表">
-    <div class="card-title">
-      <span>408 核心对比速记表</span>
-      <span class="card-title-tag">必背考点</span>
+    <!-- 协议切换 -->
+    <div class="proto-tabs">
+      <button class="proto-tab active-rip" id="tabRip" onclick="switchProto('rip')">① RIP<small>只听隔壁传话</small></button>
+      <button class="proto-tab" id="tabOspf" onclick="switchProto('ospf')">② OSPF<small>发群公告画全图</small></button>
+      <button class="proto-tab" id="tabBgp" onclick="switchProto('bgp')">③ BGP<small>跨省外交防绕圈</small></button>
     </div>
-    <div class="table-wrap">
-      <table class="cmp">
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态拓扑 SVG -->
+    <div class="stage-wrap">
+      <svg id="topoSvg" viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" aria-label="路由协议动态图">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <!-- 路由表实时变化（亲眼看到哪一行改了！） -->
+    <div class="notebook">
+      <div class="notebook-title">
+        <span id="nbTitle">📒 路由器 A 的路由表（小本本）</span>
+        <span id="nbTag" style="font-size:11px;color:#64748b;">实时变化</span>
+      </div>
+      <div id="nbBody"></div>
+    </div>
+
+    <!-- 大白话步骤讲解 -->
+    <div class="explain-box theme-rip" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步看懂。</div>
+    </div>
+
+    <!-- 超大“点一下进一步”主按钮 -->
+    <button class="big-next-btn theme-rip" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" onclick="resetProto()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考一句话速记对比 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场一张表秒杀三大协议</span>
+    </div>
+    <div class="cmp-wrap">
+      <table>
         <thead>
           <tr>
-            <th>对比维度</th>
-            <th class="th-rip">RIP</th>
-            <th class="th-ospf">OSPF</th>
-            <th class="th-bgp">BGP-4</th>
+            <th>对比项</th>
+            <th style="color:var(--amber);">RIP</th>
+            <th style="color:var(--blue);">OSPF</th>
+            <th style="color:var(--purple);">BGP</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>所属类型</td>
-            <td>IGP（内部网关）</td>
-            <td>IGP（内部网关）</td>
-            <td>EGP（外部网关）</td>
-          </tr>
-          <tr>
-            <td>底层传输</td>
-            <td><strong>UDP 520</strong></td>
-            <td><strong>IP 协议号 89</strong></td>
-            <td><strong>TCP 179</strong></td>
-          </tr>
-          <tr>
-            <td>核心算法</td>
-            <td>距离向量（Bellman-Ford）</td>
-            <td>链路状态（Dijkstra SPF）</td>
-            <td>路径向量（策略选路）</td>
-          </tr>
-          <tr>
-            <td>交换对象</td>
-            <td>仅相邻路由器</td>
-            <td>全网（同区域）洪泛</td>
-            <td>相邻 BGP 发言人</td>
-          </tr>
-          <tr>
-            <td>交换内容</td>
-            <td>完整路由表</td>
-            <td>相邻链路状态（LSA）</td>
-            <td>可达网络与 AS-PATH</td>
-          </tr>
-          <tr>
-            <td>度量指标</td>
-            <td>跳数（最大 15，16=∞）</td>
-            <td>带宽开销 Cost（默认参考 100M）</td>
-            <td>策略与 AS 路径（防环）</td>
-          </tr>
-          <tr>
-            <td>收敛速度</td>
-            <td>慢（30s 周期，坏消息传得慢）</td>
-            <td>快（拓扑变化立即洪泛）</td>
-            <td>较快（增量更新，无环路）</td>
-          </tr>
+          <tr><td><strong>大白话</strong></td><td>听隔壁传话</td><td>全网群公告画图</td><td>跨 AS 外交过境</td></tr>
+          <tr><td><strong>底层协议</strong></td><td><strong>UDP 520</strong></td><td><strong>IP 协议号 89</strong></td><td><strong>TCP 179</strong></td></tr>
+          <tr><td><strong>发给谁？</strong></td><td>仅隔壁邻居</td><td>洪泛给全网</td><td>相邻 BGP 发言人</td></tr>
+          <tr><td><strong>发什么？</strong></td><td>整张路由表</td><td>相邻链路路费</td><td>可达 AS 路径</td></tr>
+          <tr><td><strong>怎么选路？</strong></td><td>跳数最少 (≤15)</td><td>带宽路费最小</td><td>商业策略/防环</td></tr>
+          <tr><td><strong>收敛速度</strong></td><td>慢（坏消息慢）</td><td>快（无环路）</td><td>避免环路</td></tr>
         </tbody>
       </table>
     </div>
-  </section>
+  </div>
 
-  <!-- Interactive Sandbox -->
-  <section class="card" aria-label="交互实验台">
+  <!-- 模块三：动手实验台（直观看 RIP vs OSPF 选路为什么不同！） -->
+  <div class="card">
     <div class="card-title">
-      <span>动手实验台</span>
-      <span class="card-title-tag">实时计算 &amp; 故障模拟</span>
+      <span>3. 动手实验台：同一张图，RIP 和 OSPF 怎么选路？</span>
     </div>
-
-    <!-- Part 1: OSPF Cost Calculator -->
-    <div class="sandbox-section">
-      <h3 class="sandbox-sub">1. OSPF Cost 带宽开销计算器</h3>
-      <div class="preset-row" id="bw-presets">
-        <button class="preset-btn" data-bw="10" type="button">10 Mbps</button>
-        <button class="preset-btn" data-bw="20" type="button">20 Mbps</button>
-        <button class="preset-btn" data-bw="50" type="button">50 Mbps</button>
-        <button class="preset-btn active" data-bw="100" type="button">100 Mbps</button>
-        <button class="preset-btn" data-bw="1000" type="button">1 Gbps</button>
+    <div class="lab-box">
+      <div style="font-size:12.5px;font-weight:700;color:#334155;">调整直连链路 <code>A — D</code> 的带宽（绕路 <code>A—B—C—D</code> 总路费固定为 <code>4</code>）：</div>
+      <div class="lab-row">
+        <button class="chip-btn active" id="bw10" onclick="setLabBw(10)">10 Mbps (路费=10)</button>
+        <button class="chip-btn" id="bw50" onclick="setLabBw(50)">50 Mbps (路费=2)</button>
+        <button class="chip-btn" id="bw0" onclick="setLabBw(0)">💥 模拟 A—D 断开</button>
       </div>
-      <div class="calc-display">
-        <div class="calc-formula" id="calc-formula">Cost = 100 Mbps / 100 Mbps</div>
-        <div class="calc-result" id="calc-result">Cost = 1</div>
-      </div>
-      <p class="calc-note" id="calc-note">
-        默认参考带宽为 100 Mbps（10⁸ bit/s）。按 408 规范，计算结果小于 1 时统一取 1。
-      </p>
+      <div class="lab-result" id="labResult"></div>
     </div>
+  </div>
 
-    <!-- Part 2: Link Failure Simulator -->
-    <div class="sandbox-section">
-      <h3 class="sandbox-sub">2. 链路故障重收敛模拟器（R1 → R5）</h3>
-      <button id="btn-fault" class="fault-btn" type="button">💥 模拟 R1-R2 链路断开</button>
-      <div class="stage-box" style="margin-bottom:0;">
-        <svg id="sandbox-svg" class="topo" viewBox="0 0 480 230" role="img" aria-label="链路故障重算最短路径拓扑图"></svg>
-      </div>
-      <div class="sandbox-result" id="sandbox-result">
-        <div>
-          当前 OSPF 最短路径（R1→R5）：
-          <span id="sb-path" class="path-highlight">R1 → R2 → R5（总 Cost = 3）</span>
-        </div>
-        <div id="sb-explain" style="margin-top:4px;color:var(--text-sub);font-size:12px;">
-          所有链路正常：R1 经高速链路 R1-R2(1) 与 R2-R5(2) 直达 R5。
-        </div>
-        <div class="race-row">
-          <div class="race-item">
-            <div class="race-label">
-              <span>OSPF 收敛速度（洪泛 LSA + 本地重算）</span>
-              <span id="race-ospf-txt" style="color:var(--blue);">正常稳态</span>
-            </div>
-            <div class="race-track">
-              <div id="race-ospf-bar" class="race-fill ospf" style="width:100%;"></div>
-            </div>
-          </div>
-          <div class="race-item">
-            <div class="race-label">
-              <span>RIP 收敛速度（等 30s 周期 + 逐跳扩散）</span>
-              <span id="race-rip-txt" style="color:var(--amber);">正常稳态</span>
-            </div>
-            <div class="race-track">
-              <div id="race-rip-bar" class="race-fill rip" style="width:100%;"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <p class="footer-tip">纯单文件离线版 · 适配 iPhone Safari 随时复习 408 计网</p>
 </div>
 
 <script>
-(function () {
-  "use strict";
-
-  /* ==================== Topology Definitions ==================== */
-  // 5-Router Topology for OSPF & RIP
-  var ROUTER_NODES = {
-    R1: { x: 56,  y: 130, label: "R1", sub: "源节点" },
-    R2: { x: 185, y: 56,  label: "R2", sub: "核心" },
-    R3: { x: 185, y: 204, label: "R3", sub: "分支" },
-    R4: { x: 325, y: 204, label: "R4", sub: "汇聚" },
-    R5: { x: 426, y: 130, label: "R5", sub: "目的" }
+  // Fixed clean 4-node positions for RIP & OSPF: A(75,110), B(195,46), C(325,46), D(395,125)
+  const NODES_4 = {
+    A: { x: 72, y: 120, label: "A" },
+    B: { x: 185, y: 48, label: "B" },
+    C: { x: 315, y: 48, label: "C" },
+    D: { x: 392, y: 120, label: "D" }
   };
 
-  var ROUTER_EDGES = [
-    { id: "R1-R2", u: "R1", v: "R2", cost: 1 },
-    { id: "R2-R5", u: "R2", v: "R5", cost: 2 },
-    { id: "R1-R3", u: "R1", v: "R3", cost: 4 },
-    { id: "R2-R3", u: "R2", v: "R3", cost: 2 },
-    { id: "R2-R4", u: "R2", v: "R4", cost: 3 },
-    { id: "R3-R4", u: "R3", v: "R4", cost: 2 },
-    { id: "R4-R5", u: "R4", v: "R5", cost: 1 }
-  ];
-
-  // 4-AS Topology for BGP
-  var AS_NODES = {
-    AS1: { x: 82,  y: 130, label: "AS1", speaker: "B1", sub: "客户网" },
-    AS2: { x: 222, y: 56,  label: "AS2", speaker: "B2", sub: "运营商 A" },
-    AS3: { x: 222, y: 204, label: "AS3", speaker: "B3", sub: "运营商 B" },
-    AS4: { x: 392, y: 204, label: "AS4", speaker: "B4", sub: "10.4.0.0/16" }
+  // Fixed 3-AS + Target X positions for BGP
+  const NODES_BGP = {
+    AS1: { x: 78, y: 118, label: "AS1" },
+    AS2: { x: 225, y: 50, label: "AS2" },
+    AS3: { x: 368, y: 118, label: "AS3" },
+    X:   { x: 225, y: 175, label: "网段X" }
   };
 
-  var AS_EDGES = [
-    { id: "AS1-AS2", u: "AS1", v: "AS2" },
-    { id: "AS1-AS3", u: "AS1", v: "AS3" },
-    { id: "AS2-AS3", u: "AS2", v: "AS3" },
-    { id: "AS3-AS4", u: "AS3", v: "AS4" }
-  ];
-
-  /* ==================== Mode Step Content ==================== */
-  var MODES = {
-    ospf: {
-      subtitle: "Area 0 骨干区域 · 5 路由器拓扑（标注为 Cost）",
-      pill: "IP 协议号 89",
-      pillClass: "",
+  const DATA = {
+    rip: {
+      analogy: "💬 RIP 一句话：像“传话筒”——只跟隔壁邻居交换整张小本本，按【跳数最少】选路（最大 15 跳，16 = 不可达）。",
+      nbTitle: "📒 路由器 A 的路由表（只看跳数！）",
       steps: [
         {
-          title: "Hello 报文发现邻居",
-          desc: "R1 通过组播地址 224.0.0.5 向直连链路发送 Hello 报文（直接封装在 IP 数据报中，协议号 89），确认邻居 R2、R3 存活并建立邻接关系。",
-          dataHtml:
-            "<div><strong>封装：</strong><code>[IP首部(协议=89)] [OSPF Hello]</code></div>" +
-            "<div style='margin-top:4px;'><strong>R1 邻居表：</strong><span class='pill-ok'>R2 (Cost=1)</span> <span class='pill-ok'>R3 (Cost=4)</span></div>",
-          activeNodes: ["R1", "R2", "R3"],
-          highlightEdges: ["R1-R2", "R1-R3"],
-          pulses: [
-            { from: "R1", to: "R2", color: "#2563eb", label: "Hello" },
-            { from: "R1", to: "R3", color: "#2563eb", label: "Hello" },
-            { from: "R2", to: "R1", color: "#059669", delay: 0.5 },
-            { from: "R3", to: "R1", color: "#059669", delay: 0.5 }
-          ],
-          areaBox: true
+          title: "第 1 步：刚开机，A 只认识隔壁邻居 B 和 D",
+          text: "A 刚启动时两眼一抹黑：只知道直连邻居 B（1 跳）和 D（1 跳），根本不知道远处的 C 在哪！",
+          links: [["A","B","1跳"], ["B","C","1跳"], ["C","D","1跳"], ["A","D","1跳"]],
+          activeLinks: [["A","B"], ["A","D"]],
+          packets: [],
+          hiNodes: ["A"],
+          rows: [
+            { dst: "B", metric: "1 跳", next: "直连", cls: "" },
+            { dst: "D", metric: "1 跳", next: "直连", cls: "" },
+            { dst: "C", metric: "未知", next: "—", cls: "row-bad" }
+          ]
         },
         {
-          title: "全网洪泛 LSA（链路状态通告）",
-          desc: "每台路由器只将「与自己直接相连的链路状态」打包成 LSA，向 Area 0 内所有路由器洪泛扩散！多条链路同时转发，拓扑变化能瞬间传遍全网。",
-          dataHtml:
-            "<div><strong>R1 洪泛 LSA：</strong><code>{ R1-R2:1, R1-R3:4 }</code> → 全网广播</div>" +
-            "<div style='margin-top:4px;'><strong>特点：</strong>洪泛的是「局部链路状态」，而非整张路由表。</div>",
-          activeNodes: ["R1", "R2", "R3", "R4", "R5"],
-          highlightEdges: ["R1-R2", "R1-R3", "R2-R3", "R2-R4", "R2-R5", "R3-R4", "R4-R5"],
-          pulses: [
-            { from: "R1", to: "R2", color: "#2563eb" },
-            { from: "R1", to: "R3", color: "#2563eb" },
-            { from: "R2", to: "R5", color: "#3b82f6", delay: 0.35 },
-            { from: "R2", to: "R4", color: "#3b82f6", delay: 0.35 },
-            { from: "R2", to: "R3", color: "#3b82f6", delay: 0.35 },
-            { from: "R3", to: "R4", color: "#3b82f6", delay: 0.45 },
-            { from: "R4", to: "R5", color: "#60a5fa", delay: 0.65 }
-          ],
-          areaBox: true
+          title: "第 2 步：30 秒到了！隔壁 B 把整本路由表发给 A",
+          text: "RIP 规定：每隔 30 秒用 UDP 520 把【整张路由表】发给隔壁邻居。看发光信封：B 告诉 A“我去 C 只要 1 跳，去 D 要 2 跳”。",
+          links: [["A","B","1跳"], ["B","C","1跳"], ["C","D","1跳"], ["A","D","1跳"]],
+          activeLinks: [["B","A"]],
+          packets: [{ from: "B", to: "A", text: "B的表: C=1, D=2", color: "#d97706" }],
+          hiNodes: ["B", "A"],
+          rows: [
+            { dst: "B", metric: "1 跳", next: "直连", cls: "" },
+            { dst: "D", metric: "1 跳", next: "直连", cls: "" },
+            { dst: "C", metric: "收到B说:1跳", next: "待计算...", cls: "row-new" }
+          ]
         },
         {
-          title: "全网同步一致的 LSDB",
-          desc: "洪泛结束后，Area 0 内所有路由器（R1~R5）都拥有一份完全一致的链路状态数据库（LSDB），相当于每人手里都有一张完整的全网地图。",
-          dataHtml:
-            "<table><thead><tr><th>路由器</th><th>LSDB 状态</th><th>视图范围</th></tr></thead><tbody>" +
-            "<tr><td>R1 ~ R5</td><td><span class='pill-ok'>100% 同步一致</span></td><td>完整 Area 0 拓扑（7 条链路）</td></tr>" +
-            "</tbody></table>",
-          activeNodes: ["R1", "R2", "R3", "R4", "R5"],
-          highlightEdges: [],
-          pulses: [],
-          lsdbBadge: true,
-          areaBox: true
+          title: "第 3 步：A 心算【+1 跳】，学会了怎么去 C！",
+          text: "A 收到后把 B 的距离统统 +1：去 C = 1 + 1 = 2 跳（以前不知道，立刻记进本子！）；去 D = 2 + 1 = 3 跳（比自己直连 1 跳差，不改！）。",
+          links: [["A","B","1跳"], ["B","C","1跳"], ["C","D","1跳"], ["A","D","1跳"]],
+          activeLinks: [["A","B"], ["B","C"]],
+          packets: [],
+          hiNodes: ["A", "C"],
+          rows: [
+            { dst: "B", metric: "1 跳", next: "直连", cls: "" },
+            { dst: "D", metric: "1 跳 (保留更短)", next: "直连", cls: "" },
+            { dst: "C", metric: "2 跳 (1+1)", next: "发给 B", cls: "row-best" }
+          ]
         },
         {
-          title: "Dijkstra 计算最短路径树并生成转发表",
-          desc: "R1 以自己为根，在本地 LSDB 上独立运行 Dijkstra（SPF）算法，算出到全网的最小 Cost 路径（注意 R1→R3 选了绕行 R2 的 1+2=3，而非直连 4）。",
-          dataHtml:
-            "<table><thead><tr><th>目的</th><th>最短路径</th><th>总 Cost</th><th>下一跳</th></tr></thead><tbody>" +
-            "<tr><td>R2</td><td>R1→R2</td><td><span class='pill-ok'>1</span></td><td>R2</td></tr>" +
-            "<tr><td>R3</td><td>R1→R2→R3</td><td><span class='pill-ok'>3</span> (优于直连4)</td><td>R2</td></tr>" +
-            "<tr><td>R4</td><td>R1→R2→R4</td><td><span class='pill-ok'>4</span></td><td>R2</td></tr>" +
-            "<tr><td>R5</td><td>R1→R2→R5</td><td><span class='pill-ok'>3</span></td><td>R2</td></tr>" +
-            "</tbody></table>",
-          activeNodes: ["R1", "R2", "R3", "R4", "R5"],
-          spfEdges: ["R1-R2", "R2-R3", "R2-R4", "R2-R5"],
-          pulses: [
-            { from: "R1", to: "R2", color: "#059669" },
-            { from: "R2", to: "R5", color: "#059669", delay: 0.45 },
-            { from: "R2", to: "R3", color: "#059669", delay: 0.45 },
-            { from: "R2", to: "R4", color: "#059669", delay: 0.45 }
-          ],
-          areaBox: true
+          title: "第 4 步：💥 408 必考坑点！假设 C—D 突然断开",
+          text: "现在看“坏消息传得慢”：C 发现自己直连 D 断了，立刻把 C 本子里的【去 D】改成 16 跳（不可达）。但隔壁 B 还没收到这个坏消息！",
+          links: [["A","B","1跳"], ["B","C","1跳"], ["C","D","💥断开",true], ["A","D","1跳"]],
+          activeLinks: [],
+          packets: [],
+          hiNodes: ["C"],
+          nbTitleOverride: "📒 路由器 C 与 B 的状态（断链瞬间）",
+          rows: [
+            { dst: "C→D", metric: "16 跳 (不可达!)", next: "已断开", cls: "row-bad" },
+            { dst: "B→D", metric: "2 跳 (旧消息)", next: "发给 C", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 5 步：B 傻傻把旧消息发给 C，开始“踢皮球”！",
+          text: "B 以为自己还能通过 C 去 D（2 跳），就把“我去 D 只要 2 跳”发给了 C！C 不知道 B 的路其实绕回自己，信以为真改成 2+1 = 3 跳！",
+          links: [["A","B","1跳"], ["B","C","1跳"], ["C","D","💥断开",true], ["A","D","1跳"]],
+          activeLinks: [["B","C"]],
+          packets: [{ from: "B", to: "C", text: "我2跳能去D!", color: "#e11d48" }],
+          hiNodes: ["B", "C"],
+          nbTitleOverride: "📒 C 被 B 骗了！（计数到无穷）",
+          rows: [
+            { dst: "C→D", metric: "3 跳 (2+1)", next: "发给 B", cls: "row-bad" },
+            { dst: "B→D", metric: "下轮变 4 跳…", next: "发给 C", cls: "row-bad" }
+          ]
+        },
+        {
+          title: "第 6 步：直到数到 16 跳才终于醒悟（RIP 总结）",
+          text: "C 和 B 你加 1 我加 1，一直踢皮球到 16 跳（不可达）才停下，这就是 408 常考的【好消息传得快，坏消息传得慢】！所以 RIP 只适合小网络。",
+          links: [["A","B","1跳"], ["B","C","1跳"], ["C","D","💥断开",true], ["A","D","1跳"]],
+          activeLinks: [["B","C"]],
+          packets: [],
+          hiNodes: ["B", "C"],
+          nbTitleOverride: "📒 RIP 考场核心结论",
+          rows: [
+            { dst: "最大跳数", metric: "15 跳", next: "16 = 不可达", cls: "row-new" },
+            { dst: "核心缺点", metric: "坏消息传得慢", next: "收敛极慢", cls: "row-bad" }
+          ]
         }
       ]
     },
 
-    rip: {
-      subtitle: "RIP 距离向量拓扑 · 每条链路固定按 1 跳计费",
-      pill: "UDP 端口 520",
-      pillClass: "rip",
+    ospf: {
+      analogy: "📢 OSPF 一句话：像“微信全员群公告”——人人把相邻路费发给全网，拼出同一张高清地图后各自用 Dijkstra 算最优路！",
+      nbTitle: "🗺️ 路由器 A 眼中的全网地图与选路结果",
       steps: [
         {
-          title: "仅与相邻路由器交换完整路由表",
-          desc: "RIP 基于 UDP 520 端口，每隔 30 秒只把自己的「完整路由表」发给直接相邻的路由器（不会全网洪泛）。R1 只听 R2 和 R3 的汇报。",
-          dataHtml:
-            "<div><strong>封装：</strong><code>[IP] [UDP 端口=520] [RIP 完整路由表]</code></div>" +
-            "<div style='margin-top:4px;'><strong>周期：</strong>每 <span class='pill-warn'>30 秒</span> 仅与直连邻居交换一次。</div>",
-          activeNodes: ["R1", "R2", "R3"],
-          highlightEdges: ["R1-R2", "R1-R3"],
-          pulses: [
-            { from: "R2", to: "R1", color: "#d97706" },
-            { from: "R3", to: "R1", color: "#d97706" },
-            { from: "R1", to: "R2", color: "#f59e0b", delay: 0.5 },
-            { from: "R1", to: "R3", color: "#f59e0b", delay: 0.5 }
-          ],
-          ripHopMode: true
+          title: "第 1 步：发 Hello 打招呼，测出隔壁路费（Cost）",
+          text: "OSPF 不数跳数，而是看【路费 Cost = 100Mbps ÷ 带宽】！A 先向隔壁发 Hello：发现 A—B 是百兆快路（路费=1），A—D 是十兆慢路（路费=10）。",
+          links: [["A","B","费=1"], ["B","C","费=2"], ["C","D","费=1"], ["A","D","费=10"]],
+          activeLinks: [["A","B"], ["A","D"]],
+          packets: [{ from: "A", to: "B", text: "Hello", color: "#0284c7" }, { from: "A", to: "D", text: "Hello", color: "#0284c7" }],
+          hiNodes: ["A"],
+          rows: [
+            { dst: "A—B", metric: "路费 1 (快路)", next: "已确认邻居", cls: "row-best" },
+            { dst: "A—D", metric: "路费 10 (慢路)", next: "已确认邻居", cls: "row-new" },
+            { dst: "B—C, C—D", metric: "还不知道", next: "等待群公告", cls: "" }
+          ]
         },
         {
-          title: "距离向量算法：跳数 + 1 择优更新",
-          desc: "R2 告知 R1「我到 R5 需 1 跳」；R1 将跳数加 1（1+1=2 跳），更新自己的路由表。注意 R1→R3 直连只需 1 跳，RIP 会忽略带宽直接走 R1-R3。",
-          dataHtml:
-            "<table><thead><tr><th>目的</th><th>邻居通告</th><th>加 1 跳后</th><th>R1 路由表</th></tr></thead><tbody>" +
-            "<tr><td>R3</td><td>直连</td><td>1 跳</td><td><span class='pill-ok'>1 跳 / 直连</span></td></tr>" +
-            "<tr><td>R5</td><td>R2: 1跳</td><td>1+1 = 2跳</td><td><span class='pill-ok'>2 跳 / 下一跳 R2</span></td></tr>" +
-            "</tbody></table>",
-          activeNodes: ["R1", "R2", "R5", "R3"],
-          highlightEdges: ["R1-R2", "R2-R5", "R1-R3"],
-          pulses: [
-            { from: "R5", to: "R2", color: "#d97706" },
-            { from: "R2", to: "R1", color: "#d97706", delay: 0.45 }
+          title: "第 2 步：📢 全网洪泛（发群公告：LSA）",
+          text: "重点来了！OSPF 不发路由表，而是每台路由器把【我跟谁相连、路费多少】广播（洪泛）给全网所有路由器（直接封装在 IP 协议号 89 中）！",
+          links: [["A","B","费=1"], ["B","C","费=2"], ["C","D","费=1"], ["A","D","费=10"]],
+          activeLinks: [["B","A"], ["C","B"], ["D","C"], ["D","A"]],
+          packets: [
+            { from: "B", to: "A", text: "B-C=2", color: "#0284c7" },
+            { from: "C", to: "B", text: "C-D=1", color: "#0284c7" }
           ],
-          ripHopMode: true
+          hiNodes: ["A", "B", "C", "D"],
+          rows: [
+            { dst: "收到 B 公告", metric: "B—C 路费=2", next: "记入地图库", cls: "row-new" },
+            { dst: "收到 C 公告", metric: "C—D 路费=1", next: "记入地图库", cls: "row-new" }
+          ]
         },
         {
-          title: "最大 15 跳限制（16 表示不可达）",
-          desc: "RIP 规定路径最多包含 15 个路由器，跳数达到 16 即等价于「无穷大（不可达）」。因此 RIP 只能用于小型自治系统。",
-          dataHtml:
-            "<div><strong>有效跳数：</strong><code>1 ~ 15 跳</code> &nbsp;|&nbsp; <strong>不可达：</strong><span class='pill-err'>16 跳 (= ∞)</span></div>" +
-            "<div style='margin-top:4px;'><strong>缺陷：</strong>不考虑链路带宽，且规模受限于 15 跳上限。</div>",
-          activeNodes: ["R1", "R2", "R3", "R4", "R5"],
-          highlightEdges: ["R1-R3", "R3-R4", "R4-R5"],
-          pulses: [
-            { from: "R1", to: "R3", color: "#d97706" },
-            { from: "R3", to: "R4", color: "#d97706", delay: 0.35 },
-            { from: "R4", to: "R5", color: "#d97706", delay: 0.7 }
-          ],
-          ripHopMode: true
+          title: "第 3 步：🗺️ 全网同步！人人手握同一张高清地图（LSDB）",
+          text: "洪泛结束后，A、B、C、D 脑子里都有了一模一样的全网拓扑图（链路状态数据库 LSDB）——再也不是 RIP 那样瞎子摸象听邻居传话！",
+          links: [["A","B","费=1"], ["B","C","费=2"], ["C","D","费=1"], ["A","D","费=10"]],
+          activeLinks: [["A","B"], ["B","C"], ["C","D"], ["A","D"]],
+          packets: [],
+          hiNodes: ["A", "B", "C", "D"],
+          rows: [
+            { dst: "路径1 (直连)", metric: "A → D", next: "总路费 = 10", cls: "" },
+            { dst: "路径2 (绕高速)", metric: "A → B → C → D", next: "总路费 = 1+2+1 = 4", cls: "row-best" }
+          ]
         },
         {
-          title: "坏消息传得慢（计数到无穷）",
-          desc: "假设 R2-R5 突然断开！R2 标 R5 为 16（不可达），但在通知 R4 前，R4 把旧路由「R5: 2跳（其实经由 R2）」发给 R2。两人互信并来回加 1，直到数到 16 才收敛！",
-          dataHtml:
-            "<div><strong>震荡过程（R2 ↔ R4 互传）：</strong></div>" +
-            "<div style='margin-top:4px;'><span class='pill-err'>R2: 2+1=3跳</span> → <span class='pill-err'>R4: 3+1=4跳</span> → … → <span class='pill-err'>16跳 (不可达!)</span></div>",
-          activeNodes: ["R2", "R4"],
-          brokenEdges: ["R2-R5", "R4-R5"],
-          loopEdges: ["R2-R4"],
-          pulses: [
-            { from: "R4", to: "R2", color: "#dc2626" },
-            { from: "R2", to: "R4", color: "#dc2626", delay: 0.5 }
-          ],
-          ripHopMode: true
+          title: "第 4 步：🧮 A 自己跑 Dijkstra，果断选绕高速路！",
+          text: "注意与 RIP 的区别！RIP 只看跳数会选 1 跳慢路 A→D；而 OSPF 算出 A→B→C→D 总路费仅 4 < 10，果断把【去 D 的下一跳】设为 B！",
+          links: [["A","B","费=1"], ["B","C","费=2"], ["C","D","费=1"], ["A","D","费=10"]],
+          activeLinks: [["A","B"], ["B","C"], ["C","D"]],
+          packets: [{ from: "A", to: "B", text: "选高速(费4)", color: "#059669" }],
+          hiNodes: ["A", "B", "C", "D"],
+          rows: [
+            { dst: "去 B", metric: "路费 1", next: "直连 B", cls: "" },
+            { dst: "去 C", metric: "路费 3 (1+2)", next: "下一跳 B", cls: "" },
+            { dst: "去 D", metric: "路费 4 (最优!)", next: "下一跳 B", cls: "row-best" }
+          ]
+        },
+        {
+          title: "第 5 步：⚡ 突发断链！B—C 断开，OSPF 秒级自愈",
+          text: "一旦 B—C 断开，B 立刻只发一条【B—C 已断】的群公告洪泛全网！全网瞬间删掉这条边，A 立刻重算改走直连 A→D（路费 10），绝不踢皮球！",
+          links: [["A","B","费=1"], ["B","C","💥断开",true], ["C","D","费=1"], ["A","D","费=10"]],
+          activeLinks: [["A","D"]],
+          packets: [{ from: "B", to: "A", text: "急报:B-C断!", color: "#e11d48" }],
+          hiNodes: ["A", "D"],
+          rows: [
+            { dst: "原路 A→B→C→D", metric: "已失效", next: "立即删除", cls: "row-bad" },
+            { dst: "新路 A→D", metric: "路费 10", next: "秒切直连 D!", cls: "row-best" }
+          ]
         }
       ]
     },
 
     bgp: {
-      subtitle: "自治系统间路由（AS1 ~ AS4）· 路径向量协议",
-      pill: "TCP 端口 179",
-      pillClass: "bgp",
+      analogy: "🌐 BGP 一句话：像“跨省/跨运营商外交官”——在自治系统（AS）之间走 TCP 179 传递【经过的 AS 名单】，靠名单防绕圈！",
+      nbTitle: "🛂 BGP 发言人收到的 AS-PATH 路径清单",
       steps: [
         {
-          title: "BGP 发言人建立 TCP 179 连接",
-          desc: "每个自治系统选出 BGP 发言人（B1~B4），在传输层使用可靠的 TCP 179 端口建立会话，交换 OPEN 与 KEEPALIVE 报文维持连接。",
-          dataHtml:
-            "<div><strong>封装：</strong><code>[IP] [TCP 端口=179] [BGP-4 报文]</code></div>" +
-            "<div style='margin-top:4px;'><strong>4 种报文：</strong><code>OPEN</code> / <code>UPDATE</code> / <code>KEEPALIVE</code> / <code>NOTIFICATION</code></div>",
-          activeNodes: ["AS1", "AS2", "AS3", "AS4"],
-          highlightEdges: ["AS1-AS2", "AS1-AS3", "AS2-AS3", "AS3-AS4"],
-          pulses: [
-            { from: "AS1", to: "AS2", color: "#7c3aed" },
-            { from: "AS2", to: "AS3", color: "#7c3aed", delay: 0.25 },
-            { from: "AS3", to: "AS4", color: "#7c3aed", delay: 0.5 },
-            { from: "AS1", to: "AS3", color: "#7c3aed", delay: 0.35 }
+          title: "第 1 步：为什么需要 BGP？（AS 内部用 OSPF，外部用 BGP）",
+          text: "把 AS1(电信)、AS2(联通)、AS3(移动) 看成 3 个独立大网。网内部用 OSPF 算路；但不同运营商之间要考虑商业策略与结算，必须用 BGP（走 TCP 179）！",
+          bgpMode: true,
+          links: [["AS1","AS2","TCP 179"], ["AS2","AS3","TCP 179"], ["AS1","AS3","TCP 179"], ["AS3","X","拥有网段X"]],
+          activeLinks: [["AS3","X"]],
+          packets: [],
+          hiNodes: ["AS3", "X"],
+          rows: [
+            { dst: "网段 X", metric: "归属 AS3", next: "准备对外宣告", cls: "row-new" }
           ]
         },
         {
-          title: "逐跳通告可达前缀与 AS-PATH",
-          desc: "AS4 拥有网络 10.4.0.0/16，通过 UPDATE 报文向外通告。每经过一个 AS，就把自己的 AS 号压入路径列表（AS-PATH），形成完整路径向量。",
-          dataHtml:
-            "<div><strong>AS4 → AS3：</strong><code>10.4.0.0/16 [AS4]</code></div>" +
-            "<div><strong>AS3 → AS2：</strong><code>10.4.0.0/16 [AS3, AS4]</code></div>" +
-            "<div><strong>AS2 → AS1：</strong><code>10.4.0.0/16 [AS2, AS3, AS4]</code></div>",
-          activeNodes: ["AS4", "AS3", "AS2", "AS1"],
-          highlightEdges: ["AS3-AS4", "AS2-AS3", "AS1-AS2"],
-          pulses: [
-            { from: "AS4", to: "AS3", color: "#7c3aed" },
-            { from: "AS3", to: "AS2", color: "#7c3aed", delay: 0.35 },
-            { from: "AS2", to: "AS1", color: "#7c3aed", delay: 0.7 }
+          title: "第 2 步：AS3 对外宣告“去 X 经过 [AS3]”",
+          text: "AS3 的 BGP 发言人分别告诉邻居 AS2 和 AS1：“要去网段 X，可以从我这走，路径名单记为 [AS3]”。",
+          bgpMode: true,
+          links: [["AS1","AS2","TCP 179"], ["AS2","AS3","TCP 179"], ["AS1","AS3","TCP 179"], ["AS3","X","拥有网段X"]],
+          activeLinks: [["AS3","AS2"], ["AS3","AS1"]],
+          packets: [
+            { from: "AS3", to: "AS2", text: "X: [AS3]", color: "#7c3aed" },
+            { from: "AS3", to: "AS1", text: "X: [AS3]", color: "#7c3aed" }
           ],
-          pathBadges: [
-            { edge: "AS3-AS4", text: "[AS4]" },
-            { edge: "AS2-AS3", text: "[AS3,AS4]" },
-            { edge: "AS1-AS2", text: "[AS2,AS3,AS4]" }
+          hiNodes: ["AS3", "AS2", "AS1"],
+          rows: [
+            { dst: "AS2 收到", metric: "路径 [AS3]", next: "下一跳 AS3", cls: "row-new" },
+            { dst: "AS1 收到", metric: "路径 [AS3]", next: "下一跳 AS3", cls: "row-new" }
           ]
         },
         {
-          title: "按策略选择「较好」路径（非绝对最短）",
-          desc: "BGP 力求找到一条「可达且符合商业/安全策略」的较好路由，而不是单纯追求最小带宽开销。例如 AS1 可按策略优先选择经 AS3 的路径 [AS3, AS4]。",
-          dataHtml:
-            "<table><thead><tr><th>AS1 收到的候选路由</th><th>AS-PATH</th><th>策略决策</th></tr></thead><tbody>" +
-            "<tr><td>来自 B3</td><td>[AS3, AS4]</td><td><span class='pill-ok'>✅ 优选（更短/直连）</span></td></tr>" +
-            "<tr><td>来自 B2</td><td>[AS2, AS3, AS4]</td><td>备用路径</td></tr>" +
-            "</tbody></table>",
-          activeNodes: ["AS1", "AS3", "AS4"],
-          spfEdges: ["AS1-AS3", "AS3-AS4"],
-          pulses: [
-            { from: "AS1", to: "AS3", color: "#059669" },
-            { from: "AS3", to: "AS4", color: "#059669", delay: 0.45 }
+          title: "第 3 步：AS2 转发给 AS1 时，把自己的名字拼在前面！",
+          text: "AS2 把消息继续转告给 AS1，但必须把自己的编号加在路径最前面：变成【AS2 → AS3】。现在 AS1 手里有两条路可以选！",
+          bgpMode: true,
+          links: [["AS1","AS2","TCP 179"], ["AS2","AS3","TCP 179"], ["AS1","AS3","TCP 179"], ["AS3","X","拥有网段X"]],
+          activeLinks: [["AS2","AS1"]],
+          packets: [{ from: "AS2", to: "AS1", text: "X: [AS2, AS3]", color: "#7c3aed" }],
+          hiNodes: ["AS2", "AS1"],
+          rows: [
+            { dst: "路线 1（直达）", metric: "[AS3] (1 跳 AS)", next: "更短/优选!", cls: "row-best" },
+            { dst: "路线 2（中转）", metric: "[AS2, AS3] (2 跳)", next: "备用路线", cls: "" }
           ]
         },
         {
-          title: "防环路演示：发现自身 AS 号直接拒绝！",
-          desc: "当 AS1 将 [AS1, AS2, AS3, AS4] 反向通告给 AS3 时，AS3 检查 AS-PATH 列表，发现里面已经包含「AS3」自身，立即判定存在环路并丢弃该路由！",
-          dataHtml:
-            "<div><strong>AS1 → AS3 通告：</strong><code>[AS1, AS2, <span style='color:#dc2626;font-weight:800;'>AS3</span>, AS4]</code></div>" +
-            "<div style='margin-top:4px;'><strong>AS3 检查结果：</strong><span class='pill-err'>❌ 包含自身 AS3 → 立即拒绝，杜绝环路！</span></div>",
-          activeNodes: ["AS1", "AS2", "AS3"],
-          highlightEdges: ["AS2-AS3", "AS1-AS2"],
-          rejectEdge: "AS1-AS3",
-          pulses: [
-            { from: "AS1", to: "AS3", color: "#dc2626", stopAt: 0.65 }
+          title: "第 4 步：🛡️ 408 必考！BGP 怎么 100% 防止兜圈子（环路）？",
+          text: "假设 AS1 把 [AS1, AS2, AS3] 又发回给了 AS3！AS3 一看路径名单：“里面已经有我自己 AS3 了！”——立刻丢弃拒绝接收！靠 AS-PATH 名单彻底消灭环路！",
+          bgpMode: true,
+          links: [["AS1","AS2","TCP 179"], ["AS2","AS3","TCP 179"], ["AS1","AS3","🚫拒收环路",true], ["AS3","X","拥有网段X"]],
+          activeLinks: [["AS1","AS3"]],
+          packets: [{ from: "AS1", to: "AS3", text: "含AS3→拒收!", color: "#e11d48" }],
+          hiNodes: ["AS3"],
+          rows: [
+            { dst: "收到异常路径", metric: "[AS1, AS2, AS3]", next: "发现自己名字!", cls: "row-bad" },
+            { dst: "BGP 动作", metric: "立刻丢弃", next: "彻底防止环路!", cls: "row-best" }
           ]
         }
       ]
     }
   };
 
-  /* ==================== State ==================== */
-  var state = {
-    mode: "ospf",
-    step: 0,
-    autoTimer: null,
-    rafId: null,
-    animStart: 0,
-    activePulses: [],
-    faultBroken: false,
-    selectedBw: 100
-  };
+  let curProto = "rip";
+  let curStep = 0;
 
-  /* ==================== DOM Refs ==================== */
-  var mainSvg = document.getElementById("main-svg");
-  var stageSubtitle = document.getElementById("stage-subtitle");
-  var stageProtoPill = document.getElementById("stage-proto-pill");
-  var stepDotsEl = document.getElementById("step-dots");
-  var stepNumEl = document.getElementById("step-num");
-  var stepTitleEl = document.getElementById("step-title");
-  var stepDescEl = document.getElementById("step-desc");
-  var stepDataEl = document.getElementById("step-data");
-  var btnPrev = document.getElementById("btn-prev");
-  var btnNext = document.getElementById("btn-next");
-  var btnAuto = document.getElementById("btn-auto");
-  var btnReplay = document.getElementById("btn-replay");
-  var tabBtns = document.querySelectorAll(".tab-btn");
-
-  // Sandbox refs
-  var bwPresets = document.getElementById("bw-presets");
-  var calcFormula = document.getElementById("calc-formula");
-  var calcResult = document.getElementById("calc-result");
-  var calcNote = document.getElementById("calc-note");
-  var btnFault = document.getElementById("btn-fault");
-  var sandboxSvg = document.getElementById("sandbox-svg");
-  var sbPath = document.getElementById("sb-path");
-  var sbExplain = document.getElementById("sb-explain");
-  var raceOspfTxt = document.getElementById("race-ospf-txt");
-  var raceOspfBar = document.getElementById("race-ospf-bar");
-  var raceRipTxt = document.getElementById("race-rip-txt");
-  var raceRipBar = document.getElementById("race-rip-bar");
-
-  /* ==================== SVG Helper ==================== */
   function svgEl(tag, attrs, text) {
-    var el = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    if (attrs) {
-      for (var k in attrs) {
-        if (Object.prototype.hasOwnProperty.call(attrs, k)) {
-          el.setAttribute(k, String(attrs[k]));
-        }
-      }
-    }
-    if (text !== undefined) {
-      el.textContent = text;
-    }
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
     return el;
   }
 
-  /* ==================== Render Main Topology ==================== */
-  function renderMainStage() {
-    var modeCfg = MODES[state.mode];
-    var stepCfg = modeCfg.steps[state.step];
+  function render() {
+    const p = DATA[curProto];
+    const st = p.steps[curStep];
+    const total = p.steps.length;
 
-    // Header meta
-    stageSubtitle.textContent = modeCfg.subtitle;
-    stageProtoPill.textContent = modeCfg.pill;
-    stageProtoPill.className = "stage-proto-pill" + (modeCfg.pillClass ? " " + modeCfg.pillClass : "");
+    // Update tabs
+    document.getElementById("tabRip").className = "proto-tab" + (curProto === "rip" ? " active-rip" : "");
+    document.getElementById("tabOspf").className = "proto-tab" + (curProto === "ospf" ? " active-ospf" : "");
+    document.getElementById("tabBgp").className = "proto-tab" + (curProto === "bgp" ? " active-bgp" : "");
 
-    // Step panel
-    stepNumEl.textContent = (state.step + 1) + "/" + modeCfg.steps.length;
-    stepNumEl.className = "step-num" + (modeCfg.pillClass ? " " + modeCfg.pillClass : "");
-    stepTitleEl.textContent = stepCfg.title;
-    stepDescEl.textContent = stepCfg.desc;
-    stepDataEl.innerHTML = stepCfg.dataHtml;
+    document.getElementById("analogyBar").textContent = p.analogy;
+    document.getElementById("stepPill").textContent = `第 ${curStep + 1} / ${total} 步`;
 
-    // Dots
-    stepDotsEl.innerHTML = "";
-    for (var i = 0; i < modeCfg.steps.length; i++) {
-      var dot = document.createElement("button");
-      dot.type = "button";
-      dot.className = "step-dot" + (i === state.step ? " active " + modeCfg.pillClass : "");
-      dot.setAttribute("aria-label", "第 " + (i + 1) + " 步");
-      (function (idx) {
-        dot.addEventListener("click", function () {
-          stopAuto();
-          state.step = idx;
-          renderMainStage();
-        });
-      })(i);
-      stepDotsEl.appendChild(dot);
+    // Progress bar
+    const progRow = document.getElementById("progRow");
+    progRow.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement("div");
+      seg.className = "prog-seg" + (i === curStep ? ` now-${curProto}` : (i < curStep ? " done" : ""));
+      seg.onclick = () => { curStep = i; render(); };
+      progRow.appendChild(seg);
     }
 
-    // Buttons state
-    btnPrev.disabled = state.step === 0;
-    btnNext.disabled = state.step === modeCfg.steps.length - 1;
-    btnNext.className = "ctrl-btn primary" + (modeCfg.pillClass ? " " + modeCfg.pillClass : "");
+    // Explain box & big button theme
+    const expBox = document.getElementById("explainBox");
+    expBox.className = "explain-box" + (curProto === "rip" ? " theme-rip" : (curProto === "bgp" ? " theme-bgp" : ""));
+    document.getElementById("expTitle").textContent = st.title;
+    document.getElementById("expText").textContent = st.text;
 
-    // Draw SVG
-    mainSvg.innerHTML = "";
-    state.activePulses = [];
-
-    if (state.mode === "bgp") {
-      drawBgpSvg(stepCfg);
+    const bigBtn = document.getElementById("bigNextBtn");
+    bigBtn.className = "big-next-btn" + (curProto === "rip" ? " theme-rip" : (curProto === "bgp" ? " theme-bgp" : ""));
+    if (curStep < total - 1) {
+      bigBtn.disabled = false;
+      bigBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
     } else {
-      drawRouterSvg(stepCfg);
+      bigBtn.disabled = false;
+      bigBtn.textContent = curProto === "rip"
+        ? "✅ RIP 看完了！点我切到 ② OSPF →"
+        : (curProto === "ospf" ? "✅ OSPF 看完了！点我切到 ③ BGP →" : "✅ 三大协议全看懂啦！点我重头再看 ↺");
     }
+    document.getElementById("prevBtn").disabled = curStep === 0;
 
-    startPulseLoop();
-  }
+    // Notebook table
+    document.getElementById("nbTitle").textContent = st.nbTitleOverride || p.nbTitle;
+    let tbl = "<table><thead><tr><th>目的/链路</th><th>距离/路径</th><th>动作/下一跳</th></tr></thead><tbody>";
+    st.rows.forEach(r => {
+      tbl += `<tr class="${r.cls}"><td>${r.dst}</td><td>${r.metric}</td><td>${r.next}</td></tr>`;
+    });
+    tbl += "</tbody></table>";
+    document.getElementById("nbBody").innerHTML = tbl;
 
-  function drawRouterSvg(stepCfg) {
-    var accent = state.mode === "rip" ? "#d97706" : "#2563eb";
-    var accentLight = state.mode === "rip" ? "#fffbeb" : "#eff6ff";
+    // Draw SVG topology
+    const layer = document.getElementById("svgLayer");
+    layer.innerHTML = "";
+    const coords = st.bgpMode ? NODES_BGP : NODES_4;
+    const themeCol = curProto === "rip" ? "#d97706" : (curProto === "ospf" ? "#0284c7" : "#7c3aed");
 
-    // Optional Area 0 backdrop for OSPF
-    if (stepCfg.areaBox) {
-      mainSvg.appendChild(svgEl("rect", {
-        x: 14, y: 12, width: 452, height: 236, rx: 16,
-        fill: "#f8fafc", stroke: "#cbd5e1", "stroke-width": 1.2, "stroke-dasharray": "6 4"
+    // 1. Links
+    st.links.forEach(([u, v, lbl, isBroken]) => {
+      const a = coords[u], b = coords[v];
+      const isAct = st.activeLinks.some(([x, y]) => (x === u && y === v) || (x === v && y === u));
+      const stroke = isBroken ? "#e11d48" : (isAct ? themeCol : "#cbd5e1");
+      const sw = isAct ? 3.2 : (isBroken ? 2.4 : 2);
+      const line = svgEl("line", {
+        x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+        stroke, "stroke-width": sw,
+        "stroke-dasharray": isBroken ? "4 4" : ""
+      });
+      if (isAct && !isBroken) line.setAttribute("class", "wire-flow");
+      layer.appendChild(line);
+
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const pillW = Math.max(46, lbl.length * 8 + 14);
+      layer.appendChild(svgEl("rect", {
+        x: mx - pillW / 2, y: my - 11, width: pillW, height: 20, rx: 6,
+        fill: isBroken ? "#ffe4e6" : "#ffffff",
+        stroke: isBroken ? "#e11d48" : (isAct ? themeCol : "#e2e8f0")
       }));
-      mainSvg.appendChild(svgEl("text", {
-        x: 26, y: 31, fill: "#64748b", "font-size": 11, "font-weight": 700
-      }, "Area 0（骨干区域）"));
-    }
+      layer.appendChild(svgEl("text", {
+        x: mx, y: my + 3, "text-anchor": "middle", "font-size": 10.8, "font-weight": 800,
+        fill: isBroken ? "#be123c" : (isAct ? themeCol : "#475569")
+      }, lbl));
+    });
 
-    var edgeLayer = svgEl("g");
-    var pulseLayer = svgEl("g", { id: "pulse-layer" });
-    var nodeLayer = svgEl("g");
-    mainSvg.appendChild(edgeLayer);
-    mainSvg.appendChild(pulseLayer);
-    mainSvg.appendChild(nodeLayer);
-
-    // Draw edges
-    for (var i = 0; i < ROUTER_EDGES.length; i++) {
-      var e = ROUTER_EDGES[i];
-      var n1 = ROUTER_NODES[e.u];
-      var n2 = ROUTER_NODES[e.v];
-      var isBroken = stepCfg.brokenEdges && stepCfg.brokenEdges.indexOf(e.id) !== -1;
-      var isSpf = stepCfg.spfEdges && stepCfg.spfEdges.indexOf(e.id) !== -1;
-      var isHighlight = stepCfg.highlightEdges && stepCfg.highlightEdges.indexOf(e.id) !== -1;
-      var isLoop = stepCfg.loopEdges && stepCfg.loopEdges.indexOf(e.id) !== -1;
-
-      var stroke = "#cbd5e1";
-      var strokeW = 2.4;
-      var cls = "";
-      if (isBroken) {
-        stroke = "#fca5a5";
-        strokeW = 2.2;
-      } else if (isLoop) {
-        stroke = "#dc2626";
-        strokeW = 3.5;
-        cls = "flow-line";
-      } else if (isSpf) {
-        stroke = "#059669";
-        strokeW = 4;
-      } else if (isHighlight) {
-        stroke = accent;
-        strokeW = 3.2;
-        cls = "flow-line";
-      }
-
-      var lineAttrs = {
-        x1: n1.x, y1: n1.y, x2: n2.x, y2: n2.y,
-        stroke: stroke, "stroke-width": strokeW, "stroke-linecap": "round"
-      };
-      if (isBroken) lineAttrs["stroke-dasharray"] = "5 5";
-      if (cls) lineAttrs["class"] = cls;
-      edgeLayer.appendChild(svgEl("line", lineAttrs));
-
-      // Edge midpoint cost / hop pill
-      var mx = (n1.x + n2.x) / 2;
-      var my = (n1.y + n2.y) / 2;
-      if (isBroken) {
-        edgeLayer.appendChild(svgEl("circle", { cx: mx, cy: my, r: 11, fill: "#fef2f2", stroke: "#dc2626", "stroke-width": 1.6 }));
-        edgeLayer.appendChild(svgEl("text", { x: mx, y: my + 4, "text-anchor": "middle", fill: "#dc2626", "font-size": 12, "font-weight": 800 }, "✕"));
+    // 2. Nodes
+    Object.entries(coords).forEach(([key, n]) => {
+      const isHi = st.hiNodes.includes(key);
+      const isTarget = key === "X";
+      if (isTarget) {
+        layer.appendChild(svgEl("rect", {
+          x: n.x - 36, y: n.y - 16, width: 72, height: 32, rx: 8,
+          fill: isHi ? "#ede9fe" : "#f8fafc", stroke: "#7c3aed", "stroke-width": 2
+        }));
+        layer.appendChild(svgEl("text", {
+          x: n.x, y: n.y + 4, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#5b21b6"
+        }, n.label));
       } else {
-        var pillText = stepCfg.ripHopMode ? "1跳" : String(e.cost);
-        var pillW = stepCfg.ripHopMode ? 28 : 22;
-        edgeLayer.appendChild(svgEl("rect", {
-          x: mx - pillW / 2, y: my - 10, width: pillW, height: 20, rx: 10,
-          fill: isSpf ? "#ecfdf5" : "#ffffff",
-          stroke: isSpf ? "#059669" : (isLoop ? "#dc2626" : "#cbd5e1"),
-          "stroke-width": 1.3
+        layer.appendChild(svgEl("circle", {
+          cx: n.x, cy: n.y, r: 23,
+          fill: isHi ? themeCol : "#ffffff",
+          stroke: isHi ? themeCol : "#94a3b8",
+          "stroke-width": isHi ? 2.5 : 2
         }));
-        edgeLayer.appendChild(svgEl("text", {
-          x: mx, y: my + 4, "text-anchor": "middle",
-          fill: isSpf ? "#059669" : (isLoop ? "#dc2626" : "#334155"),
-          "font-size": 11, "font-weight": 800
-        }, pillText));
+        layer.appendChild(svgEl("text", {
+          x: n.x, y: n.y + 5, "text-anchor": "middle", "font-size": 13, "font-weight": 800,
+          fill: isHi ? "#ffffff" : "#0f172a"
+        }, n.label));
       }
-    }
+    });
 
-    // Prepare pulses
-    if (stepCfg.pulses) {
-      for (var p = 0; p < stepCfg.pulses.length; p++) {
-        var cfg = stepCfg.pulses[p];
-        var pFrom = ROUTER_NODES[cfg.from];
-        var pTo = ROUTER_NODES[cfg.to];
-        var outer = svgEl("circle", { cx: pFrom.x, cy: pFrom.y, r: 9, fill: cfg.color, opacity: 0.25 });
-        var inner = svgEl("circle", { cx: pFrom.x, cy: pFrom.y, r: 4.5, fill: cfg.color });
-        pulseLayer.appendChild(outer);
-        pulseLayer.appendChild(inner);
-        state.activePulses.push({
-          x1: pFrom.x, y1: pFrom.y, x2: pTo.x, y2: pTo.y,
-          delay: cfg.delay || 0,
-          stopAt: cfg.stopAt || 1,
-          outer: outer, inner: inner
-        });
-      }
-    }
+    // 3. Flying packets with glowing pulse dot!
+    st.packets.forEach(pk => {
+      const a = coords[pk.from], b = coords[pk.to];
+      const px = a.x + (b.x - a.x) * 0.56;
+      const py = a.y + (b.y - a.y) * 0.56;
+      layer.appendChild(svgEl("circle", { cx: px, cy: py, r: 8, fill: pk.color, opacity: 0.25, class: "dot-halo" }));
+      layer.appendChild(svgEl("circle", { cx: px, cy: py, r: 5, fill: pk.color, stroke: "#ffffff", "stroke-width": 1.5 }));
 
-    // Draw nodes
-    var keys = Object.keys(ROUTER_NODES);
-    for (var k = 0; k < keys.length; k++) {
-      var id = keys[k];
-      var node = ROUTER_NODES[id];
-      var isActive = stepCfg.activeNodes && stepCfg.activeNodes.indexOf(id) !== -1;
-
-      if (isActive) {
-        nodeLayer.appendChild(svgEl("circle", {
-          cx: node.x, cy: node.y, r: 22,
-          fill: "none", stroke: accent, "stroke-width": 2, "class": "node-ring"
-        }));
-      }
-      nodeLayer.appendChild(svgEl("circle", {
-        cx: node.x, cy: node.y, r: 21,
-        fill: isActive ? accentLight : "#ffffff",
-        stroke: isActive ? accent : "#94a3b8",
-        "stroke-width": isActive ? 2.5 : 1.8
+      const tagW = Math.max(66, pk.text.length * 7.2 + 16);
+      const ty = py - 26;
+      layer.appendChild(svgEl("rect", {
+        x: px - tagW / 2, y: ty, width: tagW, height: 20, rx: 6,
+        fill: pk.color
       }));
-      nodeLayer.appendChild(svgEl("text", {
-        x: node.x, y: node.y + 4, "text-anchor": "middle",
-        fill: "#0f172a", "font-size": 13.5, "font-weight": 800
-      }, node.label));
-
-      // Mini LSDB synchronized badge
-      if (stepCfg.lsdbBadge) {
-        nodeLayer.appendChild(svgEl("rect", {
-          x: node.x - 20, y: node.y + 24, width: 40, height: 15, rx: 5,
-          fill: "#ecfdf5", stroke: "#059669", "stroke-width": 1
-        }));
-        nodeLayer.appendChild(svgEl("text", {
-          x: node.x, y: node.y + 34.5, "text-anchor": "middle",
-          fill: "#059669", "font-size": 9.5, "font-weight": 800
-        }, "LSDB ✓"));
-      }
-    }
-  }
-
-  function drawBgpSvg(stepCfg) {
-    var edgeLayer = svgEl("g");
-    var pulseLayer = svgEl("g");
-    var nodeLayer = svgEl("g");
-    mainSvg.appendChild(edgeLayer);
-    mainSvg.appendChild(pulseLayer);
-    mainSvg.appendChild(nodeLayer);
-
-    // Draw AS links
-    for (var i = 0; i < AS_EDGES.length; i++) {
-      var e = AS_EDGES[i];
-      var n1 = AS_NODES[e.u];
-      var n2 = AS_NODES[e.v];
-      var isReject = stepCfg.rejectEdge === e.id;
-      var isSpf = stepCfg.spfEdges && stepCfg.spfEdges.indexOf(e.id) !== -1;
-      var isHighlight = stepCfg.highlightEdges && stepCfg.highlightEdges.indexOf(e.id) !== -1;
-
-      var stroke = "#cbd5e1";
-      var strokeW = 2.6;
-      var cls = "";
-      if (isReject) {
-        stroke = "#dc2626";
-        strokeW = 3.4;
-        cls = "flow-line";
-      } else if (isSpf) {
-        stroke = "#059669";
-        strokeW = 4;
-      } else if (isHighlight) {
-        stroke = "#7c3aed";
-        strokeW = 3.2;
-        cls = "flow-line";
-      }
-
-      var attrs = { x1: n1.x, y1: n1.y, x2: n2.x, y2: n2.y, stroke: stroke, "stroke-width": strokeW, "stroke-linecap": "round" };
-      if (cls) attrs["class"] = cls;
-      edgeLayer.appendChild(svgEl("line", attrs));
-
-      // Reject shield badge
-      if (isReject) {
-        var rx = n1.x + (n2.x - n1.x) * 0.65;
-        var ry = n1.y + (n2.y - n1.y) * 0.65;
-        edgeLayer.appendChild(svgEl("rect", {
-          x: rx - 46, y: ry - 13, width: 92, height: 24, rx: 12,
-          fill: "#fef2f2", stroke: "#dc2626", "stroke-width": 1.6
-        }));
-        edgeLayer.appendChild(svgEl("text", {
-          x: rx, y: ry + 3, "text-anchor": "middle",
-          fill: "#dc2626", "font-size": 10.5, "font-weight": 800
-        }, "✕ 含自身 AS3"));
-      }
-
-      // Path badges on edges
-      if (stepCfg.pathBadges) {
-        for (var b = 0; b < stepCfg.pathBadges.length; b++) {
-          if (stepCfg.pathBadges[b].edge === e.id) {
-            var mx = (n1.x + n2.x) / 2;
-            var my = (n1.y + n2.y) / 2 - 12;
-            var txt = stepCfg.pathBadges[b].text;
-            var w = Math.max(46, txt.length * 6.5 + 10);
-            edgeLayer.appendChild(svgEl("rect", {
-              x: mx - w / 2, y: my - 9, width: w, height: 18, rx: 6,
-              fill: "#f5f3ff", stroke: "#c4b5fd", "stroke-width": 1.1
-            }));
-            edgeLayer.appendChild(svgEl("text", {
-              x: mx, y: my + 3.5, "text-anchor": "middle",
-              fill: "#6d28d9", "font-size": 9.5, "font-weight": 700
-            }, txt));
-          }
-        }
-      }
-    }
-
-    // Pulses
-    if (stepCfg.pulses) {
-      for (var p = 0; p < stepCfg.pulses.length; p++) {
-        var cfg = stepCfg.pulses[p];
-        var pFrom = AS_NODES[cfg.from];
-        var pTo = AS_NODES[cfg.to];
-        var outer = svgEl("circle", { cx: pFrom.x, cy: pFrom.y, r: 9, fill: cfg.color, opacity: 0.25 });
-        var inner = svgEl("circle", { cx: pFrom.x, cy: pFrom.y, r: 4.5, fill: cfg.color });
-        pulseLayer.appendChild(outer);
-        pulseLayer.appendChild(inner);
-        state.activePulses.push({
-          x1: pFrom.x, y1: pFrom.y, x2: pTo.x, y2: pTo.y,
-          delay: cfg.delay || 0,
-          stopAt: cfg.stopAt || 1,
-          outer: outer, inner: inner
-        });
-      }
-    }
-
-    // Draw AS Clouds (rounded rectangles with speaker router)
-    var keys = Object.keys(AS_NODES);
-    for (var k = 0; k < keys.length; k++) {
-      var id = keys[k];
-      var node = AS_NODES[id];
-      var isActive = stepCfg.activeNodes && stepCfg.activeNodes.indexOf(id) !== -1;
-
-      nodeLayer.appendChild(svgEl("rect", {
-        x: node.x - 44, y: node.y - 29, width: 88, height: 58, rx: 14,
-        fill: isActive ? "#f5f3ff" : "#ffffff",
-        stroke: isActive ? "#7c3aed" : "#94a3b8",
-        "stroke-width": isActive ? 2.4 : 1.6
-      }));
-      nodeLayer.appendChild(svgEl("text", {
-        x: node.x, y: node.y - 7, "text-anchor": "middle",
-        fill: "#0f172a", "font-size": 13.5, "font-weight": 800
-      }, node.label + " (" + node.speaker + ")"));
-      nodeLayer.appendChild(svgEl("text", {
-        x: node.x, y: node.y + 13, "text-anchor": "middle",
-        fill: id === "AS4" ? "#7c3aed" : "#64748b",
-        "font-size": 10.5, "font-weight": 700
-      }, node.sub));
-    }
-  }
-
-  /* ==================== Smooth Pulse Animation ==================== */
-  function startPulseLoop() {
-    if (state.rafId) {
-      cancelAnimationFrame(state.rafId);
-      state.rafId = null;
-    }
-    if (state.activePulses.length === 0) return;
-
-    state.animStart = performance.now();
-    var period = 1600;
-
-    function tick(now) {
-      var elapsed = (now - state.animStart) / period;
-      for (var i = 0; i < state.activePulses.length; i++) {
-        var p = state.activePulses[i];
-        var t = (elapsed - p.delay) % 1;
-        if (t < 0) t += 1;
-        var clamped = Math.min(t, p.stopAt);
-        var cx = p.x1 + (p.x2 - p.x1) * clamped;
-        var cy = p.y1 + (p.y2 - p.y1) * clamped;
-        p.outer.setAttribute("cx", cx.toFixed(1));
-        p.outer.setAttribute("cy", cy.toFixed(1));
-        p.inner.setAttribute("cx", cx.toFixed(1));
-        p.inner.setAttribute("cy", cy.toFixed(1));
-        var vis = t > p.stopAt ? 0.15 : 1;
-        p.inner.setAttribute("opacity", vis);
-        p.outer.setAttribute("opacity", vis * 0.28);
-      }
-      state.rafId = requestAnimationFrame(tick);
-    }
-    state.rafId = requestAnimationFrame(tick);
-  }
-
-  /* ==================== Playback & Tab Controls ==================== */
-  function stopAuto() {
-    if (state.autoTimer) {
-      clearInterval(state.autoTimer);
-      state.autoTimer = null;
-    }
-    btnAuto.textContent = "自动播放";
-    btnAuto.classList.remove("playing");
-  }
-
-  function toggleAuto() {
-    if (state.autoTimer) {
-      stopAuto();
-      return;
-    }
-    var stepsLen = MODES[state.mode].steps.length;
-    if (state.step >= stepsLen - 1) {
-      state.step = 0;
-      renderMainStage();
-    }
-    btnAuto.textContent = "暂停播放";
-    btnAuto.classList.add("playing");
-    state.autoTimer = setInterval(function () {
-      var maxIdx = MODES[state.mode].steps.length - 1;
-      if (state.step < maxIdx) {
-        state.step += 1;
-        renderMainStage();
-      } else {
-        stopAuto();
-      }
-    }, 3200);
-  }
-
-  for (var t = 0; t < tabBtns.length; t++) {
-    tabBtns[t].addEventListener("click", function () {
-      var mode = this.getAttribute("data-mode");
-      if (mode === state.mode) return;
-      stopAuto();
-      state.mode = mode;
-      state.step = 0;
-      for (var j = 0; j < tabBtns.length; j++) {
-        var active = tabBtns[j].getAttribute("data-mode") === mode;
-        tabBtns[j].classList.toggle("active", active);
-        tabBtns[j].setAttribute("aria-selected", active ? "true" : "false");
-      }
-      renderMainStage();
+      layer.appendChild(svgEl("text", {
+        x: px, y: ty + 14, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#ffffff"
+      }, pk.text));
     });
   }
 
-  btnPrev.addEventListener("click", function () {
-    stopAuto();
-    if (state.step > 0) {
-      state.step -= 1;
-      renderMainStage();
+  function switchProto(p) {
+    curProto = p;
+    curStep = 0;
+    render();
+  }
+
+  function goStep(delta) {
+    const total = DATA[curProto].steps.length;
+    if (delta > 0 && curStep === total - 1) {
+      if (curProto === "rip") switchProto("ospf");
+      else if (curProto === "ospf") switchProto("bgp");
+      else { curStep = 0; render(); }
+      return;
     }
-  });
+    curStep = Math.max(0, Math.min(total - 1, curStep + delta));
+    render();
+  }
 
-  btnNext.addEventListener("click", function () {
-    stopAuto();
-    var maxIdx = MODES[state.mode].steps.length - 1;
-    if (state.step < maxIdx) {
-      state.step += 1;
-      renderMainStage();
-    }
-  });
+  function resetProto() {
+    curStep = 0;
+    render();
+  }
 
-  btnAuto.addEventListener("click", toggleAuto);
-
-  btnReplay.addEventListener("click", function () {
-    stopAuto();
-    state.step = 0;
-    renderMainStage();
-  });
-
-  /* ==================== Sandbox 1: OSPF Cost Calculator ==================== */
-  function updateCostCalc(bwMbps) {
-    state.selectedBw = bwMbps;
-    var raw = 100 / bwMbps;
-    var cost = Math.max(1, Math.floor(raw));
-    var bwLabel = bwMbps >= 1000 ? (bwMbps / 1000) + " Gbps (" + bwMbps + " Mbps)" : bwMbps + " Mbps";
-    calcFormula.textContent = "Cost = 100 Mbps / " + bwLabel;
-    calcResult.textContent = "Cost = " + cost;
-
-    if (bwMbps > 100) {
-      calcNote.textContent = "⚠️ 408 常考陷阱：100 / 1000 = 0.1 < 1，OSPF 默认规定最小开销取 1（因此 100M 与 1G 默认 Cost 相同）。";
+  function setLabBw(bw) {
+    document.getElementById("bw10").classList.toggle("active", bw === 10);
+    document.getElementById("bw50").classList.toggle("active", bw === 50);
+    document.getElementById("bw0").classList.toggle("active", bw === 0);
+    const out = document.getElementById("labResult");
+    if (bw === 10) {
+      out.innerHTML =
+        `<div>• <strong>RIP 的选择</strong>：选直连 <code>A → D</code>（只看跳数：1 跳 &lt; 3 跳，不管带宽多慢！）</div>` +
+        `<div>• <strong>OSPF 的选择</strong>：选绕路 <code>A → B → C → D</code>（总路费 4 &lt; 直连路费 10，宁愿多跳两步也要走高速！）</div>`;
+    } else if (bw === 50) {
+      out.innerHTML =
+        `<div>• <strong>RIP 的选择</strong>：选直连 <code>A → D</code>（1 跳最少）。</div>` +
+        `<div>• <strong>OSPF 的选择</strong>：也改选直连 <code>A → D</code>！（因为 50Mbps 路费降为 100÷50 = <strong>2</strong> &lt; 绕路总路费 4！）</div>`;
     } else {
-      calcNote.textContent = "带宽越高，Cost 越小，OSPF 越优先选择该链路（默认参考带宽 100 Mbps）。";
-    }
-
-    var btns = bwPresets.querySelectorAll(".preset-btn");
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle("active", Number(btns[i].getAttribute("data-bw")) === bwMbps);
+      out.innerHTML =
+        `<div>• <strong>RIP 反应</strong>：只能等 30 秒周期更新，且可能和邻居互相踢皮球直到 16 跳（收敛极慢！）。</div>` +
+        `<div>• <strong>OSPF 反应</strong>：立刻向全网洪泛“A—D 已断”公告，毫秒级切换走 <code>A → B → C → D</code>（总路费 4）！</div>`;
     }
   }
 
-  bwPresets.addEventListener("click", function (ev) {
-    var btn = ev.target.closest(".preset-btn");
-    if (!btn) return;
-    updateCostCalc(Number(btn.getAttribute("data-bw")));
-  });
-
-  /* ==================== Sandbox 2: Dijkstra & Link Failure Simulator ==================== */
-  function runDijkstra(start, target, disabledEdgeId) {
-    var dist = {};
-    var prev = {};
-    var visited = {};
-    var nodes = Object.keys(ROUTER_NODES);
-    for (var i = 0; i < nodes.length; i++) {
-      dist[nodes[i]] = Infinity;
-      prev[nodes[i]] = null;
-    }
-    dist[start] = 0;
-
-    while (true) {
-      var u = null;
-      var best = Infinity;
-      for (var j = 0; j < nodes.length; j++) {
-        var n = nodes[j];
-        if (!visited[n] && dist[n] < best) {
-          best = dist[n];
-          u = n;
-        }
-      }
-      if (u === null || u === target) break;
-      visited[u] = true;
-
-      for (var k = 0; k < ROUTER_EDGES.length; k++) {
-        var e = ROUTER_EDGES[k];
-        if (e.id === disabledEdgeId) continue;
-        var v = null;
-        if (e.u === u) v = e.v;
-        else if (e.v === u) v = e.u;
-        if (v && !visited[v]) {
-          var alt = dist[u] + e.cost;
-          if (alt < dist[v]) {
-            dist[v] = alt;
-            prev[v] = u;
-          }
-        }
-      }
-    }
-
-    var path = [];
-    var cur = target;
-    while (cur) {
-      path.unshift(cur);
-      cur = prev[cur];
-    }
-    var pathEdgeIds = [];
-    for (var m = 0; m < path.length - 1; m++) {
-      var a = path[m];
-      var b = path[m + 1];
-      for (var x = 0; x < ROUTER_EDGES.length; x++) {
-        var ed = ROUTER_EDGES[x];
-        if ((ed.u === a && ed.v === b) || (ed.u === b && ed.v === a)) {
-          pathEdgeIds.push(ed.id);
-        }
-      }
-    }
-    return { cost: dist[target], path: path, edgeIds: pathEdgeIds };
-  }
-
-  function renderSandboxSvg() {
-    var brokenId = state.faultBroken ? "R1-R2" : null;
-    var res = runDijkstra("R1", "R5", brokenId);
-
-    sandboxSvg.innerHTML = "";
-    var yOffset = -14;
-
-    // Edges
-    for (var i = 0; i < ROUTER_EDGES.length; i++) {
-      var e = ROUTER_EDGES[i];
-      var n1 = ROUTER_NODES[e.u];
-      var n2 = ROUTER_NODES[e.v];
-      var isBroken = e.id === brokenId;
-      var isOnPath = res.edgeIds.indexOf(e.id) !== -1;
-
-      var stroke = "#cbd5e1";
-      var strokeW = 2.2;
-      var cls = "";
-      if (isBroken) {
-        stroke = "#fca5a5";
-        strokeW = 2.2;
-      } else if (isOnPath) {
-        stroke = state.faultBroken ? "#2563eb" : "#059669";
-        strokeW = 4;
-        cls = "flow-line";
-      }
-
-      var attrs = {
-        x1: n1.x, y1: n1.y + yOffset, x2: n2.x, y2: n2.y + yOffset,
-        stroke: stroke, "stroke-width": strokeW, "stroke-linecap": "round"
-      };
-      if (isBroken) attrs["stroke-dasharray"] = "5 5";
-      if (cls) attrs["class"] = cls;
-      sandboxSvg.appendChild(svgEl("line", attrs));
-
-      var mx = (n1.x + n2.x) / 2;
-      var my = (n1.y + n2.y) / 2 + yOffset;
-      if (isBroken) {
-        sandboxSvg.appendChild(svgEl("circle", { cx: mx, cy: my, r: 12, fill: "#fef2f2", stroke: "#dc2626", "stroke-width": 1.6 }));
-        sandboxSvg.appendChild(svgEl("text", { x: mx, y: my + 4, "text-anchor": "middle", fill: "#dc2626", "font-size": 12, "font-weight": 800 }, "✕"));
-      } else {
-        sandboxSvg.appendChild(svgEl("rect", {
-          x: mx - 11, y: my - 9, width: 22, height: 18, rx: 9,
-          fill: isOnPath ? (state.faultBroken ? "#eff6ff" : "#ecfdf5") : "#ffffff",
-          stroke: isOnPath ? (state.faultBroken ? "#2563eb" : "#059669") : "#cbd5e1",
-          "stroke-width": 1.2
-        }));
-        sandboxSvg.appendChild(svgEl("text", {
-          x: mx, y: my + 3.5, "text-anchor": "middle",
-          fill: isOnPath ? (state.faultBroken ? "#2563eb" : "#059669") : "#475569",
-          "font-size": 10.5, "font-weight": 800
-        }, String(e.cost)));
-      }
-    }
-
-    // Nodes
-    var keys = Object.keys(ROUTER_NODES);
-    for (var k = 0; k < keys.length; k++) {
-      var id = keys[k];
-      var node = ROUTER_NODES[id];
-      var onPath = res.path.indexOf(id) !== -1;
-      var color = state.faultBroken ? "#2563eb" : "#059669";
-      var bg = state.faultBroken ? "#eff6ff" : "#ecfdf5";
-
-      sandboxSvg.appendChild(svgEl("circle", {
-        cx: node.x, cy: node.y + yOffset, r: 19,
-        fill: onPath ? bg : "#ffffff",
-        stroke: onPath ? color : "#94a3b8",
-        "stroke-width": onPath ? 2.4 : 1.6
-      }));
-      sandboxSvg.appendChild(svgEl("text", {
-        x: node.x, y: node.y + yOffset + 4, "text-anchor": "middle",
-        fill: "#0f172a", "font-size": 12.5, "font-weight": 800
-      }, node.label));
-    }
-
-    // Update text & convergence race bars
-    var pathStr = res.path.join(" → ") + "（总 Cost = " + res.cost + "）";
-    sbPath.textContent = pathStr;
-    sbPath.className = "path-highlight" + (state.faultBroken ? " rerouted" : "");
-
-    if (state.faultBroken) {
-      btnFault.textContent = "✅ 恢复 R1-R2 链路正常";
-      btnFault.classList.add("broken");
-      sbExplain.textContent = "⚡ R1-R2 断开！R1 立即洪泛更新 LSA，Dijkstra 毫秒级重算出新路径 R1→R3(4)→R4(2)→R5(1) = 7（优于 R1→R3→R2→R5 = 8）。";
-      raceOspfTxt.textContent = "已重收敛（< 1 秒）";
-      raceOspfBar.style.width = "100%";
-      raceRipTxt.textContent = "慢收敛中（需等 30s 周期 × 多轮）";
-      raceRipBar.style.width = "24%";
-    } else {
-      btnFault.textContent = "💥 模拟 R1-R2 链路断开";
-      btnFault.classList.remove("broken");
-      sbExplain.textContent = "所有链路正常：R1 经高速链路 R1-R2(1) 与 R2-R5(2) 直达 R5，总开销仅 3。";
-      raceOspfTxt.textContent = "正常稳态";
-      raceOspfBar.style.width = "100%";
-      raceRipTxt.textContent = "正常稳态";
-      raceRipBar.style.width = "100%";
-    }
-  }
-
-  btnFault.addEventListener("click", function () {
-    state.faultBroken = !state.faultBroken;
-    renderSandboxSvg();
-  });
-
-  /* ==================== Initial Render ==================== */
-  renderMainStage();
-  updateCostCalc(100);
-  renderSandboxSvg();
-})();
+  render();
+  setLabBw(10);
 </script>
 </body>
 </html>
