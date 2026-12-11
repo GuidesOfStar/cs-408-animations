@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 PV专题②：读者-写者问题（读优先饥饿 vs 读写公平）逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--purple);
+    background: var(--purple-soft);
+    border: 1px solid #ddd6fe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 18.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--rose);
+    background: var(--rose-soft);
+    border: 1px solid #fecdd3;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .step-pill.fair {
+    color: var(--green);
+    background: var(--green-soft);
+    border-color: #a7f3d0;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+  .mode-tab.active-rfirst {
+    background: #fff1f2;
+    border-color: var(--rose);
+    color: #be123c;
+  }
+  .mode-tab.active-fair {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #047857;
+  }
+
+  /* One-line Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-rfirst { background: var(--rose); }
+  .prog-seg.now-fair { background: var(--green); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+
+  /* Live PV Code Box */
+  .code-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .code-panel-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 7px;
+  }
+  .proc-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 7px 7px;
+  }
+  .proc-box.active-proc {
+    border-color: var(--blue);
+    background: #f8fbff;
+  }
+  .proc-box.blocked-proc {
+    border-color: var(--rose);
+    background: #fff5f7;
+  }
+  .proc-head {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 4px;
+  }
+  .code-line {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.8px;
+    line-height: 1.45;
+    color: #475569;
+    padding: 1px 4px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .code-line.hl-run {
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 800;
+  }
+  .code-line.hl-ok {
+    background: #d1fae5;
+    color: #065f46;
+    font-weight: 800;
+  }
+  .code-line.hl-block {
+    background: #ffe4e6;
+    color: #9f1239;
+    font-weight: 800;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-left: 4px solid var(--rose);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-fair {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    border-left-color: var(--green);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--rose);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-fair {
+    background: var(--green);
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mode-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .chip-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .sem-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .sem-pill {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .sem-pill .s-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .sem-pill .s-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .sem-pill.neg { background: #ffe4e6; border-color: #fda4af; }
+  .sem-pill.neg .s-val { color: #be123c; }
+  .sem-pill.pos { background: #d1fae5; border-color: #6ee7b7; }
+  .sem-pill.pos .s-val { color: #047857; }
+  .sem-pill.off { opacity: 0.45; }
+
+  .room-status {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .zone-card {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 8px 9px;
+    min-height: 64px;
+  }
+  .zone-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #475569;
+    margin-bottom: 5px;
+  }
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .person-tag {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .person-tag.r { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+  .person-tag.w { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+  .person-tag.empty { background: #f1f5f9; color: #94a3b8; }
+
+  .action-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .act-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 10px 4px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .act-btn.rbtn { border-color: #7dd3fc; background: #f0f9ff; color: #0369a1; }
+  .act-btn.wbtn { border-color: #fcd34d; background: #fffbeb; color: #b45309; }
+  .act-btn.lbtn { border-color: #cbd5e1; background: #f8fafc; color: #334155; }
+
+  .lab-log {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.55;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 操作系统 PV 操作专题 ②</span>
+    <h1>读者-写者问题：写者饥饿 vs 读写公平</h1>
+    <div class="subtitle">点一下走一小步 · 亲眼看懂“读优先为何饿死写者”与“加一个 w 如何瞬间公平”</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 7 步</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-rfirst" id="tabRfirst" onclick="switchMode('rfirst')">① 读优先<small>写者会被饿死！</small></button>
+      <button class="mode-tab" id="tabFair" onclick="switchMode('fair')">② 加排队信号量 w<small>读写公平！</small></button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态架构 SVG -->
+    <div class="stage-wrap">
+      <svg id="rwSvg" viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" aria-label="读者写者问题动态图">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <!-- 实时高亮 PV 伪代码 -->
+    <div class="code-panel">
+      <div class="code-panel-title">
+        <span>💻 正在执行的 PV 伪代码（高亮行 = 当前瞬间）</span>
+        <span id="codeTag" style="font-size:11px;color:#64748b;">读优先版</span>
+      </div>
+      <div class="code-grid" id="codeGrid"></div>
+    </div>
+
+    <!-- 大白话步骤讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步看懂。</div>
+    </div>
+
+    <!-- 超大“点一下进一步”主按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" id="resetBtn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考信号量速查表 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场秒记：4 个变量各管什么？</span>
+    </div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>变量/信号量</th>
+            <th>初值</th>
+            <th>一句话核心作用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><code>rw</code></td><td><strong>1</strong></td><td>保护<strong>共享文件</strong>（写-写互斥、读-写互斥）</td></tr>
+          <tr><td><code>count</code></td><td><strong>0</strong></td><td>记录当前正在读文件的<strong>读者人数</strong></td></tr>
+          <tr><td><code>mutex</code></td><td><strong>1</strong></td><td>保护 <code>count</code> 变量不被多个读者同时改坏</td></tr>
+          <tr><td><code>w</code>（公平版）</td><td><strong>1</strong></td><td><strong>门口单人闸机</strong>：写者一来就占住，防新读者插队！</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：试试让新读者插队 vs 排队！</span>
+    </div>
+    <div class="lab-box">
+      <div class="mode-toggle">
+        <button class="chip-btn active" id="labRfirstBtn" onclick="setLabMode('rfirst')">① 读优先（看插队）</button>
+        <button class="chip-btn" id="labFairBtn" onclick="setLabMode('fair')">② 读写公平（加 w 闸机）</button>
+      </div>
+
+      <!-- 实时信号量 -->
+      <div class="sem-strip" id="labSems"></div>
+
+      <!-- 阅览室 vs 门外等待队列 -->
+      <div class="room-status">
+        <div class="zone-card">
+          <div class="zone-title">📚 共享文件室内（正在访问）</div>
+          <div class="tag-list" id="labRoom"></div>
+        </div>
+        <div class="zone-card">
+          <div class="zone-title">⏳ 门外等待队列（按到达顺序）</div>
+          <div class="tag-list" id="labQueue"></div>
+        </div>
+      </div>
+
+      <!-- 手动控制按钮 -->
+      <div class="action-row">
+        <button class="act-btn rbtn" onclick="labArrive('R')">📖 新读者到达</button>
+        <button class="act-btn wbtn" onclick="labArrive('W')">✍️ 新写者到达</button>
+        <button class="act-btn lbtn" onclick="labLeave()">🚪 当前离开</button>
+      </div>
+      <button class="sub-btn" onclick="resetLab()" style="width:100%;">↺ 重置实验台</button>
+
+      <div class="lab-log" id="labLog"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const CODE_TPL = {
+    rfirst: {
+      reader: {
+        name: "📖 Reader() 读者",
+        lines: [
+          "P(mutex);",
+          "if(count==0) P(rw);",
+          "count++;",
+          "V(mutex);",
+          "/* 读共享文件 📖 */",
+          "P(mutex);",
+          "count--;",
+          "if(count==0) V(rw);",
+          "V(mutex);"
+        ]
+      },
+      writer: {
+        name: "✍️ Writer() 写者",
+        lines: [
+          "P(rw);",
+          "/* 写共享文件 ✍️ */",
+          "V(rw);"
+        ]
+      }
+    },
+    fair: {
+      reader: {
+        name: "📖 Reader() 读者",
+        lines: [
+          "P(w);  // 过公平闸机",
+          "P(mutex);",
+          "if(count==0) P(rw);",
+          "count++;",
+          "V(mutex);",
+          "V(w);  // 放开闸机",
+          "/* 读共享文件 📖 */",
+          "P(mutex); count--;",
+          "if(count==0) V(rw); V(mutex);"
+        ]
+      },
+      writer: {
+        name: "✍️ Writer() 写者",
+        lines: [
+          "P(w);  // 占住闸机!",
+          "P(rw); // 等屋里清空",
+          "/* 写共享文件 ✍️ */",
+          "V(rw);",
+          "V(w);  // 放开闸机"
+        ]
+      }
+    }
+  };
+
+  // 人物位置预设（viewBox: 460 x 250）
+  // 区域划分：
+  // 左侧 等待区 (x: 16..180, y: 74..206)
+  // 中间 闸机 w (x: 192..246, y: 74..206)
+  // 右侧 共享文件室 (x: 262..446, y: 74..206)
+  const MODES = {
+    rfirst: {
+      analogy: "💬 读优先缺点：只要屋里还有 1 个读者（count>0），新读者就跳过 P(rw) 直接插队进屋，写者会被活活饿死！",
+      hasW: false,
+      steps: [
+        {
+          title: "第 1 步：初始状态（文件室空着，rw=1, count=0）",
+          text: "共享文件室现在没人，文件锁 rw=1，读者人数 count=0，保护 count 的互斥锁 mutex=1。注意：门口没有排队闸机 w！",
+          sems: { rw: 1, mutex: 1, count: 0, w: null },
+          hlSem: [],
+          roomLocked: false,
+          wLocked: false,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 56,  y: 112, cls: "r", sub: "准备到达" },
+            { id: "W1", label: "✍️ 写者1", x: 56,  y: 152, cls: "w", sub: "准备到达" },
+            { id: "R2", label: "📖 读者2", x: 56,  y: 192, cls: "r", sub: "准备到达" }
+          ],
+          flow: null,
+          hlCode: {}
+        },
+        {
+          title: "第 2 步：读者 1 (R1) 进屋，作为第 1 个读者锁住 rw！",
+          text: "R1 检查 count==0，于是执行 P(rw) 把文件室锁上（rw: 1→0，防写者进来捣乱），然后 count: 0→1，安心开始读文件！",
+          sems: { rw: 0, mutex: 1, count: 1, w: null },
+          hlSem: ["rw", "count"],
+          roomLocked: true,
+          wLocked: false,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 122, cls: "r", sub: "正在读📖" },
+            { id: "W1", label: "✍️ 写者1", x: 56,  y: 152, cls: "w", sub: "准备到达" },
+            { id: "R2", label: "📖 读者2", x: 56,  y: 192, cls: "r", sub: "准备到达" }
+          ],
+          flow: { x1: 110, y1: 122, x2: 298, y2: 122, text: "R1: count==0 → P(rw)锁门进屋!", color: "#0284c7" },
+          hlCode: { reader: { line: 1, cls: "hl-run" } }
+        },
+        {
+          title: "第 3 步：写者 1 (W1) 到达 → 被 P(rw) 拦在门外阻塞！",
+          text: "W1 想写文件，执行 P(rw)：但 rw 已经被 R1 减到 0 了！于是 rw 变成 -1，W1 只能委屈地阻塞在门外等 R1 读完。",
+          sems: { rw: -1, mutex: 1, count: 1, w: null },
+          hlSem: ["rw"],
+          roomLocked: true,
+          wLocked: false,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 122, cls: "r", sub: "正在读📖" },
+            { id: "W1", label: "✍️ 写者1", x: 112, y: 152, cls: "w-blk", sub: "阻塞等rw!" },
+            { id: "R2", label: "📖 读者2", x: 56,  y: 192, cls: "r", sub: "刚到达" }
+          ],
+          flow: { x1: 162, y1: 152, x2: 262, y2: 152, text: "W1: P(rw) 失败 (0→-1) 被阻塞!", color: "#e11d48" },
+          hlCode: { writer: { line: 0, cls: "hl-block" } }
+        },
+        {
+          title: "第 4 步：🚨 重点来了！读者 2 (R2) 到达，检查 count==1！",
+          text: "R2 进来执行 if(count==0) P(rw) —— 心算一下：现在 count=1 ≠ 0！所以 R2 直接【跳过 P(rw)】，根本不管门外正在苦等的写者 1！",
+          sems: { rw: -1, mutex: 1, count: 2, w: null },
+          hlSem: ["count"],
+          roomLocked: true,
+          wLocked: false,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 122, cls: "r", sub: "正在读📖" },
+            { id: "W1", label: "✍️ 写者1", x: 112, y: 152, cls: "w-blk", sub: "苦等中…" },
+            { id: "R2", label: "📖 读者2", x: 200, y: 186, cls: "r-cut", sub: "绕过W1插队!" }
+          ],
+          flow: { x1: 110, y1: 186, x2: 298, y2: 176, text: "R2: count=1≠0 跳过P(rw) 直接插队!", color: "#e11d48" },
+          hlCode: { reader: { line: 2, cls: "hl-block" } }
+        },
+        {
+          title: "第 5 步：😱 R2 大摇大摆进屋一起读，W1 惨遭插队！",
+          text: "R2 把 count 从 1 改成 2，顺利和 R1 一起读文件！虽然 W1 来得比 R2 早，但因为读优先机制，后来的 R2 直接插了 W1 的队！",
+          sems: { rw: -1, mutex: 1, count: 2, w: null },
+          hlSem: ["count"],
+          roomLocked: true,
+          wLocked: false,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 122, cls: "r", sub: "正在读📖" },
+            { id: "W1", label: "✍️ 写者1", x: 112, y: 152, cls: "w-blk", sub: "被插队了😭" },
+            { id: "R2", label: "📖 读者2", x: 354, y: 172, cls: "r", sub: "插队读📖" }
+          ],
+          flow: null,
+          hlCode: { reader: { line: 4, cls: "hl-run" }, writer: { line: 0, cls: "hl-block" } }
+        },
+        {
+          title: "第 6 步：R1 读完离开，但 count 还有 1，不释放 rw！",
+          text: "R1 离开时执行 count--（2→1）。判断 if(count==0) 为假，所以【不执行 V(rw)】！写者 1 依然进不去！",
+          sems: { rw: -1, mutex: 1, count: 1, w: null },
+          hlSem: ["count"],
+          roomLocked: true,
+          wLocked: false,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 112, cls: "done", sub: "已离开" },
+            { id: "W1", label: "✍️ 写者1", x: 112, y: 152, cls: "w-blk", sub: "还在苦等😭" },
+            { id: "R2", label: "📖 读者2", x: 354, y: 172, cls: "r", sub: "正在读📖" }
+          ],
+          flow: { x1: 354, y1: 122, x2: 430, y2: 92, text: "R1离开: count=1≠0，不放 rw!", color: "#d97706" },
+          hlCode: { reader: { line: 7, cls: "hl-run" } }
+        },
+        {
+          title: "第 7 步：💀 结论——读优先会导致“写者饥饿”！",
+          text: "只要在 R2 离开前又来了 R3、R4、R5……count 就永远不会降到 0，V(rw) 永远不触发，写者 1 就会被活活饿死！点上方切换【② 加排队信号量 w】看怎么解决！",
+          sems: { rw: -1, mutex: 1, count: 1, w: null },
+          hlSem: ["rw", "count"],
+          roomLocked: true,
+          wLocked: false,
+          actors: [
+            { id: "W1", label: "✍️ 写者1", x: 112, y: 152, cls: "w-blk", sub: "💀 饥饿饿死" },
+            { id: "R2", label: "📖 R2,R3…", x: 354, y: 152, cls: "r", sub: "源源不断插队" }
+          ],
+          flow: null,
+          hlCode: { writer: { line: 0, cls: "hl-block" } }
+        }
+      ]
+    },
+
+    fair: {
+      analogy: "💬 读写公平妙招：在门口加一道单人闸机 w=1！写者一来先占住 w，后面来的读者必须乖乖排在写者后面，绝不能插队！",
+      hasW: true,
+      steps: [
+        {
+          title: "第 1 步：初始状态（门口新增单人排队闸机 w=1！）",
+          text: "除了 rw=1、mutex=1、count=0 之外，我们在读者和写者最前面都加上 P(w)——就像图书馆门口的【单人刷卡闸机】，一次只让 1 人排队通过！",
+          sems: { rw: 1, mutex: 1, count: 0, w: 1 },
+          hlSem: ["w"],
+          roomLocked: false,
+          wLocked: false,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 56, y: 112, cls: "r", sub: "准备到达" },
+            { id: "W1", label: "✍️ 写者1", x: 56, y: 152, cls: "w", sub: "准备到达" },
+            { id: "R2", label: "📖 读者2", x: 56, y: 192, cls: "r", sub: "准备到达" }
+          ],
+          flow: null,
+          hlCode: {}
+        },
+        {
+          title: "第 2 步：R1 刷卡过闸机 w → 锁住 rw → 立刻放开闸机 w！",
+          text: "R1 先 P(w)(1→0)，锁住文件 P(rw)(1→0)，count=1，然后马上执行 V(w)(0→1) 把闸机放开！这样不耽误下一个人来刷卡排队。",
+          sems: { rw: 0, mutex: 1, count: 1, w: 1 },
+          hlSem: ["rw", "count", "w"],
+          roomLocked: true,
+          wLocked: false,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 122, cls: "r", sub: "正在读📖" },
+            { id: "W1", label: "✍️ 写者1", x: 56,  y: 152, cls: "w", sub: "准备到达" },
+            { id: "R2", label: "📖 读者2", x: 56,  y: 192, cls: "r", sub: "准备到达" }
+          ],
+          flow: { x1: 110, y1: 122, x2: 298, y2: 122, text: "R1: P(w)→P(rw)→V(w) 进屋读!", color: "#059669" },
+          hlCode: { reader: { line: 5, cls: "hl-ok" } }
+        },
+        {
+          title: "第 3 步：✨ 关键一步！写者 1 占住闸机 P(w)，再等 P(rw)！",
+          text: "W1 到达：先执行 P(w) 把闸机锁死（w: 1→0）！再执行 P(rw) 发现 R1 正在读，于是 W1 阻塞等 rw——注意：W1 手里还紧紧捏着闸机锁 w 没放！",
+          sems: { rw: -1, mutex: 1, count: 1, w: 0 },
+          hlSem: ["w", "rw"],
+          roomLocked: true,
+          wLocked: true,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 122, cls: "r", sub: "正在读📖" },
+            { id: "W1", label: "✍️ 写者1", x: 218, y: 152, cls: "w-hold", sub: "捏着w等rw" },
+            { id: "R2", label: "📖 读者2", x: 56,  y: 192, cls: "r", sub: "刚到达" }
+          ],
+          flow: { x1: 100, y1: 152, x2: 218, y2: 152, text: "W1: P(w)占住闸机(1→0)，再等P(rw)!", color: "#d97706" },
+          hlCode: { writer: { line: 1, cls: "hl-run" } }
+        },
+        {
+          title: "第 4 步：🛡️ 读者 2 (R2) 想进屋？被 P(w) 稳稳拦在闸机外！",
+          text: "高光时刻！R2 到达后第一句话就是 P(w)！因为闸机 w=0 已经被 W1 占住了，w 变成 -1，R2 直接阻塞在闸机外老实排队——再也不能插队了！",
+          sems: { rw: -1, mutex: 1, count: 1, w: -1 },
+          hlSem: ["w"],
+          roomLocked: true,
+          wLocked: true,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 122, cls: "r", sub: "正在读📖" },
+            { id: "W1", label: "✍️ 写者1", x: 218, y: 152, cls: "w-hold", sub: "排第1位" },
+            { id: "R2", label: "📖 读者2", x: 94,  y: 176, cls: "r-blk", sub: "被P(w)拦住!" }
+          ],
+          flow: { x1: 144, y1: 176, x2: 192, y2: 162, text: "R2: P(w)失败(0→-1) 禁止插队!", color: "#059669" },
+          hlCode: { reader: { line: 0, cls: "hl-block" } }
+        },
+        {
+          title: "第 5 步：R1 读完离开 → count 归零 → V(rw) 唤醒写者 1！",
+          text: "没有新读者插队，R1 很快读完！count 从 1 减到 0，立刻触发 V(rw)（-1→0），精准唤醒苦等的写者 1！",
+          sems: { rw: 0, mutex: 1, count: 0, w: -1 },
+          hlSem: ["count", "rw"],
+          roomLocked: true,
+          wLocked: true,
+          actors: [
+            { id: "R1", label: "📖 读者1", x: 354, y: 108, cls: "done", sub: "已离开" },
+            { id: "W1", label: "✍️ 写者1", x: 354, y: 158, cls: "w", sub: "进屋写✍️!" },
+            { id: "R2", label: "📖 读者2", x: 94,  y: 176, cls: "r-blk", sub: "排第2位" }
+          ],
+          flow: { x1: 230, y1: 158, x2: 302, y2: 158, text: "R1 V(rw) → W1 顺利进屋写文件!", color: "#059669" },
+          hlCode: { reader: { line: 8, cls: "hl-ok" }, writer: { line: 2, cls: "hl-run" } }
+        },
+        {
+          title: "第 6 步：写者 1 写完离开 → V(rw) 再 V(w) 放开闸机！",
+          text: "W1 写完文件，先执行 V(rw)(0→1) 解锁文件室，再执行 V(w)(-1→0) 松开闸机，立刻唤醒排在门外的读者 2！",
+          sems: { rw: 1, mutex: 1, count: 0, w: 0 },
+          hlSem: ["rw", "w"],
+          roomLocked: false,
+          wLocked: false,
+          actors: [
+            { id: "W1", label: "✍️ 写者1", x: 354, y: 112, cls: "done", sub: "写完离开" },
+            { id: "R2", label: "📖 读者2", x: 218, y: 164, cls: "r", sub: "被V(w)唤醒!" }
+          ],
+          flow: { x1: 300, y1: 164, x2: 240, y2: 164, text: "W1: V(rw), V(w) 唤醒 R2!", color: "#059669" },
+          hlCode: { writer: { line: 4, cls: "hl-ok" } }
+        },
+        {
+          title: "第 7 步：🎉 读者 2 进屋读文件——先来先服务，彻底公平！",
+          text: "R1 → W1 → R2 严格按到达顺序执行，谁都不会饿死！这就是考研 408 大题满分的【读写公平算法】（只需要多加一个初值为 1 的信号量 w）！",
+          sems: { rw: 0, mutex: 1, count: 1, w: 1 },
+          hlSem: ["rw", "count", "w"],
+          roomLocked: true,
+          wLocked: false,
+          actors: [
+            { id: "R2", label: "📖 读者2", x: 354, y: 152, cls: "r", sub: "安心读📖" }
+          ],
+          flow: null,
+          hlCode: { reader: { line: 6, cls: "hl-ok" } }
+        }
+      ]
+    }
+  };
+
+  let curMode = "rfirst";
+  let curStep = 0;
+
+  function switchMode(m) {
+    curMode = m;
+    curStep = 0;
+    document.getElementById("tabRfirst").className = "mode-tab" + (m === "rfirst" ? " active-rfirst" : "");
+    document.getElementById("tabFair").className = "mode-tab" + (m === "fair" ? " active-fair" : "");
+    renderAll();
+  }
+
+  function goStep(delta) {
+    const total = MODES[curMode].steps.length;
+    curStep = Math.max(0, Math.min(total - 1, curStep + delta));
+    renderAll();
+  }
+
+  function jumpStep(idx) {
+    curStep = idx;
+    renderAll();
+  }
+
+  function resetMode() {
+    curStep = 0;
+    renderAll();
+  }
+
+  function renderAll() {
+    const mData = MODES[curMode];
+    const st = mData.steps[curStep];
+    const total = mData.steps.length;
+
+    document.getElementById("analogyBar").textContent = mData.analogy;
+    const pill = document.getElementById("stepPill");
+    pill.textContent = `第 ${curStep + 1} / ${total} 步`;
+    pill.className = "step-pill" + (curMode === "fair" ? " fair" : "");
+
+    // 进度条
+    const progRow = document.getElementById("progRow");
+    progRow.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement("div");
+      seg.className = "prog-seg" + (i < curStep ? " done" : (i === curStep ? ` now-${curMode}` : ""));
+      seg.onclick = () => jumpStep(i);
+      progRow.appendChild(seg);
+    }
+
+    renderSvg(mData, st);
+    renderCode(st);
+
+    const expBox = document.getElementById("explainBox");
+    expBox.className = "explain-box" + (curMode === "fair" ? " theme-fair" : "");
+    document.getElementById("expTitle").textContent = st.title;
+    document.getElementById("expText").textContent = st.text;
+
+    const nextBtn = document.getElementById("bigNextBtn");
+    nextBtn.className = "big-next-btn" + (curMode === "fair" ? " theme-fair" : "");
+    if (curStep === total - 1) {
+      nextBtn.textContent = "✅ 本模式已看完！（点上方切换另一模式，或点重头看）";
+      nextBtn.disabled = true;
+    } else {
+      nextBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+      nextBtn.disabled = false;
+    }
+    document.getElementById("prevBtn").disabled = curStep === 0;
+  }
+
+  function renderSvg(mData, st) {
+    const layer = document.getElementById("svgLayer");
+    let html = "";
+
+    // 顶部 4 个信号量/计数器仪表
+    const semDefs = [
+      { key: "rw",    label: "rw(文件锁)", x: 14 },
+      { key: "mutex", label: "mutex(护count)", x: 124 },
+      { key: "count", label: "count(读者数)", x: 234 },
+      { key: "w",     label: "w(公平闸机)", x: 344 }
+    ];
+
+    semDefs.forEach(s => {
+      const val = st.sems[s.key];
+      const isOff = val === null;
+      const isHl = st.hlSem.includes(s.key);
+      let fill = "#f8fafc", stroke = "#cbd5e1", txtColor = "#0f172a";
+      if (isOff) {
+        fill = "#f1f5f9"; stroke = "#e2e8f0"; txtColor = "#94a3b8";
+      } else if (val < 0) {
+        fill = "#ffe4e6"; stroke = "#e11d48"; txtColor = "#be123c";
+      } else if (isHl) {
+        fill = "#fef3c7"; stroke = "#d97706"; txtColor = "#b45309";
+      } else if (val > 0) {
+        fill = "#f0fdf4"; stroke = "#86efac"; txtColor = "#047857";
+      }
+      html += `
+        <rect x="${s.x}" y="8" width="102" height="44" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${isHl ? 2.4 : 1.4}" />
+        <text x="${s.x + 51}" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">${s.label}</text>
+        <text x="${s.x + 51}" y="44" text-anchor="middle" font-size="15" font-weight="800" fill="${txtColor}">${isOff ? "无闸机" : val}</text>
+      `;
+    });
+
+    // 左侧：门外等待区
+    html += `
+      <rect x="14" y="68" width="166" height="142" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="5 3" stroke-width="1.5" />
+      <text x="97" y="86" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">⏳ 门外等待区</text>
+    `;
+
+    // 中间：公平闸机 w（仅公平模式高亮绘制，读优先模式画虚线“无拦阻”）
+    if (mData.hasW) {
+      const gateStroke = st.wLocked ? "#d97706" : "#059669";
+      const gateFill = st.wLocked ? "#fffbeb" : "#ecfdf5";
+      html += `
+        <rect x="188" y="68" width="60" height="142" rx="10" fill="${gateFill}" stroke="${gateStroke}" stroke-width="2" />
+        <text x="218" y="86" text-anchor="middle" font-size="11" font-weight="800" fill="${gateStroke}">🚧 闸机 w</text>
+        <text x="218" y="102" text-anchor="middle" font-size="10.5" font-weight="700" fill="${gateStroke}">${st.wLocked ? "🔒占住" : "🟢开放"}</text>
+      `;
+    } else {
+      html += `
+        <rect x="188" y="68" width="60" height="142" rx="10" fill="#fff5f5" stroke="#fecdd3" stroke-dasharray="4 3" stroke-width="1.4" />
+        <text x="218" y="92" text-anchor="middle" font-size="10.5" font-weight="700" fill="#e11d48">无 w 闸机</text>
+        <text x="218" y="108" text-anchor="middle" font-size="10.5" font-weight="600" fill="#f43f5e">新读者可</text>
+        <text x="218" y="122" text-anchor="middle" font-size="10.5" font-weight="600" fill="#f43f5e">直接插队</text>
+      `;
+    }
+
+    // 右侧：共享文件阅览室
+    const roomStroke = st.roomLocked ? "#0284c7" : "#94a3b8";
+    const roomFill = st.roomLocked ? "#f0f9ff" : "#ffffff";
+    html += `
+      <rect x="256" y="68" width="190" height="142" rx="12" fill="${roomFill}" stroke="${roomStroke}" stroke-width="${st.roomLocked ? 2.4 : 1.6}" />
+      <text x="351" y="86" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">📚 共享文件室 ${st.roomLocked ? "🔒(rw=0)" : "(空闲)"}</text>
+    `;
+
+    // 流动箭头 + 光点
+    if (st.flow) {
+      const f = st.flow;
+      const mx = (f.x1 + f.x2) / 2;
+      const my = (f.y1 + f.y2) / 2;
+      html += `
+        <line x1="${f.x1}" y1="${f.y1}" x2="${f.x2}" y2="${f.y2}" stroke="${f.color}" stroke-width="3" class="wire-flow" />
+        <circle cx="${mx}" cy="${my}" r="9" fill="${f.color}" opacity="0.24" class="dot-halo" />
+        <circle cx="${mx}" cy="${my}" r="5" fill="${f.color}" />
+      `;
+    }
+
+    // 绘制角色卡片
+    const styles = {
+      "r":      { bg: "#e0f2fe", bd: "#0284c7", tc: "#0369a1" },
+      "r-cut":  { bg: "#ffe4e6", bd: "#e11d48", tc: "#be123c" },
+      "r-blk":  { bg: "#ffe4e6", bd: "#e11d48", tc: "#be123c" },
+      "w":      { bg: "#fef3c7", bd: "#d97706", tc: "#b45309" },
+      "w-hold": { bg: "#fef3c7", bd: "#d97706", tc: "#92400e" },
+      "w-blk":  { bg: "#ffe4e6", bd: "#e11d48", tc: "#be123c" },
+      "done":   { bg: "#f1f5f9", bd: "#cbd5e1", tc: "#64748b" }
+    };
+
+    st.actors.forEach(a => {
+      const sty = styles[a.cls] || styles.r;
+      html += `
+        <rect x="${a.x - 42}" y="${a.y - 17}" width="84" height="34" rx="9" fill="${sty.bg}" stroke="${sty.bd}" stroke-width="1.8" />
+        <text x="${a.x}" y="${a.y - 2}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">${a.label}</text>
+        <text x="${a.x}" y="${a.y + 12}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${sty.tc}">${a.sub}</text>
+      `;
+    });
+
+    // 底部提示条
+    if (st.flow) {
+      html += `
+        <rect x="65" y="220" width="330" height="22" rx="11" fill="${st.flow.color}" />
+        <text x="230" y="235" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">${st.flow.text}</text>
+      `;
+    }
+
+    layer.innerHTML = html;
+  }
+
+  function renderCode(st) {
+    const tpl = CODE_TPL[curMode];
+    const grid = document.getElementById("codeGrid");
+    document.getElementById("codeTag").textContent = curMode === "rfirst" ? "读优先版（无 w）" : "读写公平版（加 w）";
+    let html = "";
+    ["reader", "writer"].forEach(key => {
+      const proc = tpl[key];
+      const hl = st.hlCode[key];
+      const boxCls = hl ? (hl.cls === "hl-block" ? "proc-box blocked-proc" : "proc-box active-proc") : "proc-box";
+      html += `<div class="${boxCls}"><div class="proc-head">${proc.name}</div>`;
+      proc.lines.forEach((line, idx) => {
+        const lineCls = (hl && hl.line === idx) ? `code-line ${hl.cls}` : "code-line";
+        html += `<div class="${lineCls}">${line}</div>`;
+      });
+      html += `</div>`;
+    });
+    grid.innerHTML = html;
+  }
+
+  // ========== 底部交互实验台 ==========
+  const lab = {
+    mode: "rfirst",
+    nextR: 1,
+    nextW: 1,
+    room: [],   // [{ type: 'R'|'W', id: 'R1' }]
+    queue: [],  // [{ type: 'R'|'W', id: 'W1' }]
+    log: "💡 试试经典触发顺序：先点【新读者到达】→ 再点【新写者到达】→ 再点【新读者到达】，对比两种模式下 R2 能不能插队！"
+  };
+
+  function setLabMode(m) {
+    lab.mode = m;
+    document.getElementById("labRfirstBtn").className = "chip-btn" + (m === "rfirst" ? " active" : "");
+    document.getElementById("labFairBtn").className = "chip-btn" + (m === "fair" ? " active" : "");
+    resetLab();
+  }
+
+  function resetLab() {
+    lab.nextR = 1;
+    lab.nextW = 1;
+    lab.room = [];
+    lab.queue = [];
+    lab.log = `↺ 已重置为【${lab.mode === "rfirst" ? "① 读优先" : "② 读写公平 (加 w)"}】模式！推荐测试：点 读者 → 写者 → 读者，观察第二个读者是插队还是排队！`;
+    renderLab();
+  }
+
+  function labArrive(type) {
+    const id = type === "R" ? `R${lab.nextR++}` : `W${lab.nextW++}`;
+    const roomHasWriter = lab.room.some(p => p.type === "W");
+    const roomHasReader = lab.room.some(p => p.type === "R");
+    const queueHasWriter = lab.queue.some(p => p.type === "W");
+
+    if (type === "R") {
+      if (lab.room.length === 0) {
+        lab.room.push({ type: "R", id });
+        lab.log = `📖 <strong>${id}</strong> 到达：文件室空着，执行 <code>P(rw)</code> 锁门进屋读文件！`;
+      } else if (roomHasWriter) {
+        lab.queue.push({ type: "R", id });
+        lab.log = `📖 <strong>${id}</strong> 到达：屋里有写者正在写，<strong>${id}</strong> 阻塞排队！`;
+      } else if (roomHasReader) {
+        if (lab.mode === "rfirst") {
+          lab.room.push({ type: "R", id });
+          if (queueHasWriter) {
+            lab.log = `🚨 <strong>插队发生！</strong>读优先模式下，<strong>${id}</strong> 看到 <code>count &gt; 0</code> 直接跳过 <code>P(rw)</code> 冲进屋一起读，把门外写者晾在一边！`;
+          } else {
+            lab.log = `📖 <strong>${id}</strong> 到达：屋里已有读者，<code>count++</code> 共享进屋一起读！`;
+          }
+        } else {
+          // 读写公平：如果队列里有写者，说明写者已占住 w！
+          if (queueHasWriter) {
+            lab.queue.push({ type: "R", id });
+            lab.log = `🛡️ <strong>公平闸机生效！</strong>写者已占住 <code>w</code>，新来的 <strong>${id}</strong> 执行 <code>P(w)</code> 被拦在队列后面，<strong>禁止插队！</strong>`;
+          } else {
+            lab.room.push({ type: "R", id });
+            lab.log = `📖 <strong>${id}</strong> 到达：门外没有写者排队，顺利过闸机 <code>P(w)→V(w)</code> 进屋共享读！`;
+          }
+        }
+      }
+    } else {
+      // 写者到达
+      if (lab.room.length === 0) {
+        lab.room.push({ type: "W", id });
+        lab.log = `✍️ <strong>${id}</strong> 到达：文件室空闲，独占 <code>rw</code> 进屋写文件！`;
+      } else {
+        lab.queue.push({ type: "W", id });
+        if (lab.mode === "fair") {
+          lab.log = `✍️ <strong>${id}</strong> 到达：屋里有人，<strong>${id}</strong> 先执行 <code>P(w)</code> <strong>占住公平闸机</strong> 再等 <code>P(rw)</code>，后续新读者再也不能插队！`;
+        } else {
+          lab.log = `✍️ <strong>${id}</strong> 到达：屋里有人，执行 <code>P(rw)</code> 被阻塞在门外干等！`;
+        }
+      }
+    }
+    renderLab();
+  }
+
+  function labLeave() {
+    if (lab.room.length === 0) {
+      lab.log = "ℹ️ 当前文件室本来就是空的，没人可离开。";
+      renderLab();
+      return;
+    }
+    const left = lab.room.shift();
+    let msg = `🚪 <strong>${left.id}</strong> 离开文件室。`;
+
+    if (lab.room.length === 0 && lab.queue.length > 0) {
+      const next = lab.queue.shift();
+      lab.room.push(next);
+      msg += ` 屋里清空触发 <code>V(rw)</code>，唤醒队首 <strong>${next.id}</strong> 进屋！`;
+      if (next.type === "R") {
+        // 如果队首是读者，把紧随其后的连续读者一起唤醒共享读
+        while (lab.queue.length > 0 && lab.queue[0].type === "R") {
+          const rNext = lab.queue.shift();
+          lab.room.push(rNext);
+          msg += `（同时唤醒相邻读者 <strong>${rNext.id}</strong> 共享读）`;
+        }
+      }
+    } else if (lab.room.length > 0) {
+      msg += ` 屋里还有 ${lab.room.length} 位读者（<code>count &gt; 0</code>），暂不释放 <code>rw</code>。`;
+    }
+
+    lab.log = msg;
+    renderLab();
+  }
+
+  function renderLab() {
+    const count = lab.room.filter(p => p.type === "R").length;
+    const rwBusy = lab.room.length > 0;
+    const waitWriters = lab.queue.filter(p => p.type === "W").length;
+    const waitAll = lab.queue.length;
+
+    // 近似精确反映 408 信号量状态
+    const rwVal = !rwBusy ? 1 : (lab.mode === "rfirst" ? -waitAll : (waitAll > 0 ? -1 : 0));
+    let wVal = "无";
+    if (lab.mode === "fair") {
+      const blockedOnW = Math.max(0, waitAll - 1);
+      wVal = waitWriters > 0 || (lab.room.some(p => p.type === "W")) ? (blockedOnW > 0 ? -blockedOnW : 0) : 1;
+    }
+
+    const semItems = [
+      { n: "rw", v: rwVal, off: false },
+      { n: "mutex", v: 1, off: false },
+      { n: "count", v: count, off: false },
+      { n: "w", v: wVal, off: lab.mode === "rfirst" }
+    ];
+    document.getElementById("labSems").innerHTML = semItems.map(it => {
+      let cls = "sem-pill";
+      if (it.off) cls += " off";
+      else if (typeof it.v === "number" && it.v < 0) cls += " neg";
+      else if (typeof it.v === "number" && it.v > 0) cls += " pos";
+      return `<div class="${cls}"><div class="s-name">${it.n}</div><div class="s-val">${it.v}</div></div>`;
+    }).join("");
+
+    document.getElementById("labRoom").innerHTML = lab.room.length
+      ? lab.room.map(p => `<span class="person-tag ${p.type === 'R' ? 'r' : 'w'}">${p.type === 'R' ? '📖' : '✍️'} ${p.id}</span>`).join("")
+      : `<span class="person-tag empty">空屋子</span>`;
+
+    document.getElementById("labQueue").innerHTML = lab.queue.length
+      ? lab.queue.map(p => `<span class="person-tag ${p.type === 'R' ? 'r' : 'w'}">${p.type === 'R' ? '📖' : '✍️'} ${p.id}</span>`).join("")
+      : `<span class="person-tag empty">无人排队</span>`;
+
+    document.getElementById("labLog").innerHTML = lab.log;
+  }
+
+  // 初始化
+  renderAll();
+  renderLab();
+</script>
+</body>
+</html>

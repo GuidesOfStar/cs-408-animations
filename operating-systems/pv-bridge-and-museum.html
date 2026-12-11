@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 PV专题⑤：独木桥过桥 & 博物馆参观（名校/真题）动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .step-pill.theme-museum {
+    color: var(--amber);
+    background: var(--amber-soft);
+    border-color: #fde68a;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.88;
+  }
+  .mode-tab.active-bridge {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+  .mode-tab.active-museum {
+    background: #fffbeb;
+    border-color: var(--amber);
+    color: #b45309;
+  }
+
+  /* One-line Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-bridge { background: var(--blue); }
+  .prog-seg.now-museum { background: var(--amber); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.75s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 13; opacity: 0.18; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+
+  /* Semaphore Gauges */
+  .sem-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .sem-grid.cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sem-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+  .sem-card.state-ok {
+    border-color: #6ee7b7;
+    background: #ecfdf5;
+  }
+  .sem-card.state-zero {
+    border-color: #fcd34d;
+    background: #fffbeb;
+  }
+  .sem-card.state-neg {
+    border-color: #fda4af;
+    background: #fff1f2;
+  }
+  .sem-card.state-info {
+    border-color: #bae6fd;
+    background: #f0f9ff;
+  }
+  .sem-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .sem-val {
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: #0f172a;
+    margin: 2px 0;
+  }
+  .sem-card.state-ok .sem-val { color: #047857; }
+  .sem-card.state-zero .sem-val { color: #b45309; }
+  .sem-card.state-neg .sem-val { color: #be123c; }
+  .sem-card.state-info .sem-val { color: #0369a1; }
+  .sem-hint {
+    font-size: 10.5px;
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  /* Live PV Code Panel */
+  .code-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .code-head {
+    font-size: 12px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .code-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 420px) {
+    .code-cols {
+      grid-template-columns: 1fr;
+    }
+  }
+  .code-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 7px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #334155;
+  }
+  .code-box-title {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+    padding-bottom: 3px;
+    border-bottom: 1px dashed #cbd5e1;
+  }
+  .code-line {
+    padding: 1px 5px;
+    border-radius: 4px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    transition: background 0.15s ease;
+  }
+  .code-line.hl-run {
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 800;
+    box-shadow: inset 3px 0 0 #d97706;
+  }
+  .code-line.hl-block {
+    background: #ffe4e6;
+    color: #9f1239;
+    font-weight: 800;
+    box-shadow: inset 3px 0 0 #e11d48;
+  }
+  .code-line.hl-wake {
+    background: #d1fae5;
+    color: #065f46;
+    font-weight: 800;
+    box-shadow: inset 3px 0 0 #059669;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-museum {
+    background: #fffbeb;
+    border-color: #fde68a;
+    border-left-color: var(--amber);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--blue);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-museum {
+    background: var(--amber);
+    box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Exam Pitfalls Card */
+  .tip-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tip-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #1e293b;
+  }
+  .tip-item strong {
+    color: #0f172a;
+  }
+  .pill-inline {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 0 5px;
+    border-radius: 4px;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-btn-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .lab-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .lab-btn:active { transform: scale(0.97); }
+  .lab-btn.btn-blue {
+    background: #f0f9ff;
+    border-color: #7dd3fc;
+    color: #0369a1;
+  }
+  .lab-btn.btn-amber {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #b45309;
+  }
+  .lab-btn.btn-green {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+  }
+  .lab-btn.btn-rose {
+    background: #fff1f2;
+    border-color: #fda4af;
+    color: #be123c;
+  }
+  .lab-status {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+  }
+  .lab-log {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.55;
+  }
+  .lab-log.log-warn {
+    background: #fff1f2;
+    border-color: #fda4af;
+    color: #881337;
+  }
+  .lab-log.log-ok {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #064e3b;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 操作系统 PV 专题 ⑤</span>
+    <h1>独木桥过桥 &amp; 博物馆参观（名校/真题）</h1>
+    <div class="subtitle">点一下走一小步 · 实时看信号量增减、阻塞队列与正在执行的 P/V 代码行</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 7 步</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-bridge" id="tabBridge" onclick="switchMode('bridge')">
+        ① 南北独木桥
+        <small>同向并发 · 异向互斥</small>
+      </button>
+      <button class="mode-tab" id="tabMuseum" onclick="switchMode('museum')">
+        ② 博物馆参观
+        <small>容量上限 · 窄门防死锁</small>
+      </button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态 SVG 动画舞台 -->
+    <div class="stage-wrap">
+      <svg id="stageSvg" viewBox="0 0 460 220" aria-label="PV 同步互斥动画示意图"></svg>
+    </div>
+
+    <!-- 实时信号量仪表盘 -->
+    <div class="sem-grid" id="semGrid"></div>
+
+    <!-- 实时高亮 PV 伪代码 -->
+    <div class="code-panel">
+      <div class="code-head">
+        <span>实时 PV 伪代码执行追踪</span>
+        <span class="code-tag" id="codeStatusTag">就绪</span>
+      </div>
+      <div class="code-cols" id="codeCols"></div>
+    </div>
+
+    <!-- 大白话分步讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle"></div>
+      <div class="explain-text" id="explainText"></div>
+    </div>
+
+    <!-- 核心大按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="nextStep()">👆 点一下进一步 →（第 1 / 7 步）</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="prevStep()">← 上一步</button>
+      <button class="sub-btn" id="resetBtn" onclick="resetStep()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 高频考点与整数心算口诀 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 必考心算口诀 &amp; 易错陷阱</span>
+    </div>
+    <div class="tip-list" id="tipList"></div>
+  </div>
+
+  <!-- 模块三：底部交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台（实测信号量阻塞）</span>
+      <span class="code-tag" id="labModeBadge">独木桥模式</span>
+    </div>
+    <div class="lab-box">
+      <div class="sem-grid" id="labSemGrid"></div>
+      <div class="lab-status" id="labVisualStatus"></div>
+      <div class="lab-btn-row" id="labBtnRow"></div>
+      <div class="lab-log" id="labLog">点击上方按钮，亲手触发 P() / V() 观察信号量与阻塞队列变化！</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== 数据定义：两种模式 ====================
+const BRIDGE_CODE = [
+  {
+    title: '北岸进程 North()',
+    lines: [
+      { id: 'n1', text: 'P(mutexN);' },
+      { id: 'n2', text: 'if (countN == 0) P(bridge);' },
+      { id: 'n3', text: 'countN++; V(mutexN);' },
+      { id: 'n4', text: '/* 从北向南过独木桥 */' },
+      { id: 'n5', text: 'P(mutexN); countN--;' },
+      { id: 'n6', text: 'if (countN == 0) V(bridge);' },
+      { id: 'n7', text: 'V(mutexN);' }
+    ]
+  },
+  {
+    title: '南岸进程 South()',
+    lines: [
+      { id: 's1', text: 'P(mutexS);' },
+      { id: 's2', text: 'if (countS == 0) P(bridge);' },
+      { id: 's3', text: 'countS++; V(mutexS);' },
+      { id: 's4', text: '/* 从南向北过独木桥 */' },
+      { id: 's5', text: 'P(mutexS); countS--;' },
+      { id: 's6', text: 'if (countS == 0) V(bridge);' },
+      { id: 's7', text: 'V(mutexS);' }
+    ]
+  }
+];
+
+const MUSEUM_CODE = [
+  {
+    title: '参观者进馆 Enter()',
+    lines: [
+      { id: 'e1', text: 'P(empty);  // 先抢馆内名额' },
+      { id: 'e2', text: 'P(door);   // 再抢窄门通行权' },
+      { id: 'e3', text: '/* 通过窄门，进入博物馆 */' },
+      { id: 'e4', text: 'V(door);   // 进门后立刻让开门' },
+      { id: 'e5', text: '/* 在博物馆内自由参观... */' }
+    ]
+  },
+  {
+    title: '参观者出馆 Leave()',
+    lines: [
+      { id: 'l1', text: 'P(door);   // 抢窄门通行权' },
+      { id: 'l2', text: '/* 通过窄门，离开博物馆 */' },
+      { id: 'l3', text: 'V(door);   // 出门后立刻让开门' },
+      { id: 'l4', text: 'V(empty);  // 释放1个馆内名额' }
+    ]
+  }
+];
+
+const MODES = {
+  bridge: {
+    analogy: '💡 一句话秒懂：同方向第一个人“占桥”，后面老乡直接“蹭桥”，最后一个人下桥“还桥”！',
+    code: BRIDGE_CODE,
+    tips: [
+      '<strong>1. 首位抢桥、末位还桥（读者-写者变体）</strong>：北岸第一个人发现 <span class="pill-inline">countN == 0</span> 时执行 <span class="pill-inline">P(bridge)</span>；第二个人看到 <span class="pill-inline">countN == 1</span> 直接跳过，实现同向并发！',
+      '<strong>2. 为什么还要 mutexN / mutexS？</strong>：防止两个北岸人同时读到 <span class="pill-inline">countN == 0</span> 都去执行 <span class="pill-inline">P(bridge)</span> 造成同向误阻塞。',
+      '<strong>3. 简单整数心算</strong>：桥上北向走 2 人、南岸等 1 人时：<span class="pill-inline">countN = 2</span>，<span class="pill-inline">bridge = -1</span>（0 表示被占用，-1 表示另有 1 人阻塞等待）。'
+    ],
+    steps: [
+      {
+        title: '初始状态：桥面空闲，两岸都有人等待过桥',
+        text: '桥的使用权 bridge = 1（空闲），北向在桥人数 countN = 0，南向在桥人数 countS = 0。北岸有 N1、N2 准备向南过桥，南岸有 S1 准备向北过桥。',
+        tag: '初始状态',
+        sems: [
+          { name: 'bridge', val: 1, hint: '空闲可占', state: 'ok' },
+          { name: 'countN', val: 0, hint: '桥上北向人', state: 'info' },
+          { name: 'countS', val: 0, hint: '桥上南向人', state: 'info' }
+        ],
+        hl: {},
+        svg: {
+          bridgeOwner: 'none',
+          northBank: ['N1', 'N2'],
+          onBridge: [],
+          southBank: ['S1'],
+          waitSouth: [],
+          doneSouth: [],
+          pulse: { x: 230, y: 112, color: '#0284c7', label: 'bridge = 1 空闲' },
+          flow: null
+        }
+      },
+      {
+        title: '北岸首位 N1 上桥：执行 P(bridge) 拿到桥权！',
+        text: 'N1 先 P(mutexN) 检查 countN == 0，确认自己是北向第 1 人！于是执行 P(bridge)：bridge 从 1 → 0。随后 countN 从 0 → 1，释放 mutexN，N1 顺利踏上独木桥。',
+        tag: 'N1 占桥成功',
+        sems: [
+          { name: 'bridge', val: 0, hint: '北向占用中', state: 'zero' },
+          { name: 'countN', val: 1, hint: 'N1 在桥上', state: 'info' },
+          { name: 'countS', val: 0, hint: '桥上南向人', state: 'info' }
+        ],
+        hl: { n2: 'run', n3: 'run' },
+        svg: {
+          bridgeOwner: 'north',
+          northBank: ['N2'],
+          onBridge: [{ id: 'N1', dir: 'N', x: 195 }],
+          southBank: ['S1'],
+          waitSouth: [],
+          doneSouth: [],
+          pulse: { x: 195, y: 112, color: '#0284c7', label: 'P(bridge): 1→0' },
+          flow: { x1: 95, y1: 112, x2: 185, y2: 112, color: '#0284c7' }
+        }
+      },
+      {
+        title: '北岸第 2 人 N2 紧跟上桥：跳过 P(bridge) 同向并发！',
+        text: 'N2 查 countN == 1（不等于 0），说明同向老乡已经占住桥了！直接跳过 P(bridge)，只做 countN++（1 → 2）。现在 N1 和 N2 同时在桥上向南行走！',
+        tag: '同向并发!',
+        sems: [
+          { name: 'bridge', val: 0, hint: '仍为北向占用', state: 'zero' },
+          { name: 'countN', val: 2, hint: 'N1,N2 同行', state: 'ok' },
+          { name: 'countS', val: 0, hint: '桥上南向人', state: 'info' }
+        ],
+        hl: { n3: 'wake', n4: 'run' },
+        svg: {
+          bridgeOwner: 'north',
+          northBank: [],
+          onBridge: [{ id: 'N1', dir: 'N', x: 265 }, { id: 'N2', dir: 'N', x: 185 }],
+          southBank: ['S1'],
+          waitSouth: [],
+          doneSouth: [],
+          pulse: { x: 185, y: 112, color: '#059669', label: '跳过 P(bridge)!' },
+          flow: { x1: 95, y1: 112, x2: 265, y2: 112, color: '#059669' }
+        }
+      },
+      {
+        title: '南岸 S1 强行想上桥：P(bridge) 变 -1 被阻塞！',
+        text: 'S1 看到 countS == 0，作为南向首位去执行 P(bridge)：bridge 从 0 → -1！信号量 < 0，S1 立刻被挡在南岸阻塞队列等待（异向互斥生效，绝不会迎面相撞）。',
+        tag: 'S1 阻塞等待',
+        sems: [
+          { name: 'bridge', val: -1, hint: '1人阻塞等待', state: 'neg' },
+          { name: 'countN', val: 2, hint: 'N1,N2 在桥上', state: 'info' },
+          { name: 'countS', val: 0, hint: 'S1 未上桥', state: 'zero' }
+        ],
+        hl: { s2: 'block' },
+        svg: {
+          bridgeOwner: 'north',
+          northBank: [],
+          onBridge: [{ id: 'N1', dir: 'N', x: 275 }, { id: 'N2', dir: 'N', x: 195 }],
+          southBank: [],
+          waitSouth: ['S1'],
+          doneSouth: [],
+          pulse: { x: 372, y: 148, color: '#e11d48', label: '阻塞! bridge=-1' },
+          flow: { x1: 372, y1: 148, x2: 332, y2: 120, color: '#e11d48' }
+        }
+      },
+      {
+        title: 'N1 先走完下桥：countN 减为 1，还不释放桥！',
+        text: 'N1 到达南岸，执行 countN--（2 → 1）。判断 countN == 0？为假（桥上还有 N2 没走完！），所以不执行 V(bridge)。bridge 保持 -1，S1 继续安心等。',
+        tag: '非末位不还桥',
+        sems: [
+          { name: 'bridge', val: -1, hint: 'S1 继续等', state: 'neg' },
+          { name: 'countN', val: 1, hint: '仅剩 N2', state: 'info' },
+          { name: 'countS', val: 0, hint: '桥上南向人', state: 'zero' }
+        ],
+        hl: { n5: 'run', n7: 'run' },
+        svg: {
+          bridgeOwner: 'north',
+          northBank: [],
+          onBridge: [{ id: 'N2', dir: 'N', x: 255 }],
+          southBank: [],
+          waitSouth: ['S1'],
+          doneSouth: ['N1'],
+          pulse: { x: 375, y: 74, color: '#d97706', label: 'countN=1≠0 不释放' },
+          flow: { x1: 275, y1: 112, x2: 365, y2: 78, color: '#d97706' }
+        }
+      },
+      {
+        title: '末位 N2 下桥：countN 归 0，V(bridge) 唤醒 S1！',
+        text: 'N2 走完下桥，countN--（1 → 0）！发现自己是最后一人，立刻执行 V(bridge)：bridge 从 -1 → 0，并把阻塞队列里的南岸 S1 唤醒！',
+        tag: 'V(bridge) 唤醒!',
+        sems: [
+          { name: 'bridge', val: 0, hint: '已移交 S1', state: 'ok' },
+          { name: 'countN', val: 0, hint: '北向清空', state: 'info' },
+          { name: 'countS', val: 0, hint: 'S1 刚被唤醒', state: 'info' }
+        ],
+        hl: { n5: 'run', n6: 'wake' },
+        svg: {
+          bridgeOwner: 'switching',
+          northBank: [],
+          onBridge: [],
+          southBank: [],
+          waitSouth: ['S1'],
+          doneSouth: ['N1', 'N2'],
+          pulse: { x: 372, y: 148, color: '#059669', label: 'V(bridge) 唤醒S1!' },
+          flow: { x1: 350, y1: 82, x2: 372, y2: 140, color: '#059669' }
+        }
+      },
+      {
+        title: '南岸 S1 顺利上桥：换方向通行成功！',
+        text: 'S1 从 P(bridge) 处继续往下执行，countS++（0 → 1），释放 mutexS，开始由南向北过桥！若此时南岸再有 S2 来，也能直接蹭桥同向并发。',
+        tag: '南向通行中',
+        sems: [
+          { name: 'bridge', val: 0, hint: '南向占用中', state: 'zero' },
+          { name: 'countN', val: 0, hint: '桥上北向人', state: 'info' },
+          { name: 'countS', val: 1, hint: 'S1 正在过桥', state: 'ok' }
+        ],
+        hl: { s3: 'wake', s4: 'run' },
+        svg: {
+          bridgeOwner: 'south',
+          northBank: [],
+          onBridge: [{ id: 'S1', dir: 'S', x: 230 }],
+          southBank: [],
+          waitSouth: [],
+          doneSouth: ['N1', 'N2'],
+          pulse: { x: 230, y: 112, color: '#d97706', label: 'S1 南→北过桥' },
+          flow: { x1: 355, y1: 112, x2: 245, y2: 112, color: '#d97706' }
+        }
+      }
+    ]
+  },
+
+  museum: {
+    analogy: '💡 一句话秒懂：进馆先领“空位票”再挤“窄门”；出馆过完“窄门”再把“空位票”还给门外！',
+    code: MUSEUM_CODE,
+    tips: [
+      '<strong>1. 408 真题经典陷阱（死锁！）</strong>：进馆必须<strong>先 P(empty) 再 P(door)</strong>！如果写反成先 P(door) 再 P(empty)，当馆满时门口游客占着窄门不放，里面的人想出馆却抢不到门 → <strong>直接死锁！</strong>',
+      '<strong>2. 两个信号量的物理含义</strong>：<span class="pill-inline">empty = 500</span>（动画简化为 3）控制馆内总容量（同步资源）；<span class="pill-inline">door = 1</span> 控制窄门一次仅 1 人通过（互斥资源）。',
+      '<strong>3. 出馆顺序</strong>：必须先 <span class="pill-inline">P(door)</span> 走出门、<span class="pill-inline">V(door)</span> 让开门，再 <span class="pill-inline">V(empty)</span> 释放名额（V 操作互换不会死锁，但先 V(door) 并发度更高）。'
+    ],
+    steps: [
+      {
+        title: '初始开馆：容量 3 人（真题 500 人），窄门空闲',
+        text: '设定 empty = 3（馆内最多 3 人，用简单整数代替真题 500），door = 1（出入口一次只允许 1 人通过）。馆内当前 0 人，游客 A、B、C、D 陆续到来。',
+        tag: '初始状态',
+        sems: [
+          { name: 'empty', val: 3, hint: '剩余空位 (满3)', state: 'ok' },
+          { name: 'door', val: 1, hint: '窄门空闲', state: 'ok' },
+          { name: '馆内人数', val: 0, hint: '0 / 3 人', state: 'info' }
+        ],
+        hl: {},
+        svg: {
+          outside: ['A', 'B', 'C', 'D'],
+          inDoor: null,
+          inside: [],
+          exited: [],
+          doorBusy: false,
+          blocked: null,
+          pulse: { x: 200, y: 110, color: '#d97706', label: 'empty=3, door=1' },
+          flow: null
+        }
+      },
+      {
+        title: '游客 A 进馆：P(empty) 领票 → P(door) 过门 → V(door)',
+        text: 'A 先执行 P(empty)：empty 从 3 → 2（拿到入馆名额）；再 P(door)：door 1 → 0（占用窄门通过）；进馆后立刻 V(door)：door 0 → 1（把门让出来）。',
+        tag: 'A 顺利入馆',
+        sems: [
+          { name: 'empty', val: 2, hint: '剩 2 个空位', state: 'ok' },
+          { name: 'door', val: 1, hint: '进完已释放门', state: 'ok' },
+          { name: '馆内人数', val: 1, hint: '1 / 3 人', state: 'info' }
+        ],
+        hl: { e1: 'run', e2: 'run', e4: 'wake' },
+        svg: {
+          outside: ['B', 'C', 'D'],
+          inDoor: null,
+          inside: ['A'],
+          exited: [],
+          doorBusy: false,
+          blocked: null,
+          pulse: { x: 295, y: 92, color: '#059669', label: 'A 进馆! empty=2' },
+          flow: { x1: 115, y1: 110, x2: 280, y2: 96, color: '#059669' }
+        }
+      },
+      {
+        title: '游客 B、C 依次进馆：馆内 3 / 3 满员！',
+        text: 'B 和 C 依次执行 P(empty) → P(door) → 进馆 → V(door)。现在 empty 减到 0（满员），door 仍是 1（窄门畅通），馆内 A、B、C 共 3 人参观。',
+        tag: '馆内已满 (3/3)',
+        sems: [
+          { name: 'empty', val: 0, hint: '已满无空位', state: 'zero' },
+          { name: 'door', val: 1, hint: '窄门畅通', state: 'ok' },
+          { name: '馆内人数', val: 3, hint: '3 / 3 满员', state: 'zero' }
+        ],
+        hl: { e1: 'run', e5: 'run' },
+        svg: {
+          outside: ['D'],
+          inDoor: null,
+          inside: ['A', 'B', 'C'],
+          exited: [],
+          doorBusy: false,
+          blocked: null,
+          pulse: { x: 325, y: 112, color: '#d97706', label: '馆满! empty=0' },
+          flow: null
+        }
+      },
+      {
+        title: '游客 D 想进馆：P(empty) 变 -1 阻塞在门外！',
+        text: 'D 执行 P(empty)：empty 从 0 → -1，D 立刻在门外排队阻塞！注意：此时 D 还没碰到 P(door)，所以 door = 1 依然空闲，绝没有堵住门口！',
+        tag: 'D 阻塞 (门未堵)',
+        sems: [
+          { name: 'empty', val: -1, hint: 'D 在门外等位', state: 'neg' },
+          { name: 'door', val: 1, hint: '关键: 门没堵!', state: 'ok' },
+          { name: '馆内人数', val: 3, hint: '3 / 3 满员', state: 'zero' }
+        ],
+        hl: { e1: 'block' },
+        svg: {
+          outside: [],
+          inDoor: null,
+          inside: ['A', 'B', 'C'],
+          exited: [],
+          doorBusy: false,
+          blocked: 'D',
+          pulse: { x: 96, y: 152, color: '#e11d48', label: '阻塞! empty=-1' },
+          flow: { x1: 112, y1: 148, x2: 175, y2: 115, color: '#e11d48' }
+        }
+      },
+      {
+        title: '游客 A 参观完毕出馆：P(door) 顺利通过窄门！',
+        text: '正因为 D 没堵门（door = 1），A 可以顺利执行 P(door)（1 → 0）走出窄门，出馆后立刻 V(door)（0 → 1）。如果当初进馆顺序写反，这里就会死锁！',
+        tag: 'A 正在过窄门',
+        sems: [
+          { name: 'empty', val: -1, hint: '尚未 V(empty)', state: 'neg' },
+          { name: 'door', val: 0, hint: 'A 正过窄门', state: 'zero' },
+          { name: '馆内人数', val: 2, hint: 'A 正在离开', state: 'info' }
+        ],
+        hl: { l1: 'run', l2: 'run' },
+        svg: {
+          outside: [],
+          inDoor: 'A←',
+          inside: ['B', 'C'],
+          exited: [],
+          doorBusy: true,
+          blocked: 'D',
+          pulse: { x: 200, y: 110, color: '#0284c7', label: 'P(door): A出门' },
+          flow: { x1: 280, y1: 110, x2: 195, y2: 110, color: '#0284c7' }
+        }
+      },
+      {
+        title: '游客 A 出馆后 V(door) + V(empty)：唤醒门外 D！',
+        text: 'A 走出门后先 V(door)（0 → 1），再执行 V(empty)：empty 从 -1 → 0，系统立刻唤醒阻塞在 empty 队列中的游客 D！',
+        tag: 'V(empty) 唤醒 D',
+        sems: [
+          { name: 'empty', val: 0, hint: '名额转给 D', state: 'ok' },
+          { name: 'door', val: 1, hint: '窄门已空闲', state: 'ok' },
+          { name: '馆内人数', val: 2, hint: '2 / 3 人', state: 'info' }
+        ],
+        hl: { l3: 'wake', l4: 'wake' },
+        svg: {
+          outside: [],
+          inDoor: null,
+          inside: ['B', 'C'],
+          exited: ['A'],
+          doorBusy: false,
+          blocked: 'D',
+          pulse: { x: 96, y: 152, color: '#059669', label: 'V(empty) 唤醒D!' },
+          flow: { x1: 165, y1: 72, x2: 105, y2: 142, color: '#059669' }
+        }
+      },
+      {
+        title: '游客 D 被唤醒入馆：P(door) → 进馆 → V(door)！',
+        text: 'D 获得空位后，执行 P(door) 通过窄门进入博物馆，最后 V(door) 释放窄门。馆内恢复 3 / 3 满员，整个过程严丝合缝、零死锁！',
+        tag: 'D 成功入馆',
+        sems: [
+          { name: 'empty', val: 0, hint: '3 / 3 满员', state: 'zero' },
+          { name: 'door', val: 1, hint: '窄门空闲', state: 'ok' },
+          { name: '馆内人数', val: 3, hint: 'B, C, D 在馆', state: 'ok' }
+        ],
+        hl: { e2: 'run', e3: 'wake', e4: 'wake' },
+        svg: {
+          outside: [],
+          inDoor: null,
+          inside: ['B', 'C', 'D'],
+          exited: ['A'],
+          doorBusy: false,
+          blocked: null,
+          pulse: { x: 350, y: 128, color: '#059669', label: 'D 入馆成功!' },
+          flow: { x1: 115, y1: 110, x2: 330, y2: 125, color: '#059669' }
+        }
+      }
+    ]
+  }
+};
+
+// ==================== 状态变量 ====================
+let currentMode = 'bridge';
+let currentStep = 0;
+
+// 沙盒状态
+let labBridge = {
+  bridge: 1,
+  countN: 0,
+  countS: 0,
+  waitN: 0,
+  waitS: 0,
+  owner: 'none', // 'none' | 'N' | 'S'
+  log: '点击下方按钮：试试连续点两次“北岸来人”（同向并发），再点“南岸来人”（异向阻塞）！',
+  logType: ''
+};
+
+let labMuseum = {
+  maxCap: 3,
+  empty: 3,
+  door: 1,
+  inside: 0,
+  waitIn: 0,
+  deadlock: false,
+  log: '馆内上限 3 人（代表真题 500 人）。试试连点 4 次“游客进馆”，观察第 4 人如何阻塞而不堵门！',
+  logType: ''
+};
+
+// ==================== SVG 渲染 ====================
+function renderBridgeSvg(d) {
+  const bridgeFill =
+    d.bridgeOwner === 'north' ? '#e0f2fe' :
+    d.bridgeOwner === 'south' ? '#fef3c7' :
+    d.bridgeOwner === 'switching' ? '#d1fae5' : '#f8fafc';
+  const bridgeStroke =
+    d.bridgeOwner === 'north' ? '#0284c7' :
+    d.bridgeOwner === 'south' ? '#d97706' :
+    d.bridgeOwner === 'switching' ? '#059669' : '#94a3b8';
+
+  let html = `
+    <defs>
+      <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+      </marker>
+      <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+      </marker>
+      <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+      </marker>
+      <marker id="arrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+      </marker>
+    </defs>
+
+    <!-- 河水背景 -->
+    <rect x="122" y="18" width="216" height="184" rx="12" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1"/>
+    <text x="230" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">河道（仅此一座独木桥）</text>
+
+    <!-- 北岸 -->
+    <rect x="10" y="18" width="106" height="184" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="63" y="38" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1">北岸 (North)</text>
+    <text x="63" y="54" text-anchor="middle" font-size="10.5" fill="#64748b">往右过桥 →</text>
+
+    <!-- 南岸 -->
+    <rect x="344" y="18" width="106" height="184" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="397" y="38" text-anchor="middle" font-size="12" font-weight="800" fill="#b45309">南岸 (South)</text>
+    <text x="397" y="54" text-anchor="middle" font-size="10.5" fill="#64748b">← 往左过桥</text>
+
+    <!-- 独木桥主体 -->
+    <rect x="116" y="88" width="228" height="48" rx="8" fill="${bridgeFill}" stroke="${bridgeStroke}" stroke-width="2.5"/>
+    <text x="230" y="156" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">
+      ${d.bridgeOwner === 'north' ? '独木桥：北→南 同向并发中' :
+        d.bridgeOwner === 'south' ? '独木桥：南→北 通行中' :
+        d.bridgeOwner === 'switching' ? '独木桥：桥空！正在移交使用权' : '独木桥：空闲 (bridge = 1)'}
+    </text>
+  `;
+
+  // 动态虚线流
+  if (d.flow) {
+    const mk = d.flow.color === '#059669' ? 'arrGreen' : d.flow.color === '#e11d48' ? 'arrRose' : d.flow.color === '#d97706' ? 'arrAmber' : 'arrBlue';
+    html += `<line x1="${d.flow.x1}" y1="${d.flow.y1}" x2="${d.flow.x2}" y2="${d.flow.y2}" stroke="${d.flow.color}" stroke-width="2.5" class="wire-flow" marker-end="url(#${mk})"/>`;
+  }
+
+  // 北岸等待的人
+  d.northBank.forEach((p, idx) => {
+    const cy = 92 + idx * 38;
+    html += `
+      <circle cx="63" cy="${cy}" r="15" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+      <text x="63" y="${cy + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0369a1">${p}</text>
+    `;
+  });
+
+  // 桥上的人
+  d.onBridge.forEach(p => {
+    const isN = p.dir === 'N';
+    const fill = isN ? '#0284c7' : '#d97706';
+    html += `
+      <circle cx="${p.x}" cy="112" r="16" fill="${fill}" stroke="#ffffff" stroke-width="2"/>
+      <text x="${p.x}" y="116" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">${p.id}</text>
+    `;
+  });
+
+  // 南岸准备的人
+  d.southBank.forEach((p, idx) => {
+    const cy = 112 + idx * 36;
+    html += `
+      <circle cx="397" cy="${cy}" r="15" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+      <text x="397" y="${cy + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">${p}</text>
+    `;
+  });
+
+  // 南岸已过桥到达的北岸人
+  d.doneSouth.forEach((p, idx) => {
+    const cx = 374 + idx * 38;
+    html += `
+      <circle cx="${cx}" cy="76" r="13" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>
+      <text x="${cx}" y="80" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065f46">${p}</text>
+    `;
+  });
+
+  // 南岸阻塞队列
+  if (d.waitSouth.length > 0) {
+    html += `
+      <rect x="352" y="128" width="90" height="58" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="397" y="143" text-anchor="middle" font-size="10.5" font-weight="800" fill="#be123c">阻塞等待队列</text>
+    `;
+    d.waitSouth.forEach((p, idx) => {
+      html += `
+        <circle cx="${380 + idx * 32}" cy="166" r="14" fill="#ffe4e6" stroke="#e11d48" stroke-width="2"/>
+        <text x="${380 + idx * 32}" y="170" text-anchor="middle" font-size="11" font-weight="800" fill="#9f1239">${p}</text>
+      `;
+    });
+  }
+
+  // 脉冲光点与标签
+  if (d.pulse) {
+    const px = d.pulse.x;
+    const py = d.pulse.y;
+    const labelY = py > 130 ? 204 : 196;
+    html += `
+      <circle cx="${px}" cy="${py}" r="8" fill="${d.pulse.color}" opacity="0.28" class="dot-halo"/>
+      <circle cx="${px}" cy="${py}" r="4.5" fill="${d.pulse.color}" stroke="#ffffff" stroke-width="1.5"/>
+      <rect x="${Math.max(125, Math.min(230, px - 68))}" y="${labelY - 15}" width="136" height="22" rx="11" fill="${d.pulse.color}"/>
+      <text x="${Math.max(193, Math.min(298, px))}" y="${labelY}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${d.pulse.label}</text>
+    `;
+  }
+
+  return html;
+}
+
+function renderMuseumSvg(d) {
+  const doorFill = d.doorBusy ? '#fef3c7' : '#ecfdf5';
+  const doorStroke = d.doorBusy ? '#d97706' : '#059669';
+
+  let html = `
+    <defs>
+      <marker id="mArrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+      </marker>
+      <marker id="mArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+      </marker>
+      <marker id="mArrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+      </marker>
+    </defs>
+
+    <!-- 馆外区域 -->
+    <rect x="10" y="16" width="142" height="188" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="81" y="36" text-anchor="middle" font-size="12" font-weight="800" fill="#334155">博物馆门外</text>
+
+    <!-- 窄门 (出入口) -->
+    <rect x="164" y="68" width="72" height="84" rx="10" fill="${doorFill}" stroke="${doorStroke}" stroke-width="2.5"/>
+    <text x="200" y="88" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">单人窄门</text>
+    <text x="200" y="142" text-anchor="middle" font-size="10.5" font-weight="700" fill="${doorStroke}">door=${d.doorBusy ? 0 : 1}</text>
+
+    <!-- 博物馆内部 -->
+    <rect x="248" y="16" width="202" height="188" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="2"/>
+    <text x="349" y="36" text-anchor="middle" font-size="12" font-weight="800" fill="#b45309">博物馆内（容量上限 3 人）</text>
+    <text x="349" y="53" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">（对应 408 真题 500 人）</text>
+  `;
+
+  // 3个空位槽
+  const slotPos = [
+    { x: 295, y: 98 },
+    { x: 350, y: 98 },
+    { x: 405, y: 98 }
+  ];
+  slotPos.forEach((pos, idx) => {
+    const person = d.inside[idx];
+    html += `<rect x="${pos.x - 22}" y="${pos.y - 22}" width="44" height="44" rx="10" fill="#ffffff" stroke="${person ? '#d97706' : '#cbd5e1'}" stroke-width="1.8" stroke-dasharray="${person ? 'none' : '4 3'}"/>`;
+    if (person) {
+      html += `
+        <circle cx="${pos.x}" cy="${pos.y}" r="15" fill="#d97706"/>
+        <text x="${pos.x}" y="${pos.y + 4}" text-anchor="middle" font-size="12" font-weight="800" fill="#ffffff">${person}</text>
+      `;
+    } else {
+      html += `<text x="${pos.x}" y="${pos.y + 4}" text-anchor="middle" font-size="10.5" fill="#94a3b8">空位</text>`;
+    }
+  });
+
+  // 流向箭头
+  if (d.flow) {
+    const mk = d.flow.color === '#059669' ? 'mArrGreen' : d.flow.color === '#e11d48' ? 'mArrRose' : 'mArrBlue';
+    html += `<line x1="${d.flow.x1}" y1="${d.flow.y1}" x2="${d.flow.x2}" y2="${d.flow.y2}" stroke="${d.flow.color}" stroke-width="2.5" class="wire-flow" marker-end="url(#${mk})"/>`;
+  }
+
+  // 门外排队人
+  d.outside.forEach((p, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const cx = 52 + col * 54;
+    const cy = 76 + row * 42;
+    html += `
+      <circle cx="${cx}" cy="${cy}" r="15" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0369a1">${p}</text>
+    `;
+  });
+
+  // 已离馆游客
+  d.exited.forEach((p, idx) => {
+    const cx = 52 + idx * 42;
+    html += `
+      <circle cx="${cx}" cy="70" r="14" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>
+      <text x="${cx}" y="74" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">${p}出</text>
+    `;
+  });
+
+  // 窄门中正在通行的人
+  if (d.inDoor) {
+    html += `
+      <circle cx="200" cy="112" r="15" fill="#0284c7"/>
+      <text x="200" y="116" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${d.inDoor}</text>
+    `;
+  }
+
+  // 阻塞等待 empty 的人
+  if (d.blocked) {
+    html += `
+      <rect x="22" y="122" width="118" height="68" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <text x="81" y="138" text-anchor="middle" font-size="10.5" font-weight="800" fill="#be123c">empty 阻塞队列</text>
+      <circle cx="81" cy="166" r="15" fill="#ffe4e6" stroke="#e11d48" stroke-width="2"/>
+      <text x="81" y="170" text-anchor="middle" font-size="12" font-weight="800" fill="#9f1239">${d.blocked}</text>
+    `;
+  }
+
+  // 脉冲光点
+  if (d.pulse) {
+    const px = d.pulse.x;
+    const py = d.pulse.y;
+    html += `
+      <circle cx="${px}" cy="${py}" r="8" fill="${d.pulse.color}" opacity="0.28" class="dot-halo"/>
+      <circle cx="${px}" cy="${py}" r="4.5" fill="${d.pulse.color}" stroke="#ffffff" stroke-width="1.5"/>
+      <rect x="268" y="160" width="162" height="24" rx="12" fill="${d.pulse.color}"/>
+      <text x="349" y="176" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${d.pulse.label}</text>
+    `;
+  }
+
+  return html;
+}
+
+// ==================== 主界面渲染 ====================
+function renderAll() {
+  const m = MODES[currentMode];
+  const step = m.steps[currentStep];
+  const total = m.steps.length;
+
+  // Tabs
+  document.getElementById('tabBridge').className = 'mode-tab' + (currentMode === 'bridge' ? ' active-bridge' : '');
+  document.getElementById('tabMuseum').className = 'mode-tab' + (currentMode === 'museum' ? ' active-museum' : '');
+
+  // Step pill
+  const pill = document.getElementById('stepPill');
+  pill.textContent = `第 ${currentStep + 1} / ${total} 步`;
+  pill.className = 'step-pill' + (currentMode === 'museum' ? ' theme-museum' : '');
+
+  // Analogy
+  document.getElementById('analogyBar').textContent = m.analogy;
+
+  // Progress bar
+  const progRow = document.getElementById('progRow');
+  progRow.innerHTML = m.steps.map((_, i) => {
+    let cls = 'prog-seg';
+    if (i < currentStep) cls += ' done';
+    else if (i === currentStep) cls += (currentMode === 'bridge' ? ' now-bridge' : ' now-museum');
+    return `<div class="${cls}" onclick="goToStep(${i})"></div>`;
+  }).join('');
+
+  // SVG
+  const svgEl = document.getElementById('stageSvg');
+  svgEl.innerHTML = currentMode === 'bridge' ? renderBridgeSvg(step.svg) : renderMuseumSvg(step.svg);
+
+  // Semaphore Gauges
+  const semGrid = document.getElementById('semGrid');
+  semGrid.className = 'sem-grid';
+  semGrid.innerHTML = step.sems.map(s => `
+    <div class="sem-card state-${s.state}">
+      <div class="sem-name">${s.name}</div>
+      <div class="sem-val">${s.val}</div>
+      <div class="sem-hint">${s.hint}</div>
+    </div>
+  `).join('');
+
+  // Live PV Code Highlight
+  document.getElementById('codeStatusTag').textContent = step.tag;
+  const codeCols = document.getElementById('codeCols');
+  codeCols.innerHTML = m.code.map(block => `
+    <div class="code-box">
+      <div class="code-box-title">${block.title}</div>
+      ${block.lines.map(ln => {
+        const hlType = step.hl[ln.id];
+        const hlCls = hlType ? ` hl-${hlType}` : '';
+        return `<div class="code-line${hlCls}">${ln.text}</div>`;
+      }).join('')}
+    </div>
+  `).join('');
+
+  // Explain Box
+  const exBox = document.getElementById('explainBox');
+  exBox.className = 'explain-box' + (currentMode === 'museum' ? ' theme-museum' : '');
+  document.getElementById('explainTitle').textContent = step.title;
+  document.getElementById('explainText').textContent = step.text;
+
+  // Buttons
+  const nextBtn = document.getElementById('bigNextBtn');
+  nextBtn.className = 'big-next-btn' + (currentMode === 'museum' ? ' theme-museum' : '');
+  if (currentStep < total - 1) {
+    nextBtn.disabled = false;
+    nextBtn.textContent = `👆 点一下进一步 →（第 ${currentStep + 2} / ${total} 步）`;
+  } else {
+    nextBtn.disabled = false;
+    nextBtn.textContent = '🎉 本轮演示完成！点我从头再来 ↺';
+  }
+  document.getElementById('prevBtn').disabled = currentStep === 0;
+
+  // Tips
+  document.getElementById('tipList').innerHTML = m.tips.map(t => `<div class="tip-item">${t}</div>`).join('');
+
+  // Sync Sandbox
+  renderLab();
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  currentStep = 0;
+  renderAll();
+}
+
+function nextStep() {
+  const total = MODES[currentMode].steps.length;
+  if (currentStep < total - 1) {
+    currentStep++;
+  } else {
+    currentStep = 0;
+  }
+  renderAll();
+}
+
+function prevStep() {
+  if (currentStep > 0) {
+    currentStep--;
+    renderAll();
+  }
+}
+
+function resetStep() {
+  currentStep = 0;
+  renderAll();
+}
+
+function goToStep(idx) {
+  currentStep = idx;
+  renderAll();
+}
+
+// ==================== 底部交互实验台 ====================
+function renderLab() {
+  const badge = document.getElementById('labModeBadge');
+  const semGrid = document.getElementById('labSemGrid');
+  const visual = document.getElementById('labVisualStatus');
+  const btnRow = document.getElementById('labBtnRow');
+  const logEl = document.getElementById('labLog');
+
+  if (currentMode === 'bridge') {
+    badge.textContent = '独木桥实验台';
+    const b = labBridge;
+    const bState = b.bridge > 0 ? 'ok' : b.bridge === 0 ? 'zero' : 'neg';
+    semGrid.className = 'sem-grid';
+    semGrid.innerHTML = `
+      <div class="sem-card state-${bState}">
+        <div class="sem-name">bridge</div>
+        <div class="sem-val">${b.bridge}</div>
+        <div class="sem-hint">${b.bridge > 0 ? '桥空闲' : b.bridge === 0 ? '已占用' : `${-b.bridge}人阻塞`}</div>
+      </div>
+      <div class="sem-card state-info">
+        <div class="sem-name">countN</div>
+        <div class="sem-val">${b.countN}</div>
+        <div class="sem-hint">桥上北向人</div>
+      </div>
+      <div class="sem-card state-info">
+        <div class="sem-name">countS</div>
+        <div class="sem-val">${b.countS}</div>
+        <div class="sem-hint">桥上南向人</div>
+      </div>
+    `;
+    const dirDesc = b.owner === 'N' ? `🟦 北→南通行中（桥上 ${b.countN} 人）` :
+                    b.owner === 'S' ? `🟧 南→北通行中（桥上 ${b.countS} 人）` : '⬜ 桥面空闲';
+    visual.innerHTML = `<strong>当前桥况：</strong>${dirDesc} ｜ 北岸阻塞 <strong>${b.waitN}</strong> 人 ｜ 南岸阻塞 <strong>${b.waitS}</strong> 人`;
+    btnRow.innerHTML = `
+      <button class="lab-btn btn-blue" onclick="labBridgeAct('north')">🚶 北岸来人</button>
+      <button class="lab-btn btn-amber" onclick="labBridgeAct('south')">🚶 南岸来人</button>
+      <button class="lab-btn btn-green" onclick="labBridgeAct('leave')">✅ 桥上走完 1 人</button>
+      <button class="lab-btn" onclick="labBridgeAct('reset')">↺ 重置桥面</button>
+    `;
+    logEl.className = 'lab-log' + (b.logType ? ` log-${b.logType}` : '');
+    logEl.textContent = b.log;
+  } else {
+    badge.textContent = '博物馆实验台';
+    const m = labMuseum;
+    const eState = m.empty > 0 ? 'ok' : m.empty === 0 ? 'zero' : 'neg';
+    const dState = m.door > 0 ? 'ok' : m.door === 0 ? 'zero' : 'neg';
+    semGrid.className = 'sem-grid';
+    semGrid.innerHTML = `
+      <div class="sem-card state-${eState}">
+        <div class="sem-name">empty</div>
+        <div class="sem-val">${m.empty}</div>
+        <div class="sem-hint">${m.empty > 0 ? '剩余名额' : m.empty === 0 ? '馆内满员' : `${-m.empty}人等位`}</div>
+      </div>
+      <div class="sem-card state-${dState}">
+        <div class="sem-name">door</div>
+        <div class="sem-val">${m.door}</div>
+        <div class="sem-hint">${m.door > 0 ? '窄门空闲' : '窄门被占/死锁'}</div>
+      </div>
+      <div class="sem-card state-info">
+        <div class="sem-name">馆内人数</div>
+        <div class="sem-val">${m.inside}/${m.maxCap}</div>
+        <div class="sem-hint">门外等位 ${m.waitIn} 人</div>
+      </div>
+    `;
+    visual.innerHTML = m.deadlock
+      ? '💥 <strong>已触发经典死锁！</strong>馆内 3/3 满员，门外游客先 P(door) 把门堵死，又在 P(empty) 处阻塞，里面的人无法出馆！'
+      : `<strong>当前场馆：</strong>馆内 ${m.inside} / ${m.maxCap} 人 ｜ 门外阻塞等位 <strong>${m.waitIn}</strong> 人 ｜ 窄门${m.door > 0 ? '畅通' : '占用'}`;
+    btnRow.innerHTML = `
+      <button class="lab-btn btn-amber" onclick="labMuseumAct('enter')">🎟️ 游客进馆</button>
+      <button class="lab-btn btn-green" onclick="labMuseumAct('leave')">🚪 游客出馆</button>
+      <button class="lab-btn btn-rose" onclick="labMuseumAct('deadlock')">💥 演示写反死锁</button>
+      <button class="lab-btn" onclick="labMuseumAct('reset')">↺ 重置场馆</button>
+    `;
+    logEl.className = 'lab-log' + (m.logType ? ` log-${m.logType}` : '');
+    logEl.textContent = m.log;
+  }
+}
+
+function labBridgeAct(act) {
+  const b = labBridge;
+  if (act === 'reset') {
+    labBridge = {
+      bridge: 1, countN: 0, countS: 0, waitN: 0, waitS: 0, owner: 'none',
+      log: '已重置桥面：bridge = 1，countN = 0，countS = 0。', logType: ''
+    };
+    renderLab();
+    return;
+  }
+
+  if (act === 'north') {
+    if (b.owner === 'none') {
+      b.bridge--;
+      b.countN++;
+      b.owner = 'N';
+      b.log = '北岸首位上桥：countN==0 → 执行 P(bridge)（1→0），countN 变 1，成功占桥！';
+      b.logType = 'ok';
+    } else if (b.owner === 'N') {
+      b.countN++;
+      b.log = `北岸同向并发！countN=${b.countN - 1}≠0，直接跳过 P(bridge)，countN 变 ${b.countN}，与老乡一起过桥！`;
+      b.logType = 'ok';
+    } else {
+      b.bridge--;
+      b.waitN++;
+      b.log = `异向互斥阻塞！桥被南向占用，北岸来人执行 P(bridge) 后 bridge=${b.bridge} < 0，进入北岸阻塞队列！`;
+      b.logType = 'warn';
+    }
+  } else if (act === 'south') {
+    if (b.owner === 'none') {
+      b.bridge--;
+      b.countS++;
+      b.owner = 'S';
+      b.log = '南岸首位上桥：countS==0 → 执行 P(bridge)（1→0），countS 变 1，成功占桥！';
+      b.logType = 'ok';
+    } else if (b.owner === 'S') {
+      b.countS++;
+      b.log = `南岸同向并发！countS=${b.countS - 1}≠0，直接跳过 P(bridge)，countS 变 ${b.countS}，与老乡一起过桥！`;
+      b.logType = 'ok';
+    } else {
+      b.bridge--;
+      b.waitS++;
+      b.log = `异向互斥阻塞！桥被北向占用，南岸来人执行 P(bridge) 后 bridge=${b.bridge} < 0，进入南岸阻塞队列！`;
+      b.logType = 'warn';
+    }
+  } else if (act === 'leave') {
+    if (b.owner === 'none') {
+      b.log = '桥上现在没有人哦，请先点击“北岸来人”或“南岸来人”。';
+      b.logType = '';
+    } else if (b.owner === 'N') {
+      b.countN--;
+      if (b.countN > 0) {
+        b.log = `北向 1 人下桥，但桥上还有 ${b.countN} 人（countN≠0），暂不执行 V(bridge)。`;
+        b.logType = '';
+      } else {
+        b.bridge++;
+        if (b.waitS > 0) {
+          b.waitS--;
+          b.countS = 1;
+          b.owner = 'S';
+          b.log = `北向末位下桥！执行 V(bridge)（bridge→${b.bridge}），成功唤醒南岸阻塞的 1 人上桥！`;
+          b.logType = 'ok';
+        } else {
+          b.owner = 'none';
+          b.log = '北向末位下桥！执行 V(bridge)（0→1），独木桥恢复空闲！';
+          b.logType = 'ok';
+        }
+      }
+    } else if (b.owner === 'S') {
+      b.countS--;
+      if (b.countS > 0) {
+        b.log = `南向 1 人下桥，但桥上还有 ${b.countS} 人（countS≠0），暂不执行 V(bridge)。`;
+        b.logType = '';
+      } else {
+        b.bridge++;
+        if (b.waitN > 0) {
+          b.waitN--;
+          b.countN = 1;
+          b.owner = 'N';
+          b.log = `南向末位下桥！执行 V(bridge)（bridge→${b.bridge}），成功唤醒北岸阻塞的 1 人上桥！`;
+          b.logType = 'ok';
+        } else {
+          b.owner = 'none';
+          b.log = '南向末位下桥！执行 V(bridge)（0→1），独木桥恢复空闲！';
+          b.logType = 'ok';
+        }
+      }
+    }
+  }
+  renderLab();
+}
+
+function labMuseumAct(act) {
+  const m = labMuseum;
+  if (act === 'reset') {
+    labMuseum = {
+      maxCap: 3, empty: 3, door: 1, inside: 0, waitIn: 0, deadlock: false,
+      log: '已重置博物馆：empty = 3，door = 1，馆内 0 人。', logType: ''
+    };
+    renderLab();
+    return;
+  }
+
+  if (act === 'deadlock') {
+    m.inside = 3;
+    m.empty = -1;
+    m.door = 0;
+    m.waitIn = 1;
+    m.deadlock = true;
+    m.log = '💥 写反演示：馆满(3/3)时新游客先 P(door) 占住窄门(door=0)，再 P(empty) 被阻塞(empty=-1)！馆内游客想出馆执行 P(door) 也会阻塞 → 永久死锁！请点“重置场馆”。';
+    m.logType = 'warn';
+    renderLab();
+    return;
+  }
+
+  if (m.deadlock) {
+    m.log = '💥 当前处于死锁状态，进出都被永久卡死！请先点“↺ 重置场馆”。';
+    m.logType = 'warn';
+    renderLab();
+    return;
+  }
+
+  if (act === 'enter') {
+    if (m.empty > 0) {
+      m.empty--;
+      m.inside++;
+      m.log = `游客进馆成功！执行 P(empty)（empty→${m.empty}）→ P(door) → 进馆 → V(door)，馆内现有 ${m.inside}/${m.maxCap} 人。`;
+      m.logType = 'ok';
+    } else {
+      m.empty--;
+      m.waitIn++;
+      m.log = `馆内已满！新游客执行 P(empty) 后 empty=${m.empty} < 0，阻塞在门外（注意 door=1 没被堵住，馆内人仍可正常出馆）。`;
+      m.logType = 'warn';
+    }
+  } else if (act === 'leave') {
+    if (m.inside === 0) {
+      m.log = '馆内现在是空的（0 人），没人可以出馆哦！';
+      m.logType = '';
+    } else {
+      m.inside--;
+      m.empty++;
+      if (m.waitIn > 0) {
+        m.waitIn--;
+        m.inside++;
+        m.log = `1 名游客通过窄门出馆并 V(empty)（empty→${m.empty}），立刻唤醒门外 1 名等待游客进馆！馆内维持 ${m.inside}/${m.maxCap} 人。`;
+        m.logType = 'ok';
+      } else {
+        m.log = `1 名游客执行 P(door) → 出馆 → V(door) → V(empty)（empty→${m.empty}），馆内剩 ${m.inside}/${m.maxCap} 人。`;
+        m.logType = 'ok';
+      }
+    }
+  }
+  renderLab();
+}
+
+// 初始化
+renderAll();
+</script>
+</body>
+</html>

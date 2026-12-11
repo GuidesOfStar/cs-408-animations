@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 PV专题⑥：真题前驱图（DAG）与多车间流水线组装动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--purple);
+    background: var(--purple-soft);
+    border: 1px solid #ddd6fe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--purple);
+    background: var(--purple-soft);
+    border: 1px solid #ddd6fe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .step-pill.theme-factory {
+    color: var(--blue);
+    background: var(--blue-soft);
+    border-color: #bae6fd;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.88;
+  }
+  .mode-tab.active-dag {
+    background: #f5f3ff;
+    border-color: var(--purple);
+    color: #6d28d9;
+  }
+  .mode-tab.active-factory {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+
+  /* Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-dag { background: var(--purple); }
+  .prog-seg.now-factory { background: var(--blue); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.75s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 13; opacity: 0.18; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+
+  /* Semaphore Badges */
+  .sem-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .sem-grid.cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .sem-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 4px;
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+  .sem-card.state-ok {
+    border-color: #6ee7b7;
+    background: #ecfdf5;
+  }
+  .sem-card.state-zero {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+  }
+  .sem-card.state-neg {
+    border-color: #fda4af;
+    background: #fff1f2;
+  }
+  .sem-card.state-info {
+    border-color: #bae6fd;
+    background: #f0f9ff;
+  }
+  .sem-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .sem-val {
+    font-size: 19px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: #0f172a;
+    margin: 2px 0;
+  }
+  .sem-card.state-ok .sem-val { color: #047857; }
+  .sem-card.state-zero .sem-val { color: #475569; }
+  .sem-card.state-neg .sem-val { color: #be123c; }
+  .sem-card.state-info .sem-val { color: #0369a1; }
+  .sem-hint {
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  /* Live PV Code Panel */
+  .code-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .code-head {
+    font-size: 12px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .code-cols {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .code-cols.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  @media (max-width: 440px) {
+    .code-cols, .code-cols.cols-3 {
+      grid-template-columns: 1fr;
+    }
+  }
+  .code-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #334155;
+  }
+  .code-box-title {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 3px;
+    padding-bottom: 2px;
+    border-bottom: 1px dashed #cbd5e1;
+  }
+  .code-line {
+    padding: 1px 5px;
+    border-radius: 4px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .code-line.hl-run {
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 800;
+    box-shadow: inset 3px 0 0 #d97706;
+  }
+  .code-line.hl-block {
+    background: #ffe4e6;
+    color: #9f1239;
+    font-weight: 800;
+    box-shadow: inset 3px 0 0 #e11d48;
+  }
+  .code-line.hl-wake {
+    background: #d1fae5;
+    color: #065f46;
+    font-weight: 800;
+    box-shadow: inset 3px 0 0 #059669;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-left: 4px solid var(--purple);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-factory {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    border-left-color: var(--blue);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--purple);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(124, 58, 237, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-factory {
+    background: var(--blue);
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Tips Card */
+  .tip-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tip-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #1e293b;
+  }
+  .pill-inline {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 0 5px;
+    border-radius: 4px;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-btn-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  .lab-btn-row.cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .lab-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 9px 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .lab-btn:active { transform: scale(0.97); }
+  .lab-btn.btn-purple {
+    background: #f5f3ff;
+    border-color: #c4b5fd;
+    color: #6d28d9;
+  }
+  .lab-btn.btn-blue {
+    background: #f0f9ff;
+    border-color: #7dd3fc;
+    color: #0369a1;
+  }
+  .lab-btn.btn-amber {
+    background: #fffbeb;
+    border-color: #fcd34d;
+    color: #b45309;
+  }
+  .lab-btn.btn-green {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+  }
+  .lab-btn.btn-done {
+    background: #d1fae5;
+    border-color: #059669;
+    color: #065f46;
+  }
+  .lab-btn.btn-blocked {
+    background: #fff1f2;
+    border-color: #e11d48;
+    color: #9f1239;
+  }
+  .lab-status {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+  }
+  .lab-log {
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.55;
+  }
+  .lab-log.log-warn {
+    background: #fff1f2;
+    border-color: #fda4af;
+    color: #881337;
+  }
+  .lab-log.log-ok {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #064e3b;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 操作系统 PV 专题 ⑥</span>
+    <h1>真题前驱图（DAG）与多车间流水线组装</h1>
+    <div class="subtitle">点一下走一小步 · 吃透“每条边一个 0 初值信号量”与“多物料配套组装”两大 408 真题大题模型</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 7 步</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-dag" id="tabDag" onclick="switchMode('dag')">
+        ① 前驱图加边填 PV
+        <small>2017/2022 408 经典模型</small>
+      </button>
+      <button class="mode-tab" id="tabFactory" onclick="switchMode('factory')">
+        ② 汽车组装流水线
+        <small>2019/2020 408 真题同源</small>
+      </button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态 SVG 舞台 -->
+    <div class="stage-wrap">
+      <svg id="stageSvg" viewBox="0 0 460 226" aria-label="408真题PV同步动画示意图"></svg>
+    </div>
+
+    <!-- 实时信号量徽章 -->
+    <div class="sem-grid" id="semGrid"></div>
+
+    <!-- 实时高亮 PV 伪代码 -->
+    <div class="code-panel">
+      <div class="code-head">
+        <span>实时 PV 伪代码执行追踪</span>
+        <span class="code-tag" id="codeStatusTag">就绪</span>
+      </div>
+      <div class="code-cols" id="codeCols"></div>
+    </div>
+
+    <!-- 大白话分步讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle"></div>
+      <div class="explain-text" id="explainText"></div>
+    </div>
+
+    <!-- 核心大按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="nextStep()">👆 点一下进一步 →（第 1 / 7 步）</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="prevStep()">← 上一步</button>
+      <button class="sub-btn" id="resetBtn" onclick="resetStep()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考心算口诀 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 真题大题满分口诀</span>
+    </div>
+    <div class="tip-list" id="tipList"></div>
+  </div>
+
+  <!-- 模块三：底部交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台（亲手测乱序/组装）</span>
+      <span class="code-tag" id="labModeBadge">前驱图实验台</span>
+    </div>
+    <div class="lab-box">
+      <div class="sem-grid" id="labSemGrid"></div>
+      <div class="lab-status" id="labVisualStatus"></div>
+      <div class="lab-btn-row" id="labBtnRow"></div>
+      <div class="lab-log" id="labLog">点击上方按钮，亲手验证 PV 如何阻止乱序或控制库存！</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== 伪代码模板 ====================
+const DAG_CODE = [
+  {
+    title: '前驱节点 S1 / S2 / S3',
+    lines: [
+      { id: 'd1', text: 'S1: 执行S1; V(s12); V(s13);' },
+      { id: 'd2', text: 'S2: P(s12); 执行S2; V(s24);' },
+      { id: 'd3', text: 'S3: P(s13); 执行S3; V(s34);' }
+    ]
+  },
+  {
+    title: '汇合节点 S4 / 终点 S5',
+    lines: [
+      { id: 'd4a', text: 'S4: P(s24); // 等 S2 完工' },
+      { id: 'd4b', text: '    P(s34); // 等 S3 完工' },
+      { id: 'd4c', text: '    执行S4; V(s45);' },
+      { id: 'd5',  text: 'S5: P(s45); 执行S5;' }
+    ]
+  }
+];
+
+const FACTORY_CODE = [
+  {
+    title: '车间 A (产车架)',
+    lines: [
+      { id: 'a1', text: '生产 1 个车架;' },
+      { id: 'a2', text: 'P(emptyF); // 申请空位' },
+      { id: 'a3', text: '放车架入货架;' },
+      { id: 'a4', text: 'V(frame);  // 车架+1' }
+    ]
+  },
+  {
+    title: '车间 B (产车轮)',
+    lines: [
+      { id: 'b1', text: '生产 1 个车轮;' },
+      { id: 'b2', text: 'P(emptyW); // 申请空位' },
+      { id: 'b3', text: '放车轮入货架;' },
+      { id: 'b4', text: 'V(wheel);  // 车轮+1' }
+    ]
+  },
+  {
+    title: '车间 C (1架+2轮组装)',
+    lines: [
+      { id: 'c1', text: 'P(frame);  // 取1车架' },
+      { id: 'c2', text: 'P(wheel); P(wheel); // 取2轮' },
+      { id: 'c3', text: 'V(emptyF); V(emptyW)×2;' },
+      { id: 'c4', text: '组装成 1 辆汽车!' }
+    ]
+  }
+];
+
+// ==================== 两种模式的逐帧剧本 ====================
+const MODES = {
+  dag: {
+    analogy: '💡 408 黄金铁律：每一条有向边 = 1 个初值为 0 的信号量；箭头尾部（前驱）做完 V，箭头头部（后继）做前 P！',
+    code: DAG_CODE,
+    codeCols: 2,
+    semCols: 5,
+    tips: [
+      '<strong>1. 考场秒杀模板</strong>：数清前驱图有几条有向边（本图 5 条），直接声明 5 个初值为 <span class="pill-inline">0</span> 的信号量。每个节点开头对<strong>所有入边</strong>做 <span class="pill-inline">P()</span>，结尾对<strong>所有出边</strong>做 <span class="pill-inline">V()</span>！',
+      '<strong>2. 汇合节点为什么绝不会漏等？</strong>：<span class="pill-inline">S4</span> 必须连续通过 <span class="pill-inline">P(s24)</span> 和 <span class="pill-inline">P(s34)</span> 两个关卡；只要 S2、S3 中任意一个没做完，S4 就会被挡在对应信号量上阻塞！',
+      '<strong>3. 2017/2022 真题变体</strong>：若某节点有 2 条出边（如 S1→S2、S1→S3），<strong>不能共用同一个信号量</strong>，否则 S2 把信号量消费掉后 S3 会永远阻塞！'
+    ],
+    steps: [
+      {
+        title: '初始状态：5 条有向边全设为 0，只有 S1 可直接开跑',
+        text: 's12 = s13 = s24 = s34 = s45 = 0。观察各节点入度：只有 S1 没有入边（不需要 P），所以 S1 是唯一能直接执行的起点。',
+        tag: '初始状态',
+        sems: [
+          { name: 's12', val: 0, hint: 'S1→S2', state: 'zero' },
+          { name: 's13', val: 0, hint: 'S1→S3', state: 'zero' },
+          { name: 's24', val: 0, hint: 'S2→S4', state: 'zero' },
+          { name: 's34', val: 0, hint: 'S3→S4', state: 'zero' },
+          { name: 's45', val: 0, hint: 'S4→S5', state: 'zero' }
+        ],
+        hl: {},
+        svg: {
+          nodes: { S1: 'ready', S2: 'wait', S3: 'wait', S4: 'wait', S5: 'wait' },
+          edges: { s12: 0, s13: 0, s24: 0, s34: 0, s45: 0 },
+          activeEdges: [],
+          pulse: { x: 56, y: 112, color: '#7c3aed', label: '仅 S1 无前驱可直接跑' }
+        }
+      },
+      {
+        title: '假如 S4 抢跑：执行 P(s24) 变 -1，立刻被拦下阻塞！',
+        text: '操作系统进程调度顺序随机！如果 CPU 先调度了 S4，S4 执行第一句 P(s24)：s24 从 0 → -1，S4 立刻被挂起阻塞，绝不会越过 S2、S3 提前运行！',
+        tag: 'S4 抢跑被拦',
+        sems: [
+          { name: 's12', val: 0, hint: 'S1→S2', state: 'zero' },
+          { name: 's13', val: 0, hint: 'S1→S3', state: 'zero' },
+          { name: 's24', val: -1, hint: 'S4阻塞!', state: 'neg' },
+          { name: 's34', val: 0, hint: 'S3→S4', state: 'zero' },
+          { name: 's45', val: 0, hint: 'S4→S5', state: 'zero' }
+        ],
+        hl: { d4a: 'block' },
+        svg: {
+          nodes: { S1: 'ready', S2: 'wait', S3: 'wait', S4: 'blocked', S5: 'wait' },
+          edges: { s12: 0, s13: 0, s24: -1, s34: 0, s45: 0 },
+          activeEdges: ['s24'],
+          pulse: { x: 296, y: 112, color: '#e11d48', label: 'S4 阻塞于 P(s24)!' }
+        }
+      },
+      {
+        title: 'S1 完工发双信号：V(s12) 与 V(s13) 同时解锁 S2、S3！',
+        text: 'S1 执行完毕，依次执行 V(s12)（0→1）和 V(s13)（0→1）。两条出边绿灯亮起，S2 和 S3 现在可以并发执行！',
+        tag: 'S1 完工发信号',
+        sems: [
+          { name: 's12', val: 1, hint: '绿灯可跑', state: 'ok' },
+          { name: 's13', val: 1, hint: '绿灯可跑', state: 'ok' },
+          { name: 's24', val: -1, hint: 'S4仍在等', state: 'neg' },
+          { name: 's34', val: 0, hint: 'S3→S4', state: 'zero' },
+          { name: 's45', val: 0, hint: 'S4→S5', state: 'zero' }
+        ],
+        hl: { d1: 'wake' },
+        svg: {
+          nodes: { S1: 'done', S2: 'ready', S3: 'ready', S4: 'blocked', S5: 'wait' },
+          edges: { s12: 1, s13: 1, s24: -1, s34: 0, s45: 0 },
+          activeEdges: ['s12', 's13'],
+          pulse: { x: 116, y: 112, color: '#059669', label: 'V(s12)=1, V(s13)=1' }
+        }
+      },
+      {
+        title: 'S2 完工 V(s24) 唤醒 S4，但 S4 又卡在 P(s34) 等 S3！',
+        text: 'S2 执行 P(s12)（1→0）→ 干活 → V(s24)（-1→0）唤醒 S4。但 S4 紧接着执行 P(s34)：此时 S3 还没完，s34 从 0 → -1，S4 继续等待 S3！',
+        tag: '双前驱缺一不可',
+        sems: [
+          { name: 's12', val: 0, hint: '已消费', state: 'zero' },
+          { name: 's13', val: 1, hint: 'S3待跑', state: 'ok' },
+          { name: 's24', val: 0, hint: 'S2已达', state: 'ok' },
+          { name: 's34', val: -1, hint: 'S4等S3!', state: 'neg' },
+          { name: 's45', val: 0, hint: 'S4→S5', state: 'zero' }
+        ],
+        hl: { d2: 'wake', d4b: 'block' },
+        svg: {
+          nodes: { S1: 'done', S2: 'done', S3: 'ready', S4: 'blocked', S5: 'wait' },
+          edges: { s12: 0, s13: 1, s24: 0, s34: -1, s45: 0 },
+          activeEdges: ['s24', 's34'],
+          pulse: { x: 296, y: 112, color: '#d97706', label: '过s24，卡在 P(s34)!' }
+        }
+      },
+      {
+        title: 'S3 完工 V(s34)：双前驱汇合成功，彻底放行 S4！',
+        text: 'S3 执行 P(s13)（1→0）→ 干活 → V(s34)（-1→0），唤醒阻塞的 S4！至此 S2 和 S3 全部完工，S4 开始执行！',
+        tag: '双前驱汇合成功',
+        sems: [
+          { name: 's12', val: 0, hint: '已消费', state: 'zero' },
+          { name: 's13', val: 0, hint: '已消费', state: 'zero' },
+          { name: 's24', val: 0, hint: '已汇合', state: 'ok' },
+          { name: 's34', val: 0, hint: '已唤醒S4', state: 'ok' },
+          { name: 's45', val: 0, hint: 'S4→S5', state: 'zero' }
+        ],
+        hl: { d3: 'wake', d4c: 'run' },
+        svg: {
+          nodes: { S1: 'done', S2: 'done', S3: 'done', S4: 'running', S5: 'wait' },
+          edges: { s12: 0, s13: 0, s24: 0, s34: 0, s45: 0 },
+          activeEdges: ['s34'],
+          pulse: { x: 296, y: 112, color: '#059669', label: 'S2&S3均完工 → 跑S4' }
+        }
+      },
+      {
+        title: 'S4 完工发信号 V(s45)：通知终点 S5 可以开跑！',
+        text: 'S4 执行完毕，执行 V(s45)：s45 从 0 → 1，把接力棒传给最后一个节点 S5！',
+        tag: 'S4 → S5 交棒',
+        sems: [
+          { name: 's12', val: 0, hint: '已消费', state: 'zero' },
+          { name: 's13', val: 0, hint: '已消费', state: 'zero' },
+          { name: 's24', val: 0, hint: '已消费', state: 'zero' },
+          { name: 's34', val: 0, hint: '已消费', state: 'zero' },
+          { name: 's45', val: 1, hint: '绿灯可跑', state: 'ok' }
+        ],
+        hl: { d4c: 'wake' },
+        svg: {
+          nodes: { S1: 'done', S2: 'done', S3: 'done', S4: 'done', S5: 'ready' },
+          edges: { s12: 0, s13: 0, s24: 0, s34: 0, s45: 1 },
+          activeEdges: ['s45'],
+          pulse: { x: 350, y: 112, color: '#059669', label: 'V(s45): 0 → 1' }
+        }
+      },
+      {
+        title: 'S5 消费 P(s45) 完工：全图严格按拓扑顺序安全结束！',
+        text: 'S5 执行 P(s45)（1→0）并运行完成！无论 CPU 如何随机切换 5 个进程，PV 信号量保证执行顺序 100% 满足前驱图约束！',
+        tag: '全部完工!',
+        sems: [
+          { name: 's12', val: 0, hint: '已完成', state: 'zero' },
+          { name: 's13', val: 0, hint: '已完成', state: 'zero' },
+          { name: 's24', val: 0, hint: '已完成', state: 'zero' },
+          { name: 's34', val: 0, hint: '已完成', state: 'zero' },
+          { name: 's45', val: 0, hint: '已完成', state: 'zero' }
+        ],
+        hl: { d5: 'wake' },
+        svg: {
+          nodes: { S1: 'done', S2: 'done', S3: 'done', S4: 'done', S5: 'done' },
+          edges: { s12: 0, s13: 0, s24: 0, s34: 0, s45: 0 },
+          activeEdges: [],
+          pulse: { x: 404, y: 112, color: '#059669', label: 'S1→S2/S3→S4→S5 完工!' }
+        }
+      }
+    ]
+  },
+
+  factory: {
+    analogy: '💡 一句话秒懂：货架空位防“爆仓”，物料信号量防“缺件”；组装 1 辆车要 1 架 + 2 轮，所以车轮要连 P 两次！',
+    code: FACTORY_CODE,
+    codeCols: 3,
+    semCols: 4,
+    tips: [
+      '<strong>1. 多件配套口诀（1 架 + 2 轮）</strong>：需要 2 个车轮就必须连写两次 <span class="pill-inline">P(wheel); P(wheel);</span>，取完后也要连写两次 <span class="pill-inline">V(emptyW); V(emptyW);</span> 还回 2 个空位！',
+      '<strong>2. 408 真题大坑（2019/2020 共用货架防死锁）</strong>：如果题目说“车架和车轮共用同一个容量为 N 的货架”，必须设置 <span class="pill-inline">emptyF = N-2</span>、<span class="pill-inline">emptyW = N-1</span>，防止货架全被车架占满导致车轮放不进去而死锁！',
+      '<strong>3. 互斥放取</strong>：若题目要求“货架每次只允许 1 个车间存取”，再补一个 <span class="pill-inline">mutex = 1</span>，且必须把 <span class="pill-inline">P(mutex)</span> 写在 <span class="pill-inline">P(empty)/P(full)</span> 的内侧！'
+    ],
+    steps: [
+      {
+        title: '初始状态：货架全空，车架上限 2、车轮上限 4',
+        text: 'emptyF = 2（车架区空位），frame = 0（现有车架）；emptyW = 4（车轮区空位），wheel = 0（现有车轮）。成品汽车 0 辆。',
+        tag: '初始空货架',
+        sems: [
+          { name: 'emptyF', val: 2, hint: '车架空位', state: 'ok' },
+          { name: 'frame', val: 0, hint: '现有车架', state: 'zero' },
+          { name: 'emptyW', val: 4, hint: '车轮空位', state: 'ok' },
+          { name: 'wheel', val: 0, hint: '现有车轮', state: 'zero' }
+        ],
+        hl: {},
+        svg: {
+          frames: 0, wheels: 0, cars: 0,
+          cState: 'idle', aState: 'idle', bState: 'idle',
+          flow: null,
+          pulse: { x: 230, y: 112, color: '#0284c7', label: '空货架等待物料' }
+        }
+      },
+      {
+        title: '车间 A 生产 1 个车架：P(emptyF) → 放架 → V(frame)',
+        text: '车间 A 申请车架空位 P(emptyF)（2→1），把车架放到货架，再执行 V(frame)（0→1）通知下游有车架可用。',
+        tag: 'A 产 1 车架',
+        sems: [
+          { name: 'emptyF', val: 1, hint: '剩1空位', state: 'ok' },
+          { name: 'frame', val: 1, hint: '有1车架', state: 'info' },
+          { name: 'emptyW', val: 4, hint: '车轮空位', state: 'ok' },
+          { name: 'wheel', val: 0, hint: '现有车轮', state: 'zero' }
+        ],
+        hl: { a2: 'run', a4: 'wake' },
+        svg: {
+          frames: 1, wheels: 0, cars: 0,
+          cState: 'idle', aState: 'active', bState: 'idle',
+          flow: { x1: 108, y1: 66, x2: 170, y2: 66, color: '#0284c7' },
+          pulse: { x: 215, y: 66, color: '#0284c7', label: 'V(frame): 0 → 1' }
+        }
+      },
+      {
+        title: '车间 B 生产第 1 个车轮：P(emptyW) → 放轮 → V(wheel)',
+        text: '车间 B 申请车轮空位 P(emptyW)（4→3），放上第 1 个车轮，执行 V(wheel)（0→1）。此时货架有 1 架 + 1 轮（还差 1 个轮子）。',
+        tag: 'B 产第 1 轮',
+        sems: [
+          { name: 'emptyF', val: 1, hint: '剩1空位', state: 'ok' },
+          { name: 'frame', val: 1, hint: '有1车架', state: 'info' },
+          { name: 'emptyW', val: 3, hint: '剩3空位', state: 'ok' },
+          { name: 'wheel', val: 1, hint: '仅1个轮', state: 'info' }
+        ],
+        hl: { b2: 'run', b4: 'wake' },
+        svg: {
+          frames: 1, wheels: 1, cars: 0,
+          cState: 'idle', aState: 'idle', bState: 'active',
+          flow: { x1: 108, y1: 148, x2: 170, y2: 148, color: '#d97706' },
+          pulse: { x: 205, y: 148, color: '#d97706', label: 'V(wheel): 0 → 1' }
+        }
+      },
+      {
+        title: '车间 C 尝试组装：拿到 1 架 + 1 轮，第 2 次 P(wheel) 阻塞！',
+        text: '车间 C 先 P(frame)（1→0）拿走车架，再第 1 次 P(wheel)（1→0）拿走第 1 轮；但第 2 次 P(wheel) 时 wheel 变 -1！缺第 2 个轮子，C 立刻阻塞等待！',
+        tag: '缺第 2 轮阻塞!',
+        sems: [
+          { name: 'emptyF', val: 1, hint: '未释放', state: 'info' },
+          { name: 'frame', val: 0, hint: '已被C取', state: 'zero' },
+          { name: 'emptyW', val: 3, hint: '未释放', state: 'info' },
+          { name: 'wheel', val: -1, hint: 'C阻塞等轮', state: 'neg' }
+        ],
+        hl: { c1: 'run', c2: 'block' },
+        svg: {
+          frames: 0, wheels: 0, cars: 0,
+          cState: 'blocked', aState: 'idle', bState: 'idle',
+          flow: { x1: 290, y1: 148, x2: 344, y2: 112, color: '#e11d48' },
+          pulse: { x: 396, y: 112, color: '#e11d48', label: 'P(wheel)第2次 → -1阻塞!' }
+        }
+      },
+      {
+        title: '车间 B 再产第 2 个车轮：V(wheel) 唤醒阻塞的车间 C！',
+        text: '车间 B 生产第 2 个车轮，P(emptyW)（3→2），放轮并执行 V(wheel)：wheel 从 -1 → 0，系统立刻唤醒正在等第 2 轮的车间 C！',
+        tag: 'V(wheel) 唤醒 C!',
+        sems: [
+          { name: 'emptyF', val: 1, hint: '待C释放', state: 'info' },
+          { name: 'frame', val: 0, hint: 'C已持有', state: 'zero' },
+          { name: 'emptyW', val: 2, hint: '剩2空位', state: 'info' },
+          { name: 'wheel', val: 0, hint: '已唤醒C!', state: 'ok' }
+        ],
+        hl: { b2: 'run', b4: 'wake' },
+        svg: {
+          frames: 0, wheels: 1, cars: 0,
+          cState: 'active', aState: 'idle', bState: 'active',
+          flow: { x1: 108, y1: 148, x2: 344, y2: 118, color: '#059669' },
+          pulse: { x: 396, y: 112, color: '#059669', label: 'V(wheel) 唤醒车间C!' }
+        }
+      },
+      {
+        title: '车间 C 释放空位并组装出第 1 辆汽车！',
+        text: 'C 集齐 1 架 + 2 轮，执行 V(emptyF)（1→2）与两次 V(emptyW)（2→4）归还货架空位，成功组装出第 1 辆整车！',
+        tag: '成品车 +1!',
+        sems: [
+          { name: 'emptyF', val: 2, hint: '空位归还', state: 'ok' },
+          { name: 'frame', val: 0, hint: '现有车架', state: 'zero' },
+          { name: 'emptyW', val: 4, hint: '空位归还', state: 'ok' },
+          { name: 'wheel', val: 0, hint: '现有车轮', state: 'zero' }
+        ],
+        hl: { c3: 'wake', c4: 'wake' },
+        svg: {
+          frames: 0, wheels: 0, cars: 1,
+          cState: 'done', aState: 'idle', bState: 'idle',
+          flow: null,
+          pulse: { x: 396, y: 112, color: '#059669', label: '组装成功! 成品车=1' }
+        }
+      },
+      {
+        title: '库存上限约束演示：A 连产 2 架填满货架，第 3 次会阻塞！',
+        text: '如果车间 C 暂时不组装，车间 A 连续放满 2 个车架后 emptyF = 0；A 若再想放第 3 个车架，P(emptyF) 变 -1 阻塞，防止货架溢出！',
+        tag: '上限防爆仓',
+        sems: [
+          { name: 'emptyF', val: -1, hint: '满仓!A阻塞', state: 'neg' },
+          { name: 'frame', val: 2, hint: '2/2 满架', state: 'info' },
+          { name: 'emptyW', val: 4, hint: '车轮空位', state: 'ok' },
+          { name: 'wheel', val: 0, hint: '现有车轮', state: 'zero' }
+        ],
+        hl: { a2: 'block' },
+        svg: {
+          frames: 2, wheels: 0, cars: 1,
+          cState: 'idle', aState: 'blocked', bState: 'idle',
+          flow: { x1: 108, y1: 66, x2: 170, y2: 66, color: '#e11d48' },
+          pulse: { x: 58, y: 66, color: '#e11d48', label: '满仓! P(emptyF)=-1' }
+        }
+      }
+    ]
+  }
+};
+
+// ==================== 全局状态 ====================
+let currentMode = 'dag';
+let currentStep = 0;
+
+// 沙盒状态 1：DAG 乱序实验台
+let labDag = {
+  sems: { s12: 0, s13: 0, s24: 0, s34: 0, s45: 0 },
+  status: { S1: 'ready', S2: 'wait', S3: 'wait', S4: 'wait', S5: 'wait' }, // ready | wait | blocked | done
+  blockedOn: { S2: null, S3: null, S4: null, S5: null },
+  log: '试试故意先点 S4 或 S5！看看 PV 信号量如何把“抢跑”的任务拦下来，直到前驱做完才放行！',
+  logType: ''
+};
+
+// 沙盒状态 2：汽车组装实验台
+let labFac = {
+  emptyF: 2, frame: 0,
+  emptyW: 4, wheel: 0,
+  cars: 0,
+  cWaiting: '', // '' | 'frame' | 'wheel1' | 'wheel2'
+  log: '点击下方车间按钮！先点 A 产 1 车架、B 产 2 车轮，再点 C 组装汽车；也可以先点 C 测试缺件阻塞！',
+  logType: ''
+};
+
+// ==================== SVG 渲染：DAG ====================
+function renderDagSvg(d) {
+  const pos = {
+    S1: { x: 56,  y: 112 },
+    S2: { x: 176, y: 54  },
+    S3: { x: 176, y: 170 },
+    S4: { x: 296, y: 112 },
+    S5: { x: 404, y: 112 }
+  };
+
+  const edgeList = [
+    { id: 's12', from: 'S1', to: 'S2', lx: 108, ly: 66  },
+    { id: 's13', from: 'S1', to: 'S3', lx: 108, ly: 158 },
+    { id: 's24', from: 'S2', to: 'S4', lx: 244, ly: 66  },
+    { id: 's34', from: 'S3', to: 'S4', lx: 244, ly: 158 },
+    { id: 's45', from: 'S4', to: 'S5', lx: 350, ly: 96  }
+  ];
+
+  let html = `
+    <defs>
+      <marker id="dArrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+      </marker>
+      <marker id="dArrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+      </marker>
+      <marker id="dArrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+      </marker>
+    </defs>
+    <text x="230" y="20" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">5 节点前驱图（每条有向边 = 1 个初值为 0 的同步信号量）</text>
+  `;
+
+  // 画边
+  edgeList.forEach(e => {
+    const p1 = pos[e.from], p2 = pos[e.to];
+    const dx = p2.x - p1.x, dy = p2.y - p1.y;
+    const dist = Math.hypot(dx, dy);
+    const sx = p1.x + (dx / dist) * 24;
+    const sy = p1.y + (dy / dist) * 24;
+    const ex = p2.x - (dx / dist) * 26;
+    const ey = p2.y - (dy / dist) * 26;
+    const val = d.edges[e.id];
+    const isAct = d.activeEdges.includes(e.id);
+    const stroke = val < 0 ? '#e11d48' : val > 0 ? '#059669' : isAct ? '#7c3aed' : '#94a3b8';
+    const mk = val < 0 ? 'dArrRose' : val > 0 ? 'dArrGreen' : 'dArrGray';
+    const cls = isAct ? 'wire-flow' : '';
+    const badgeBg = val < 0 ? '#ffe4e6' : val > 0 ? '#d1fae5' : '#f1f5f9';
+    const badgeTxt = val < 0 ? '#9f1239' : val > 0 ? '#065f46' : '#475569';
+
+    html += `
+      <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"
+        stroke="${stroke}" stroke-width="${isAct ? 2.8 : 2}" class="${cls}" marker-end="url(#${mk})"/>
+      <rect x="${e.lx - 26}" y="${e.ly - 10}" width="52" height="19" rx="9" fill="${badgeBg}" stroke="${stroke}" stroke-width="1"/>
+      <text x="${e.lx}" y="${e.ly + 3}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${badgeTxt}">${e.id}=${val}</text>
+    `;
+  });
+
+  // 画节点
+  Object.keys(pos).forEach(k => {
+    const p = pos[k];
+    const st = d.nodes[k];
+    let fill = '#f8fafc', stroke = '#94a3b8', txt = '#334155', sub = '等待';
+    if (st === 'ready') { fill = '#f5f3ff'; stroke = '#7c3aed'; txt = '#6d28d9'; sub = '可跑'; }
+    else if (st === 'running') { fill = '#fef3c7'; stroke = '#d97706'; txt = '#b45309'; sub = '运行中'; }
+    else if (st === 'blocked') { fill = '#ffe4e6'; stroke = '#e11d48'; txt = '#9f1239'; sub = '阻塞!'; }
+    else if (st === 'done') { fill = '#d1fae5'; stroke = '#059669'; txt = '#065f46'; sub = '已完工'; }
+
+    html += `
+      <circle cx="${p.x}" cy="${p.y}" r="22" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
+      <text x="${p.x}" y="${p.y - 1}" text-anchor="middle" font-size="12.5" font-weight="900" fill="${txt}">${k}</text>
+      <text x="${p.x}" y="${p.y + 12}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${txt}">${sub}</text>
+    `;
+  });
+
+  // 脉冲光点与底部标签
+  if (d.pulse) {
+    html += `
+      <circle cx="${d.pulse.x}" cy="${d.pulse.y}" r="8" fill="${d.pulse.color}" opacity="0.28" class="dot-halo"/>
+      <circle cx="${d.pulse.x}" cy="${d.pulse.y}" r="4.5" fill="${d.pulse.color}" stroke="#ffffff" stroke-width="1.5"/>
+      <rect x="130" y="196" width="200" height="24" rx="12" fill="${d.pulse.color}"/>
+      <text x="230" y="212" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${d.pulse.label}</text>
+    `;
+  }
+
+  return html;
+}
+
+// ==================== SVG 渲染：多车间流水线 ====================
+function renderFactorySvg(d) {
+  const boxStyle = st => {
+    if (st === 'active') return { fill: '#e0f2fe', stroke: '#0284c7', txt: '#0369a1' };
+    if (st === 'blocked') return { fill: '#ffe4e6', stroke: '#e11d48', txt: '#9f1239' };
+    if (st === 'done') return { fill: '#d1fae5', stroke: '#059669', txt: '#065f46' };
+    return { fill: '#f8fafc', stroke: '#cbd5e1', txt: '#334155' };
+  };
+  const aS = boxStyle(d.aState);
+  const bS = boxStyle(d.bState);
+  const cS = boxStyle(d.cState);
+
+  let html = `
+    <defs>
+      <marker id="fArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+      </marker>
+      <marker id="fArrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+      </marker>
+      <marker id="fArrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+      </marker>
+      <marker id="fArrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+      </marker>
+    </defs>
+
+    <!-- 车间 A -->
+    <rect x="10" y="34" width="96" height="64" rx="10" fill="${aS.fill}" stroke="${aS.stroke}" stroke-width="2"/>
+    <text x="58" y="58" text-anchor="middle" font-size="12" font-weight="800" fill="${aS.txt}">车间 A</text>
+    <text x="58" y="76" text-anchor="middle" font-size="10.5" font-weight="600" fill="${aS.txt}">生产车架</text>
+    <text x="58" y="91" text-anchor="middle" font-size="10.5" font-weight="700" fill="${aS.txt}">${d.aState === 'blocked' ? '满仓阻塞!' : 'P(emptyF)'}</text>
+
+    <!-- 车间 B -->
+    <rect x="10" y="116" width="96" height="64" rx="10" fill="${bS.fill}" stroke="${bS.stroke}" stroke-width="2"/>
+    <text x="58" y="140" text-anchor="middle" font-size="12" font-weight="800" fill="${bS.txt}">车间 B</text>
+    <text x="58" y="158" text-anchor="middle" font-size="10.5" font-weight="600" fill="${bS.txt}">生产车轮</text>
+    <text x="58" y="173" text-anchor="middle" font-size="10.5" font-weight="700" fill="${bS.txt}">P(emptyW)</text>
+
+    <!-- 中间货架 -->
+    <rect x="150" y="20" width="160" height="168" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8"/>
+    <text x="230" y="38" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">中转货架区</text>
+
+    <!-- 车架槽 (容量2) -->
+    <text x="230" y="55" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">车架区（上限 2）</text>
+    ${[0, 1].map(i => {
+      const x = 176 + i * 58;
+      const has = i < d.frames;
+      return `
+        <rect x="${x}" y="62" width="50" height="34" rx="7" fill="${has ? '#0284c7' : '#ffffff'}" stroke="${has ? '#0369a1' : '#cbd5e1'}" stroke-width="1.6" stroke-dasharray="${has ? 'none' : '4 3'}"/>
+        <text x="${x + 25}" y="83" text-anchor="middle" font-size="11" font-weight="800" fill="${has ? '#ffffff' : '#94a3b8'}">${has ? '车架' : '空位'}</text>
+      `;
+    }).join('')}
+
+    <!-- 车轮槽 (容量4) -->
+    <text x="230" y="122" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">车轮区（上限 4）</text>
+    ${[0, 1, 2, 3].map(i => {
+      const x = 160 + i * 36;
+      const has = i < d.wheels;
+      return `
+        <rect x="${x}" y="130" width="32" height="34" rx="7" fill="${has ? '#d97706' : '#ffffff'}" stroke="${has ? '#b45309' : '#cbd5e1'}" stroke-width="1.6" stroke-dasharray="${has ? 'none' : '4 3'}"/>
+        <text x="${x + 16}" y="151" text-anchor="middle" font-size="11" font-weight="800" fill="${has ? '#ffffff' : '#94a3b8'}">${has ? '轮' : '空'}</text>
+      `;
+    }).join('')}
+
+    <!-- 车间 C -->
+    <rect x="348" y="46" width="102" height="122" rx="12" fill="${cS.fill}" stroke="${cS.stroke}" stroke-width="2.2"/>
+    <text x="399" y="70" text-anchor="middle" font-size="12.5" font-weight="800" fill="${cS.txt}">车间 C</text>
+    <text x="399" y="88" text-anchor="middle" font-size="10.5" font-weight="700" fill="${cS.txt}">1车架 + 2车轮</text>
+    <text x="399" y="106" text-anchor="middle" font-size="10.5" font-weight="700" fill="${cS.txt}">
+      ${d.cState === 'blocked' ? '缺轮阻塞中!' : d.cState === 'done' ? '组装成功!' : '等待配套'}
+    </text>
+    <rect x="362" y="122" width="74" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="399" y="142" text-anchor="middle" font-size="11.5" font-weight="800" fill="#059669">成品: ${d.cars} 辆</text>
+  `;
+
+  if (d.flow) {
+    const mk = d.flow.color === '#059669' ? 'fArrGreen' : d.flow.color === '#e11d48' ? 'fArrRose' : d.flow.color === '#d97706' ? 'fArrAmber' : 'fArrBlue';
+    html += `<line x1="${d.flow.x1}" y1="${d.flow.y1}" x2="${d.flow.x2}" y2="${d.flow.y2}" stroke="${d.flow.color}" stroke-width="2.6" class="wire-flow" marker-end="url(#${mk})"/>`;
+  }
+
+  if (d.pulse) {
+    html += `
+      <circle cx="${d.pulse.x}" cy="${d.pulse.y}" r="8" fill="${d.pulse.color}" opacity="0.28" class="dot-halo"/>
+      <circle cx="${d.pulse.x}" cy="${d.pulse.y}" r="4.5" fill="${d.pulse.color}" stroke="#ffffff" stroke-width="1.5"/>
+      <rect x="130" y="196" width="200" height="24" rx="12" fill="${d.pulse.color}"/>
+      <text x="230" y="212" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${d.pulse.label}</text>
+    `;
+  }
+
+  return html;
+}
+
+// ==================== 主界面渲染 ====================
+function renderAll() {
+  const m = MODES[currentMode];
+  const step = m.steps[currentStep];
+  const total = m.steps.length;
+
+  // Tabs
+  document.getElementById('tabDag').className = 'mode-tab' + (currentMode === 'dag' ? ' active-dag' : '');
+  document.getElementById('tabFactory').className = 'mode-tab' + (currentMode === 'factory' ? ' active-factory' : '');
+
+  // Step pill
+  const pill = document.getElementById('stepPill');
+  pill.textContent = `第 ${currentStep + 1} / ${total} 步`;
+  pill.className = 'step-pill' + (currentMode === 'factory' ? ' theme-factory' : '');
+
+  // Analogy
+  document.getElementById('analogyBar').textContent = m.analogy;
+
+  // Progress bar
+  document.getElementById('progRow').innerHTML = m.steps.map((_, i) => {
+    let cls = 'prog-seg';
+    if (i < currentStep) cls += ' done';
+    else if (i === currentStep) cls += (currentMode === 'dag' ? ' now-dag' : ' now-factory');
+    return `<div class="${cls}" onclick="goToStep(${i})"></div>`;
+  }).join('');
+
+  // SVG
+  document.getElementById('stageSvg').innerHTML =
+    currentMode === 'dag' ? renderDagSvg(step.svg) : renderFactorySvg(step.svg);
+
+  // Semaphores
+  const semGrid = document.getElementById('semGrid');
+  semGrid.className = 'sem-grid' + (m.semCols === 4 ? ' cols-4' : '');
+  semGrid.innerHTML = step.sems.map(s => `
+    <div class="sem-card state-${s.state}">
+      <div class="sem-name">${s.name}</div>
+      <div class="sem-val">${s.val}</div>
+      <div class="sem-hint">${s.hint}</div>
+    </div>
+  `).join('');
+
+  // Code highlight
+  document.getElementById('codeStatusTag').textContent = step.tag;
+  const codeCols = document.getElementById('codeCols');
+  codeCols.className = 'code-cols' + (m.codeCols === 3 ? ' cols-3' : '');
+  codeCols.innerHTML = m.code.map(block => `
+    <div class="code-box">
+      <div class="code-box-title">${block.title}</div>
+      ${block.lines.map(ln => {
+        const hlType = step.hl[ln.id];
+        const hlCls = hlType ? ` hl-${hlType}` : '';
+        return `<div class="code-line${hlCls}">${ln.text}</div>`;
+      }).join('')}
+    </div>
+  `).join('');
+
+  // Explain
+  const exBox = document.getElementById('explainBox');
+  exBox.className = 'explain-box' + (currentMode === 'factory' ? ' theme-factory' : '');
+  document.getElementById('explainTitle').textContent = step.title;
+  document.getElementById('explainText').textContent = step.text;
+
+  // Buttons
+  const nextBtn = document.getElementById('bigNextBtn');
+  nextBtn.className = 'big-next-btn' + (currentMode === 'factory' ? ' theme-factory' : '');
+  if (currentStep < total - 1) {
+    nextBtn.textContent = `👆 点一下进一步 →（第 ${currentStep + 2} / ${total} 步）`;
+  } else {
+    nextBtn.textContent = '🎉 本轮演示完成！点我从头再来 ↺';
+  }
+  document.getElementById('prevBtn').disabled = currentStep === 0;
+
+  // Tips
+  document.getElementById('tipList').innerHTML = m.tips.map(t => `<div class="tip-item">${t}</div>`).join('');
+
+  // Sandbox
+  renderLab();
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  currentStep = 0;
+  renderAll();
+}
+
+function nextStep() {
+  const total = MODES[currentMode].steps.length;
+  currentStep = (currentStep < total - 1) ? currentStep + 1 : 0;
+  renderAll();
+}
+
+function prevStep() {
+  if (currentStep > 0) {
+    currentStep--;
+    renderAll();
+  }
+}
+
+function resetStep() {
+  currentStep = 0;
+  renderAll();
+}
+
+function goToStep(idx) {
+  currentStep = idx;
+  renderAll();
+}
+
+// ==================== 底部交互实验台 ====================
+function renderLab() {
+  const badge = document.getElementById('labModeBadge');
+  const semGrid = document.getElementById('labSemGrid');
+  const visual = document.getElementById('labVisualStatus');
+  const btnRow = document.getElementById('labBtnRow');
+  const logEl = document.getElementById('labLog');
+
+  if (currentMode === 'dag') {
+    badge.textContent = '前驱图乱序实验台';
+    const d = labDag;
+    semGrid.className = 'sem-grid';
+    semGrid.innerHTML = ['s12', 's13', 's24', 's34', 's45'].map(k => {
+      const v = d.sems[k];
+      const st = v > 0 ? 'ok' : v < 0 ? 'neg' : 'zero';
+      return `
+        <div class="sem-card state-${st}">
+          <div class="sem-name">${k}</div>
+          <div class="sem-val">${v}</div>
+          <div class="sem-hint">${v > 0 ? '已V放行' : v < 0 ? '有任务阻塞' : '初值/已用'}</div>
+        </div>
+      `;
+    }).join('');
+
+    const doneNodes = ['S1', 'S2', 'S3', 'S4', 'S5'].filter(k => d.status[k] === 'done');
+    const blkNodes = ['S2', 'S3', 'S4', 'S5'].filter(k => d.status[k] === 'blocked');
+    visual.innerHTML = `<strong>已完工：</strong>${doneNodes.length ? doneNodes.join(' → ') : '无'} ｜ <strong>被 PV 拦下阻塞：</strong>${blkNodes.length ? blkNodes.join(', ') : '无'}`;
+
+    btnRow.className = 'lab-btn-row';
+    btnRow.innerHTML = ['S1', 'S2', 'S3', 'S4', 'S5'].map(k => {
+      const st = d.status[k];
+      const cls = st === 'done' ? 'btn-done' : st === 'blocked' ? 'btn-blocked' : 'btn-purple';
+      const label = st === 'done' ? `✅ ${k} 已完` : st === 'blocked' ? `⛔ ${k} 阻塞` : `▶ 运行 ${k}`;
+      return `<button class="lab-btn ${cls}" onclick="labDagRun('${k}')">${label}</button>`;
+    }).join('') + `<button class="lab-btn" onclick="labDagReset()">↺ 重置图</button>`;
+
+    logEl.className = 'lab-log' + (d.logType ? ` log-${d.logType}` : '');
+    logEl.textContent = d.log;
+  } else {
+    badge.textContent = '汽车流水线实验台';
+    const f = labFac;
+    semGrid.className = 'sem-grid cols-4';
+    const items = [
+      { name: 'emptyF', val: f.emptyF, hint: '车架空位(满2)' },
+      { name: 'frame',  val: f.frame,  hint: '现有车架' },
+      { name: 'emptyW', val: f.emptyW, hint: '车轮空位(满4)' },
+      { name: 'wheel',  val: f.wheel,  hint: '现有车轮' }
+    ];
+    semGrid.innerHTML = items.map(it => {
+      const st = it.val > 0 ? 'ok' : it.val < 0 ? 'neg' : 'zero';
+      return `
+        <div class="sem-card state-${st}">
+          <div class="sem-name">${it.name}</div>
+          <div class="sem-val">${it.val}</div>
+          <div class="sem-hint">${it.hint}</div>
+        </div>
+      `;
+    }).join('');
+
+    visual.innerHTML = `<strong>货架库存：</strong>车架 ${Math.max(0, f.frame)}/2 ｜ 车轮 ${Math.max(0, f.wheel)}/4 ｜ <strong>已组装整车：${f.cars} 辆</strong>`;
+
+    btnRow.className = 'lab-btn-row cols-2';
+    btnRow.innerHTML = `
+      <button class="lab-btn btn-blue" onclick="labFacAct('A')">🔧 A 产 1 个车架</button>
+      <button class="lab-btn btn-amber" onclick="labFacAct('B')">🛞 B 产 1 个车轮</button>
+      <button class="lab-btn btn-green" onclick="labFacAct('C')">🚗 C 组装 1 辆车</button>
+      <button class="lab-btn" onclick="labFacAct('reset')">↺ 重置流水线</button>
+    `;
+
+    logEl.className = 'lab-log' + (f.logType ? ` log-${f.logType}` : '');
+    logEl.textContent = f.log;
+  }
+}
+
+function labDagReset() {
+  labDag = {
+    sems: { s12: 0, s13: 0, s24: 0, s34: 0, s45: 0 },
+    status: { S1: 'ready', S2: 'wait', S3: 'wait', S4: 'wait', S5: 'wait' },
+    blockedOn: { S2: null, S3: null, S4: null, S5: null },
+    log: '已重置前驱图！所有边信号量归 0，试试乱序点击 S4 或 S5 看 PV 阻塞效果！',
+    logType: ''
+  };
+  renderLab();
+}
+
+function labDagWakeCheck(edgeName, notes) {
+  const d = labDag;
+  ['S2', 'S3', 'S4', 'S5'].forEach(node => {
+    if (d.status[node] === 'blocked' && d.blockedOn[node] === edgeName) {
+      d.blockedOn[node] = null;
+      if (node === 'S4' && edgeName === 's24') {
+        // S4 过了 s24，接着检查 s34
+        d.sems.s34--;
+        if (d.sems.s34 < 0) {
+          d.blockedOn.S4 = 's34';
+          notes.push('S4 被 s24 唤醒后，又在 P(s34) 处阻塞等待 S3');
+        } else {
+          d.status.S4 = 'done';
+          d.sems.s45++;
+          notes.push('S4 唤醒并顺利完工，发出 V(s45)');
+          labDagWakeCheck('s45', notes);
+        }
+      } else {
+        d.status[node] = 'done';
+        if (node === 'S2') {
+          d.sems.s24++;
+          notes.push('S2 被唤醒完工，发出 V(s24)');
+          labDagWakeCheck('s24', notes);
+        } else if (node === 'S3') {
+          d.sems.s34++;
+          notes.push('S3 被唤醒完工，发出 V(s34)');
+          labDagWakeCheck('s34', notes);
+        } else if (node === 'S4') {
+          d.sems.s45++;
+          notes.push('S4 被唤醒完工，发出 V(s45)');
+          labDagWakeCheck('s45', notes);
+        } else if (node === 'S5') {
+          notes.push('S5 被唤醒并完工！全图拓扑完成！');
+        }
+      }
+    }
+  });
+}
+
+function labDagRun(node) {
+  const d = labDag;
+  if (d.status[node] === 'done') {
+    d.log = `${node} 已经完工啦！请选择其他未执行的节点。`;
+    d.logType = '';
+    renderLab();
+    return;
+  }
+  if (d.status[node] === 'blocked') {
+    d.log = `${node} 已经阻塞在 P(${d.blockedOn[node]}) 上了，必须等它的前驱节点完工发 V(${d.blockedOn[node]}) 才能唤醒！`;
+    d.logType = 'warn';
+    renderLab();
+    return;
+  }
+
+  const notes = [];
+  if (node === 'S1') {
+    d.status.S1 = 'done';
+    d.sems.s12++;
+    d.sems.s13++;
+    notes.push('S1 无需前驱直接完工，发出 V(s12) 和 V(s13)');
+    labDagWakeCheck('s12', notes);
+    labDagWakeCheck('s13', notes);
+    d.log = notes.join(' → ') + '。';
+    d.logType = 'ok';
+  } else if (node === 'S2') {
+    d.sems.s12--;
+    if (d.sems.s12 < 0) {
+      d.status.S2 = 'blocked';
+      d.blockedOn.S2 = 's12';
+      d.log = '⛔ 抢跑被拦！S2 执行 P(s12) 后 s12=-1，因为前驱 S1 还没做完，S2 被阻塞！';
+      d.logType = 'warn';
+    } else {
+      d.status.S2 = 'done';
+      d.sems.s24++;
+      notes.push('S2 消费 P(s12) 完工，发出 V(s24)');
+      labDagWakeCheck('s24', notes);
+      d.log = notes.join(' → ') + '。';
+      d.logType = 'ok';
+    }
+  } else if (node === 'S3') {
+    d.sems.s13--;
+    if (d.sems.s13 < 0) {
+      d.status.S3 = 'blocked';
+      d.blockedOn.S3 = 's13';
+      d.log = '⛔ 抢跑被拦！S3 执行 P(s13) 后 s13=-1，因为前驱 S1 还没做完，S3 被阻塞！';
+      d.logType = 'warn';
+    } else {
+      d.status.S3 = 'done';
+      d.sems.s34++;
+      notes.push('S3 消费 P(s13) 完工，发出 V(s34)');
+      labDagWakeCheck('s34', notes);
+      d.log = notes.join(' → ') + '。';
+      d.logType = 'ok';
+    }
+  } else if (node === 'S4') {
+    d.sems.s24--;
+    if (d.sems.s24 < 0) {
+      d.status.S4 = 'blocked';
+      d.blockedOn.S4 = 's24';
+      d.log = '⛔ 抢跑被拦！S4 执行 P(s24) 后 s24=-1，前驱 S2 未完工，S4 被阻塞！';
+      d.logType = 'warn';
+    } else {
+      d.sems.s34--;
+      if (d.sems.s34 < 0) {
+        d.status.S4 = 'blocked';
+        d.blockedOn.S4 = 's34';
+        d.log = '⛔ 双前驱缺一！S4 通过了 P(s24)，但在 P(s34) 处变 -1 被阻塞，还必须等 S3 完工！';
+        d.logType = 'warn';
+      } else {
+        d.status.S4 = 'done';
+        d.sems.s45++;
+        notes.push('S4 同时通过 P(s24) 与 P(s34) 完工，发出 V(s45)');
+        labDagWakeCheck('s45', notes);
+        d.log = notes.join(' → ') + '。';
+        d.logType = 'ok';
+      }
+    }
+  } else if (node === 'S5') {
+    d.sems.s45--;
+    if (d.sems.s45 < 0) {
+      d.status.S5 = 'blocked';
+      d.blockedOn.S5 = 's45';
+      d.log = '⛔ 抢跑被拦！S5 执行 P(s45) 后 s45=-1，前驱 S4 还没做完，S5 被阻塞！';
+      d.logType = 'warn';
+    } else {
+      d.status.S5 = 'done';
+      d.log = '🎉 S5 消费 P(s45) 顺利完工！整个前驱图严格按依赖关系执行完毕！';
+      d.logType = 'ok';
+    }
+  }
+  renderLab();
+}
+
+function labFacAct(act) {
+  const f = labFac;
+  if (act === 'reset') {
+    labFac = {
+      emptyF: 2, frame: 0, emptyW: 4, wheel: 0, cars: 0, cWaiting: '',
+      log: '已重置流水线：emptyF=2, frame=0, emptyW=4, wheel=0。', logType: ''
+    };
+    renderLab();
+    return;
+  }
+
+  if (act === 'A') {
+    if (f.emptyF <= 0) {
+      f.log = '⛔ 车架区已满（2/2）！此时 A 执行 P(emptyF) 会变负阻塞，请先让车间 C 组装消耗车架！';
+      f.logType = 'warn';
+    } else {
+      f.emptyF--;
+      f.frame++;
+      f.log = `车间 A 产 1 个车架：P(emptyF)→${f.emptyF}，V(frame)→${f.frame}。`;
+      f.logType = 'ok';
+    }
+  } else if (act === 'B') {
+    if (f.emptyW <= 0) {
+      f.log = '⛔ 车轮区已满（4/4）！此时 B 执行 P(emptyW) 会变负阻塞，请先让车间 C 组装消耗车轮！';
+      f.logType = 'warn';
+    } else {
+      f.emptyW--;
+      f.wheel++;
+      f.log = `车间 B 产 1 个车轮：P(emptyW)→${f.emptyW}，V(wheel)→${f.wheel}。`;
+      f.logType = 'ok';
+    }
+  } else if (act === 'C') {
+    if (f.frame < 1) {
+      f.log = '⛔ 缺少车架！车间 C 执行 P(frame) 发现 frame=0 会阻塞，请先点“🔧 A 产 1 个车架”！';
+      f.logType = 'warn';
+    } else if (f.wheel < 2) {
+      f.log = `⛔ 车轮不足（当前仅 ${f.wheel} 个，需要 2 个）！车间 C 连续执行两次 P(wheel) 时会被阻塞，请再点“🛞 B 产 1 个车轮”！`;
+      f.logType = 'warn';
+    } else {
+      f.frame -= 1;
+      f.wheel -= 2;
+      f.emptyF += 1;
+      f.emptyW += 2;
+      f.cars += 1;
+      f.log = `🚗 车间 C 组装成功（累计 ${f.cars} 辆）！执行 P(frame)、P(wheel)×2、V(emptyF)、V(emptyW)×2！`;
+      f.logType = 'ok';
+    }
+  }
+  renderLab();
+}
+
+// 初始化
+renderAll();
+</script>
+</body>
+</html>

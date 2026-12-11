@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 PV专题③：哲学家进餐问题（死锁现场与三大破局法）动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #fff1f2 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--rose);
+    background: var(--rose-soft);
+    border: 1px solid #fecdd3;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--rose);
+    background: var(--rose-soft);
+    border: 1px solid #fecdd3;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .step-pill.theme-room {
+    color: var(--blue);
+    background: var(--blue-soft);
+    border-color: #bae6fd;
+  }
+  .step-pill.theme-oddeven {
+    color: var(--green);
+    background: var(--green-soft);
+    border-color: #a7f3d0;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 8px 4px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.88;
+  }
+  .mode-tab.active-deadlock {
+    background: #fff1f2;
+    border-color: var(--rose);
+    color: #be123c;
+  }
+  .mode-tab.active-room {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+  .mode-tab.active-oddeven {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #047857;
+  }
+
+  /* One-line Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-deadlock { background: var(--rose); }
+  .prog-seg.now-room { background: var(--blue); }
+  .prog-seg.now-oddeven { background: var(--green); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 13; opacity: 0.18; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.05s ease-in-out infinite;
+  }
+  @keyframes alarmFlash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  .alarm-flash {
+    animation: alarmFlash 0.9s ease-in-out infinite;
+  }
+
+  /* Semaphore Gauges */
+  .sem-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    margin-bottom: 10px;
+  }
+  .sem-bar-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sem-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .sem-grid.cols-6 {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .sem-cell {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 5px 2px;
+    text-align: center;
+    transition: all 0.18s ease;
+  }
+  .sem-cell .sem-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .sem-cell .sem-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 1px;
+  }
+  .sem-cell.sem-free {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+  }
+  .sem-cell.sem-free .sem-val { color: #047857; }
+  .sem-cell.sem-zero {
+    background: #fffbeb;
+    border-color: #fde68a;
+  }
+  .sem-cell.sem-zero .sem-val { color: #b45309; }
+  .sem-cell.sem-neg {
+    background: #fff1f2;
+    border-color: #fda4af;
+  }
+  .sem-cell.sem-neg .sem-val { color: #be123c; }
+  .sem-cell.sem-hi {
+    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.35);
+    transform: translateY(-1px);
+  }
+
+  /* Live PV Code Box */
+  .code-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    margin-bottom: 10px;
+  }
+  .code-head {
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-lines {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .code-line {
+    padding: 3px 7px;
+    border-radius: 6px;
+    color: #475569;
+    border-left: 3px solid transparent;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .code-line.active-deadlock {
+    background: #fff1f2;
+    color: #9f1239;
+    font-weight: 700;
+    border-left-color: var(--rose);
+  }
+  .code-line.active-room {
+    background: #e0f2fe;
+    color: #075985;
+    font-weight: 700;
+    border-left-color: var(--blue);
+  }
+  .code-line.active-oddeven {
+    background: #d1fae5;
+    color: #065f46;
+    font-weight: 700;
+    border-left-color: var(--green);
+  }
+  .run-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #ffffff;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-left: 4px solid var(--rose);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-room {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    border-left-color: var(--blue);
+  }
+  .explain-box.theme-oddeven {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    border-left-color: var(--green);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .math-tip {
+    margin-top: 6px;
+    padding: 5px 8px;
+    background: rgba(255, 255, 255, 0.78);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--rose);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-room {
+    background: var(--blue);
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+  }
+  .big-next-btn.theme-oddeven {
+    background: var(--green);
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-btn {
+    flex: 1;
+    min-width: 88px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .phil-btn-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .phil-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 8px 2px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .phil-btn small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: 2px;
+  }
+  .phil-btn.st-eat {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #065f46;
+  }
+  .phil-btn.st-eat small { color: #047857; }
+  .phil-btn.st-wait {
+    background: #fff1f2;
+    border-color: var(--rose);
+    color: #9f1239;
+  }
+  .phil-btn.st-wait small { color: #be123c; }
+  .phil-btn.st-hold {
+    background: #fffbeb;
+    border-color: var(--amber);
+    color: #92400e;
+  }
+  .lab-result {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.6;
+  }
+  .lab-sem-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .lab-pill {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 4px 8px;
+    color: #334155;
+  }
+  .lab-pill.used {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #92400e;
+  }
+  .lab-pill.blocked {
+    background: #ffe4e6;
+    border-color: #fda4af;
+    color: #9f1239;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 操作系统 PV 专题③</span>
+    <h1>哲学家进餐问题：死锁现场与三大破局法</h1>
+    <div class="subtitle">点一下走一小步 · 亲眼看 5 人怎么互相卡死，再看 408 经典破局法如何化解死锁</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 5 步</span>
+    </div>
+
+    <!-- 3 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-deadlock" id="tabDeadlock" onclick="switchMode('deadlock')">① 5人同拿左筷<small>触发死锁!</small></button>
+      <button class="mode-tab" id="tabRoom" onclick="switchMode('room')">② 限制最多4人<small>room = 4</small></button>
+      <button class="mode-tab" id="tabOddeven" onclick="switchMode('oddeven')">③ 奇偶反向拿<small>打破循环等待</small></button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 圆桌动态架构图 SVG -->
+    <div class="stage-wrap">
+      <svg id="tableSvg" viewBox="0 0 360 272" aria-label="哲学家进餐圆桌动画">
+        <!-- 圆桌主体 -->
+        <circle cx="180" cy="136" r="64" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2.5"></circle>
+        <circle cx="180" cy="136" r="56" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 3"></circle>
+
+        <!-- 动态连线层（拿筷/等筷路径） -->
+        <g id="linksLayer"></g>
+
+        <!-- 5 根筷子层 -->
+        <g id="chopsticksLayer"></g>
+
+        <!-- 5 位哲学家层 -->
+        <g id="philosophersLayer"></g>
+
+        <!-- 桌面中心状态徽章 -->
+        <g id="centerBadge">
+          <rect id="centerRect" x="128" y="114" width="104" height="44" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"></rect>
+          <text id="centerMain" x="180" y="133" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">5人圆桌就绪</text>
+          <text id="centerSub" x="180" y="150" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">5 根筷子全空闲</text>
+        </g>
+
+        <!-- 脉冲光点 -->
+        <g id="pulseGroup" style="display:none;">
+          <circle id="pulseHalo" cx="180" cy="136" r="8" fill="#e11d48" class="dot-halo"></circle>
+          <circle id="pulseCore" cx="180" cy="136" r="4.5" fill="#e11d48" stroke="#ffffff" stroke-width="1.5"></circle>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 实时信号量仪表盘 -->
+    <div class="sem-bar">
+      <div class="sem-bar-title">
+        <span>📊 信号量实时值（初值 C0~C4 = 1）</span>
+        <span id="semRuleHint" style="color:#64748b;font-weight:600;">左筷 C[i] · 右筷 C[(i+1)%5]</span>
+      </div>
+      <div class="sem-grid" id="semGrid"></div>
+    </div>
+
+    <!-- 实时高亮 PV 伪代码 -->
+    <div class="code-box">
+      <div class="code-head">
+        <span>💻 正在执行的 PV 伪代码</span>
+        <span id="codeActor" style="color:#0284c7;font-weight:700;">Pi 进程</span>
+      </div>
+      <div class="code-lines" id="codeLines"></div>
+    </div>
+
+    <!-- 大白话解读 + 整数心算 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle"></div>
+      <div class="explain-text" id="explainText"></div>
+      <div class="math-tip" id="mathTip"></div>
+    </div>
+
+    <!-- 超大“点一下进一步”主按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="nextStep()">👆 点一下进一步 →（第 2 / 5 步）</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="prevStep()">← 上一步</button>
+      <button class="sub-btn" onclick="resetSteps()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考三大破局法对比 -->
+  <div class="card">
+    <div class="card-title"><span>2. 考研 408 必考：三大破局法速记</span></div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>破局方法</th>
+            <th>核心信号量</th>
+            <th>打破的死锁条件</th>
+            <th>最多同时吃</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>限制最多4人</strong></td>
+            <td><code>room = 4</code></td>
+            <td>打破循环等待（鸽巢原理）</td>
+            <td>2 人</td>
+          </tr>
+          <tr>
+            <td><strong>奇偶反向拿筷</strong></td>
+            <td>无额外信号量</td>
+            <td>打破循环等待（有序申请）</td>
+            <td>2 人</td>
+          </tr>
+          <tr>
+            <td><strong>mutex 原子拿双筷</strong></td>
+            <td><code>mutex = 1</code></td>
+            <td>打破请求与保持</td>
+            <td>2 人</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：动手交互实验台 -->
+  <div class="card">
+    <div class="card-title"><span>3. 动手实验台：点哲学家试吃，亲测防死锁</span></div>
+    <div class="lab-box">
+      <div style="font-size:12.5px;font-weight:700;color:#334155;">第一步：选择 408 防死锁方案</div>
+      <div class="lab-row">
+        <button class="chip-btn active" id="solRoom" onclick="setLabSol('room')">限制4人 (room=4)</button>
+        <button class="chip-btn" id="solOdd" onclick="setLabSol('oddeven')">奇偶反向拿筷</button>
+        <button class="chip-btn" id="solMutex" onclick="setLabSol('mutex')">mutex 原子拿双筷</button>
+      </div>
+
+      <div style="font-size:12.5px;font-weight:700;color:#334155;">第二步：点击任意哲学家（思考→申请进餐；进餐中→放下筷子）</div>
+      <div class="phil-btn-grid" id="labPhilGrid"></div>
+
+      <div class="lab-sem-strip" id="labSemStrip"></div>
+
+      <div class="lab-result" id="labResult"></div>
+
+      <button class="sub-btn" onclick="resetLab()">↺ 重置实验台餐桌</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Geometry for 5 philosophers and 5 chopsticks around (180, 136)
+const CX = 180, CY = 136;
+const PHIL_R = 104;
+const CHOP_R = 76;
+
+function polar(r, deg) {
+  const rad = deg * Math.PI / 180;
+  return { x: +(CX + r * Math.cos(rad)).toFixed(1), y: +(CY + r * Math.sin(rad)).toFixed(1) };
+}
+
+// P0 at top (-90), clockwise every 72 deg
+const PHIL_POS = [0, 1, 2, 3, 4].map(i => polar(PHIL_R, -90 + i * 72));
+// C[i] is counter-clockwise (left) of P[i], between P[(i+4)%5] and P[i]
+const CHOP_POS = [0, 1, 2, 3, 4].map(i => polar(CHOP_R, -126 + i * 72));
+
+const MODES = {
+  deadlock: {
+    name: '① 5人同拿左筷（死锁!）',
+    theme: 'deadlock',
+    analogy: '💥 大白话：5 个人同时先抄起左手边的筷子，结果谁也拿不到右手边的筷子，全桌大眼瞪小眼卡死！',
+    code: [
+      'while (1) {',
+      '  思考();',
+      '  P(chopstick[i]);         // 先拿左手边筷子 C[i]',
+      '  P(chopstick[(i+1)%5]);   // 再拿右手边筷子 C[(i+1)%5]',
+      '  进餐();',
+      '  V(chopstick[i]);         // 放下左筷',
+      '  V(chopstick[(i+1)%5]);   // 放下右筷',
+      '}'
+    ],
+    steps: [
+      {
+        title: '初始状态：5 位哲学家都在思考',
+        text: '圆桌上共有 5 根筷子 C0~C4，每根筷子对应一个互斥信号量，初值全为 1（空闲）。哲学家 Pi 的左筷是 C[i]，右筷是 C[(i+1)%5]。',
+        math: '心算：空闲筷子 = 5 根，C0=C1=C2=C3=C4 = 1。',
+        actor: '全部哲学家',
+        activeLine: 1,
+        sem: [1, 1, 1, 1, 1],
+        hiSem: [],
+        phils: ['think', 'think', 'think', 'think', 'think'],
+        chopOwner: [-1, -1, -1, -1, -1],
+        links: [],
+        pulse: null,
+        center: ['5人圆桌就绪', '5 根筷子全空闲', '#f8fafc', '#cbd5e1', '#0f172a']
+      },
+      {
+        title: 'P0、P1、P2 并发先拿各自左筷',
+        text: '假设 CPU 轮转调度，P0 拿了 C0，P1 拿了 C1，P2 拿了 C2，每个人都只拿到了 1 根左筷，还没来得及拿右筷。',
+        math: '心算：执行 3 次 P(C[i]) → C0=0, C1=0, C2=0，只剩 C3、C4 为 1。',
+        actor: 'P0, P1, P2',
+        activeLine: 2,
+        sem: [0, 0, 0, 1, 1],
+        hiSem: [0, 1, 2],
+        phils: ['holdL', 'holdL', 'holdL', 'think', 'think'],
+        chopOwner: [0, 1, 2, -1, -1],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C1', to: 'P1', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'hold' }
+        ],
+        pulse: { pos: CHOP_POS[2], color: '#d97706' },
+        center: ['3人已拿左筷', '还差右筷才能吃', '#fffbeb', '#fde68a', '#b45309']
+      },
+      {
+        title: '危险逼近！P3、P4 也拿走各自左筷',
+        text: 'P3 拿走 C3，P4 拿走 C4。现在桌上一根空闲筷子都没了！每个人手里死攥着 1 根左筷不撒手。',
+        math: '心算：5 次 P(C[i]) 全部成功 → C0=C1=C2=C3=C4 = 0（桌上空闲筷子 = 0）。',
+        actor: 'P3, P4',
+        activeLine: 2,
+        sem: [0, 0, 0, 0, 0],
+        hiSem: [3, 4],
+        phils: ['holdL', 'holdL', 'holdL', 'holdL', 'holdL'],
+        chopOwner: [0, 1, 2, 3, 4],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C1', to: 'P1', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'hold' },
+          { from: 'C3', to: 'P3', type: 'hold' },
+          { from: 'C4', to: 'P4', type: 'hold' }
+        ],
+        pulse: { pos: CHOP_POS[4], color: '#e11d48' },
+        center: ['桌上筷子 = 0!', '每人手里只有1根', '#fff1f2', '#fda4af', '#be123c']
+      },
+      {
+        title: 'P0 伸手拿右筷 C1 → 发现已被 P1 拿走，阻塞！',
+        text: 'P0 执行 P(C1)，但 C1 当前为 0，减 1 变成 -1，P0 被迫进入 C1 的阻塞队列，死等 P1 放下 C1。',
+        math: '心算：C1 = 0 - 1 = -1（负数绝对值 1 表示有 1 人在等 C1）。',
+        actor: 'P0 阻塞在 C1',
+        activeLine: 3,
+        sem: [0, -1, 0, 0, 0],
+        hiSem: [1],
+        phils: ['waitR', 'holdL', 'holdL', 'holdL', 'holdL'],
+        chopOwner: [0, 1, 2, 3, 4],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C1', to: 'P1', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'hold' },
+          { from: 'C3', to: 'P3', type: 'hold' },
+          { from: 'C4', to: 'P4', type: 'hold' },
+          { from: 'P0', to: 'C1', type: 'wait' }
+        ],
+        pulse: { pos: CHOP_POS[1], color: '#e11d48' },
+        center: ['P0 卡住了!', '等 P1 放 C1', '#fff1f2', '#fda4af', '#be123c']
+      },
+      {
+        title: '🚨 死锁爆发！5 人首尾相接全员永久阻塞',
+        text: 'P1 等 C2、P2 等 C3、P3 等 C4、P4 等 C0。形成完整“循环等待环”：谁也凑不齐两根筷子，谁也不会执行 V() 放筷，彻底死锁！',
+        math: '心算：C0=C1=C2=C3=C4 = -1，5 个进程全部阻塞，死锁四条件全满足！',
+        actor: '全员死锁 💀',
+        activeLine: 3,
+        sem: [-1, -1, -1, -1, -1],
+        hiSem: [0, 1, 2, 3, 4],
+        phils: ['dead', 'dead', 'dead', 'dead', 'dead'],
+        chopOwner: [0, 1, 2, 3, 4],
+        links: [
+          { from: 'P0', to: 'C1', type: 'wait' },
+          { from: 'P1', to: 'C2', type: 'wait' },
+          { from: 'P2', to: 'C3', type: 'wait' },
+          { from: 'P3', to: 'C4', type: 'wait' },
+          { from: 'P4', to: 'C0', type: 'wait' }
+        ],
+        pulse: { pos: { x: 180, y: 136 }, color: '#e11d48' },
+        center: ['🚨 彻底死锁!', '5人全卡在 P(右筷)', '#ffe4e6', '#e11d48', '#9f1239', true]
+      }
+    ]
+  },
+
+  room: {
+    name: '② 限制最多4人拿筷',
+    theme: 'room',
+    analogy: '🚪 大白话：餐厅门口加个门禁 room=4，最多放 4 个人同时上桌拿筷子——5 根筷子分给 4 个人，至少有 1 个人能拿到双筷吃完！',
+    code: [
+      'semaphore room = 4;        // 最多允许 4 人同时拿筷',
+      'while (1) {',
+      '  P(room);                 // 先进门禁，拿到名额',
+      '  P(chopstick[i]);         // 拿左筷 C[i]',
+      '  P(chopstick[(i+1)%5]);   // 拿右筷 C[(i+1)%5]',
+      '  进餐();',
+      '  V(chopstick[i]);  V(chopstick[(i+1)%5]);',
+      '  V(room);                 // 吃完出门，归还名额',
+      '}'
+    ],
+    steps: [
+      {
+        title: '设置门禁信号量 room = 4',
+        text: '虽然桌子有 5 个座位，但规定每次最多只能有 4 位哲学家通过 P(room) 拿筷子，第 5 位必须在门禁外排队。',
+        math: '心算：鸽巢原理 —— 5 根筷子分给最多 4 个人，必至少有 1 人拿到 2 根！',
+        actor: '初始化 room=4',
+        activeLine: 0,
+        sem: [1, 1, 1, 1, 1],
+        room: 4,
+        hiSem: ['room'],
+        phils: ['think', 'think', 'think', 'think', 'think'],
+        chopOwner: [-1, -1, -1, -1, -1],
+        links: [],
+        pulse: null,
+        center: ['门禁 room = 4', '5筷分给最多4人', '#f0f9ff', '#7dd3fc', '#0369a1']
+      },
+      {
+        title: 'P0~P3 共 4 人通过门禁，各自拿走左筷',
+        text: 'P0、P1、P2、P3 依次执行 P(room) 成功（room 从 4 降到 0），并各自拿走了左筷 C0、C1、C2、C3。注意：C4 还空着！',
+        math: '心算：room = 4 - 4 = 0；C0~C3 = 0，关键是 C4 = 1（空闲）！',
+        actor: 'P0, P1, P2, P3',
+        activeLine: 3,
+        sem: [0, 0, 0, 0, 1],
+        room: 0,
+        hiSem: [0, 1, 2, 3, 'room'],
+        phils: ['holdL', 'holdL', 'holdL', 'holdL', 'think'],
+        chopOwner: [0, 1, 2, 3, -1],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C1', to: 'P1', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'hold' },
+          { from: 'C3', to: 'P3', type: 'hold' }
+        ],
+        pulse: { pos: CHOP_POS[4], color: '#059669' },
+        center: ['room = 0 满员', 'C4 仍然空闲!', '#e0f2fe', '#0284c7', '#075985']
+      },
+      {
+        title: 'P4 想拿筷？被 P(room) 拦在门外！',
+        text: 'P4 试图执行 P(room)，因为 room 已为 0，减 1 变成 -1，P4 阻塞在门禁处，绝不会去抢走救命的 C4！',
+        math: '心算：room = 0 - 1 = -1（P4 阻塞），C4 依然稳稳等于 1！',
+        actor: 'P4 被门禁拦下',
+        activeLine: 2,
+        sem: [0, 0, 0, 0, 1],
+        room: -1,
+        hiSem: ['room'],
+        phils: ['holdL', 'holdL', 'holdL', 'holdL', 'waitRoom'],
+        chopOwner: [0, 1, 2, 3, -1],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C1', to: 'P1', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'hold' },
+          { from: 'C3', to: 'P3', type: 'hold' }
+        ],
+        pulse: { pos: PHIL_POS[4], color: '#0284c7' },
+        center: ['P4 门外排队', '保住了空闲筷 C4', '#e0f2fe', '#0284c7', '#075985']
+      },
+      {
+        title: '破局！P3 顺利拿到右筷 C4，开开心心干饭！',
+        text: 'P3 执行 P(C4) 直接成功（C4: 1→0）！P3 凑齐 C3 + C4 两根筷子开始进餐，循环等待环彻底被打破！',
+        math: '心算：P3 持有 C3 & C4 → 进餐中 🍜，绝不死锁！',
+        actor: 'P3 凑齐双筷',
+        activeLine: 5,
+        sem: [0, 0, 0, 0, 0],
+        room: -1,
+        hiSem: [4],
+        phils: ['holdL', 'holdL', 'holdL', 'eat', 'waitRoom'],
+        chopOwner: [0, 1, 2, 3, 3],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C1', to: 'P1', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'hold' },
+          { from: 'C3', to: 'P3', type: 'eat' },
+          { from: 'C4', to: 'P3', type: 'eat' }
+        ],
+        pulse: { pos: PHIL_POS[3], color: '#059669' },
+        center: ['P3 顺利干饭 🍜', '死锁成功化解!', '#d1fae5', '#059669', '#065f46']
+      },
+      {
+        title: '连锁解锁：P3 吃完放筷并 V(room)，P2、P4 接着吃',
+        text: 'P3 吃完释放 C3、C4 并执行 V(room) 唤醒门外的 P4；原本等 C3 的 P2 立刻拿到 C3 开吃，全桌流畅运转！',
+        math: '心算：V(C3), V(C4) → C3, C4 归还；V(room): -1 → 0 唤醒 P4。',
+        actor: 'P3 放筷 + V(room)',
+        activeLine: 7,
+        sem: [0, 0, 0, 1, 1],
+        room: 0,
+        hiSem: [3, 4, 'room'],
+        phils: ['holdL', 'holdL', 'eat', 'think', 'think'],
+        chopOwner: [0, 1, 2, 2, -1],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C1', to: 'P1', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'eat' },
+          { from: 'C3', to: 'P2', type: 'eat' }
+        ],
+        pulse: { pos: PHIL_POS[2], color: '#059669' },
+        center: ['多米诺式解锁', 'P2 接棒开吃 ✅', '#d1fae5', '#059669', '#065f46']
+      }
+    ]
+  },
+
+  oddeven: {
+    name: '③ 奇偶号反向拿筷',
+    theme: 'oddeven',
+    analogy: '🔄 大白话：偶数号（P0,P2,P4）先拿左筷，奇数号（P1,P3）先拿右筷——相邻两人抢同一根筷子，赢家直接吃，不会首尾咬死！',
+    code: [
+      'if (i % 2 == 0) {          // 偶数号 P0,P2,P4：先左后右',
+      '  P(chopstick[i]);         // 先拿左筷 C[i]',
+      '  P(chopstick[(i+1)%5]);   // 再拿右筷',
+      '} else {                   // 奇数号 P1,P3：先右后左',
+      '  P(chopstick[(i+1)%5]);   // 先拿右筷 C[(i+1)%5]',
+      '  P(chopstick[i]);         // 再拿左筷',
+      '}',
+      '进餐();  V(左筷);  V(右筷);'
+    ],
+    steps: [
+      {
+        title: '不加任何新信号量，只改拿筷顺序！',
+        text: '规则：偶数号哲学家（P0、P2、P4）先拿左筷再拿右筷；奇数号哲学家（P1、P3）反过来，先拿右筷再拿左筷。',
+        math: '心算：奇数 P1 先拿 C2，偶数 P2 也先拿 C2 —— 两人正面竞争同一根 C2！',
+        actor: '奇偶分组规则',
+        activeLine: 0,
+        sem: [1, 1, 1, 1, 1],
+        hiSem: [],
+        phils: ['think', 'think', 'think', 'think', 'think'],
+        chopOwner: [-1, -1, -1, -1, -1],
+        links: [],
+        pulse: null,
+        center: ['奇偶反向规则', '偶先左 · 奇先右', '#ecfdf5', '#6ee7b7', '#047857']
+      },
+      {
+        title: '第一步抢筷：P0 拿 C0，P2 拿 C2，P4 拿 C4',
+        text: '偶数号 P0、P2、P4 先拿左筷，分别成功拿到 C0、C2、C4。此时 C1 和 C3 依然空闲。',
+        math: '心算：C0=0, C2=0, C4=0；空闲筷子还剩 C1=1, C3=1。',
+        actor: '偶数号 P0, P2, P4',
+        activeLine: 1,
+        sem: [0, 1, 0, 1, 0],
+        hiSem: [0, 2, 4],
+        phils: ['holdL', 'think', 'holdL', 'think', 'holdL'],
+        chopOwner: [0, -1, 2, -1, 4],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'hold' },
+          { from: 'C4', to: 'P4', type: 'hold' }
+        ],
+        pulse: { pos: CHOP_POS[2], color: '#059669' },
+        center: ['偶数先拿左筷', 'C1、C3 留给赢家', '#ecfdf5', '#6ee7b7', '#047857']
+      },
+      {
+        title: '关键瞬间！奇数 P1、P3 试图先拿右筷（C2、C4）',
+        text: '奇数号 P1 先申右筷 C2（已被 P2 拿走），直接阻塞！P3 先申右筷 C4（已被 P4 拿走），也直接阻塞！注意：P1 和 P3 手里一根筷子都没占着！',
+        math: '心算：C2 = -1（P1等），C4 = -1（P3等）；关键是 C1=1, C3=1 没被占！',
+        actor: '奇数号 P1, P3 阻塞',
+        activeLine: 4,
+        sem: [0, 1, -1, 1, -1],
+        hiSem: [2, 4],
+        phils: ['holdL', 'waitR', 'holdL', 'waitR', 'holdL'],
+        chopOwner: [0, -1, 2, -1, 4],
+        links: [
+          { from: 'C0', to: 'P0', type: 'hold' },
+          { from: 'C2', to: 'P2', type: 'hold' },
+          { from: 'C4', to: 'P4', type: 'hold' },
+          { from: 'P1', to: 'C2', type: 'wait' },
+          { from: 'P3', to: 'C4', type: 'wait' }
+        ],
+        pulse: { pos: CHOP_POS[1], color: '#059669' },
+        center: ['P1、P3 空手等待', '没抢走 C1 和 C3!', '#fffbeb', '#fde68a', '#b45309']
+      },
+      {
+        title: '畅通无阻！P0 和 P2 同时拿到右筷 C1、C3，2 人并发干饭！',
+        text: '因为 P1 和 P3 没去占 C1、C3，P0 顺利拿走 C1，P2 顺利拿走 C3！两位哲学家同时吃上饭，并发度拉满！',
+        math: '心算：P0 占 C0+C1，P2 占 C2+C3，2 人同时进餐（圆桌最大并发数 = ⌊5/2⌋ = 2）！',
+        actor: 'P0 & P2 同时进餐',
+        activeLine: 2,
+        sem: [0, 0, -1, 0, -1],
+        hiSem: [1, 3],
+        phils: ['eat', 'waitR', 'eat', 'waitR', 'holdL'],
+        chopOwner: [0, 0, 2, 2, 4],
+        links: [
+          { from: 'C0', to: 'P0', type: 'eat' },
+          { from: 'C1', to: 'P0', type: 'eat' },
+          { from: 'C2', to: 'P2', type: 'eat' },
+          { from: 'C3', to: 'P2', type: 'eat' },
+          { from: 'C4', to: 'P4', type: 'hold' }
+        ],
+        pulse: { pos: PHIL_POS[0], color: '#059669' },
+        center: ['P0 & P2 同时干饭', '最大并发 2 人 ✅', '#d1fae5', '#059669', '#065f46']
+      },
+      {
+        title: '吃完放筷：唤醒等待的 P1、P3，轮流吃永不死锁',
+        text: 'P0、P2 吃完执行 V() 归还 C0~C3，阻塞在 C2 上的 P1 立刻被唤醒，拿 C2 再拿 C1 开始吃！彻底打破循环等待。',
+        math: '心算：零额外信号量开销，408 大题最优雅解法之一！',
+        actor: 'V() 唤醒下一批',
+        activeLine: 7,
+        sem: [1, 0, 0, 1, -1],
+        hiSem: [0, 1, 2, 3],
+        phils: ['think', 'eat', 'think', 'waitR', 'holdL'],
+        chopOwner: [-1, 1, 1, -1, 4],
+        links: [
+          { from: 'C1', to: 'P1', type: 'eat' },
+          { from: 'C2', to: 'P1', type: 'eat' },
+          { from: 'C4', to: 'P4', type: 'hold' }
+        ],
+        pulse: { pos: PHIL_POS[1], color: '#059669' },
+        center: ['P1 接棒干饭 🍜', '彻底根治死锁 ✅', '#d1fae5', '#059669', '#065f46']
+      }
+    ]
+  }
+};
+
+let curMode = 'deadlock';
+let curStep = 0;
+
+function switchMode(m) {
+  curMode = m;
+  curStep = 0;
+  render();
+}
+
+function nextStep() {
+  const total = MODES[curMode].steps.length;
+  if (curStep < total - 1) {
+    curStep++;
+    render();
+  }
+}
+
+function prevStep() {
+  if (curStep > 0) {
+    curStep--;
+    render();
+  }
+}
+
+function resetSteps() {
+  curStep = 0;
+  render();
+}
+
+function jumpStep(idx) {
+  curStep = idx;
+  render();
+}
+
+function render() {
+  const mode = MODES[curMode];
+  const steps = mode.steps;
+  const st = steps[curStep];
+  const total = steps.length;
+
+  // Tabs
+  document.getElementById('tabDeadlock').className = 'mode-tab' + (curMode === 'deadlock' ? ' active-deadlock' : '');
+  document.getElementById('tabRoom').className = 'mode-tab' + (curMode === 'room' ? ' active-room' : '');
+  document.getElementById('tabOddeven').className = 'mode-tab' + (curMode === 'oddeven' ? ' active-oddeven' : '');
+
+  // Step pill
+  const pill = document.getElementById('stepPill');
+  pill.textContent = `第 ${curStep + 1} / ${total} 步`;
+  pill.className = 'step-pill' + (curMode === 'room' ? ' theme-room' : curMode === 'oddeven' ? ' theme-oddeven' : '');
+
+  // Analogy
+  document.getElementById('analogyBar').textContent = mode.analogy;
+
+  // Progress bar
+  const progRow = document.getElementById('progRow');
+  progRow.innerHTML = steps.map((_, i) => {
+    let cls = 'prog-seg';
+    if (i < curStep) cls += ' done';
+    else if (i === curStep) cls += ` now-${curMode}`;
+    return `<div class="${cls}" onclick="jumpStep(${i})" title="第 ${i + 1} 步"></div>`;
+  }).join('');
+
+  // Render SVG
+  renderSvg(st);
+
+  // Semaphores
+  const semGrid = document.getElementById('semGrid');
+  const hasRoom = typeof st.room === 'number';
+  semGrid.className = 'sem-grid' + (hasRoom ? ' cols-6' : '');
+  let semHtml = '';
+  if (hasRoom) {
+    const rCls = st.room > 0 ? 'sem-free' : st.room === 0 ? 'sem-zero' : 'sem-neg';
+    const rHi = st.hiSem.includes('room') ? ' sem-hi' : '';
+    semHtml += `<div class="sem-cell ${rCls}${rHi}"><div class="sem-name">room</div><div class="sem-val">${st.room}</div></div>`;
+  }
+  st.sem.forEach((v, idx) => {
+    const cls = v > 0 ? 'sem-free' : v === 0 ? 'sem-zero' : 'sem-neg';
+    const hi = st.hiSem.includes(idx) ? ' sem-hi' : '';
+    semHtml += `<div class="sem-cell ${cls}${hi}"><div class="sem-name">C${idx}</div><div class="sem-val">${v}</div></div>`;
+  });
+  semGrid.innerHTML = semHtml;
+  document.getElementById('semRuleHint').textContent = hasRoom ? '门禁 room 初值 4' : '左筷 C[i] · 右筷 C[(i+1)%5]';
+
+  // Code box
+  document.getElementById('codeActor').textContent = st.actor;
+  document.getElementById('codeLines').innerHTML = mode.code.map((line, idx) => {
+    const isAct = idx === st.activeLine;
+    const cls = isAct ? `code-line active-${curMode}` : 'code-line';
+    return `<div class="${cls}"><span>${line}</span>${isAct ? '<span class="run-tag">▶ 执行中</span>' : ''}</div>`;
+  }).join('');
+
+  // Explain box
+  const exBox = document.getElementById('explainBox');
+  exBox.className = 'explain-box' + (curMode === 'room' ? ' theme-room' : curMode === 'oddeven' ? ' theme-oddeven' : '');
+  document.getElementById('explainTitle').textContent = st.title;
+  document.getElementById('explainText').textContent = st.text;
+  document.getElementById('mathTip').textContent = st.math;
+
+  // Buttons
+  const bigBtn = document.getElementById('bigNextBtn');
+  bigBtn.className = 'big-next-btn' + (curMode === 'room' ? ' theme-room' : curMode === 'oddeven' ? ' theme-oddeven' : '');
+  if (curStep < total - 1) {
+    bigBtn.disabled = false;
+    bigBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+  } else {
+    bigBtn.disabled = true;
+    bigBtn.textContent = `✅ 本模式已演示完毕（点上方切换其他模式或重头看）`;
+  }
+  document.getElementById('prevBtn').disabled = curStep === 0;
+}
+
+function getAnchor(key) {
+  const idx = parseInt(key.slice(1), 10);
+  return key[0] === 'P' ? PHIL_POS[idx] : CHOP_POS[idx];
+}
+
+function renderSvg(st) {
+  // Links
+  const linksLayer = document.getElementById('linksLayer');
+  linksLayer.innerHTML = st.links.map(lk => {
+    const a = getAnchor(lk.from);
+    const b = getAnchor(lk.to);
+    const color = lk.type === 'eat' ? '#059669' : lk.type === 'wait' ? '#e11d48' : '#d97706';
+    const w = lk.type === 'eat' ? 3 : 2.5;
+    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="${w}" class="wire-flow" stroke-linecap="round"></line>`;
+  }).join('');
+
+  // Chopsticks
+  const chopLayer = document.getElementById('chopsticksLayer');
+  chopLayer.innerHTML = CHOP_POS.map((pos, i) => {
+    const owner = st.chopOwner[i];
+    const v = st.sem[i];
+    let fill = '#ffffff', stroke = '#94a3b8', txtColor = '#334155';
+    if (v < 0) { fill = '#ffe4e6'; stroke = '#e11d48'; txtColor = '#9f1239'; }
+    else if (owner >= 0) {
+      const isEat = st.phils[owner] === 'eat';
+      fill = isEat ? '#d1fae5' : '#fef3c7';
+      stroke = isEat ? '#059669' : '#d97706';
+      txtColor = isEat ? '#065f46' : '#92400e';
+    }
+    return `
+      <g>
+        <rect x="${pos.x - 16}" y="${pos.y - 12}" width="32" height="24" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="1.8"></rect>
+        <text x="${pos.x}" y="${pos.y + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="${txtColor}">C${i}</text>
+      </g>`;
+  }).join('');
+
+  // Philosophers
+  const statusMeta = {
+    think:    { label: '思考',   fill: '#ffffff', stroke: '#94a3b8', txt: '#334155', sub: '#64748b' },
+    holdL:    { label: '拿左筷', fill: '#fffbeb', stroke: '#d97706', txt: '#92400e', sub: '#b45309' },
+    waitR:    { label: '等筷中', fill: '#fff1f2', stroke: '#e11d48', txt: '#9f1239', sub: '#be123c' },
+    waitRoom: { label: '门外等', fill: '#e0f2fe', stroke: '#0284c7', txt: '#075985', sub: '#0369a1' },
+    dead:     { label: '死锁!',  fill: '#ffe4e6', stroke: '#e11d48', txt: '#9f1239', sub: '#e11d48' },
+    eat:      { label: '干饭中', fill: '#d1fae5', stroke: '#059669', txt: '#065f46', sub: '#047857' }
+  };
+
+  const philLayer = document.getElementById('philosophersLayer');
+  philLayer.innerHTML = PHIL_POS.map((pos, i) => {
+    const m = statusMeta[st.phils[i]] || statusMeta.think;
+    const extraCls = st.phils[i] === 'dead' ? ' class="alarm-flash"' : '';
+    return `
+      <g${extraCls}>
+        <circle cx="${pos.x}" cy="${pos.y}" r="24" fill="${m.fill}" stroke="${m.stroke}" stroke-width="2.4"></circle>
+        <text x="${pos.x}" y="${pos.y - 2}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${m.txt}">P${i}</text>
+        <text x="${pos.x}" y="${pos.y + 13}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${m.sub}">${m.label}</text>
+      </g>`;
+  }).join('');
+
+  // Center badge
+  const [cMain, cSub, cBg, cBd, cTx, isFlash] = st.center;
+  const cRect = document.getElementById('centerRect');
+  cRect.setAttribute('fill', cBg);
+  cRect.setAttribute('stroke', cBd);
+  cRect.setAttribute('class', isFlash ? 'alarm-flash' : '');
+  const tMain = document.getElementById('centerMain');
+  tMain.textContent = cMain;
+  tMain.setAttribute('fill', cTx);
+  const tSub = document.getElementById('centerSub');
+  tSub.textContent = cSub;
+  tSub.setAttribute('fill', cTx);
+
+  // Pulse dot
+  const pg = document.getElementById('pulseGroup');
+  if (st.pulse) {
+    pg.style.display = 'block';
+    document.getElementById('pulseHalo').setAttribute('cx', st.pulse.pos.x);
+    document.getElementById('pulseHalo').setAttribute('cy', st.pulse.pos.y);
+    document.getElementById('pulseHalo').setAttribute('fill', st.pulse.color);
+    document.getElementById('pulseCore').setAttribute('cx', st.pulse.pos.x);
+    document.getElementById('pulseCore').setAttribute('cy', st.pulse.pos.y);
+    document.getElementById('pulseCore').setAttribute('fill', st.pulse.color);
+  } else {
+    pg.style.display = 'none';
+  }
+}
+
+// ==================== Bottom Interactive Sandbox ====================
+let labSol = 'room'; // 'room' | 'oddeven' | 'mutex'
+let labChops = [1, 1, 1, 1, 1]; // 1 = free, 0 = held
+let labState = ['think', 'think', 'think', 'think', 'think']; // 'think' | 'eat' | 'wait'
+let labWaitFor = [null, null, null, null, null]; // e.g. 'room' or chopstick index
+let labRoom = 4;
+let labMsg = '👆 点击上方任意哲学家 P0~P4 试试进餐，再点一次正在进餐的哲学家即可放下筷子！';
+
+function setLabSol(sol) {
+  labSol = sol;
+  resetLab();
+}
+
+function resetLab() {
+  labChops = [1, 1, 1, 1, 1];
+  labState = ['think', 'think', 'think', 'think', 'think'];
+  labWaitFor = [null, null, null, null, null];
+  labRoom = 4;
+  const desc = {
+    room: '已切换【限制4人 (room=4)】：最多 4 人可进门拿筷，点击 P0~P4 测试！',
+    oddeven: '已切换【奇偶反向拿筷】：偶数先左后右，奇数先右后左，点击 P0~P4 测试！',
+    mutex: '已切换【mutex 原子拿双筷】：必须左右两根筷子都空闲才一次性拿走，绝不占着一根死等！'
+  };
+  labMsg = desc[labSol];
+  renderLab();
+}
+
+function tapLabPhil(i) {
+  const left = i;
+  const right = (i + 1) % 5;
+
+  // If currently eating -> put down both chopsticks and wake waiting philosophers
+  if (labState[i] === 'eat') {
+    labChops[left] = 1;
+    labChops[right] = 1;
+    labState[i] = 'think';
+    if (labSol === 'room') labRoom++;
+    let woken = [];
+    // Try waking any waiting philosophers
+    for (let k = 0; k < 5; k++) {
+      if (labState[k] === 'wait') {
+        const kl = k, kr = (k + 1) % 5;
+        if (labSol === 'room') {
+          if (labRoom > 0 && labChops[kl] === 1 && labChops[kr] === 1) {
+            labRoom--;
+            labChops[kl] = 0;
+            labChops[kr] = 0;
+            labState[k] = 'eat';
+            labWaitFor[k] = null;
+            woken.push(`P${k}`);
+          }
+        } else {
+          if (labChops[kl] === 1 && labChops[kr] === 1) {
+            labChops[kl] = 0;
+            labChops[kr] = 0;
+            labState[k] = 'eat';
+            labWaitFor[k] = null;
+            woken.push(`P${k}`);
+          }
+        }
+      }
+    }
+    labMsg = `✅ P${i} 吃饱放下 C${left}、C${right}（执行 V 操作）。` + (woken.length ? `顺带唤醒了 ${woken.join('、')} 开始干饭！` : '邻居们可以随时开吃。');
+    renderLab();
+    return;
+  }
+
+  // If already waiting
+  if (labState[i] === 'wait') {
+    labMsg = `⏳ P${i} 当前处于阻塞等待状态（等 ${labWaitFor[i]}），请先点正在干饭的邻居让其吃完放筷！`;
+    renderLab();
+    return;
+  }
+
+  // Trying to eat from 'think'
+  if (labSol === 'room') {
+    if (labRoom <= 0) {
+      labState[i] = 'wait';
+      labWaitFor[i] = 'room 门禁';
+      labMsg = `🚪 P${i} 执行 P(room) 失败（room=0 已满4人），被拦在门外阻塞，保住了桌上的空闲筷子！`;
+    } else if (labChops[left] === 1 && labChops[right] === 1) {
+      labRoom--;
+      labChops[left] = 0;
+      labChops[right] = 0;
+      labState[i] = 'eat';
+      labMsg = `🍜 P${i} 通过 P(room) 并拿齐 C${left}、C${right}，顺利开吃！（再次点击 P${i} 可放筷）`;
+    } else {
+      const miss = labChops[left] === 0 ? `C${left}` : `C${right}`;
+      labState[i] = 'wait';
+      labWaitFor[i] = miss;
+      labMsg = `⏳ P${i} 想吃，但 ${miss} 正被邻居占用，P${i} 进入阻塞队列等待邻居放筷（不会死锁）。`;
+    }
+  } else if (labSol === 'oddeven') {
+    const first = (i % 2 === 0) ? left : right;
+    const second = (i % 2 === 0) ? right : left;
+    const orderTxt = (i % 2 === 0) ? `偶数号先拿左筷 C${first}、再拿右筷 C${second}` : `奇数号先拿右筷 C${first}、再拿左筷 C${second}`;
+    if (labChops[first] === 1 && labChops[second] === 1) {
+      labChops[first] = 0;
+      labChops[second] = 0;
+      labState[i] = 'eat';
+      labMsg = `🍜 P${i}（${orderTxt}）两根全空闲，直接开吃！（再次点击 P${i} 可放筷）`;
+    } else {
+      const miss = labChops[first] === 0 ? `C${first}` : `C${second}`;
+      labState[i] = 'wait';
+      labWaitFor[i] = miss;
+      labMsg = `⏳ P${i}（${orderTxt}）申请 ${miss} 时被占用，进入阻塞等待（打破了循环等待，绝不死锁）。`;
+    }
+  } else {
+    // mutex atomic pickup
+    if (labChops[left] === 1 && labChops[right] === 1) {
+      labChops[left] = 0;
+      labChops[right] = 0;
+      labState[i] = 'eat';
+      labMsg = `🔒 P${i} 进入 P(mutex) 临界区，检查 C${left} 和 C${right} 都空闲，原子一次性拿走双筷开吃！`;
+    } else {
+      const miss = labChops[left] === 0 ? `C${left}` : `C${right}`;
+      labState[i] = 'wait';
+      labWaitFor[i] = `${miss}(原子检查)`;
+      labMsg = `🛡️ P${i} 在 P(mutex) 内发现 ${miss} 被占用，不占另一根筷子，直接阻塞等双筷齐备再吃！`;
+    }
+  }
+  renderLab();
+}
+
+function renderLab() {
+  document.getElementById('solRoom').className = 'chip-btn' + (labSol === 'room' ? ' active' : '');
+  document.getElementById('solOdd').className = 'chip-btn' + (labSol === 'oddeven' ? ' active' : '');
+  document.getElementById('solMutex').className = 'chip-btn' + (labSol === 'mutex' ? ' active' : '');
+
+  const grid = document.getElementById('labPhilGrid');
+  grid.innerHTML = [0, 1, 2, 3, 4].map(i => {
+    const st = labState[i];
+    const cls = st === 'eat' ? 'phil-btn st-eat' : st === 'wait' ? 'phil-btn st-wait' : 'phil-btn';
+    const tag = st === 'eat' ? '🍜 吃(点放)' : st === 'wait' ? '⏳ 阻塞' : '💭 试吃';
+    return `<button class="${cls}" onclick="tapLabPhil(${i})">P${i}<small>${tag}</small></button>`;
+  }).join('');
+
+  const strip = document.getElementById('labSemStrip');
+  let pills = '';
+  if (labSol === 'room') {
+    pills += `<span class="lab-pill${labRoom === 0 ? ' blocked' : ''}">room=${labRoom}</span>`;
+  } else if (labSol === 'mutex') {
+    pills += `<span class="lab-pill">mutex=1(原子)</span>`;
+  }
+  labChops.forEach((v, idx) => {
+    pills += `<span class="lab-pill${v === 0 ? ' used' : ''}">C${idx}=${v}</span>`;
+  });
+  strip.innerHTML = pills;
+
+  document.getElementById('labResult').textContent = labMsg;
+}
+
+// Init
+render();
+resetLab();
+</script>
+</body>
+</html>

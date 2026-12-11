@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 44 个交互动画）
+## 在线直达链接（共 50 个交互动画）
 
 ### 数据结构 (`data-structures/` · 13 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -21,7 +21,7 @@
 - [散列表冲突处理与 ASL 成功/失败计算动画](https://guidesofstar.github.io/cs-408-animations/data-structures/hash-table-collision-and-asl.html)
 - [哈夫曼树构造、前缀编码与 WPL 计算动画](https://guidesofstar.github.io/cs-408-animations/data-structures/huffman-tree-and-coding.html)
 
-### 操作系统 (`operating-systems/` · 11 个)
+### 操作系统 (`operating-systems/` · 17 个)
 - [SPOOLing（假脱机技术）分步交互图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
 - [SPOOLing 完整双向架构与三程序动态图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-bidirectional-architecture.html)
 - [磁盘“扇区”与“簇”交互式动画演示](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-sector-and-cluster.html)
@@ -30,9 +30,15 @@
 - [位示图法空闲空间管理交互动画图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/bitmap-free-space-management.html)
 - [空闲盘块链交互动画图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/free-block-linked-list.html)
 - [页面置换算法（OPT / FIFO / LRU / 改进型 CLOCK）动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/page-replacement-algorithms.html)
-- [PV 操作同步互斥与死锁交互动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-synchronization-and-deadlock.html)
 - [UNIX 多级混合索引文件分配交互动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/unix-indexed-file-allocation.html)
 - [进程调度算法（FCFS / SJF / SRTF / RR）动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/cpu-scheduling-algorithms.html)
+- [PV 基础：生产者-消费者与 P 顺序写反致死锁](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-synchronization-and-deadlock.html)
+- [PV 专题①：水果盘问题（爸妈放果、儿女吃果）](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-producer-consumer-variants.html)
+- [PV 专题②：读者-写者（读优先饥饿 vs 读写公平）](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-readers-writers-fairness.html)
+- [PV 专题③：哲学家进餐（死锁现场与三大破局法）](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-dining-philosophers.html)
+- [PV 专题④：抽烟者问题 & 理发师睡觉问题](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-barber-and-smokers.html)
+- [PV 专题⑤：南北独木桥 & 博物馆参观问题](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-bridge-and-museum.html)
+- [PV 专题⑥：408 真题前驱图（DAG）与车间流水线](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-408-real-exam-precedence.html)
 
 ### 计算机组成原理 (`computer-organization/` · 10 个)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)

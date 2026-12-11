@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 PV专题④：理发师睡觉 &amp; 抽烟者问题（经典真题）动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--purple);
+    background: var(--purple-soft);
+    border: 1px solid #ddd6fe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--purple);
+    background: var(--purple-soft);
+    border: 1px solid #ddd6fe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .step-pill.theme-barber {
+    color: var(--blue);
+    background: var(--blue-soft);
+    border-color: #bae6fd;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.88;
+  }
+  .mode-tab.active-smoker {
+    background: #f5f3ff;
+    border-color: var(--purple);
+    color: #6d28d9;
+  }
+  .mode-tab.active-barber {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+
+  /* One-line Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-smoker { background: var(--purple); }
+  .prog-seg.now-barber { background: var(--blue); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 13; opacity: 0.18; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.05s ease-in-out infinite;
+  }
+
+  /* Semaphore Gauges */
+  .sem-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    margin-bottom: 10px;
+  }
+  .sem-bar-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sem-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .sem-cell {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 5px 4px;
+    text-align: center;
+    transition: all 0.18s ease;
+  }
+  .sem-cell .sem-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .sem-cell .sem-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 1px;
+  }
+  .sem-cell.sem-pos {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+  }
+  .sem-cell.sem-pos .sem-val { color: #047857; }
+  .sem-cell.sem-zero {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+  .sem-cell.sem-zero .sem-val { color: #475569; }
+  .sem-cell.sem-warn {
+    background: #fffbeb;
+    border-color: #fde68a;
+  }
+  .sem-cell.sem-warn .sem-val { color: #b45309; }
+  .sem-cell.sem-neg {
+    background: #fff1f2;
+    border-color: #fda4af;
+  }
+  .sem-cell.sem-neg .sem-val { color: #be123c; }
+  .sem-cell.sem-hi {
+    box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.35);
+    transform: translateY(-1px);
+  }
+
+  /* Live PV Code Box */
+  .code-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 10px;
+    margin-bottom: 10px;
+  }
+  .code-head {
+    font-size: 12px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-lines {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.8px;
+    line-height: 1.58;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .code-line {
+    padding: 3px 7px;
+    border-radius: 6px;
+    color: #475569;
+    border-left: 3px solid transparent;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .code-line.active-smoker {
+    background: #ede9fe;
+    color: #5b21b6;
+    font-weight: 700;
+    border-left-color: var(--purple);
+  }
+  .code-line.active-barber {
+    background: #e0f2fe;
+    color: #075985;
+    font-weight: 700;
+    border-left-color: var(--blue);
+  }
+  .run-tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #ffffff;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-left: 4px solid var(--purple);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-barber {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    border-left-color: var(--blue);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+  .math-tip {
+    margin-top: 6px;
+    padding: 5px 8px;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--purple);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(124, 58, 237, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-barber {
+    background: var(--blue);
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .action-btn {
+    flex: 1;
+    min-width: 96px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 9px 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.12s ease;
+  }
+  .action-btn:active { transform: scale(0.97); }
+  .action-btn.btn-purple {
+    background: #f5f3ff;
+    border-color: var(--purple);
+    color: #5b21b6;
+  }
+  .action-btn.btn-blue {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+  .action-btn.btn-green {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #047857;
+  }
+  .lab-visual {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .lab-visual.cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .mini-card {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #334155;
+    transition: all 0.2s ease;
+  }
+  .mini-card small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #64748b;
+    margin-top: 2px;
+  }
+  .mini-card.lit-green {
+    background: #d1fae5;
+    border-color: var(--green);
+    color: #065f46;
+  }
+  .mini-card.lit-amber {
+    background: #fef3c7;
+    border-color: var(--amber);
+    color: #92400e;
+  }
+  .mini-card.lit-blue {
+    background: #e0f2fe;
+    border-color: var(--blue);
+    color: #075985;
+  }
+  .mini-card.lit-rose {
+    background: #ffe4e6;
+    border-color: var(--rose);
+    color: #9f1239;
+  }
+  .lab-result {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 操作系统 PV 专题④</span>
+    <h1>抽烟者问题 &amp; 理发师睡觉问题</h1>
+    <div class="subtitle">点一下走一小步 · 拆解 408 两大经典真题：精准定向唤醒 vs 满座即走防死等</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 7 步</span>
+    </div>
+
+    <!-- 2 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-smoker" id="tabSmoker" onclick="switchMode('smoker')">① 抽烟者问题<small>单产多消 · 精准唤醒</small></button>
+      <button class="mode-tab" id="tabBarber" onclick="switchMode('barber')">② 理发师睡觉<small>3把等候椅 · 满座即走</small></button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态架构图 SVG -->
+    <div class="stage-wrap">
+      <svg id="mainSvg" viewBox="0 0 360 252" aria-label="PV经典真题动态演示"></svg>
+    </div>
+
+    <!-- 实时信号量仪表盘 -->
+    <div class="sem-bar">
+      <div class="sem-bar-title">
+        <span>📊 信号量 / 状态实时值</span>
+        <span id="semRuleHint" style="color:#64748b;font-weight:600;">初值全为 0</span>
+      </div>
+      <div class="sem-grid" id="semGrid"></div>
+    </div>
+
+    <!-- 实时高亮 PV 伪代码 -->
+    <div class="code-box">
+      <div class="code-head">
+        <span>💻 正在执行的 PV 伪代码</span>
+        <span id="codeActor" style="color:#7c3aed;font-weight:700;">供应者进程</span>
+      </div>
+      <div class="code-lines" id="codeLines"></div>
+    </div>
+
+    <!-- 大白话解读 + 整数心算 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle"></div>
+      <div class="explain-text" id="explainText"></div>
+      <div class="math-tip" id="mathTip"></div>
+    </div>
+
+    <!-- 超大“点一下进一步”主按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="nextStep()">👆 点一下进一步 →（第 2 / 7 步）</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="prevStep()">← 上一步</button>
+      <button class="sub-btn" onclick="resetSteps()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考速记表 -->
+  <div class="card">
+    <div class="card-title"><span>2. 考研 408 必考：两大题型核心套路对比</span></div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>经典模型</th>
+            <th>同步信号量</th>
+            <th>是否需 mutex</th>
+            <th>408 核心考点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>抽烟者问题</strong></td>
+            <td><code>offer1/2/3=0</code><br><code>finish=0</code></td>
+            <td>不需要<br>(容量为1)</td>
+            <td>1 生产者按组合精准唤醒对应消费者</td>
+          </tr>
+          <tr>
+            <td><strong>理发师睡觉</strong></td>
+            <td><code>customers=0</code><br><code>barbers=0</code></td>
+            <td>需要<br><code>mutex=1</code></td>
+            <td>保护 <code>waiting</code> 计数，满座直接 <code>V(mutex)</code> 离开</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：动手交互实验台 -->
+  <div class="card">
+    <div class="card-title"><span id="labTitle">3. 动手实验台：抽烟者精准唤醒测试</span></div>
+    <div class="lab-box" id="labBox"></div>
+  </div>
+
+</div>
+
+<script>
+const MODES = {
+  smoker: {
+    theme: 'smoker',
+    analogy: '🚬 大白话：1 个供应者每次往桌上放 2 种材料，3 个抽烟者各自自带 1 种材料，谁正好凑齐 3 种谁就被专属闹钟 offerX 叫醒，抽完按一下 finish 铃叫供应者放下一轮！',
+    semHint: '桌子容量=1，无需 mutex',
+    code: [
+      '// 供应者进程 (i = 0, 1, 2 轮流循环)',
+      '放组合1(纸+胶水);  V(offer1);  // 唤醒抽烟者1',
+      '放组合2(烟草+胶水); V(offer2); // 唤醒抽烟者2',
+      '放组合3(烟草+纸);   V(offer3); // 唤醒抽烟者3',
+      'P(finish);                     // 等待桌空再放下一轮',
+      '// 抽烟者 k 进程 (k = 1, 2, 3)',
+      'P(offer_k);  拿材料卷烟抽();  V(finish);'
+    ],
+    steps: [
+      {
+        title: '初始状态：3 位抽烟者各自阻塞等待专属组合',
+        text: '抽烟者1自带烟草（等 offer1）、抽烟者2自带纸（等 offer2）、抽烟者3自带胶水（等 offer3）。4 个同步信号量初值全为 0，桌子上空空如也。',
+        math: '心算：offer1=0, offer2=0, offer3=0, finish=0（桌子空，1 次只放 1 组）。',
+        actor: '初始化信号量',
+        activeLine: 0,
+        sems: [
+          { name: 'offer1', val: 0, cls: 'sem-zero' },
+          { name: 'offer2', val: 0, cls: 'sem-zero' },
+          { name: 'offer3', val: 0, cls: 'sem-zero' },
+          { name: 'finish', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [],
+        svg: {
+          supplier: '准备放第1组',
+          table: '空桌子',
+          tableSub: '等待投放材料',
+          tableStyle: 'idle',
+          smokers: ['wait', 'wait', 'wait'],
+          wires: [],
+          pulse: null
+        }
+      },
+      {
+        title: '第 1 轮：供应者放【纸 + 胶水】，执行 V(offer1)',
+        text: '供应者把“纸+胶水”摆上桌，然后精准执行 V(offer1)（offer1: 0→1），只叫醒自带烟草的抽烟者1，接着自己执行 P(finish) 休息。',
+        math: '心算：V(offer1) → offer1 = 1，抽烟者2 和 3 继续睡，绝不误唤醒！',
+        actor: '供应者 → V(offer1)',
+        activeLine: 1,
+        sems: [
+          { name: 'offer1', val: 1, cls: 'sem-pos' },
+          { name: 'offer2', val: 0, cls: 'sem-zero' },
+          { name: 'offer3', val: 0, cls: 'sem-zero' },
+          { name: 'finish', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [0],
+        svg: {
+          supplier: '放纸+胶水',
+          table: '📄 纸 + 🧴 胶水',
+          tableSub: 'V(offer1) 已发出',
+          tableStyle: 'combo1',
+          smokers: ['wake', 'wait', 'wait'],
+          wires: [{ from: 'sup', to: 'tbl', color: '#7c3aed' }, { from: 'tbl', to: 's1', color: '#059669' }],
+          pulse: { x: 66, y: 186, color: '#059669' }
+        }
+      },
+      {
+        title: '抽烟者 1 醒来卷烟抽完，发 V(finish) 通知供应者',
+        text: '抽烟者1执行 P(offer1)（1→0），把纸+胶水拿走配合自带烟草抽完！桌面清空后执行 V(finish)（finish: 0→1）唤醒等待中的供应者。',
+        math: '心算：P(offer1) 后 offer1=0；V(finish) 后 finish=1 → 供应者立刻苏醒！',
+        actor: '抽烟者1 → V(finish)',
+        activeLine: 6,
+        sems: [
+          { name: 'offer1', val: 0, cls: 'sem-zero' },
+          { name: 'offer2', val: 0, cls: 'sem-zero' },
+          { name: 'offer3', val: 0, cls: 'sem-zero' },
+          { name: 'finish', val: 1, cls: 'sem-pos' }
+        ],
+        hiSem: [3],
+        svg: {
+          supplier: '收到 finish!',
+          table: '桌面已清空',
+          tableSub: '抽烟者1 发出 V(finish)',
+          tableStyle: 'done',
+          smokers: ['smoke', 'wait', 'wait'],
+          wires: [{ from: 's1', to: 'sup', color: '#d97706' }],
+          pulse: { x: 180, y: 36, color: '#d97706' }
+        }
+      },
+      {
+        title: '第 2 轮：供应者放【烟草 + 胶水】，执行 V(offer2)',
+        text: '供应者消费 P(finish)（1→0）醒来，轮转到下一组：把“烟草+胶水”放上桌，执行 V(offer2)（0→1），精准唤醒自带纸的抽烟者2！',
+        math: '心算：P(finish)→0，V(offer2)→1；抽烟者2 凑齐（烟草+胶水+纸）！',
+        actor: '供应者 → V(offer2)',
+        activeLine: 2,
+        sems: [
+          { name: 'offer1', val: 0, cls: 'sem-zero' },
+          { name: 'offer2', val: 1, cls: 'sem-pos' },
+          { name: 'offer3', val: 0, cls: 'sem-zero' },
+          { name: 'finish', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [1],
+        svg: {
+          supplier: '放烟草+胶水',
+          table: '🌿 烟草 + 🧴 胶水',
+          tableSub: 'V(offer2) 已发出',
+          tableStyle: 'combo2',
+          smokers: ['wait', 'wake', 'wait'],
+          wires: [{ from: 'sup', to: 'tbl', color: '#7c3aed' }, { from: 'tbl', to: 's2', color: '#059669' }],
+          pulse: { x: 180, y: 186, color: '#059669' }
+        }
+      },
+      {
+        title: '抽烟者 2 抽完发 V(finish)，交棒第 3 轮',
+        text: '抽烟者2执行 P(offer2) 拿走材料抽完，执行 V(finish) 再次唤醒供应者。因为同一时刻只有 1 个进程访问桌子，所以完全不需要 mutex！',
+        math: '心算：408 易错点 —— 桌子缓冲区容量 = 1，天然互斥，省掉 mutex！',
+        actor: '抽烟者2 → V(finish)',
+        activeLine: 6,
+        sems: [
+          { name: 'offer1', val: 0, cls: 'sem-zero' },
+          { name: 'offer2', val: 0, cls: 'sem-zero' },
+          { name: 'offer3', val: 0, cls: 'sem-zero' },
+          { name: 'finish', val: 1, cls: 'sem-pos' }
+        ],
+        hiSem: [3],
+        svg: {
+          supplier: '收到 finish!',
+          table: '桌面已清空',
+          tableSub: '抽烟者2 发出 V(finish)',
+          tableStyle: 'done',
+          smokers: ['wait', 'smoke', 'wait'],
+          wires: [{ from: 's2', to: 'sup', color: '#d97706' }],
+          pulse: { x: 180, y: 36, color: '#d97706' }
+        }
+      },
+      {
+        title: '第 3 轮：供应者放【烟草 + 纸】，执行 V(offer3)',
+        text: '供应者放上“烟草+纸”，执行 V(offer3)（0→1），精准叫醒自带胶水的抽烟者3！',
+        math: '心算：i = (i + 1) % 3，3 种组合轮流供应，每个抽烟者都能公平抽上烟！',
+        actor: '供应者 → V(offer3)',
+        activeLine: 3,
+        sems: [
+          { name: 'offer1', val: 0, cls: 'sem-zero' },
+          { name: 'offer2', val: 0, cls: 'sem-zero' },
+          { name: 'offer3', val: 1, cls: 'sem-pos' },
+          { name: 'finish', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [2],
+        svg: {
+          supplier: '放烟草+纸',
+          table: '🌿 烟草 + 📄 纸',
+          tableSub: 'V(offer3) 已发出',
+          tableStyle: 'combo3',
+          smokers: ['wait', 'wait', 'wake'],
+          wires: [{ from: 'sup', to: 'tbl', color: '#7c3aed' }, { from: 'tbl', to: 's3', color: '#059669' }],
+          pulse: { x: 294, y: 186, color: '#059669' }
+        }
+      },
+      {
+        title: '抽烟者 3 抽完发 V(finish)，完美闭环循环！',
+        text: '抽烟者3抽完发出 V(finish)，供应者回到 P(finish) 醒来准备下一轮。这就是 408“单生产者多消费者 + 定向同步”的标准模板！',
+        math: '心算：记住 4 个信号量 —— offer1, offer2, offer3, finish，初值全 0！',
+        actor: '供应者 P(finish) 闭环',
+        activeLine: 4,
+        sems: [
+          { name: 'offer1', val: 0, cls: 'sem-zero' },
+          { name: 'offer2', val: 0, cls: 'sem-zero' },
+          { name: 'offer3', val: 0, cls: 'sem-zero' },
+          { name: 'finish', val: 1, cls: 'sem-pos' }
+        ],
+        hiSem: [3],
+        svg: {
+          supplier: '循环下一轮',
+          table: '桌面已清空 ✅',
+          tableSub: '1 产 3 消完美同步',
+          tableStyle: 'done',
+          smokers: ['wait', 'wait', 'smoke'],
+          wires: [{ from: 's3', to: 'sup', color: '#d97706' }],
+          pulse: { x: 180, y: 36, color: '#059669' }
+        }
+      }
+    ]
+  },
+
+  barber: {
+    theme: 'barber',
+    analogy: '💈 大白话：理发店只有 1 位理发师 + 3 把等候椅。没客人理发师就睡觉；有客人就叫醒他；如果 3 把椅子全坐满，新来的客人直接扭头走人，绝不死等！',
+    semHint: '等候椅 N = 3，mutex 保护 waiting',
+    code: [
+      '// 理发师：P(customers); P(mutex); waiting--; V(barbers); V(mutex); 理发();',
+      'P(customers);             // 没顾客则睡觉阻塞',
+      'P(mutex); waiting--; V(barbers); V(mutex); 理发();',
+      '// 顾客：先抢锁查空椅，有座入队，无座直接走！',
+      'P(mutex); if (waiting < 3) { waiting++; V(customers);',
+      '  V(mutex); P(barbers); 被理发();',
+      '} else { V(mutex); 椅子满了直接离开(); }'
+    ],
+    steps: [
+      {
+        title: '初始状态：店里空无一人，理发师执行 P(customers) 睡着了',
+        text: '刚开门时 waiting=0，customers=0。理发师执行 P(customers) 发现没有顾客，直接阻塞在理发椅上呼呼大睡💤。',
+        math: '心算：waiting=0 (0/3 椅)，customers=0，barbers=0，mutex=1。',
+        actor: '理发师睡眠阻塞',
+        activeLine: 1,
+        sems: [
+          { name: 'waiting', val: '0/3', cls: 'sem-zero' },
+          { name: 'mutex', val: 1, cls: 'sem-pos' },
+          { name: 'customers', val: 0, cls: 'sem-zero' },
+          { name: 'barbers', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [2],
+        svg: {
+          barberState: 'sleep',
+          cutting: null,
+          chairs: [null, null, null],
+          door: '空荡荡',
+          doorStyle: 'idle',
+          wire: null,
+          pulse: { x: 64, y: 120, color: '#64748b' }
+        }
+      },
+      {
+        title: '顾客 A 推门进店！坐上椅1 并 V(customers) 叫醒理发师',
+        text: '顾客 A 执行 P(mutex) 看到 waiting(0) < 3，于是 waiting 变成 1，执行 V(customers)（0→1）拍醒睡觉的理发师，释放 mutex 后等 P(barbers) 叫号。',
+        math: '心算：waiting: 0→1，customers: 0→1（唤醒理发师！）。',
+        actor: '顾客 A 进店唤醒',
+        activeLine: 4,
+        sems: [
+          { name: 'waiting', val: '1/3', cls: 'sem-warn' },
+          { name: 'mutex', val: 1, cls: 'sem-pos' },
+          { name: 'customers', val: 1, cls: 'sem-pos' },
+          { name: 'barbers', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [0, 2],
+        svg: {
+          barberState: 'wake',
+          cutting: null,
+          chairs: ['顾客A', null, null],
+          door: '顾客A 进店',
+          doorStyle: 'in',
+          wire: { from: 'c1', to: 'barber', color: '#0284c7' },
+          pulse: { x: 162, y: 100, color: '#0284c7' }
+        }
+      },
+      {
+        title: '理发师醒来叫号：waiting--，V(barbers) 请顾客 A 上理发椅',
+        text: '理发师从 P(customers) 醒来（1→0），抢锁 P(mutex) 把 waiting 减为 0（椅1腾空），执行 V(barbers) 通知顾客 A 坐上理发椅，开始剪发✂️！',
+        math: '心算：waiting: 1→0（A离开等候椅上理发椅），customers=0。',
+        actor: '理发师给 A 理发',
+        activeLine: 2,
+        sems: [
+          { name: 'waiting', val: '0/3', cls: 'sem-zero' },
+          { name: 'mutex', val: 1, cls: 'sem-pos' },
+          { name: 'customers', val: 0, cls: 'sem-zero' },
+          { name: 'barbers', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [0, 3],
+        svg: {
+          barberState: 'cut',
+          cutting: '顾客A',
+          chairs: [null, null, null],
+          door: '理发中',
+          doorStyle: 'idle',
+          wire: { from: 'barber', to: 'c1', color: '#059669' },
+          pulse: { x: 64, y: 120, color: '#059669' }
+        }
+      },
+      {
+        title: '生意火爆！顾客 B、C、D 接连进店，坐满 3 把等候椅',
+        text: '理发师正专心给 A 剪发，B、C、D 依次执行 P(mutex) 检查 waiting < 3，坐满全部 3 把等候椅并各自 V(customers) 后在 P(barbers) 排队。',
+        math: '心算：waiting = 3（已达上限 N=3！），customers = 3。',
+        actor: 'B, C, D 坐满等候椅',
+        activeLine: 5,
+        sems: [
+          { name: 'waiting', val: '3/3', cls: 'sem-neg' },
+          { name: 'mutex', val: 1, cls: 'sem-pos' },
+          { name: 'customers', val: 3, cls: 'sem-pos' },
+          { name: 'barbers', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [0, 2],
+        svg: {
+          barberState: 'cut',
+          cutting: '顾客A',
+          chairs: ['顾客B', '顾客C', '顾客D'],
+          door: '3把椅全满!',
+          doorStyle: 'full',
+          wire: { from: 'door', to: 'c3', color: '#d97706' },
+          pulse: { x: 248, y: 174, color: '#d97706' }
+        }
+      },
+      {
+        title: '🚫 顾客 E 推门一看没座！直接 V(mutex) 扭头离开',
+        text: '顾客 E 进店 P(mutex) 检查 if (waiting < 3)，发现 waiting == 3 满座！执行 else 分支：立刻 V(mutex) 释放锁并走人，绝不阻塞占着锁！',
+        math: '心算：408 必考坑点 —— else 分支千万别漏写 V(mutex)，否则全店死锁！',
+        actor: '顾客 E 满座离开',
+        activeLine: 6,
+        sems: [
+          { name: 'waiting', val: '3/3', cls: 'sem-neg' },
+          { name: 'mutex', val: 1, cls: 'sem-pos' },
+          { name: 'customers', val: 3, cls: 'sem-pos' },
+          { name: 'barbers', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [1],
+        svg: {
+          barberState: 'cut',
+          cutting: '顾客A',
+          chairs: ['顾客B', '顾客C', '顾客D'],
+          door: '顾客E 扭头走',
+          doorStyle: 'leave',
+          wire: { from: 'c3', to: 'door', color: '#e11d48' },
+          pulse: { x: 318, y: 128, color: '#e11d48' }
+        }
+      },
+      {
+        title: 'A 理完发！理发师立刻叫下一位 B 上椅（waiting 降为 2）',
+        text: '理发师给 A 剪完进入下一轮循环：P(customers)（3→2 不阻塞），waiting--（3→2），V(barbers) 叫醒排队的 B 来剪发，腾出 1 把空椅！',
+        math: '心算：waiting: 3→2，customers: 3→2，现在又空出 1 把椅子啦！',
+        actor: '理发师叫号顾客 B',
+        activeLine: 2,
+        sems: [
+          { name: 'waiting', val: '2/3', cls: 'sem-warn' },
+          { name: 'mutex', val: 1, cls: 'sem-pos' },
+          { name: 'customers', val: 2, cls: 'sem-pos' },
+          { name: 'barbers', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [0, 2],
+        svg: {
+          barberState: 'cut',
+          cutting: '顾客B',
+          chairs: ['顾客C', '顾客D', null],
+          door: '空出1把椅',
+          doorStyle: 'in',
+          wire: { from: 'c1', to: 'barber', color: '#059669' },
+          pulse: { x: 64, y: 120, color: '#059669' }
+        }
+      },
+      {
+        title: '全员理完：customers 归 0，理发师再次安心睡觉💤',
+        text: '等 C、D 也全部理完发后，waiting=0、customers=0。理发师下一轮执行 P(customers) 再次阻塞，回椅子上睡觉等下一位顾客。',
+        math: '心算：有客干活、无客睡觉、满座即走 —— 同步与互斥完美结合！',
+        actor: '理发师再次休眠',
+        activeLine: 1,
+        sems: [
+          { name: 'waiting', val: '0/3', cls: 'sem-zero' },
+          { name: 'mutex', val: 1, cls: 'sem-pos' },
+          { name: 'customers', val: 0, cls: 'sem-zero' },
+          { name: 'barbers', val: 0, cls: 'sem-zero' }
+        ],
+        hiSem: [2],
+        svg: {
+          barberState: 'sleep',
+          cutting: null,
+          chairs: [null, null, null],
+          door: '打烊休息',
+          doorStyle: 'idle',
+          wire: null,
+          pulse: { x: 64, y: 120, color: '#64748b' }
+        }
+      }
+    ]
+  }
+};
+
+let curMode = 'smoker';
+let curStep = 0;
+
+function switchMode(m) {
+  curMode = m;
+  curStep = 0;
+  render();
+  renderLab();
+}
+
+function nextStep() {
+  const total = MODES[curMode].steps.length;
+  if (curStep < total - 1) {
+    curStep++;
+    render();
+  }
+}
+
+function prevStep() {
+  if (curStep > 0) {
+    curStep--;
+    render();
+  }
+}
+
+function resetSteps() {
+  curStep = 0;
+  render();
+}
+
+function jumpStep(idx) {
+  curStep = idx;
+  render();
+}
+
+function render() {
+  const mode = MODES[curMode];
+  const steps = mode.steps;
+  const st = steps[curStep];
+  const total = steps.length;
+
+  // Tabs
+  document.getElementById('tabSmoker').className = 'mode-tab' + (curMode === 'smoker' ? ' active-smoker' : '');
+  document.getElementById('tabBarber').className = 'mode-tab' + (curMode === 'barber' ? ' active-barber' : '');
+
+  // Step pill
+  const pill = document.getElementById('stepPill');
+  pill.textContent = `第 ${curStep + 1} / ${total} 步`;
+  pill.className = 'step-pill' + (curMode === 'barber' ? ' theme-barber' : '');
+
+  // Analogy
+  document.getElementById('analogyBar').textContent = mode.analogy;
+
+  // Progress bar
+  document.getElementById('progRow').innerHTML = steps.map((_, i) => {
+    let cls = 'prog-seg';
+    if (i < curStep) cls += ' done';
+    else if (i === curStep) cls += ` now-${curMode}`;
+    return `<div class="${cls}" onclick="jumpStep(${i})" title="第 ${i + 1} 步"></div>`;
+  }).join('');
+
+  // Render SVG
+  if (curMode === 'smoker') renderSmokerSvg(st.svg);
+  else renderBarberSvg(st.svg);
+
+  // Semaphores
+  document.getElementById('semRuleHint').textContent = mode.semHint;
+  document.getElementById('semGrid').innerHTML = st.sems.map((s, idx) => {
+    const hi = st.hiSem.includes(idx) ? ' sem-hi' : '';
+    return `<div class="sem-cell ${s.cls}${hi}"><div class="sem-name">${s.name}</div><div class="sem-val">${s.val}</div></div>`;
+  }).join('');
+
+  // Code box
+  const actorEl = document.getElementById('codeActor');
+  actorEl.textContent = st.actor;
+  actorEl.style.color = curMode === 'smoker' ? '#7c3aed' : '#0284c7';
+  document.getElementById('codeLines').innerHTML = mode.code.map((line, idx) => {
+    const isAct = idx === st.activeLine;
+    const cls = isAct ? `code-line active-${curMode}` : 'code-line';
+    return `<div class="${cls}"><span>${line}</span>${isAct ? '<span class="run-tag">▶ 执行中</span>' : ''}</div>`;
+  }).join('');
+
+  // Explain box
+  const exBox = document.getElementById('explainBox');
+  exBox.className = 'explain-box' + (curMode === 'barber' ? ' theme-barber' : '');
+  document.getElementById('explainTitle').textContent = st.title;
+  document.getElementById('explainText').textContent = st.text;
+  document.getElementById('mathTip').textContent = st.math;
+
+  // Buttons
+  const bigBtn = document.getElementById('bigNextBtn');
+  bigBtn.className = 'big-next-btn' + (curMode === 'barber' ? ' theme-barber' : '');
+  if (curStep < total - 1) {
+    bigBtn.disabled = false;
+    bigBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+  } else {
+    bigBtn.disabled = true;
+    bigBtn.textContent = `✅ 本模式已演示完毕（可切换另一题或重头看）`;
+  }
+  document.getElementById('prevBtn').disabled = curStep === 0;
+}
+
+function renderSmokerSvg(s) {
+  const anchors = {
+    sup: { x: 180, y: 58 },
+    tbl: { x: 180, y: 120 },
+    s1:  { x: 66,  y: 184 },
+    s2:  { x: 180, y: 184 },
+    s3:  { x: 294, y: 184 }
+  };
+
+  let wiresHtml = s.wires.map(w => {
+    const a = anchors[w.from], b = anchors[w.to];
+    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${w.color}" stroke-width="2.8" class="wire-flow" stroke-linecap="round"></line>`;
+  }).join('');
+
+  const tblStyles = {
+    idle:   ['#f8fafc', '#cbd5e1', '#475569'],
+    combo1: ['#f5f3ff', '#7c3aed', '#5b21b6'],
+    combo2: ['#e0f2fe', '#0284c7', '#075985'],
+    combo3: ['#fef3c7', '#d97706', '#92400e'],
+    done:   ['#ecfdf5', '#059669', '#065f46']
+  };
+  const [tBg, tBd, tTx] = tblStyles[s.tableStyle] || tblStyles.idle;
+
+  const smokerInfo = [
+    { name: '抽烟者 1', own: '自带: 烟草', wait: '等 offer1', x: 14 },
+    { name: '抽烟者 2', own: '自带: 纸',   wait: '等 offer2', x: 128 },
+    { name: '抽烟者 3', own: '自带: 胶水', wait: '等 offer3', x: 242 }
+  ];
+
+  let smokersHtml = smokerInfo.map((info, idx) => {
+    const st = s.smokers[idx];
+    let bg = '#ffffff', bd = '#cbd5e1', tx = '#334155', tag = info.wait, tagColor = '#64748b';
+    if (st === 'wake') {
+      bg = '#d1fae5'; bd = '#059669'; tx = '#065f46'; tag = '⚡ 精准唤醒!'; tagColor = '#047857';
+    } else if (st === 'smoke') {
+      bg = '#fef3c7'; bd = '#d97706'; tx = '#92400e'; tag = '🚬 抽完发finish'; tagColor = '#b45309';
+    }
+    return `
+      <g>
+        <rect x="${info.x}" y="176" width="104" height="64" rx="11" fill="${bg}" stroke="${bd}" stroke-width="2"></rect>
+        <text x="${info.x + 52}" y="196" text-anchor="middle" font-size="12" font-weight="800" fill="${tx}">${info.name}</text>
+        <text x="${info.x + 52}" y="213" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">${info.own}</text>
+        <text x="${info.x + 52}" y="230" text-anchor="middle" font-size="10.5" font-weight="800" fill="${tagColor}">${tag}</text>
+      </g>`;
+  }).join('');
+
+  let pulseHtml = s.pulse ? `
+    <circle cx="${s.pulse.x}" cy="${s.pulse.y}" r="8" fill="${s.pulse.color}" class="dot-halo"></circle>
+    <circle cx="${s.pulse.x}" cy="${s.pulse.y}" r="4.5" fill="${s.pulse.color}" stroke="#ffffff" stroke-width="1.5"></circle>
+  ` : '';
+
+  document.getElementById('mainSvg').innerHTML = `
+    ${wiresHtml}
+    <!-- 供应者 -->
+    <rect x="104" y="12" width="152" height="46" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"></rect>
+    <text x="180" y="32" text-anchor="middle" font-size="12.5" font-weight="800" fill="#5b21b6">🏭 供应者进程</text>
+    <text x="180" y="49" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">${s.supplier}</text>
+
+    <!-- 公共桌子 -->
+    <rect x="92" y="88" width="176" height="54" rx="12" fill="${tBg}" stroke="${tBd}" stroke-width="2"></rect>
+    <text x="180" y="111" text-anchor="middle" font-size="13" font-weight="800" fill="${tTx}">${s.table}</text>
+    <text x="180" y="130" text-anchor="middle" font-size="10.5" font-weight="700" fill="${tTx}">${s.tableSub}</text>
+
+    <!-- 3个抽烟者 -->
+    ${smokersHtml}
+    ${pulseHtml}
+  `;
+}
+
+function renderBarberSvg(b) {
+  const anchors = {
+    barber: { x: 112, y: 126 },
+    c1:     { x: 186, y: 84 },
+    c2:     { x: 186, y: 132 },
+    c3:     { x: 186, y: 180 },
+    door:   { x: 288, y: 132 }
+  };
+
+  let wireHtml = '';
+  if (b.wire) {
+    const a = anchors[b.wire.from], c = anchors[b.wire.to];
+    wireHtml = `<line x1="${a.x}" y1="${a.y}" x2="${c.x}" y2="${c.y}" stroke="${b.wire.color}" stroke-width="2.8" class="wire-flow" stroke-linecap="round"></line>`;
+  }
+
+  // Barber box
+  let bBg = '#f8fafc', bBd = '#94a3b8', bTx = '#475569', bMain = '💤 理发师睡觉', bSub = '阻塞在 P(customers)';
+  if (b.barberState === 'wake') {
+    bBg = '#e0f2fe'; bBd = '#0284c7'; bTx = '#075985'; bMain = '⏰ 理发师醒来'; bSub = '收到 V(customers)';
+  } else if (b.barberState === 'cut') {
+    bBg = '#d1fae5'; bBd = '#059669'; bTx = '#065f46'; bMain = '✂️ 理发中'; bSub = `服务: ${b.cutting}`;
+  }
+
+  // 3 waiting chairs
+  const chairY = [64, 112, 160];
+  let chairsHtml = b.chairs.map((guest, idx) => {
+    const occ = !!guest;
+    const bg = occ ? '#fef3c7' : '#ffffff';
+    const bd = occ ? '#d97706' : '#cbd5e1';
+    const tx = occ ? '#92400e' : '#64748b';
+    return `
+      <g>
+        <rect x="148" y="${chairY[idx]}" width="112" height="38" rx="9" fill="${bg}" stroke="${bd}" stroke-width="1.8"></rect>
+        <text x="204" y="${chairY[idx] + 16}" text-anchor="middle" font-size="11" font-weight="800" fill="${tx}">等候椅 ${idx + 1}</text>
+        <text x="204" y="${chairY[idx] + 31}" text-anchor="middle" font-size="11" font-weight="700" fill="${tx}">${guest ? '🪑 ' + guest : '（空座）'}</text>
+      </g>`;
+  }).join('');
+
+  // Door badge
+  const doorStyles = {
+    idle:  ['#f8fafc', '#cbd5e1', '#64748b'],
+    in:    ['#e0f2fe', '#0284c7', '#075985'],
+    full:  ['#fef3c7', '#d97706', '#92400e'],
+    leave: ['#ffe4e6', '#e11d48', '#9f1239']
+  };
+  const [dBg, dBd, dTx] = doorStyles[b.doorStyle] || doorStyles.idle;
+
+  let pulseHtml = b.pulse ? `
+    <circle cx="${b.pulse.x}" cy="${b.pulse.y}" r="8" fill="${b.pulse.color}" class="dot-halo"></circle>
+    <circle cx="${b.pulse.x}" cy="${b.pulse.y}" r="4.5" fill="${b.pulse.color}" stroke="#ffffff" stroke-width="1.5"></circle>
+  ` : '';
+
+  document.getElementById('mainSvg').innerHTML = `
+    <!-- 分区背景框 -->
+    <rect x="10" y="16" width="116" height="220" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"></rect>
+    <text x="68" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">理发区 (1位)</text>
+
+    <rect x="138" y="16" width="132" height="220" rx="12" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"></rect>
+    <text x="204" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">等候区 (3把椅)</text>
+
+    ${wireHtml}
+
+    <!-- 理发师卡片 -->
+    <rect x="18" y="76" width="100" height="96" rx="12" fill="${bBg}" stroke="${bBd}" stroke-width="2.2"></rect>
+    <text x="68" y="114" text-anchor="middle" font-size="12.5" font-weight="800" fill="${bTx}">${bMain}</text>
+    <text x="68" y="138" text-anchor="middle" font-size="10.5" font-weight="700" fill="${bTx}">${bSub}</text>
+
+    <!-- 3把等候椅 -->
+    ${chairsHtml}
+
+    <!-- 门口状态 -->
+    <rect x="280" y="88" width="72" height="80" rx="11" fill="${dBg}" stroke="${dBd}" stroke-width="2"></rect>
+    <text x="316" y="118" text-anchor="middle" font-size="11.5" font-weight="800" fill="${dTx}">🚪 门口</text>
+    <text x="316" y="142" text-anchor="middle" font-size="10.5" font-weight="700" fill="${dTx}">${b.door}</text>
+
+    ${pulseHtml}
+  `;
+}
+
+// ==================== Bottom Interactive Sandbox ====================
+// Smoker Lab State
+let sLabCount = [0, 0, 0];
+let sLabActive = -1; // 0,1,2 during brief wake highlight
+let sLabTimer = null;
+let sLabMsg = '👆 点击下方任意一组材料，观察供应者如何通过 V(offerX) 精准唤醒对应的抽烟者并触发 V(finish)！';
+
+// Barber Lab State
+let bLabCutting = null;
+let bLabQueue = [];
+let bLabNextId = 1;
+let bLabLeftCount = 0;
+let bLabDoneCount = 0;
+let bLabMsg = '👆 点击【新顾客进店】或【理完1人】，亲手测试 3 把等候椅坐满后顾客直接离开、空店时理发师睡觉！';
+
+function triggerSmokerCombo(idx) {
+  if (sLabTimer) clearTimeout(sLabTimer);
+  const combos = [
+    { item: '纸 + 胶水', sem: 'offer1', smoker: '抽烟者 1（自带烟草）' },
+    { item: '烟草 + 胶水', sem: 'offer2', smoker: '抽烟者 2（自带纸）' },
+    { item: '烟草 + 纸', sem: 'offer3', smoker: '抽烟者 3（自带胶水）' }
+  ];
+  const c = combos[idx];
+  sLabActive = idx;
+  sLabCount[idx]++;
+  sLabMsg = `⚡ 供应者放上【${c.item}】→ 执行 V(${c.sem})！${c.smoker} 被精准唤醒，正在卷烟抽...`;
+  renderLab();
+
+  sLabTimer = setTimeout(() => {
+    sLabActive = -1;
+    sLabMsg = `✅ ${c.smoker} 已抽完（累计 ${sLabCount[idx]} 次），清空桌面并执行 V(finish) 唤醒供应者！可继续投放下一组。`;
+    renderLab();
+  }, 750);
+}
+
+function resetSmokerLab() {
+  if (sLabTimer) clearTimeout(sLabTimer);
+  sLabCount = [0, 0, 0];
+  sLabActive = -1;
+  sLabMsg = '已重置！点击任意组合按钮，测试精准定向唤醒。';
+  renderLab();
+}
+
+function barberArrive() {
+  const name = `顾客#${bLabNextId++}`;
+  if (!bLabCutting) {
+    bLabCutting = name;
+    bLabMsg = `⏰ ${name} 进店发现理发师在睡觉 → 执行 V(customers) 叫醒理发师，直接坐上理发椅剪发！`;
+  } else if (bLabQueue.length < 3) {
+    bLabQueue.push(name);
+    bLabMsg = `🪑 理发师正忙，${name} 抢锁检查 waiting < 3，坐上等候椅 ${bLabQueue.length}（waiting=${bLabQueue.length}，customers=${bLabQueue.length}）。`;
+  } else {
+    bLabLeftCount++;
+    bLabMsg = `🚫 3 把等候椅全满（waiting=3）！${name} 执行 V(mutex) 后直接扭头离开（累计离开 ${bLabLeftCount} 人，绝不死等）。`;
+  }
+  renderLab();
+}
+
+function barberFinish() {
+  if (!bLabCutting) {
+    bLabMsg = '💤 理发师本来就在睡觉，店里没有顾客！先点【新顾客进店】试试吧。';
+    renderLab();
+    return;
+  }
+  const finished = bLabCutting;
+  bLabDoneCount++;
+  if (bLabQueue.length > 0) {
+    const next = bLabQueue.shift();
+    bLabCutting = next;
+    bLabMsg = `✂️ ${finished} 理完离开！理发师执行 P(customers) & waiting--，立刻叫醒 ${next} 上理发椅（剩余等候 ${bLabQueue.length} 人）。`;
+  } else {
+    bLabCutting = null;
+    bLabMsg = `💤 ${finished} 理完离开！等候区已空（customers=0），理发师执行 P(customers) 阻塞，回椅睡觉！`;
+  }
+  renderLab();
+}
+
+function resetBarberLab() {
+  bLabCutting = null;
+  bLabQueue = [];
+  bLabNextId = 1;
+  bLabLeftCount = 0;
+  bLabDoneCount = 0;
+  bLabMsg = '已重置理发店！理发师当前正在睡觉💤，点【新顾客进店】叫醒他！';
+  renderLab();
+}
+
+function renderLab() {
+  const title = document.getElementById('labTitle');
+  const box = document.getElementById('labBox');
+
+  if (curMode === 'smoker') {
+    title.textContent = '3. 动手实验台：点供应组合，看精准唤醒与 V(finish)';
+    const cards = [
+      { title: '抽烟者 1', own: '自带烟草', cnt: sLabCount[0], act: sLabActive === 0 },
+      { title: '抽烟者 2', own: '自带纸',   cnt: sLabCount[1], act: sLabActive === 1 },
+      { title: '抽烟者 3', own: '自带胶水', cnt: sLabCount[2], act: sLabActive === 2 }
+    ];
+    box.innerHTML = `
+      <div class="lab-row">
+        <button class="action-btn btn-purple" onclick="triggerSmokerCombo(0)">供应组合1<br><small style="font-weight:600;">纸+胶水</small></button>
+        <button class="action-btn btn-purple" onclick="triggerSmokerCombo(1)">供应组合2<br><small style="font-weight:600;">烟草+胶水</small></button>
+        <button class="action-btn btn-purple" onclick="triggerSmokerCombo(2)">供应组合3<br><small style="font-weight:600;">烟草+纸</small></button>
+      </div>
+      <div class="lab-visual">
+        ${cards.map(c => `
+          <div class="mini-card${c.act ? ' lit-green' : ''}">
+            ${c.title}
+            <small>${c.act ? '🚬 唤醒抽烟中!' : c.own + ' · 已抽' + c.cnt + '次'}</small>
+          </div>
+        `).join('')}
+      </div>
+      <div class="lab-result">${sLabMsg}</div>
+      <button class="sub-btn" onclick="resetSmokerLab()">↺ 重置计数</button>
+    `;
+  } else {
+    title.textContent = '3. 动手实验台：模拟顾客进店、满座离开与理发师睡觉';
+    box.innerHTML = `
+      <div class="lab-row">
+        <button class="action-btn btn-blue" onclick="barberArrive()">🚶 新顾客进店</button>
+        <button class="action-btn btn-green" onclick="barberFinish()">✂️ 理完 1 人</button>
+      </div>
+      <div class="lab-visual cols-4">
+        <div class="mini-card${bLabCutting ? ' lit-green' : ' lit-blue'}">
+          ${bLabCutting ? '✂️ 理发中' : '💤 睡觉'}
+          <small>${bLabCutting || 'P(customers)'}</small>
+        </div>
+        ${[0, 1, 2].map(i => `
+          <div class="mini-card${bLabQueue[i] ? ' lit-amber' : ''}">
+            椅 ${i + 1}
+            <small>${bLabQueue[i] || '空座'}</small>
+          </div>
+        `).join('')}
+      </div>
+      <div class="lab-result">
+        <div><strong>实时状态：</strong>waiting = ${bLabQueue.length}/3 · 已理完 ${bLabDoneCount} 人 · 满座离开 ${bLabLeftCount} 人</div>
+        <div style="margin-top:4px;">${bLabMsg}</div>
+      </div>
+      <button class="sub-btn" onclick="resetBarberLab()">↺ 重置理发店</button>
+    `;
+  }
+}
+
+// Init
+render();
+renderLab();
+</script>
+</body>
+</html>

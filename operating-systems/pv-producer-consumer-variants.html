@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 PV专题①：水果盘问题（爸妈放果、儿女吃果）逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 18.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+  .mode-tab.active-m1 {
+    background: #fffbeb;
+    border-color: var(--amber);
+    color: #b45309;
+  }
+  .mode-tab.active-m2 {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+
+  /* One-line Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-m1 { background: var(--amber); }
+  .prog-seg.now-m2 { background: var(--blue); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+
+  /* Live PV Code Box */
+  .code-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .code-panel-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 7px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .proc-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 7px 8px;
+    transition: border-color 0.2s;
+  }
+  .proc-box.active-proc {
+    border-color: var(--blue);
+    background: #f8fbff;
+  }
+  .proc-box.blocked-proc {
+    border-color: var(--rose);
+    background: #fff5f7;
+  }
+  .proc-head {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .code-line {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+    color: #475569;
+    padding: 1px 4px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .code-line.hl-run {
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 800;
+  }
+  .code-line.hl-ok {
+    background: #d1fae5;
+    color: #065f46;
+    font-weight: 800;
+  }
+  .code-line.hl-block {
+    background: #ffe4e6;
+    color: #9f1239;
+    font-weight: 800;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 4px solid var(--amber);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-m2 {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    border-left-color: var(--blue);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--amber);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-m2 {
+    background: var(--blue);
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cap-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .chip-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 9px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .sem-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .sem-pill {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .sem-pill .s-name {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+  }
+  .sem-pill .s-val {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .sem-pill.neg {
+    background: #ffe4e6;
+    border-color: #fda4af;
+  }
+  .sem-pill.neg .s-val { color: #be123c; }
+  .sem-pill.pos {
+    background: #d1fae5;
+    border-color: #6ee7b7;
+  }
+  .sem-pill.pos .s-val { color: #047857; }
+  .sem-pill.off {
+    opacity: 0.45;
+  }
+
+  .plate-visual {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 11px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .plate-slots {
+    display: flex;
+    gap: 8px;
+  }
+  .slot-box {
+    width: 48px;
+    height: 44px;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1.5px solid #cbd5e1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+  .slot-box.empty {
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .wait-info {
+    flex: 1;
+    font-size: 12px;
+    color: #475569;
+    text-align: right;
+  }
+  .action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .act-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+  .act-btn:active { transform: scale(0.97); }
+  .act-btn.dad { border-color: #fca5a5; background: #fff5f5; color: #b91c1c; }
+  .act-btn.mom { border-color: #fdba74; background: #fff7ed; color: #c2410c; }
+  .act-btn.dau { border-color: #86efac; background: #f0fdf4; color: #15803d; }
+  .act-btn.son { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+
+  .lab-log {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.55;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 操作系统 PV 操作专题 ①</span>
+    <h1>水果盘问题：爸妈放果、儿女吃果</h1>
+    <div class="subtitle">点一下走一小步 · 看懂信号量同步与“容量=1 为何能省 mutex”</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 7 步</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-m1" id="tabM1" onclick="switchMode('m1')">① 盘子容量=1<small>无需 mutex！</small></button>
+      <button class="mode-tab" id="tabM2" onclick="switchMode('m2')">② 盘子容量=2<small>必须加 mutex！</small></button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态架构 SVG -->
+    <div class="stage-wrap">
+      <svg id="pvSvg" viewBox="0 0 460 245" xmlns="http://www.w3.org/2000/svg" aria-label="水果盘 PV 动态架构图">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <!-- 实时高亮 PV 伪代码 -->
+    <div class="code-panel">
+      <div class="code-panel-title">
+        <span>💻 正在执行的 PV 伪代码（高亮行 = 当前瞬间）</span>
+        <span id="codeTag" style="font-size:11px;color:#64748b;">同步 + 互斥</span>
+      </div>
+      <div class="code-grid" id="codeGrid"></div>
+    </div>
+
+    <!-- 大白话步骤讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步看懂。</div>
+    </div>
+
+    <!-- 超大“点一下进一步”主按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" id="resetBtn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 考场必背对比 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场一张表秒杀“水果盘变体”</span>
+    </div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>考点</th>
+            <th style="color:var(--amber);">盘子容量 = 1</th>
+            <th style="color:var(--blue);">盘子容量 ≥ 2</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>初值设置</strong></td><td><code>plate=1</code>, <code>apple=0</code>, <code>orange=0</code></td><td>多一个 <code>mutex=1</code>，<code>plate=N</code></td></tr>
+          <tr><td><strong>需要 mutex 吗？</strong></td><td><strong>不需要！</strong><code>plate=1</code> 自带互斥</td><td><strong>必须加！</strong>防多进程同时读写盘子</td></tr>
+          <tr><td><strong>P 操作顺序</strong></td><td>先 <code>P(plate/果)</code></td><td><strong>先 <code>P(资源)</code>，后 <code>P(mutex)</code></strong></td></tr>
+          <tr><td><strong>写反的后果</strong></td><td>—</td><td>💥 <strong>死锁！</strong>（占着锁等空位）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：亲自调度爸妈与儿女！</span>
+    </div>
+    <div class="lab-box">
+      <div class="cap-toggle">
+        <button class="chip-btn active" id="cap1Btn" onclick="setLabCap(1)">盘子容量 = 1（省 mutex）</button>
+        <button class="chip-btn" id="cap2Btn" onclick="setLabCap(2)">盘子容量 = 2（带 mutex）</button>
+      </div>
+
+      <!-- 实时信号量仪表 -->
+      <div class="sem-strip" id="labSems"></div>
+
+      <!-- 盘子与阻塞队列 -->
+      <div class="plate-visual">
+        <div class="plate-slots" id="labSlots"></div>
+        <div class="wait-info" id="labWait">阻塞队列：空</div>
+      </div>
+
+      <!-- 4 个手动触发按钮 -->
+      <div class="action-grid">
+        <button class="act-btn dad" onclick="labAct('dad')">👨 爸爸放苹果 🍎</button>
+        <button class="act-btn mom" onclick="labAct('mom')">👩 妈妈放橘子 🍊</button>
+        <button class="act-btn dau" onclick="labAct('dau')">👧 女儿吃苹果 🍎</button>
+        <button class="act-btn son" onclick="labAct('son')">👦 儿子吃橘子 🍊</button>
+      </div>
+      <button class="sub-btn" onclick="resetLab()" style="width:100%;">↺ 重置实验台盘子与信号量</button>
+
+      <!-- 实时 PV 日志 -->
+      <div class="lab-log" id="labLog"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // 4 个角色与盘子的固定坐标（viewBox: 460 x 245）
+  const POS = {
+    dad:   { x: 76,  y: 112 },
+    mom:   { x: 76,  y: 196 },
+    plate: { x: 230, y: 154 },
+    dau:   { x: 384, y: 112 },
+    son:   { x: 384, y: 196 }
+  };
+
+  const CODE_TEMPLATES = {
+    m1: {
+      dad: { name: "👨 爸爸进程", lines: ["P(plate);", "放 1 个苹果 🍎;", "V(apple);"] },
+      mom: { name: "👩 妈妈进程", lines: ["P(plate);", "放 1 个橘子 🍊;", "V(orange);"] },
+      dau: { name: "👧 女儿进程", lines: ["P(apple);", "拿走吃苹果 🍎;", "V(plate);"] },
+      son: { name: "👦 儿子进程", lines: ["P(orange);", "拿走吃橘子 🍊;", "V(plate);"] }
+    },
+    m2: {
+      dad: { name: "👨 爸爸进程", lines: ["P(plate);", "P(mutex);", "放苹果 🍎;", "V(mutex);", "V(apple);"] },
+      mom: { name: "👩 妈妈进程", lines: ["P(plate);", "P(mutex);", "放橘子 🍊;", "V(mutex);", "V(orange);"] },
+      dau: { name: "👧 女儿进程", lines: ["P(apple);", "P(mutex);", "吃苹果 🍎;", "V(mutex);", "V(plate);"] },
+      son: { name: "👦 儿子进程", lines: ["P(orange);", "P(mutex);", "吃橘子 🍊;", "V(mutex);", "V(plate);"] }
+    }
+  };
+
+  const MODES = {
+    m1: {
+      analogy: "💬 一句话记死：盘子容量 = 1，plate=1 自己就充当了互斥锁（最多只放行 1 人碰盘子），所以完美省掉 mutex！",
+      cap: 1,
+      steps: [
+        {
+          title: "第 1 步：初始状态（空盘子，3 个同步信号量）",
+          text: "盘子容量为 1：空位 plate=1，苹果 apple=0，橘子 orange=0。心算口诀：只要 plate+apple+orange 的初始总和=1，任意时刻最多只有 1 人能操作盘子！",
+          sems: { plate: 1, apple: 0, orange: 0, mutex: null },
+          hlSem: [],
+          slots: [""],
+          locked: false,
+          status: { dad: "就绪", mom: "就绪", dau: "就绪", son: "就绪" },
+          flow: null,
+          hlCode: {}
+        },
+        {
+          title: "第 2 步：女儿先来想吃苹果 → P(apple) 阻塞！",
+          text: "假设女儿先运行，执行 P(apple)：apple 从 0 减为 -1（<0 表示没苹果！），女儿立刻进入【阻塞态】，乖乖去 apple 队列排队等爸爸。",
+          sems: { plate: 1, apple: -1, orange: 0, mutex: null },
+          hlSem: ["apple"],
+          slots: [""],
+          locked: false,
+          status: { dad: "就绪", mom: "就绪", dau: "阻塞等🍎!", son: "就绪" },
+          flow: { from: "dau", to: "plate", text: "P(apple): 0→-1 阻塞!", color: "#e11d48" },
+          hlCode: { dau: { line: 0, cls: "hl-block" } }
+        },
+        {
+          title: "第 3 步：爸爸申请盘子 → P(plate) 成功拿权！",
+          text: "爸爸执行 P(plate)：plate 从 1 减为 0（≥0 放行！）。注意：此时 plate=0，就算妈妈现在抢 CPU 来执行 P(plate) 也会被卡住，所以根本不会撞车！",
+          sems: { plate: 0, apple: -1, orange: 0, mutex: null },
+          hlSem: ["plate"],
+          slots: [""],
+          locked: false,
+          status: { dad: "放苹果中", mom: "就绪", dau: "阻塞等🍎", son: "就绪" },
+          flow: { from: "dad", to: "plate", text: "P(plate): 1→0 放行", color: "#d97706" },
+          hlCode: { dad: { line: 0, cls: "hl-run" }, dau: { line: 0, cls: "hl-block" } }
+        },
+        {
+          title: "第 4 步：爸爸放 🍎 进盘，并执行 V(apple) 唤醒女儿！",
+          text: "爸爸把苹果 🍎 放进盘子，紧接着执行 V(apple)：apple 从 -1 变成 0（≤0 说明有人在等！），立刻把阻塞中的女儿【唤醒】！",
+          sems: { plate: 0, apple: 0, orange: 0, mutex: null },
+          hlSem: ["apple"],
+          slots: ["🍎"],
+          locked: false,
+          status: { dad: "完成放果", mom: "就绪", dau: "被唤醒!", son: "就绪" },
+          flow: { from: "plate", to: "dau", text: "V(apple): -1→0 唤醒女儿!", color: "#059669" },
+          hlCode: { dad: { line: 2, cls: "hl-ok" } }
+        },
+        {
+          title: "第 5 步：女儿醒来，从盘子拿走 🍎 吃掉！",
+          text: "女儿从刚才卡住的 P(apple) 之后继续执行，开开心心把盘子里的苹果 🍎 拿走吃掉。注意此时盘子虽空，但 plate 还是 0，爸妈还不能放。",
+          sems: { plate: 0, apple: 0, orange: 0, mutex: null },
+          hlSem: [],
+          slots: [""],
+          locked: false,
+          status: { dad: "就绪", mom: "就绪", dau: "吃苹果中", son: "就绪" },
+          flow: { from: "plate", to: "dau", text: "拿走 🍎 吃掉", color: "#0284c7" },
+          hlCode: { dau: { line: 1, cls: "hl-run" } }
+        },
+        {
+          title: "第 6 步：女儿执行 V(plate)，通知爸妈盘子空了！",
+          text: "女儿吃完后执行 V(plate)：plate 从 0 变回 1！这就像喊了一声“盘子空啦”，现在爸爸或妈妈谁抢到 CPU 谁就能放下一个水果。",
+          sems: { plate: 1, apple: 0, orange: 0, mutex: null },
+          hlSem: ["plate"],
+          slots: [""],
+          locked: false,
+          status: { dad: "就绪", mom: "就绪", dau: "完成", son: "就绪" },
+          flow: { from: "dau", to: "plate", text: "V(plate): 0→1 归还空盘", color: "#059669" },
+          hlCode: { dau: { line: 2, cls: "hl-ok" } }
+        },
+        {
+          title: "第 7 步：妈妈顺利放 🍊 → V(orange) 通知儿子！",
+          text: "妈妈执行 P(plate)(1→0) 放入橘子 🍊，再 V(orange)(0→1)。儿子随时来执行 P(orange)(1→0) 就能直接吃橘子，全程零撞车、无需 mutex！",
+          sems: { plate: 0, apple: 0, orange: 1, mutex: null },
+          hlSem: ["plate", "orange"],
+          slots: ["🍊"],
+          locked: false,
+          status: { dad: "就绪", mom: "完成放果", dau: "就绪", son: "可吃🍊!" },
+          flow: { from: "mom", to: "plate", text: "放🍊 & V(orange): 0→1", color: "#d97706" },
+          hlCode: { mom: { line: 2, cls: "hl-ok" } }
+        }
+      ]
+    },
+    m2: {
+      analogy: "💬 一句话记死：盘子容量 = 2 时，plate=2 会同时放行爸妈 2 人伸手抓盘子！必须加 mutex=1 互斥锁，且 P(plate) 必须写在 P(mutex) 前面！",
+      cap: 2,
+      steps: [
+        {
+          title: "第 1 步：初始状态（盘子容量 = 2，必须多加 mutex=1）",
+          text: "现在盘子有 2 个格子：plate=2，apple=0，orange=0，并且必须新增互斥信号量 mutex=1 来保护盘子（缓冲区）不被同时读写。",
+          sems: { plate: 2, apple: 0, orange: 0, mutex: 1 },
+          hlSem: ["plate", "mutex"],
+          slots: ["", ""],
+          locked: false,
+          status: { dad: "就绪", mom: "就绪", dau: "就绪", son: "就绪" },
+          flow: null,
+          hlCode: {}
+        },
+        {
+          title: "第 2 步：爸爸和妈妈几乎同时执行 P(plate)！",
+          text: "爸爸先执行 P(plate)：plate 从 2→1（通过！）；紧接着时间片切换，妈妈也执行 P(plate)：plate 从 1→0（也通过了！）。",
+          sems: { plate: 0, apple: 0, orange: 0, mutex: 1 },
+          hlSem: ["plate"],
+          slots: ["", ""],
+          locked: false,
+          status: { dad: "已过plate", mom: "已过plate", dau: "就绪", son: "就绪" },
+          flow: { from: "dad", to: "plate", text: "爸妈都过了 P(plate)!", color: "#0284c7" },
+          hlCode: { dad: { line: 0, cls: "hl-run" }, mom: { line: 0, cls: "hl-run" } }
+        },
+        {
+          title: "第 3 步：爸爸抢先 P(mutex) 锁住盘子 🔒！",
+          text: "如果没有 mutex，爸妈就会同时把水果塞进同一个格子撞车！现在爸爸先执行 P(mutex)：mutex 从 1→0，成功把盘子锁上，独占临界区！",
+          sems: { plate: 0, apple: 0, orange: 0, mutex: 0 },
+          hlSem: ["mutex"],
+          slots: ["🍎", ""],
+          locked: true,
+          status: { dad: "🔒放苹果", mom: "准备抢锁", dau: "就绪", son: "就绪" },
+          flow: { from: "dad", to: "plate", text: "P(mutex): 1→0 锁盘放🍎", color: "#0284c7" },
+          hlCode: { dad: { line: 1, cls: "hl-run" } }
+        },
+        {
+          title: "第 4 步：妈妈执行 P(mutex) 被拦在门外，防撞车成功！",
+          text: "妈妈执行 P(mutex)：mutex 从 0→-1，妈妈被【阻塞】在锁外等待！虽然妈妈手里拿着空位票，但必须等爸爸放完松手才能碰盘子。",
+          sems: { plate: 0, apple: 0, orange: 0, mutex: -1 },
+          hlSem: ["mutex"],
+          slots: ["🍎", ""],
+          locked: true,
+          status: { dad: "🔒放苹果", mom: "阻塞等锁!", dau: "就绪", son: "就绪" },
+          flow: { from: "mom", to: "plate", text: "P(mutex): 0→-1 阻塞!", color: "#e11d48" },
+          hlCode: { dad: { line: 2, cls: "hl-run" }, mom: { line: 1, cls: "hl-block" } }
+        },
+        {
+          title: "第 5 步：爸爸 V(mutex) 解锁唤醒妈妈 + V(apple)！",
+          text: "爸爸放完 🍎，先执行 V(mutex)（-1→0 唤醒妈妈），再执行 V(apple)（0→1 通知女儿有苹果吃）。盘子 1 号格已经稳稳放好苹果！",
+          sems: { plate: 0, apple: 1, orange: 0, mutex: 0 },
+          hlSem: ["mutex", "apple"],
+          slots: ["🍎", ""],
+          locked: true,
+          status: { dad: "完成", mom: "被唤醒🔒!", dau: "可吃🍎!", son: "就绪" },
+          flow: { from: "plate", to: "mom", text: "V(mutex) 唤醒妈妈!", color: "#059669" },
+          hlCode: { dad: { line: 3, cls: "hl-ok" }, mom: { line: 2, cls: "hl-run" } }
+        },
+        {
+          title: "第 6 步：妈妈安全放 🍊 进 2 号格，再 V(mutex) & V(orange)！",
+          text: "妈妈进入临界区，把橘子 🍊 放进 2 号格，然后依次执行 V(mutex)(0→1 解锁) 和 V(orange)(0→1)。此时盘子满满 2 个水果，完美互斥！",
+          sems: { plate: 0, apple: 1, orange: 1, mutex: 1 },
+          hlSem: ["mutex", "orange"],
+          slots: ["🍎", "🍊"],
+          locked: false,
+          status: { dad: "就绪", mom: "完成", dau: "可吃🍎", son: "可吃🍊" },
+          flow: { from: "mom", to: "plate", text: "放🍊 & V(mutex), V(orange)", color: "#059669" },
+          hlCode: { mom: { line: 4, cls: "hl-ok" } }
+        },
+        {
+          title: "第 7 步：⚠️ 408 必考坑！P(plate) 和 P(mutex) 能互换吗？",
+          text: "绝对不能！如果爸爸先 P(mutex) 锁住盘子再 P(plate)，此时盘子已满(plate=0)爸爸就会抱着锁睡死；女儿想来吃果空出盘子却拿不到 mutex——永久死锁！",
+          sems: { plate: 0, apple: 1, orange: 1, mutex: 1 },
+          hlSem: ["plate", "mutex"],
+          slots: ["🍎", "🍊"],
+          locked: false,
+          status: { dad: "先P(plate)", mom: "后P(mutex)", dau: "先P(apple)", son: "后P(mutex)" },
+          flow: null,
+          hlCode: { dad: { line: 0, cls: "hl-ok" }, dau: { line: 0, cls: "hl-ok" } }
+        }
+      ]
+    }
+  };
+
+  let curMode = "m1";
+  let curStep = 0;
+
+  function switchMode(m) {
+    curMode = m;
+    curStep = 0;
+    document.getElementById("tabM1").className = "mode-tab" + (m === "m1" ? " active-m1" : "");
+    document.getElementById("tabM2").className = "mode-tab" + (m === "m2" ? " active-m2" : "");
+    renderAll();
+  }
+
+  function goStep(delta) {
+    const total = MODES[curMode].steps.length;
+    curStep = Math.max(0, Math.min(total - 1, curStep + delta));
+    renderAll();
+  }
+
+  function jumpStep(idx) {
+    curStep = idx;
+    renderAll();
+  }
+
+  function resetMode() {
+    curStep = 0;
+    renderAll();
+  }
+
+  function renderAll() {
+    const mData = MODES[curMode];
+    const st = mData.steps[curStep];
+    const total = mData.steps.length;
+
+    document.getElementById("analogyBar").textContent = mData.analogy;
+    document.getElementById("stepPill").textContent = `第 ${curStep + 1} / ${total} 步`;
+
+    // 进度条
+    const progRow = document.getElementById("progRow");
+    progRow.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement("div");
+      seg.className = "prog-seg" + (i < curStep ? " done" : (i === curStep ? ` now-${curMode}` : ""));
+      seg.onclick = () => jumpStep(i);
+      progRow.appendChild(seg);
+    }
+
+    // 渲染 SVG
+    renderSvg(mData, st);
+
+    // 渲染代码框
+    renderCode(st);
+
+    // 讲解框
+    const expBox = document.getElementById("explainBox");
+    expBox.className = "explain-box" + (curMode === "m2" ? " theme-m2" : "");
+    document.getElementById("expTitle").textContent = st.title;
+    document.getElementById("expText").textContent = st.text;
+
+    // 按钮状态
+    const nextBtn = document.getElementById("bigNextBtn");
+    nextBtn.className = "big-next-btn" + (curMode === "m2" ? " theme-m2" : "");
+    if (curStep === total - 1) {
+      nextBtn.textContent = "✅ 本模式已看完！（点上方切换另一模式，或点重头看）";
+      nextBtn.disabled = true;
+    } else {
+      nextBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+      nextBtn.disabled = false;
+    }
+    document.getElementById("prevBtn").disabled = curStep === 0;
+  }
+
+  function renderSvg(mData, st) {
+    const layer = document.getElementById("svgLayer");
+    let html = "";
+
+    // 顶部信号量仪表条
+    const semDefs = [
+      { key: "plate",  label: "plate(空位)", x: 14 },
+      { key: "apple",  label: "apple(苹果)", x: 124 },
+      { key: "orange", label: "orange(橘子)", x: 234 },
+      { key: "mutex",  label: "mutex(互斥)", x: 344 }
+    ];
+
+    semDefs.forEach(s => {
+      const val = st.sems[s.key];
+      const isOff = val === null;
+      const isHl = st.hlSem.includes(s.key);
+      let fill = "#f8fafc", stroke = "#cbd5e1", txtColor = "#0f172a";
+      if (isOff) {
+        fill = "#f1f5f9"; stroke = "#e2e8f0"; txtColor = "#94a3b8";
+      } else if (val < 0) {
+        fill = "#ffe4e6"; stroke = "#e11d48"; txtColor = "#be123c";
+      } else if (isHl) {
+        fill = "#fef3c7"; stroke = "#d97706"; txtColor = "#b45309";
+      } else if (val > 0) {
+        fill = "#f0fdf4"; stroke = "#86efac"; txtColor = "#047857";
+      }
+      html += `
+        <rect x="${s.x}" y="8" width="102" height="44" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="${isHl ? 2.4 : 1.4}" />
+        <text x="${s.x + 51}" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="#475569">${s.label}</text>
+        <text x="${s.x + 51}" y="44" text-anchor="middle" font-size="15" font-weight="800" fill="${txtColor}">${isOff ? "无需" : val}</text>
+      `;
+    });
+
+    // 静态连接线
+    const wires = [
+      ["dad", "plate"], ["mom", "plate"],
+      ["plate", "dau"], ["plate", "son"]
+    ];
+    wires.forEach(([a, b]) => {
+      const p1 = POS[a], p2 = POS[b];
+      html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#e2e8f0" stroke-width="2" />`;
+    });
+
+    // 动态光点与高亮连线
+    if (st.flow) {
+      const p1 = POS[st.flow.from], p2 = POS[st.flow.to];
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      const col = st.flow.color;
+      html += `
+        <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${col}" stroke-width="3.2" class="wire-flow" />
+        <circle cx="${mx}" cy="${my}" r="10" fill="${col}" opacity="0.22" class="dot-halo" />
+        <circle cx="${mx}" cy="${my}" r="5.5" fill="${col}" />
+      `;
+    }
+
+    // 中央水果盘
+    const px = POS.plate.x, py = POS.plate.y;
+    const plateStroke = st.locked ? "#0284c7" : "#94a3b8";
+    const plateFill = st.locked ? "#f0f9ff" : "#ffffff";
+    html += `
+      <rect x="${px - 62}" y="${py - 46}" width="124" height="92" rx="14" fill="${plateFill}" stroke="${plateStroke}" stroke-width="${st.locked ? 2.6 : 1.8}" />
+      <text x="${px}" y="${py - 28}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">🍽️ 水果盘(容量=${mData.cap})${st.locked ? " 🔒" : ""}</text>
+    `;
+
+    if (mData.cap === 1) {
+      const item = st.slots[0];
+      html += `
+        <rect x="${px - 28}" y="${py - 16}" width="56" height="46" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="${item ? 'none' : '4 3'}" stroke-width="1.6" />
+        <text x="${px}" y="${py + 14}" text-anchor="middle" font-size="${item ? 24 : 11.5}" font-weight="700" fill="#94a3b8">${item || "空格"}</text>
+      `;
+    } else {
+      [0, 1].forEach(idx => {
+        const sx = px - 52 + idx * 56;
+        const item = st.slots[idx];
+        html += `
+          <rect x="${sx}" y="${py - 16}" width="48" height="46" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="${item ? 'none' : '4 3'}" stroke-width="1.6" />
+          <text x="${sx + 24}" y="${py + 14}" text-anchor="middle" font-size="${item ? 22 : 11}" font-weight="700" fill="#94a3b8">${item || (idx + 1) + "号空"}</text>
+        `;
+      });
+    }
+
+    // 4 个角色节点
+    const actors = [
+      { key: "dad", label: "👨 爸爸", sub: "放苹果🍎", bg: "#fff5f5", bd: "#fca5a5" },
+      { key: "mom", label: "👩 妈妈", sub: "放橘子🍊", bg: "#fff7ed", bd: "#fdba74" },
+      { key: "dau", label: "👧 女儿", sub: "吃苹果🍎", bg: "#f0fdf4", bd: "#86efac" },
+      { key: "son", label: "👦 儿子", sub: "吃橘子🍊", bg: "#eff6ff", bd: "#93c5fd" }
+    ];
+
+    actors.forEach(a => {
+      const p = POS[a.key];
+      const stTxt = st.status[a.key] || "就绪";
+      const isBlocked = stTxt.includes("阻塞");
+      const isActive = st.hlCode && st.hlCode[a.key];
+      const stroke = isBlocked ? "#e11d48" : (isActive ? "#0284c7" : a.bd);
+      const sw = (isBlocked || isActive) ? 2.5 : 1.5;
+      const pillBg = isBlocked ? "#ffe4e6" : (stTxt.includes("唤醒") || stTxt.includes("可吃") ? "#d1fae5" : "#f1f5f9");
+      const pillCol = isBlocked ? "#be123c" : (stTxt.includes("唤醒") || stTxt.includes("可吃") ? "#065f46" : "#475569");
+      html += `
+        <rect x="${p.x - 56}" y="${p.y - 30}" width="112" height="60" rx="12" fill="${a.bg}" stroke="${stroke}" stroke-width="${sw}" />
+        <text x="${p.x}" y="${p.y - 10}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">${a.label}</text>
+        <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">${a.sub}</text>
+        <rect x="${p.x - 42}" y="${p.y + 10}" width="84" height="16" rx="8" fill="${pillBg}" />
+        <text x="${p.x}" y="${p.y + 21.5}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${pillCol}">${stTxt}</text>
+      `;
+    });
+
+    // 流动动作提示条（底部居中不遮挡）
+    if (st.flow) {
+      const col = st.flow.color;
+      html += `
+        <rect x="95" y="218" width="270" height="22" rx="11" fill="${col}" />
+        <text x="230" y="233" text-anchor="middle" font-size="11.5" font-weight="800" fill="#ffffff">${st.flow.text}</text>
+      `;
+    }
+
+    layer.innerHTML = html;
+  }
+
+  function renderCode(st) {
+    const tpl = CODE_TEMPLATES[curMode];
+    const grid = document.getElementById("codeGrid");
+    document.getElementById("codeTag").textContent = curMode === "m1" ? "容量=1（无需 mutex）" : "容量=2（必须加 mutex）";
+    let html = "";
+    ["dad", "dau", "mom", "son"].forEach(key => {
+      const proc = tpl[key];
+      const hl = st.hlCode[key];
+      const boxCls = hl ? (hl.cls === "hl-block" ? "proc-box blocked-proc" : "proc-box active-proc") : "proc-box";
+      html += `<div class="${boxCls}"><div class="proc-head"><span>${proc.name}</span></div>`;
+      proc.lines.forEach((line, idx) => {
+        const lineCls = (hl && hl.line === idx) ? `code-line ${hl.cls}` : "code-line";
+        html += `<div class="${lineCls}">${line}</div>`;
+      });
+      html += `</div>`;
+    });
+    grid.innerHTML = html;
+  }
+
+  // ========== 底部交互实验台 ==========
+  const lab = {
+    cap: 1,
+    plate: 1,
+    apple: 0,
+    orange: 0,
+    mutex: 1,
+    slots: [],
+    waitDad: 0,
+    waitMom: 0,
+    waitDau: 0,
+    waitSon: 0,
+    log: "💡 点击下方按钮体验 P/V 信号量实时加减、阻塞与自动唤醒！"
+  };
+
+  function setLabCap(c) {
+    lab.cap = c;
+    document.getElementById("cap1Btn").className = "chip-btn" + (c === 1 ? " active" : "");
+    document.getElementById("cap2Btn").className = "chip-btn" + (c === 2 ? " active" : "");
+    resetLab();
+  }
+
+  function resetLab() {
+    lab.plate = lab.cap;
+    lab.apple = 0;
+    lab.orange = 0;
+    lab.mutex = 1;
+    lab.slots = [];
+    lab.waitDad = 0;
+    lab.waitMom = 0;
+    lab.waitDau = 0;
+    lab.waitSon = 0;
+    lab.log = `↺ 已重置：盘子容量 = ${lab.cap}（plate=${lab.plate}, apple=0, orange=0${lab.cap === 2 ? ", mutex=1" : ", 无需 mutex"}）。请点下方角色试试！`;
+    renderLab();
+  }
+
+  function labAct(who) {
+    const useMutex = lab.cap === 2;
+    const mStr = useMutex ? " → P(mutex)→操作→V(mutex)" : "";
+    let msg = "";
+
+    if (who === "dad") {
+      lab.plate--;
+      if (lab.plate < 0) {
+        lab.waitDad++;
+        msg = `👨 爸爸执行 <strong>P(plate)</strong>：plate 变为 <strong>${lab.plate}</strong>（盘子已满！），爸爸被<strong>阻塞排队</strong>！等你让儿女吃掉水果触发 V(plate) 时会自动唤醒爸爸！`;
+      } else {
+        lab.slots.push("🍎");
+        lab.apple++;
+        msg = `👨 爸爸执行 <strong>P(plate)</strong>${mStr} → 放 🍎 → <strong>V(apple)</strong>！`;
+        if (lab.waitDau > 0) {
+          lab.waitDau--;
+          lab.slots.splice(lab.slots.indexOf("🍎"), 1);
+          lab.plate++;
+          msg += `<br>✨ <strong>自动唤醒！</strong>队列中等待的女儿被唤醒，立刻拿走 🍎 吃掉并执行 <strong>V(plate)</strong>！`;
+          msg += tryWakeProducer();
+        }
+      }
+    } else if (who === "mom") {
+      lab.plate--;
+      if (lab.plate < 0) {
+        lab.waitMom++;
+        msg = `👩 妈妈执行 <strong>P(plate)</strong>：plate 变为 <strong>${lab.plate}</strong>（盘子已满！），妈妈被<strong>阻塞排队</strong>！`;
+      } else {
+        lab.slots.push("🍊");
+        lab.orange++;
+        msg = `👩 妈妈执行 <strong>P(plate)</strong>${mStr} → 放 🍊 → <strong>V(orange)</strong>！`;
+        if (lab.waitSon > 0) {
+          lab.waitSon--;
+          lab.slots.splice(lab.slots.indexOf("🍊"), 1);
+          lab.plate++;
+          msg += `<br>✨ <strong>自动唤醒！</strong>队列中等待的儿子被唤醒，立刻拿走 🍊 吃掉并执行 <strong>V(plate)</strong>！`;
+          msg += tryWakeProducer();
+        }
+      }
+    } else if (who === "dau") {
+      lab.apple--;
+      if (lab.apple < 0) {
+        lab.waitDau++;
+        msg = `👧 女儿执行 <strong>P(apple)</strong>：apple 变为 <strong>${lab.apple}</strong>（盘里没苹果！），女儿被<strong>阻塞排队</strong>等爸爸放 🍎！`;
+      } else {
+        lab.slots.splice(lab.slots.indexOf("🍎"), 1);
+        lab.plate++;
+        msg = `👧 女儿执行 <strong>P(apple)</strong>${mStr} → 吃掉 🍎 → <strong>V(plate)</strong>（盘子空出 1 格）！`;
+        msg += tryWakeProducer();
+      }
+    } else if (who === "son") {
+      lab.orange--;
+      if (lab.orange < 0) {
+        lab.waitSon++;
+        msg = `👦 儿子执行 <strong>P(orange)</strong>：orange 变为 <strong>${lab.orange}</strong>（盘里没橘子！），儿子被<strong>阻塞排队</strong>等妈妈放 🍊！`;
+      } else {
+        lab.slots.splice(lab.slots.indexOf("🍊"), 1);
+        lab.plate++;
+        msg = `👦 儿子执行 <strong>P(orange)</strong>${mStr} → 吃掉 🍊 → <strong>V(plate)</strong>（盘子空出 1 格）！`;
+        msg += tryWakeProducer();
+      }
+    }
+
+    lab.log = msg;
+    renderLab();
+  }
+
+  function tryWakeProducer() {
+    if (lab.waitDad > 0) {
+      lab.waitDad--;
+      lab.slots.push("🍎");
+      lab.apple++;
+      return `<br>✨ <strong>V(plate) 唤醒爸爸！</strong>阻塞中的爸爸顺手把 🍎 放进盘子并 V(apple)！`;
+    }
+    if (lab.waitMom > 0) {
+      lab.waitMom--;
+      lab.slots.push("🍊");
+      lab.orange++;
+      return `<br>✨ <strong>V(plate) 唤醒妈妈！</strong>阻塞中的妈妈顺手把 🍊 放进盘子并 V(orange)！`;
+    }
+    return "";
+  }
+
+  function renderLab() {
+    const semWrap = document.getElementById("labSems");
+    const items = [
+      { n: "plate", v: lab.plate, off: false },
+      { n: "apple", v: lab.apple, off: false },
+      { n: "orange", v: lab.orange, off: false },
+      { n: "mutex", v: lab.cap === 2 ? lab.mutex : "无需", off: lab.cap === 1 }
+    ];
+    semWrap.innerHTML = items.map(it => {
+      let cls = "sem-pill";
+      if (it.off) cls += " off";
+      else if (typeof it.v === "number" && it.v < 0) cls += " neg";
+      else if (typeof it.v === "number" && it.v > 0) cls += " pos";
+      return `<div class="${cls}"><div class="s-name">${it.n}</div><div class="s-val">${it.v}</div></div>`;
+    }).join("");
+
+    const slotWrap = document.getElementById("labSlots");
+    let slotHtml = "";
+    for (let i = 0; i < lab.cap; i++) {
+      const f = lab.slots[i];
+      slotHtml += `<div class="slot-box${f ? "" : " empty"}">${f || "空"}</div>`;
+    }
+    slotWrap.innerHTML = slotHtml;
+
+    const waits = [];
+    if (lab.waitDad) waits.push(`👨爸爸×${lab.waitDad}`);
+    if (lab.waitMom) waits.push(`👩妈妈×${lab.waitMom}`);
+    if (lab.waitDau) waits.push(`👧女儿×${lab.waitDau}`);
+    if (lab.waitSon) waits.push(`👦儿子×${lab.waitSon}`);
+    document.getElementById("labWait").innerHTML = waits.length
+      ? `<span style="color:#be123c;font-weight:800;">阻塞中：${waits.join("、")}</span>`
+      : `<span style="color:#059669;font-weight:700;">阻塞队列：无</span>`;
+
+    document.getElementById("labLog").innerHTML = lab.log;
+  }
+
+  // 初始化
+  renderAll();
+  renderLab();
+</script>
+</body>
+</html>

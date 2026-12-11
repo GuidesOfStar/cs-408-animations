@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 44</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 50</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,9 +488,9 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (44)</button>
+        <button class="tab active" data-filter="all">全部 (50)</button>
         <button class="tab" data-filter="ds">数据结构 (13)</button>
-        <button class="tab" data-filter="os">操作系统 (11)</button>
+        <button class="tab" data-filter="os">操作系统 (17)</button>
         <button class="tab" data-filter="co">计组 (10)</button>
         <button class="tab" data-filter="cn">计网 (10)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
@@ -542,10 +542,17 @@
       { id: "ds-noncmp", subject: "ds", chapter: "排序算法专题", title: "计数排序、桶排序与基数排序（LSD）", desc: "三大线性时间非比较排序：前缀和倒序回填、分桶与 0~9 队列分配收集。", href: "./data-structures/non-comparison-sorts.html", tags: ["基数排序", "桶/计数"], kw: "计数排序 桶排序 基数排序 lsd 线性排序 分配 收集" },
       { id: "ds-sortcmp", subject: "ds", chapter: "排序算法专题", title: "排序算法最好 / 最坏时间复杂度推导", desc: "用逐趟面积图与递归树推导 O(n)、O(n log n) 与 O(n²) 的来历。", href: "./data-structures/sorting-complexity-derivation.html", tags: ["复杂度推导", "递归树"], kw: "时间复杂度 最好 最坏 推导 递归树 排序 比较次数" },
 
-      // ==================== 操作系统 (11) ====================
-      { id: "os-sched", subject: "os", chapter: "进程调度、同步与死锁", title: "进程调度算法（FCFS / SJF / SRTF / RR）", desc: "动态甘特图与就绪队列，实时计算周转时间与带权周转时间。", href: "./operating-systems/cpu-scheduling-algorithms.html", tags: ["调度", "时间片RR"], kw: "进程调度 fcfs sjf srtf rr 时间片轮转 周转时间 甘特图 mlfq" },
-      { id: "os-pv", subject: "os", chapter: "进程调度、同步与死锁", title: "PV 操作同步互斥与死锁交互动画", desc: "对比生产者-消费者正确顺序与 P 顺序写反致死锁，含读者-写者。", href: "./operating-systems/pv-synchronization-and-deadlock.html", tags: ["PV操作", "信号量"], kw: "pv 信号量 同步 互斥 死锁 生产者 消费者 读者 写者 mutex" },
-      { id: "os-banker", subject: "os", chapter: "进程调度、同步与死锁", title: "银行家算法与安全性检查", desc: "扫描 Max/Alloc/Need 与 Work 向量构造安全序列，支持请求试探。", href: "./operating-systems/bankers-algorithm-deadlock.html", tags: ["银行家", "安全序列"], kw: "银行家算法 死锁避免 安全序列 max allocation need available work" },
+      // ==================== 操作系统 (17) ====================
+      { id: "os-sched", subject: "os", chapter: "进程调度与死锁避免", title: "进程调度算法（FCFS / SJF / SRTF / RR）", desc: "动态甘特图与就绪队列，实时计算周转时间与带权周转时间。", href: "./operating-systems/cpu-scheduling-algorithms.html", tags: ["调度", "时间片RR"], kw: "进程调度 fcfs sjf srtf rr 时间片轮转 周转时间 甘特图 mlfq" },
+      { id: "os-banker", subject: "os", chapter: "进程调度与死锁避免", title: "银行家算法与安全性检查", desc: "扫描 Max/Alloc/Need 与 Work 向量构造安全序列，支持请求试探。", href: "./operating-systems/bankers-algorithm-deadlock.html", tags: ["银行家", "安全序列"], kw: "银行家算法 死锁避免 安全序列 max allocation need available work" },
+
+      { id: "os-pv", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 基础：生产者-消费者与 P 顺序写反致死锁", desc: "对比正确顺序与 P(mutex) 写反导致的死锁现场，支持手动触发死锁。", href: "./operating-systems/pv-synchronization-and-deadlock.html", tags: ["PV基础", "死锁原理"], kw: "pv 信号量 同步 互斥 死锁 生产者 消费者 mutex" },
+      { id: "os-pv1", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 专题①：水果盘问题（爸妈放果、儿女吃果）", desc: "王道/408 头号经典：对比盘子容量=1（无需mutex）与容量=2（必加mutex）。", href: "./operating-systems/pv-producer-consumer-variants.html", tags: ["水果盘", "408经典"], kw: "pv 水果盘 爸爸 妈妈 苹果 橘子 儿子 女儿 plate apple orange mutex" },
+      { id: "os-pv2", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 专题②：读者-写者（读优先饥饿 vs 读写公平）", desc: "亲眼看读优先如何饿死写者，加一个排队信号量 w 瞬间实现读写公平。", href: "./operating-systems/pv-readers-writers-fairness.html", tags: ["读者写者", "公平排队"], kw: "pv 读者 写者 读优先 饥饿 公平 排队信号量 w rw count" },
+      { id: "os-pv3", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 专题③：哲学家进餐（死锁现场与三大破局法）", desc: "5 人同拿左筷死锁现场 vs 限制 4 人、奇偶反向、原子拿双筷三大解法。", href: "./operating-systems/pv-dining-philosophers.html", tags: ["哲学家进餐", "多资源死锁"], kw: "pv 哲学家 进餐 筷子 死锁 奇偶 限制4人" },
+      { id: "os-pv4", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 专题④：抽烟者问题 & 理发师睡觉问题", desc: "单产多消精准唤醒（offer1/2/3）与理发师等候椅满直接离开模型。", href: "./operating-systems/pv-barber-and-smokers.html", tags: ["抽烟者", "理发师"], kw: "pv 抽烟者 供应者 单产多消 理发师 睡觉 等候椅" },
+      { id: "os-pv5", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 专题⑤：南北独木桥 & 博物馆参观问题", desc: "名校高频“同向并发异向互斥”独木桥模型与 408 真题同源博物馆出入口限流。", href: "./operating-systems/pv-bridge-and-museum.html", tags: ["独木桥", "博物馆"], kw: "pv 独木桥 过桥 同向并发 博物馆 出入口 500人 2013真题" },
+      { id: "os-pv6", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 专题⑥：408 真题前驱图（DAG）与车间流水线", desc: "有向边加 0 值信号量口诀 + 车架/车轮多物料组装同步（2019/2020 真题同源）。", href: "./operating-systems/pv-408-real-exam-precedence.html", tags: ["前驱图DAG", "真题流水线"], kw: "pv 前驱图 dag 流水线 车架 车轮 组装 408真题 2017 2019 2020 2022" },
 
       { id: "os-pagerep", subject: "os", chapter: "虚拟内存管理", title: "页面置换算法（OPT / FIFO / LRU / 改进型 CLOCK）", desc: "演示 Belady 异常与改进型 CLOCK (A, M) 四轮表盘旋转扫描。", href: "./operating-systems/page-replacement-algorithms.html", tags: ["页面置换", "CLOCK"], kw: "页面置换 opt fifo lru clock 时钟 belady 缺页 虚拟内存" },
 
