@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 计算机组成原理：寻址方式与 PC 相对寻址逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* 4 Mode Tabs (2x2 grid for mobile clarity) */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+  .mode-tab.active-dir {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+  .mode-tab.active-rel {
+    background: #fffbeb;
+    border-color: var(--amber);
+    color: #b45309;
+  }
+  .mode-tab.active-bx {
+    background: #f5f3ff;
+    border-color: var(--purple);
+    color: #6d28d9;
+  }
+  .mode-tab.active-cnt {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #047857;
+  }
+
+  /* One-line Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-dir { background: var(--blue); }
+  .prog-seg.now-rel { background: var(--amber); }
+  .prog-seg.now-bx { background: var(--purple); }
+  .prog-seg.now-cnt { background: var(--green); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+
+  /* Live Register & Memory Readout */
+  .notebook {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .notebook-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .notebook table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .notebook th, .notebook td {
+    padding: 6px 5px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .notebook th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  .row-new {
+    background: #fef3c7;
+    font-weight: 800;
+    color: #92400e;
+  }
+  .row-best {
+    background: #d1fae5;
+    font-weight: 800;
+    color: #065f46;
+  }
+  .row-bad {
+    background: #ffe4e6;
+    font-weight: 800;
+    color: #9f1239;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-rel {
+    background: #fffbeb;
+    border-color: #fde68a;
+    border-left-color: var(--amber);
+  }
+  .explain-box.theme-bx {
+    background: #f5f3ff;
+    border-color: #ddd6fe;
+    border-left-color: var(--purple);
+  }
+  .explain-box.theme-cnt {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    border-left-color: var(--green);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--blue);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-rel { background: var(--amber); box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22); }
+  .big-next-btn.theme-bx  { background: var(--purple); box-shadow: 0 3px 10px rgba(124, 58, 237, 0.22); }
+  .big-next-btn.theme-cnt { background: var(--green); box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22); }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.8px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 5px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field-box label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+  }
+  .num-input {
+    width: 100%;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    background: #f8fafc;
+  }
+  .num-input:focus {
+    outline: none;
+    border-color: var(--amber);
+    background: #ffffff;
+  }
+  .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-btn {
+    flex: 1;
+    min-width: 78px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .lab-result {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 12.8px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+  .formula-pill {
+    display: inline-block;
+    background: #ffffff;
+    border: 1.5px solid #d97706;
+    color: #b45309;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 8px;
+    margin: 4px 0;
+    font-size: 13.5px;
+  }
+  .trap-note {
+    margin-top: 6px;
+    padding: 6px 8px;
+    background: #ffe4e6;
+    border-radius: 7px;
+    color: #9f1239;
+    font-size: 12px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 计算机组成原理</span>
+    <h1>寻址方式与 PC 相对寻址逐步动画</h1>
+    <div class="subtitle">点一下走一小步 · 亲眼看 PC 自动加指令字长、ALU 算有效地址 EA 与主存读写</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 5 步</span>
+    </div>
+
+    <!-- 四大模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-dir" id="tabDir" onclick="switchMode('dir')">① 直接与间接寻址<small>直接找门牌 vs 抽屉套娃</small></button>
+      <button class="mode-tab" id="tabRel" onclick="switchMode('rel')">② 相对寻址 (PC+A)<small>408 头号必考大坑</small></button>
+      <button class="mode-tab" id="tabBx" onclick="switchMode('bx')">③ 基址 vs 变址寻址<small>OS 搬家 vs 数组循环</small></button>
+      <button class="mode-tab" id="tabCnt" onclick="switchMode('cnt')">④ 访存次数对比<small>取指 + 取数一眼算清</small></button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态架构 SVG -->
+    <div class="stage-wrap">
+      <svg id="archSvg" viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" aria-label="CPU与主存寻址动态图">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <!-- 寄存器与有效地址实时读数 -->
+    <div class="notebook">
+      <div class="notebook-title">
+        <span id="nbTitle">📟 CPU 寄存器与有效地址 EA 实时状态</span>
+        <span id="nbTag" style="font-size:11px;color:#64748b;">实时变化</span>
+      </div>
+      <div id="nbBody"></div>
+    </div>
+
+    <!-- 大白话步骤讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步看懂。</div>
+    </div>
+
+    <!-- 超大“点一下进一步”主按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考寻址方式速记表 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场一张表秒杀常见寻址方式</span>
+    </div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>寻址方式</th>
+            <th>有效地址 EA</th>
+            <th>取数访存</th>
+            <th>408 核心特点</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>立即寻址</strong></td><td>操作数 = A</td><td><strong>0 次</strong></td><td>最快，A 补码表示</td></tr>
+          <tr><td><strong>寄存器寻址</strong></td><td>操作数 = (R)</td><td><strong>0 次</strong></td><td>不访存，指令短</td></tr>
+          <tr><td><strong>直接寻址</strong></td><td>EA = A</td><td><strong>1 次</strong></td><td>范围受 A 位数限制</td></tr>
+          <tr><td><strong>一次间接</strong></td><td>EA = (A)</td><td><strong>2 次</strong></td><td>扩大范围，方便指针</td></tr>
+          <tr><td><strong>寄存器间址</strong></td><td>EA = (R)</td><td><strong>1 次</strong></td><td>比主存间址少 1 次</td></tr>
+          <tr class="row-new"><td><strong>相对寻址</strong></td><td><strong>EA = (PC)+A</strong></td><td><strong>1 次</strong></td><td><strong>PC 已加本条字长!</strong></td></tr>
+          <tr><td><strong>基址寻址</strong></td><td>EA = (BR)+A</td><td><strong>1 次</strong></td><td>OS 改 BR，重定位</td></tr>
+          <tr><td><strong>变址寻址</strong></td><td>EA = (IX)+A</td><td><strong>1 次</strong></td><td>用户改 IX，数组循环</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：PC 相对寻址交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：PC 相对寻址 EA 实时计算器</span>
+    </div>
+    <div class="lab-box">
+      <div class="lab-grid">
+        <div class="field-box">
+          <label for="inpAddr">当前指令所在地址（十进制）</label>
+          <input class="num-input" id="inpAddr" type="number" value="100" step="2" oninput="updateLab()" />
+        </div>
+        <div class="field-box">
+          <label for="inpOffset">有符号偏移量 A（字节）</label>
+          <input class="num-input" id="inpOffset" type="number" value="-8" step="2" oninput="updateLab()" />
+        </div>
+      </div>
+
+      <div style="font-size:12px;font-weight:700;color:#475569;">选择本条指令长度（决定取指后 PC 自动加几）：</div>
+      <div class="lab-row">
+        <button class="chip-btn" id="len2Btn" onclick="setLabLen(2)">指令长 2B (PC+2)</button>
+        <button class="chip-btn active" id="len4Btn" onclick="setLabLen(4)">指令长 4B (PC+4)</button>
+      </div>
+
+      <div style="font-size:12px;font-weight:700;color:#475569;">一键试试 408 经典考题场景：</div>
+      <div class="lab-row">
+        <button class="chip-btn" id="preBack" onclick="applyPreset(100, 4, -8)">🔁 向回循环 (A=-8)</button>
+        <button class="chip-btn" id="preFwd" onclick="applyPreset(100, 4, 16)">⏭️ 向前跳过 (A=+16)</button>
+        <button class="chip-btn" id="preLoop" onclick="applyPreset(200, 2, -2)">⚠️ 原地死循环 (A=-2)</button>
+      </div>
+
+      <div class="lab-result" id="labResult"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Base memory rows displayed on right side of SVG
+  const MEM_SLOTS_DEFAULT = [
+    { addr: "96",  val: "ADD R1, R2", tag: "循环入口" },
+    { addr: "100", val: "LOAD A=150", tag: "当前指令" },
+    { addr: "104", val: "SUB R1, #1", tag: "下条指令" },
+    { addr: "150", val: "88 / 地址200", tag: "数据/指针" },
+    { addr: "200", val: "数据 = 999", tag: "目标数据" },
+    { addr: "212", val: "数据 = 666", tag: "重定位区" }
+  ];
+
+  const MODES = {
+    dir: {
+      theme: "dir",
+      color: "#0284c7",
+      analogy: "🚪 一句话对比：直接寻址是“快递单写着你家门牌 150，直接送货”；间接寻址是“去 150 快递柜翻出纸条，纸条上写着真正地址 200”！",
+      nbTitle: "📟 直接 vs 一次间接寻址：寄存器与访存计数",
+      steps: [
+        {
+          title: "第 1 步：取指阶段（所有寻址都要先走这一步！）",
+          text: "PC 指向主存 100。CPU 发地址 100 取回指令 [LOAD | A=150] 放进 IR，同时 PC 自动加 4 变成 104。此时已访存 1 次（取指）。",
+          pc: "100→104", ir: "LOAD | 150", regLbl: "BR/IX", regVal: "未用", alu: "等待译码",
+          hiCpu: ["pc", "ir"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2" },
+            { addr: "100", val: "LOAD | 150", state: "active" },
+            { addr: "104", val: "下一条指令" },
+            { addr: "150", val: "直接:88 / 间址:200" },
+            { addr: "200", val: "真正操作数 = 999" },
+            { addr: "212", val: "其他数据" }
+          ],
+          flow: { from: "mem1", to: "ir", label: "取指 (第1次访存)", color: "#0284c7" },
+          rows: [
+            { k: "PC (程序计数器)", v: "100 → 104", note: "取指后自动指向下条", cls: "row-new" },
+            { k: "IR (指令寄存器)", v: "OP=LOAD, A=150", note: "拿到形式地址 A=150", cls: "" },
+            { k: "累计访存次数", v: "1 次", note: "仅完成取指", cls: "" }
+          ]
+        },
+        {
+          title: "第 2 步：【直接寻址】EA = A = 150，直奔主存拿数据！",
+          text: "直接寻址最干脆：指令里的 A=150 就是最终有效地址 EA！光点直接送到主存 150 单元，一次取出操作数 88！整条指令共访存 2 次。",
+          pc: "104", ir: "LOAD | 150", regLbl: "BR/IX", regVal: "未用", alu: "EA = 150",
+          hiCpu: ["ir", "alu"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2" },
+            { addr: "100", val: "LOAD | 150" },
+            { addr: "104", val: "下一条指令" },
+            { addr: "150", val: "操作数 = 88", state: "hit" },
+            { addr: "200", val: "真正操作数 = 999" },
+            { addr: "212", val: "其他数据" }
+          ],
+          flow: { from: "ir", to: "mem3", label: "直奔 150 取 88!", color: "#059669" },
+          rows: [
+            { k: "有效地址 EA", v: "EA = A = 150", note: "直接用 A 作地址", cls: "row-best" },
+            { k: "取出操作数", v: "88", note: "主存 M[150] 的内容", cls: "row-best" },
+            { k: "累计访存次数", v: "2 次 (取指1+取数1)", note: "执行阶段访存 1 次", cls: "" }
+          ]
+        },
+        {
+          title: "第 3 步：【一次间接寻址】先去 150 翻纸条，拿到新地址 200！",
+          text: "现在换成间接寻址 LOAD @150：CPU 去主存 150 一看，里面存的不是数据，而是【新地址 200】！这叫“间址周期”（第 2 次访存）。",
+          pc: "104", ir: "LOAD | @150", regLbl: "间址暂存", regVal: "拿到 200", alu: "EA = (150) = 200",
+          hiCpu: ["ir", "alu"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2" },
+            { addr: "100", val: "LOAD | @150" },
+            { addr: "104", val: "下一条指令" },
+            { addr: "150", val: "指向 → 200", state: "active" },
+            { addr: "200", val: "真正操作数 = 999" },
+            { addr: "212", val: "其他数据" }
+          ],
+          flow: { from: "ir", to: "mem3", label: "第1跳: 150→得200", color: "#d97706" },
+          rows: [
+            { k: "形式地址 A", v: "150 (指针地址)", note: "放的是地址的地址", cls: "" },
+            { k: "查 M[150] 得到", v: "EA = (150) = 200", note: "找到真正门牌 200!", cls: "row-new" },
+            { k: "累计访存次数", v: "2 次 (取指1+间址1)", note: "还没拿到真正数据!", cls: "row-bad" }
+          ]
+        },
+        {
+          title: "第 4 步：再按纸条去主存 200，终于取出数据 999！",
+          text: "CPU 用刚才查到的有效地址 EA = 200 再次访问主存，把 200 单元里真正的数 999 读回 CPU！整条一次间接寻址指令共访存 3 次！",
+          pc: "104", ir: "LOAD | @150", regLbl: "EA 锁存", regVal: "200", alu: "读 M[200]=999",
+          hiCpu: ["alu"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2" },
+            { addr: "100", val: "LOAD | @150" },
+            { addr: "104", val: "下一条指令" },
+            { addr: "150", val: "指向 → 200" },
+            { addr: "200", val: "真正操作数 = 999", state: "hit" },
+            { addr: "212", val: "其他数据" }
+          ],
+          flow: { from: "alu", to: "mem4", label: "第2跳: 200→取999!", color: "#059669" },
+          rows: [
+            { k: "有效地址 EA", v: "EA = (A) = 200", note: "两次跳转完成", cls: "row-best" },
+            { k: "取出操作数", v: "999", note: "主存 M[200] 的内容", cls: "row-best" },
+            { k: "累计访存次数", v: "3 次 (取指1+取数2)", note: "比直接寻址多 1 次!", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 5 步：直接 vs 间接寻址 408 必考优缺点",
+          text: "直接寻址快，但指令里地址字段 A 只有几位，够不到大内存；间接寻址用整个主存字长存地址，极大扩大寻址范围，还便于实现指针和子程序返回！",
+          pc: "104", ir: "对比完成", regLbl: "直接", regVal: "2 次访存", alu: "间接: 3 次访存",
+          hiCpu: ["alu"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2" },
+            { addr: "100", val: "LOAD 指令" },
+            { addr: "104", val: "下一条指令" },
+            { addr: "150", val: "直接直接拿数", state: "hit" },
+            { addr: "200", val: "间接再跳一格", state: "active" },
+            { addr: "212", val: "范围扩大!" }
+          ],
+          flow: null,
+          rows: [
+            { k: "直接寻址 EA=A", v: "取数访存 1 次", note: "快，但寻址范围小", cls: "row-best" },
+            { k: "一次间接 EA=(A)", v: "取数访存 2 次", note: "慢，但范围大、易编程", cls: "row-new" }
+          ]
+        }
+      ]
+    },
+
+    rel: {
+      theme: "rel",
+      color: "#d97706",
+      analogy: "🧭 相对寻址一句话：像“往前走 8 米”而不是“去中山路 96 号”——基准点是【取指后已经自增的 PC】！这是 408 计算题头号大坑！",
+      nbTitle: "🚨 408 头号陷阱现场：盯紧 PC 什么时候变成 104！",
+      steps: [
+        {
+          title: "第 1 步：初始状态，4 字节跳转指令正躺在主存 100",
+          text: "假设本条相对转移指令 JMP A=-8 长 4 字节（占地址 100、101、102、103），当前 PC = 100，准备取指！",
+          pc: "100", ir: "(空)", regLbl: "指令长度", regVal: "4 字节", alu: "等待取指",
+          hiCpu: ["pc"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2 (循环头)" },
+            { addr: "100", val: "JMP A = -8 (占4B)", state: "active" },
+            { addr: "104", val: "SUB R1, #1 (下条)" },
+            { addr: "150", val: "数据区" },
+            { addr: "200", val: "数据区" },
+            { addr: "212", val: "数据区" }
+          ],
+          flow: { from: "pc", to: "mem1", label: "按 PC=100 寻址", color: "#d97706" },
+          rows: [
+            { k: "取指前 PC", v: "100", note: "指向当前 JMP 指令", cls: "row-new" },
+            { k: "指令长度", v: "4 B (占 100~103)", note: "下一条从 104 开始", cls: "" },
+            { k: "偏移量 A", v: "-8 (补码表示)", note: "表示向回跳", cls: "" }
+          ]
+        },
+        {
+          title: "第 2 步：取指！把 JMP A=-8 读进指令寄存器 IR",
+          text: "CPU 从主存 100 读出整条 4 字节指令放进 IR，解析出操作码 JMP 和有符号位移量 A = -8。",
+          pc: "100", ir: "JMP | A=-8", regLbl: "指令长度", regVal: "4 字节", alu: "译码中...",
+          hiCpu: ["ir"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2 (循环头)" },
+            { addr: "100", val: "JMP A = -8 (占4B)", state: "active" },
+            { addr: "104", val: "SUB R1, #1 (下条)" },
+            { addr: "150", val: "数据区" },
+            { addr: "200", val: "数据区" },
+            { addr: "212", val: "数据区" }
+          ],
+          flow: { from: "mem1", to: "ir", label: "读入 IR: JMP -8", color: "#0284c7" },
+          rows: [
+            { k: "IR 内容", v: "JMP | A = -8", note: "已取出偏移量 -8", cls: "row-new" },
+            { k: "接下来关键动作", v: "PC 立刻自动 +4 !", note: "睁大眼看下一步!", cls: "row-bad" }
+          ]
+        },
+        {
+          title: "第 3 步：🚨 408 必考大坑！取指结束瞬间，PC 已经变成 104！",
+          text: "牢记！硬件在取指阶段末尾自动执行 PC ← (PC) + 指令字长 = 100 + 4 = 104！所以到了执行阶段算 EA 时，PC 里装的早已是 104，绝不是 100！",
+          pc: "104 !", ir: "JMP | A=-8", regLbl: "自动递增", regVal: "100 + 4", alu: "准备算 104+(-8)",
+          hiCpu: ["pc"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2 (循环头)" },
+            { addr: "100", val: "JMP A = -8 (已取完)" },
+            { addr: "104", val: "SUB R1, #1 (PC指这!)", state: "trap" },
+            { addr: "150", val: "数据区" },
+            { addr: "200", val: "数据区" },
+            { addr: "212", val: "数据区" }
+          ],
+          flow: { from: "pc", to: "mem2", label: "PC已自动变 104!", color: "#e11d48" },
+          rows: [
+            { k: "当前 PC 值", v: "104 (不是 100!)", note: "100 + 指令长4B", cls: "row-bad" },
+            { k: "常见错解 ❌", v: "100 + (-8) = 92", note: "忘加指令长度必丢分!", cls: "row-bad" }
+          ]
+        },
+        {
+          title: "第 4 步：ALU 计算 EA = (PC) + A = 104 + (-8) = 96！",
+          text: "ALU 把【已经自增后的 PC = 104】与【补码位移 A = -8】相加，得出真正目标地址 EA = 96，并立刻把 96 写入 PC！",
+          pc: "104→96", ir: "JMP | A=-8", regLbl: "有效地址", regVal: "EA = 96", alu: "104 + (-8) = 96",
+          hiCpu: ["pc", "ir", "alu"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2 (命中!)", state: "hit" },
+            { addr: "100", val: "JMP A = -8" },
+            { addr: "104", val: "SUB R1, #1" },
+            { addr: "150", val: "数据区" },
+            { addr: "200", val: "数据区" },
+            { addr: "212", val: "数据区" }
+          ],
+          flow: { from: "alu", to: "mem0", label: "EA = 104-8 = 96!", color: "#059669" },
+          rows: [
+            { k: "正确公式 ✅", v: "EA = (PC) + A", note: "PC 必须用自增后的值", cls: "row-best" },
+            { k: "心算结果", v: "104 + (-8) = 96", note: "PC 更新为 96", cls: "row-best" }
+          ]
+        },
+        {
+          title: "第 5 步：为什么 408 爱考相对寻址？（代码浮动！）",
+          text: "如果整段程序从 100 搬到 500：循环头变 496，指令在 500（取指后 PC=504），504 + (-8) = 496 依然精准命中！指令不用改一个字，这就是“程序浮动”！",
+          pc: "96", ir: "准备取 96", regLbl: "核心优势", regVal: "程序浮动", alu: "偏移 -8 永不变",
+          hiCpu: ["pc", "alu"],
+          mem: [
+            { addr: "96",  val: "ADD R1, R2 (执行!)", state: "hit" },
+            { addr: "100", val: "JMP A = -8" },
+            { addr: "104", val: "SUB R1, #1" },
+            { addr: "150", val: "若搬到 500:" },
+            { addr: "200", val: "504+(-8)=496" },
+            { addr: "212", val: "无需修改指令!" }
+          ],
+          flow: { from: "pc", to: "mem0", label: "跳到 96 继续循环", color: "#059669" },
+          rows: [
+            { k: "典型用途", v: "转移指令 / 循环", note: "短偏移让指令更短", cls: "row-best" },
+            { k: "最大优点", v: "便于程序浮动", note: "代码搬家偏移不变", cls: "row-new" }
+          ]
+        }
+      ]
+    },
+
+    bx: {
+      theme: "bx",
+      color: "#7c3aed",
+      analogy: "🏗️ 一句话分清：基址(BR)是“房东(OS)把你整栋楼搬到 200 号街区，你不能改楼号”；变址(IX)是“你自己拿着计数器 i=0,1,2 挨个刷数组 A[i]”！",
+      nbTitle: "⚖️ 基址寻址 (BR) vs 变址寻址 (IX) 实时对比",
+      steps: [
+        {
+          title: "第 1 步：【基址寻址】OS 给进程搬家，把基址 BR 设为 200",
+          text: "多道程序环境下，操作系统决定把你的程序加载到物理内存 200 开始的区域，于是 OS 把基址寄存器 BR 设为 200。注意：用户程序无权修改 BR！",
+          pc: "204", ir: "LOAD | A=12", regLbl: "BR (OS管)", regVal: "200 (锁)", alu: "准备重定位",
+          hiCpu: ["reg"],
+          mem: [
+            { addr: "96",  val: "系统区" },
+            { addr: "100", val: "其他进程" },
+            { addr: "150", val: "数组 arr[0]" },
+            { addr: "154", val: "数组 arr[1]" },
+            { addr: "200", val: "本进程起点(BR)", state: "active" },
+            { addr: "212", val: "目标数据 = 666" }
+          ],
+          flow: { from: "reg", to: "mem4", label: "OS 设定起点 BR=200", color: "#7c3aed" },
+          rows: [
+            { k: "基址寄存器 BR", v: "200 (由 OS 设定)", note: "面向系统，用户不可改!", cls: "row-new" },
+            { k: "形式地址 A", v: "12 (逻辑偏移)", note: "在程序中随指令变化", cls: "" }
+          ]
+        },
+        {
+          title: "第 2 步：【基址寻址】ALU 算 EA = (BR) + A = 200 + 12 = 212",
+          text: "虽然代码里只写着偏移 12，ALU 自动加上 BR=200，精准访问物理地址 212 拿到 666！这就是多道程序的【动态重定位】。",
+          pc: "204", ir: "LOAD | A=12", regLbl: "BR (不变)", regVal: "200", alu: "200 + 12 = 212",
+          hiCpu: ["ir", "reg", "alu"],
+          mem: [
+            { addr: "96",  val: "系统区" },
+            { addr: "100", val: "其他进程" },
+            { addr: "150", val: "数组 arr[0]" },
+            { addr: "154", val: "数组 arr[1]" },
+            { addr: "200", val: "本进程起点(BR)" },
+            { addr: "212", val: "目标数据 = 666", state: "hit" }
+          ],
+          flow: { from: "alu", to: "mem5", label: "EA = 200+12 = 212", color: "#059669" },
+          rows: [
+            { k: "有效地址 EA", v: "EA = (BR) + A = 212", note: "BR固定，A可变", cls: "row-best" },
+            { k: "408 考点", v: "多道程序重定位", note: "还能扩大寻址范围", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 3 步：【变址寻址】用户写循环遍历数组 arr[i]，A=150 不变！",
+          text: "换角色！现在是【用户程序】要遍历首地址在 150 的数组 arr[]。指令里固定写死数组首地址 A = 150，用户把变址寄存器 IX 初始化为 0。",
+          pc: "104", ir: "LOAD | A=150", regLbl: "IX (用户改)", regVal: "0", alu: "150 + 0 = 150",
+          hiCpu: ["ir", "reg", "alu"],
+          mem: [
+            { addr: "96",  val: "循环体" },
+            { addr: "100", val: "LOAD 150(IX)" },
+            { addr: "150", val: "arr[0] = 10", state: "hit" },
+            { addr: "154", val: "arr[1] = 20" },
+            { addr: "200", val: "其他区" },
+            { addr: "212", val: "其他区" }
+          ],
+          flow: { from: "alu", to: "mem2", label: "i=0: 取 arr[0]=10", color: "#7c3aed" },
+          rows: [
+            { k: "形式地址 A", v: "150 (数组首址)", note: "循环中 A 保持不变!", cls: "" },
+            { k: "变址寄存器 IX", v: "0 (由用户修改)", note: "面向用户，代表下标偏移", cls: "row-new" },
+            { k: "第 1 轮 EA", v: "150 + 0 = 150", note: "拿到 arr[0] = 10", cls: "row-best" }
+          ]
+        },
+        {
+          title: "第 4 步：用户把 IX + 4，同一条指令自动取 arr[1]！",
+          text: "循环体里用户执行 IX ← IX + 4（每个 int 占 4B）。指令 LOAD 150(IX) 一字不改，ALU 自动算出 EA = 150 + 4 = 154，轻松取走 arr[1] = 20！",
+          pc: "104", ir: "LOAD | A=150", regLbl: "IX (用户改)", regVal: "0 → 4", alu: "150 + 4 = 154",
+          hiCpu: ["reg", "alu"],
+          mem: [
+            { addr: "96",  val: "循环体" },
+            { addr: "100", val: "LOAD 150(IX)" },
+            { addr: "150", val: "arr[0] = 10" },
+            { addr: "154", val: "arr[1] = 20", state: "hit" },
+            { addr: "200", val: "其他区" },
+            { addr: "212", val: "其他区" }
+          ],
+          flow: { from: "alu", to: "mem3", label: "i=1: 取 arr[1]=20", color: "#059669" },
+          rows: [
+            { k: "用户修改 IX", v: "IX = 0 → 4", note: "用户程序可自由改 IX", cls: "row-new" },
+            { k: "第 2 轮 EA", v: "150 + 4 = 154", note: "不改指令即遍历数组!", cls: "row-best" }
+          ]
+        },
+        {
+          title: "第 5 步：408 高频选择题终极辨析（必背！）",
+          text: "公式长得很像，但角色完全相反！基址：OS 管 BR（不变）、A 变，用于重定位；变址：用户管 IX（不断变）、A 是数组首址（不变），用于循环与数组！",
+          pc: "总结", ir: "A 的角色相反", regLbl: "BR vs IX", regVal: "OS vs 用户", alu: "一表秒杀!",
+          hiCpu: ["reg", "alu"],
+          mem: [
+            { addr: "96",  val: "基址: BR固定, A变" },
+            { addr: "100", val: "基址: OS重定位", state: "active" },
+            { addr: "150", val: "变址: A固定, IX变" },
+            { addr: "154", val: "变址: 数组循环", state: "hit" },
+            { addr: "200", val: "两者取数均访存1次" },
+            { addr: "212", val: "常考辨析选择题!" }
+          ],
+          flow: null,
+          rows: [
+            { k: "基址 EA=(BR)+A", v: "面向系统 (OS)", note: "用户不可改 BR；重定位", cls: "row-new" },
+            { k: "变址 EA=(IX)+A", v: "面向用户", note: "用户可改 IX；数组循环", cls: "row-best" }
+          ]
+        }
+      ]
+    },
+
+    cnt: {
+      theme: "cnt",
+      color: "#059669",
+      analogy: "⏱️ 访存次数一句话：主存比 CPU 慢上百倍！数清“跑几趟主存”就能秒杀 408 寻址速度排序题！（记住区分【仅取数】和【取指+取数】）",
+      nbTitle: "📊 不同寻址方式“跑主存趟数”实时对比",
+      steps: [
+        {
+          title: "第 1 步：【最快档】立即寻址 & 寄存器寻址：取数 0 次访存！",
+          text: "指令取回 IR 后，立即寻址的数据直接写在 IR 的 A 字段里；寄存器寻址的数据就在 CPU 内部通用寄存器里——根本不用再去主存！总访存 = 1 次（仅取指）。",
+          pc: "104", ir: "ADD R1, #5", regLbl: "通用 R1", regVal: "就在 CPU 内", alu: "取数访存 = 0 次",
+          hiCpu: ["ir", "reg", "alu"],
+          mem: [
+            { addr: "96",  val: "—" },
+            { addr: "100", val: "ADD R1, #5 (取指1次)", state: "active" },
+            { addr: "104", val: "下条指令" },
+            { addr: "150", val: "主存: 无需访问!" },
+            { addr: "200", val: "主存: 无需访问!" },
+            { addr: "212", val: "速度最快 ⚡" }
+          ],
+          flow: null,
+          rows: [
+            { k: "立即 / 寄存器寻址", v: "取数访存 0 次", note: "操作数全在 CPU 内", cls: "row-best" },
+            { k: "整条指令总访存", v: "1 次 (仅取指)", note: "假设单字长指令", cls: "" }
+          ]
+        },
+        {
+          title: "第 2 步：【常规档】直接 / 相对 / 基址 / 变址 / 寄存器间址：取数 1 次！",
+          text: "这 5 种方式都在 CPU 内部把有效地址 EA 算好（或直接从寄存器拿出 EA），然后只跑 1 趟主存就把数据抱回来！总访存 = 2 次（取指1 + 取数1）。",
+          pc: "104", ir: "LOAD EA", regLbl: "R/PC/BR/IX", regVal: "CPU内算EA", alu: "取数访存 = 1 次",
+          hiCpu: ["reg", "alu"],
+          mem: [
+            { addr: "96",  val: "—" },
+            { addr: "100", val: "指令 (取指第1次)" },
+            { addr: "104", val: "下条指令" },
+            { addr: "150", val: "数据 (取数第2次)", state: "hit" },
+            { addr: "200", val: "只跑一趟主存!" },
+            { addr: "212", val: "共 2 次访存" }
+          ],
+          flow: { from: "alu", to: "mem3", label: "取数只跑 1 趟主存", color: "#059669" },
+          rows: [
+            { k: "直接/相对/基址/变址", v: "取数访存 1 次", note: "含取指共 2 次", cls: "row-best" },
+            { k: "寄存器间接寻址", v: "取数访存 1 次!", note: "408 常考! 比主存间址快", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 3 步：【最慢档】一次主存间接寻址：取数 2 次访存！",
+          text: "主存间接寻址需要先去主存查一次有效地址 EA，再拿 EA 去主存取真正的数据——光执行阶段就跑 2 趟主存！加上取指一共 3 次访存！",
+          pc: "104", ir: "LOAD @150", regLbl: "间址次数", regVal: "1 次间址", alu: "取数访存 = 2 次",
+          hiCpu: ["ir", "alu"],
+          mem: [
+            { addr: "96",  val: "—" },
+            { addr: "100", val: "指令 (第1次)" },
+            { addr: "104", val: "下条指令" },
+            { addr: "150", val: "拿EA=200 (第2次)", state: "active" },
+            { addr: "200", val: "拿数据 (第3次)", state: "trap" },
+            { addr: "212", val: "共 3 次访存!" }
+          ],
+          flow: { from: "alu", to: "mem4", label: "间址+取数 = 2趟!", color: "#e11d48" },
+          rows: [
+            { k: "一次主存间接寻址", v: "取数访存 2 次", note: "含取指共 3 次", cls: "row-bad" },
+            { k: "多次间接 (N 次)", v: "取数 N+1 次", note: "每套娃一层多访存 1 次", cls: "" }
+          ]
+        },
+        {
+          title: "第 4 步：⚠️ 408 考场审题防坑口诀！",
+          text: "做题务必圈出两个关键词：① 问的是【取数（执行阶段）】还是【整条指令（含取指）】？② 指令是单字长（取指 1 次）还是双字长（取指 2 次）？圈出来绝不丢分！",
+          pc: "速记", ir: "单字 vs 双字", regLbl: "审题口诀", regVal: "看清含不含取指", alu: "0 < 1 < 2",
+          hiCpu: ["pc", "ir", "alu"],
+          mem: [
+            { addr: "96",  val: "立即/寄存器: 0次取数" },
+            { addr: "100", val: "直接/相对/基/变: 1次", state: "hit" },
+            { addr: "104", val: "寄存器间址: 1次!" },
+            { addr: "150", val: "主存一次间址: 2次", state: "active" },
+            { addr: "200", val: "含取指则再 +取指次数" },
+            { addr: "212", val: "稳拿满分!" }
+          ],
+          flow: null,
+          rows: [
+            { k: "速度排序 (快→慢)", v: "立即/寄存器 > 直接/变址 > 间址", note: "访存越少越快", cls: "row-best" },
+            { k: "双字指令特别提醒", v: "取指本身占 2 次访存!", note: "总访存 = 2 + 取数次数", cls: "row-new" }
+          ]
+        }
+      ]
+    }
+  };
+
+  let curMode = "dir";
+  let curStep = 0;
+  let labLen = 4;
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function render() {
+    const m = MODES[curMode];
+    const st = m.steps[curStep];
+    const total = m.steps.length;
+
+    // Tabs
+    document.getElementById("tabDir").className = "mode-tab" + (curMode === "dir" ? " active-dir" : "");
+    document.getElementById("tabRel").className = "mode-tab" + (curMode === "rel" ? " active-rel" : "");
+    document.getElementById("tabBx").className  = "mode-tab" + (curMode === "bx"  ? " active-bx"  : "");
+    document.getElementById("tabCnt").className = "mode-tab" + (curMode === "cnt" ? " active-cnt" : "");
+
+    document.getElementById("analogyBar").textContent = m.analogy;
+    const pill = document.getElementById("stepPill");
+    pill.textContent = `第 ${curStep + 1} / ${total} 步`;
+    pill.style.color = m.color;
+
+    // Progress segments
+    const progRow = document.getElementById("progRow");
+    progRow.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement("div");
+      seg.className = "prog-seg" + (i === curStep ? ` now-${curMode}` : (i < curStep ? " done" : ""));
+      seg.onclick = () => { curStep = i; render(); };
+      progRow.appendChild(seg);
+    }
+
+    // Explain box & big button
+    const expBox = document.getElementById("explainBox");
+    expBox.className = "explain-box" + (curMode === "dir" ? "" : ` theme-${curMode}`);
+    document.getElementById("expTitle").textContent = st.title;
+    document.getElementById("expText").textContent = st.text;
+
+    const bigBtn = document.getElementById("bigNextBtn");
+    bigBtn.className = "big-next-btn" + (curMode === "dir" ? "" : ` theme-${curMode}`);
+    if (curStep < total - 1) {
+      bigBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+    } else {
+      bigBtn.textContent = curMode === "dir"
+        ? "✅ 直接/间接看完了！点我切到 ② 相对寻址 →"
+        : (curMode === "rel"
+          ? "✅ 相对寻址看完了！点我切到 ③ 基址 vs 变址 →"
+          : (curMode === "bx"
+            ? "✅ 基址/变址看完了！点我切到 ④ 访存次数对比 →"
+            : "✅ 四大模块全看懂啦！点我重头再看 ↺"));
+    }
+    document.getElementById("prevBtn").disabled = curStep === 0;
+
+    // Live readout table
+    document.getElementById("nbTitle").textContent = m.nbTitle;
+    let tbl = "<table><thead><tr><th>部件 / 指标</th><th>当前值</th><th>说明</th></tr></thead><tbody>";
+    st.rows.forEach(r => {
+      tbl += `<tr class="${r.cls}"><td><strong>${r.k}</strong></td><td>${r.v}</td><td>${r.note}</td></tr>`;
+    });
+    tbl += "</tbody></table>";
+    document.getElementById("nbBody").innerHTML = tbl;
+
+    // Draw SVG Architecture
+    drawSvg(st, m.color);
+  }
+
+  function drawSvg(st, themeCol) {
+    const layer = document.getElementById("svgLayer");
+    layer.innerHTML = "";
+
+    // Left panel: CPU
+    layer.appendChild(svgEl("rect", {
+      x: 10, y: 12, width: 178, height: 226, rx: 12,
+      fill: "#f8fafc", stroke: "#cbd5e1", "stroke-width": 1.6
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 99, y: 31, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#0f172a"
+    }, "CPU 内部部件"));
+
+    const cpuBoxes = [
+      { id: "pc",  y: 42,  lbl: "PC",        val: st.pc },
+      { id: "ir",  y: 88,  lbl: "IR [OP|A]", val: st.ir },
+      { id: "reg", y: 134, lbl: st.regLbl,   val: st.regVal },
+      { id: "alu", y: 180, lbl: "ALU 地址加法", val: st.alu }
+    ];
+    const anchors = {};
+
+    cpuBoxes.forEach(b => {
+      const hi = st.hiCpu.includes(b.id);
+      const fill = hi ? (b.id === "alu" ? "#ecfdf5" : "#fffbeb") : "#ffffff";
+      const stroke = hi ? themeCol : "#cbd5e1";
+      layer.appendChild(svgEl("rect", {
+        x: 20, y: b.y, width: 158, height: 38, rx: 8,
+        fill, stroke, "stroke-width": hi ? 2.2 : 1.3
+      }));
+      layer.appendChild(svgEl("text", {
+        x: 28, y: b.y + 14, "font-size": 10.5, "font-weight": 700, fill: "#64748b"
+      }, b.lbl));
+      layer.appendChild(svgEl("text", {
+        x: 28, y: b.y + 31, "font-size": 12, "font-weight": 800, fill: hi ? "#0f172a" : "#334155"
+      }, b.val));
+      anchors[b.id] = { x: 178, y: b.y + 19 };
+    });
+
+    // Right panel: Main Memory
+    layer.appendChild(svgEl("rect", {
+      x: 266, y: 12, width: 184, height: 226, rx: 12,
+      fill: "#f8fafc", stroke: "#cbd5e1", "stroke-width": 1.6
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 358, y: 31, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#0f172a"
+    }, "主存 (Main Memory)"));
+
+    st.mem.forEach((cell, idx) => {
+      const cy = 42 + idx * 31.5;
+      let fill = "#ffffff", stroke = "#cbd5e1", txtCol = "#334155";
+      if (cell.state === "active") { fill = "#fef3c7"; stroke = "#d97706"; txtCol = "#92400e"; }
+      else if (cell.state === "hit") { fill = "#d1fae5"; stroke = "#059669"; txtCol = "#065f46"; }
+      else if (cell.state === "trap") { fill = "#ffe4e6"; stroke = "#e11d48"; txtCol = "#9f1239"; }
+
+      // Addr badge
+      layer.appendChild(svgEl("rect", {
+        x: 274, y: cy, width: 38, height: 26, rx: 6,
+        fill: cell.state ? stroke : "#e2e8f0"
+      }));
+      layer.appendChild(svgEl("text", {
+        x: 293, y: cy + 17, "text-anchor": "middle", "font-size": 11, "font-weight": 800,
+        fill: cell.state ? "#ffffff" : "#334155"
+      }, cell.addr));
+
+      // Content cell
+      layer.appendChild(svgEl("rect", {
+        x: 315, y: cy, width: 127, height: 26, rx: 6,
+        fill, stroke, "stroke-width": cell.state ? 1.8 : 1.1
+      }));
+      layer.appendChild(svgEl("text", {
+        x: 322, y: cy + 17, "font-size": 10.8, "font-weight": cell.state ? 800 : 600, fill: txtCol
+      }, cell.val));
+
+      anchors["mem" + idx] = { x: 274, y: cy + 13 };
+    });
+
+    // Center Bus Label
+    layer.appendChild(svgEl("line", {
+      x1: 227, y1: 36, x2: 227, y2: 228,
+      stroke: "#e2e8f0", "stroke-width": 2, "stroke-dasharray": "4 4"
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 227, y: 26, "text-anchor": "middle", "font-size": 10.8, "font-weight": 700, fill: "#94a3b8"
+    }, "系统总线"));
+
+    // Animated signal flow + glowing pulse dot
+    if (st.flow) {
+      const a = anchors[st.flow.from];
+      const b = anchors[st.flow.to];
+      if (a && b) {
+        const line = svgEl("line", {
+          x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+          stroke: st.flow.color, "stroke-width": 3, class: "wire-flow"
+        });
+        layer.appendChild(line);
+
+        const px = a.x + (b.x - a.x) * 0.52;
+        const py = a.y + (b.y - a.y) * 0.52;
+        layer.appendChild(svgEl("circle", { cx: px, cy: py, r: 8, fill: st.flow.color, opacity: 0.25, class: "dot-halo" }));
+        layer.appendChild(svgEl("circle", { cx: px, cy: py, r: 5, fill: st.flow.color, stroke: "#ffffff", "stroke-width": 1.6 }));
+
+        const pillW = Math.max(96, st.flow.label.length * 7.5 + 18);
+        const pillX = Math.max(110, Math.min(350 - pillW / 2, px - pillW / 2));
+        const pillY = py < 70 ? py + 12 : py - 30;
+        layer.appendChild(svgEl("rect", {
+          x: pillX, y: pillY, width: pillW, height: 22, rx: 7, fill: st.flow.color
+        }));
+        layer.appendChild(svgEl("text", {
+          x: pillX + pillW / 2, y: pillY + 15, "text-anchor": "middle",
+          "font-size": 10.8, "font-weight": 800, fill: "#ffffff"
+        }, st.flow.label));
+      }
+    }
+  }
+
+  function switchMode(mode) {
+    curMode = mode;
+    curStep = 0;
+    render();
+  }
+
+  function goStep(delta) {
+    const total = MODES[curMode].steps.length;
+    if (delta > 0 && curStep === total - 1) {
+      const order = ["dir", "rel", "bx", "cnt"];
+      const nextIdx = (order.indexOf(curMode) + 1) % order.length;
+      switchMode(order[nextIdx]);
+      return;
+    }
+    curStep = Math.max(0, Math.min(total - 1, curStep + delta));
+    render();
+  }
+
+  function resetMode() {
+    curStep = 0;
+    render();
+  }
+
+  // Interactive Sandbox Logic
+  function setLabLen(len) {
+    labLen = len;
+    document.getElementById("len2Btn").classList.toggle("active", len === 2);
+    document.getElementById("len4Btn").classList.toggle("active", len === 4);
+    updateLab();
+  }
+
+  function applyPreset(addr, len, off) {
+    document.getElementById("inpAddr").value = addr;
+    document.getElementById("inpOffset").value = off;
+    setLabLen(len);
+  }
+
+  function updateLab() {
+    const addr = parseInt(document.getElementById("inpAddr").value, 10) || 0;
+    const off  = parseInt(document.getElementById("inpOffset").value, 10) || 0;
+    const pcAfter = addr + labLen;
+    const ea = pcAfter + off;
+    const wrongEa = addr + off;
+
+    let dirMsg = "";
+    if (ea === addr) dirMsg = "⚠️ 原地死循环！（目标地址正好等于本条指令地址，常见 408 趣味题）";
+    else if (ea < addr) dirMsg = `🔁 向回跳转 ${addr - ea} 字节（典型循环结构）`;
+    else if (ea === pcAfter) dirMsg = "➡️ 紧接下一条顺序执行（偏移 A=0）";
+    else dirMsg = `⏭️ 向前跳过 ${ea - pcAfter} 字节（典型 if-else 分支）`;
+
+    const signOff = off >= 0 ? `+ ${off}` : `+ (${off})`;
+    document.getElementById("labResult").innerHTML =
+      `<div>① 取指前：当前指令地址 = <strong>${addr}</strong>，指令长度 = <strong>${labLen} B</strong></div>` +
+      `<div>② 取指后：PC 自动递增 → <strong>PC = ${addr} + ${labLen} = ${pcAfter}</strong></div>` +
+      `<div>③ 有效地址：<span class="formula-pill">EA = (PC) + A = ${pcAfter} ${signOff} = ${ea}</span></div>` +
+      `<div>④ 跳转方向：<strong>${dirMsg}</strong></div>` +
+      `<div class="trap-note">🚨 防坑提醒：如果忘记 PC 已自动加 ${labLen}，错算成 ${addr} ${signOff} = ${wrongEa}，就会差出 ${labLen} 字节！</div>`;
+  }
+
+  render();
+  updateLab();
+</script>
+</body>
+</html>

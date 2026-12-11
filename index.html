@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 50</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 54</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,10 +488,10 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (50)</button>
+        <button class="tab active" data-filter="all">全部 (54)</button>
         <button class="tab" data-filter="ds">数据结构 (13)</button>
         <button class="tab" data-filter="os">操作系统 (17)</button>
-        <button class="tab" data-filter="co">计组 (10)</button>
+        <button class="tab" data-filter="co">计组 (14)</button>
         <button class="tab" data-filter="cn">计网 (10)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
         <button class="tab" data-filter="todo">📌 待复习</button>
@@ -575,9 +575,14 @@
       { id: "co-tlb", subject: "co", chapter: "存储系统与 RAID", title: "TLB 快表、页表与 Cache 联动访存", desc: "4 大访存通路与缺页异常，交互检验 408 必考“可能/不可能组合”。", href: "./computer-organization/virtual-memory-tlb-pagetable-cache.html", tags: ["TLB快表", "页表"], kw: "tlb 快表 页表 cache 虚拟地址 物理地址 缺页 联动" },
       { id: "co-raid01", subject: "co", chapter: "存储系统与 RAID", title: "RAID 01 与 RAID 10 命名顺序与写入动画", desc: "对比先条带后镜像与先镜像后条带的写入路径与双盘容错差异。", href: "./computer-organization/raid-01-vs-raid-10.html", tags: ["RAID 01/10"], kw: "raid01 raid10 磁盘阵列 条带 镜像 容错" },
       { id: "co-raid6", subject: "co", chapter: "存储系统与 RAID", title: "RAID 6 双重校验（P+Q）全动画", desc: "演示 P/Q 双重校验块分布及任意两块磁盘故障时的数据重建。", href: "./computer-organization/raid-6-dual-parity.html", tags: ["RAID 6", "P+Q校验"], kw: "raid6 双重校验 异或 重建 磁盘阵列" },
+      { id: "co-memexp", subject: "co", chapter: "存储系统与 RAID", title: "主存扩展与低位多体交叉存储器", desc: "位扩展/字扩展片选译码，以及 4 体低位交叉流水线提速时空图。", href: "./computer-organization/memory-expansion-and-interleaving.html", tags: ["主存扩展", "低位交叉"], kw: "主存扩展 字扩展 位扩展 译码器 片选 低位交叉 多体交叉 存储器" },
 
+      { id: "co-addr", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "寻址方式与 PC 相对寻址逐步动画", desc: "破解相对寻址 EA=(PC)+A 指令长度陷阱，对比基址 BR 与变址 IX。", href: "./computer-organization/addressing-modes-and-pc.html", tags: ["寻址方式", "PC+A"], kw: "寻址方式 直接寻址 间接寻址 相对寻址 pc 基址 变址 访存次数" },
       { id: "co-regs", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "CPU 内部寄存器与“汇编程序员是否可见”", desc: "指令周期通路红绿分色标注可见与透明寄存器，带 408 真题自测台。", href: "./computer-organization/cpu-registers-visibility.html", tags: ["寄存器可见性", "真题测验"], kw: "寄存器 可见 不可见 透明 pc psw ir mar mdr 暂存器 通用寄存器" },
+      { id: "co-micro", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "微程序控制器与字段直接编码计算", desc: "1 条机器指令拆解多条微指令流程 + 字段直接编码 +1 全 0 状态计算。", href: "./computer-organization/microprogram-vs-hardwired-cu.html", tags: ["微程序", "字段编码+1"], kw: "微程序 控制器 硬布线 cm cmar cmdr 字段直接编码 微指令" },
       { id: "co-pipe", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "CPU 五段流水线与三大冒险", desc: "IF/ID/EX/MEM/WB 时空图、RAW 气泡、旁路转发 Forwarding 与分支冲刷。", href: "./computer-organization/cpu-pipeline-and-hazards.html", tags: ["五段流水线", "旁路转发"], kw: "流水线 pipeline 数据冒险 结构冒险 控制冒险 转发 forwarding 气泡 stall load-use" },
+
+      { id: "co-dma", subject: "co", chapter: "I/O 系统与中断机制", title: "DMA 周期挪用与多重中断屏蔽字", desc: "对比 DMA 周期挪用与程序中断开销，动态演示屏蔽字改写中断嵌套顺序。", href: "./computer-organization/dma-and-interrupt-masking.html", tags: ["DMA", "中断屏蔽字"], kw: "dma 周期挪用 程序中断 多重中断 屏蔽字 响应优先级 处理优先级 io" },
 
       // ==================== 计算机网络 (10) ====================
       { id: "cn-encap", subject: "cn", chapter: "体系结构与数据链路层", title: "五层协议数据封装解封装与帧结构", desc: "首部前插与链路层 FCS 尾插，点开任意层看字段结构与 MTU/MSS。", href: "./computer-networks/osi-tcpip-encapsulation.html", tags: ["封装解封装", "帧结构"], kw: "五层协议 osi tcpip 封装 解封装 首部 尾部 fcs mtu mss 以太网" },

@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 计算机组成原理：微程序控制器与字段直接编码逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* Mode Tabs (2 columns) */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 12.8px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+  .mode-tab.active-flow {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+  .mode-tab.active-code {
+    background: #fffbeb;
+    border-color: var(--amber);
+    color: #b45309;
+  }
+
+  /* One-line Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-flow { background: var(--blue); }
+  .prog-seg.now-code { background: var(--amber); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+
+  /* Live Readout Table */
+  .notebook {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .notebook-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .notebook table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .notebook th, .notebook td {
+    padding: 6px 5px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .notebook th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  .row-new {
+    background: #fef3c7;
+    font-weight: 800;
+    color: #92400e;
+  }
+  .row-best {
+    background: #d1fae5;
+    font-weight: 800;
+    color: #065f46;
+  }
+  .row-bad {
+    background: #ffe4e6;
+    font-weight: 800;
+    color: #9f1239;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-code {
+    background: #fffbeb;
+    border-color: #fde68a;
+    border-left-color: var(--amber);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--blue);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-code {
+    background: var(--amber);
+    box-shadow: 0 3px 10px rgba(217, 119, 6, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+    white-space: nowrap;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-btn {
+    flex: 1;
+    min-width: 82px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .grp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .grp-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+  }
+  .grp-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #475569;
+    margin-bottom: 5px;
+  }
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .step-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .grp-val {
+    min-width: 28px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .grp-bits {
+    margin-top: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--amber);
+  }
+  .bit-bar {
+    display: flex;
+    border-radius: 9px;
+    overflow: hidden;
+    border: 1.5px solid #cbd5e1;
+    height: 34px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .bit-seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 0 4px;
+    transition: flex 0.2s ease;
+  }
+  .lab-result {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+  code {
+    background: #f1f5f9;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 计算机组成原理 · 控制器</span>
+    <h1>微程序控制器与字段直接编码</h1>
+    <div class="subtitle">点一下走一小步 · 看懂 1 条指令如何拆成微程序 + 408 必考字段编码“+1”法则</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 6 步</span>
+    </div>
+
+    <!-- 2 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-flow" id="tabFlow" onclick="switchMode('flow')">① 微程序执行流程<small>1条指令→多条微指令</small></button>
+      <button class="mode-tab" id="tabCode" onclick="switchMode('code')">② 字段直接编码计算<small>408必考 +1 全0法则</small></button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态架构 SVG -->
+    <div class="stage-wrap">
+      <svg id="stageSvg" viewBox="0 0 460 248" xmlns="http://www.w3.org/2000/svg" aria-label="微程序控制器与字段直接编码动态图">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <!-- 实时寄存器/计算状态表 -->
+    <div class="notebook">
+      <div class="notebook-title">
+        <span id="nbTitle">📋 控制器内部实时状态</span>
+        <span id="nbTag" style="font-size:11px;color:#64748b;">实时变化</span>
+      </div>
+      <div id="nbBody"></div>
+    </div>
+
+    <!-- 大白话步骤讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步看懂。</div>
+    </div>
+
+    <!-- 超大“点一下进一步”主按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考对比表：硬布线 vs 微程序 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 必考对比：硬布线 vs 微程序控制器</span>
+    </div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>对比项</th>
+            <th style="color:var(--rose);">硬布线控制器 (组合逻辑)</th>
+            <th style="color:var(--blue);">微程序控制器 (存储逻辑)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>工作原理</strong></td><td>纯逻辑门电路硬连线</td><td>微指令存入控存 CM (ROM)</td></tr>
+          <tr><td><strong>执行速度</strong></td><td><strong>极快</strong>（门电路延迟小）</td><td><strong>稍慢</strong>（每步需访控存 CM）</td></tr>
+          <tr><td><strong>结构规整度</strong></td><td>电路繁杂、不规整</td><td><strong>高度规整</strong>、模块化</td></tr>
+          <tr><td><strong>修改与扩展</strong></td><td>极难（改指令需重布线）</td><td><strong>极易</strong>（改写控存微程序即可）</td></tr>
+          <tr><td><strong>典型架构</strong></td><td><strong>RISC</strong> 处理器常用</td><td><strong>CISC</strong> 处理器常用</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：字段直接编码互动实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：字段直接编码（+1 法则验证器）</span>
+    </div>
+    <div class="lab-box">
+      <div class="lab-label">快速套用 408 经典真题分组（3 组互斥微命令）：</div>
+      <div class="lab-row">
+        <button class="chip-btn active" id="pre_7_15_3" onclick="setPreset(7,15,3)">经典: 7, 15, 3</button>
+        <button class="chip-btn" id="pre_4_8_12" onclick="setPreset(4,8,12)">易错坑: 4, 8, 12</button>
+        <button class="chip-btn" id="pre_3_7_15" onclick="setPreset(3,7,15)">3, 7, 15</button>
+      </div>
+
+      <div class="lab-label">或手动微调各互斥组内的微命令个数（1 ~ 31）：</div>
+      <div class="grp-grid">
+        <div class="grp-card">
+          <div class="grp-name" style="color:var(--blue);">字段 A（互斥）</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="adjGrp(0,-1)">−</button>
+            <span class="grp-val" id="val0">7</span>
+            <button class="step-btn" onclick="adjGrp(0,1)">+</button>
+          </div>
+          <div class="grp-bits" id="bits0">⌈log₂(7+1)⌉ = 3位</div>
+        </div>
+        <div class="grp-card">
+          <div class="grp-name" style="color:var(--amber);">字段 B（互斥）</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="adjGrp(1,-1)">−</button>
+            <span class="grp-val" id="val1">15</span>
+            <button class="step-btn" onclick="adjGrp(1,1)">+</button>
+          </div>
+          <div class="grp-bits" id="bits1">⌈log₂(15+1)⌉ = 4位</div>
+        </div>
+        <div class="grp-card">
+          <div class="grp-name" style="color:var(--purple);">字段 C（互斥）</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="adjGrp(2,-1)">−</button>
+            <span class="grp-val" id="val2">3</span>
+            <button class="step-btn" onclick="adjGrp(2,1)">+</button>
+          </div>
+          <div class="grp-bits" id="bits2">⌈log₂(3+1)⌉ = 2位</div>
+        </div>
+      </div>
+
+      <div class="bit-bar" id="bitBar"></div>
+      <div class="lab-result" id="codeLabResult"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const MODES = {
+    flow: {
+      analogy: "💬 微程序一句话：像“厨师看菜谱做菜”——1 条机器指令（如 ADD R1, [M]）对应控制存储器 CM 里的一段微程序（多条微指令），逐条读出发出微命令！",
+      nbTitle: "📋 执行 ADD R1, [M] 时的控制器状态",
+      steps: [
+        {
+          title: "第 1 步：核心结构——1 条机器指令 → 控存 CM 里的多条微指令",
+          text: "控制存储器 CM（本质是 CPU 内部的只读 ROM）存着所有微程序。每次只要把微地址送入 CMAR（又称 μPC），就能从 CM 读出一条微指令放进 CMDR（又称 μIR）！",
+          scene: "flow_1",
+          rows: [
+            { col1: "CMAR (μPC)", col2: "微地址寄存器", col3: "指明下一条要读的微指令在 CM 哪一行", cls: "row-new" },
+            { col1: "CMDR (μIR)", col2: "微指令寄存器", col3: "拆成【操作控制字段】+【下地址字段】", cls: "" }
+          ]
+        },
+        {
+          title: "第 2 步：微指令①——公共【取指微程序】（入口 0x00）",
+          text: "开机或上条指令结束后，CMAR = 0x00！从 CM 读出取指微指令进 CMDR：操作控制字段发出 PC→MAR、读主存、MDR→IR，把机器指令 ADD R1, [M] 取进 IR！",
+          scene: "flow_2",
+          rows: [
+            { col1: "CMAR → CM", col2: "读 0x00 (取指)", col3: "所有机器指令共用同一段取指微程序！", cls: "row-best" },
+            { col1: "IR 当前内容", col2: "ADD R1, [M]", col3: "操作码 OP = ADD，准备送去译码", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 3 步：IR 操作码 →【微地址形成部件】算出入口 0x10！",
+          text: "取指完成后，IR 中的操作码 OP(ADD) 被送入【微地址形成部件】，瞬间映射出 ADD 对应执行微程序的起始地址 0x10，装入 CMAR！",
+          scene: "flow_3",
+          rows: [
+            { col1: "微地址形成部件", col2: "OP(ADD) → 0x10", col3: "不同指令映射到 CM 中不同入口地址", cls: "row-best" },
+            { col1: "CMAR 更新为", col2: "0x10", col3: "下一步开始执行 ADD 的微程序！", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 4 步：微指令②——间址/取数微指令（CM[0x10]）",
+          text: "CMAR = 0x10 从 CM 读出第 2 条微指令进 CMDR：操作控制发出 Ad(IR)→MAR、读主存→MDR（把操作数 [M] 取出来）；同时【下地址字段】给出 0x11 送回 CMAR！",
+          scene: "flow_4",
+          rows: [
+            { col1: "操作控制字段", col2: "Ad(IR)→MAR, 读→MDR", col3: "去主存取回操作数 [M]", cls: "row-best" },
+            { col1: "下地址字段", col2: "0x11 → CMAR", col3: "断定方式：直接指明下条微指令地址", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 5 步：微指令③——执行加法 + 回跳取指（CM[0x11]）",
+          text: "CMAR = 0x11 读出最后一条微指令进 CMDR：操作控制发出 R1 + MDR → R1，加法大功告成！下地址字段填回 0x00，自动跳回公共取指微程序！",
+          scene: "flow_5",
+          rows: [
+            { col1: "操作控制字段", col2: "R1 + MDR → R1", col3: "ALU 完成 ADD 运算，写回 R1", cls: "row-best" },
+            { col1: "下地址字段", col2: "0x00 → CMAR", col3: "回到取指入口，准备下一条机器指令！", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 6 步：408 必考数量关系总结！",
+          text: "1 条机器指令 = 1 段微程序（含多条微指令）；1 条微指令发出一组同时有效的微命令。若机器有 N 条指令，CM 中至少有 N + 1 段微程序（+1 是公共取指微程序）！",
+          scene: "flow_6",
+          rows: [
+            { col1: "层级关系", col2: "指令 → 微程序 → 微指令 → 微命令", col3: "1条微指令 = 1个时钟周期", cls: "row-best" },
+            { col1: "微程序总数", col2: "N + 1 (+间址/中断)", col3: "所有指令共用 1 段取指微程序！", cls: "row-new" }
+          ]
+        }
+      ]
+    },
+
+    code: {
+      analogy: "💬 字段直接编码一句话：把“绝不同时亮灯”的互斥微命令放进同一组，每组用小译码器省位数——但千万别忘【+1 留全 0 空操作】！",
+      nbTitle: "📋 3 组互斥微命令（7, 15, 3）编码心算表",
+      steps: [
+        {
+          title: "第 1 步：为什么不能直接 1 位控 1 个微命令？",
+          text: "假设某 CPU 有 7 + 15 + 3 = 25 个微命令。如果采用【直接编码】（1 位控制 1 个微命令），操作控制字段就得占 25 位，控存 CM 体积太浪费！",
+          scene: "code_1",
+          rows: [
+            { col1: "直接编码法", col2: "7 + 15 + 3 = 25 位", col3: "优点：无需译码最快；缺点：微指令太宽！", cls: "row-bad" },
+            { col1: "优化思路", col2: "字段直接编码", col3: "把互斥微命令分组编码，大幅瘦身！", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 2 步：分组铁律——互斥放同组，相容放不同组！",
+          text: "同一拍绝不会同时发出的微命令（互斥），放进同一字段（同组最多只能选 1 个）；可能同时发出的（相容），必须分到不同字段！这里分成 A(7个)、B(15个)、C(3个)。",
+          scene: "code_2",
+          rows: [
+            { col1: "字段 A / B / C", col2: "7 个 / 15 个 / 3 个", col3: "组内互斥（同拍最多发 1 个）", cls: "row-best" },
+            { col1: "A、B、C 之间", col2: "相互独立", col3: "组间相容（同拍可各发 1 个）", cls: "" }
+          ]
+        },
+        {
+          title: "第 3 步：⚠️ 408 头号易错点：每组必须【+1】留出全 0！",
+          text: "为什么必须 +1？因为某一拍可能这一组【一个微命令都不发】！必须留出一个全 0 编码（000…0）表示“空操作/不发命令”，所以每组总状态数 = 命令数 + 1！",
+          scene: "code_3",
+          rows: [
+            { col1: "漏掉 +1 的惨案", col2: "例：8 个命令算成 3 位", col3: "全 0 被占用，无法表示不发命令！❌", cls: "row-bad" },
+            { col1: "408 必背公式", col2: "位数 = ⌈log₂(N + 1)⌉", col3: "每组都要单独 +1 再向上取整！✅", cls: "row-best" }
+          ]
+        },
+        {
+          title: "第 4 步：逐组心算位数（7+1=8, 15+1=16, 3+1=4）",
+          text: "套公式秒算！A 组：7 + 1 = 8 = 2³ → 3 位；B 组：15 + 1 = 16 = 2⁴ → 4 位；C 组：3 + 1 = 4 = 2² → 2 位！每组后面配一个小型译码器即可！",
+          scene: "code_4",
+          rows: [
+            { col1: "字段 A (7个)", col2: "⌈log₂(7+1)⌉ = 3 位", col3: "000 空操作，001~111 控 7 个命令", cls: "row-new" },
+            { col1: "字段 B (15个)", col2: "⌈log₂(15+1)⌉ = 4 位", col3: "0000 空操作，0001~1111 控 15 个命令", cls: "row-new" },
+            { col1: "字段 C (3个)", col2: "⌈log₂(3+1)⌉ = 2 位", col3: "00 空操作，01~11 控 3 个命令", cls: "row-new" }
+          ]
+        },
+        {
+          title: "第 5 步：汇总！25 位直接瘦身到仅需 9 位！",
+          text: "把 3 组位数相加：3 + 4 + 2 = 9 位！比直接编码的 25 位整整省了 16 位！去下面实验台试试 4、8、12，亲眼看看 2 的幂次方怎么触发 +1 进位！",
+          scene: "code_5",
+          rows: [
+            { col1: "操作控制字段总长", col2: "3 + 4 + 2 = 9 位", col3: "相比直接编码（25 位）暴省 16 位！", cls: "row-best" },
+            { col1: "408 速记口诀", col2: "组内互斥、组间相容", col3: "每组加 1 取对数，最后全部加起来！", cls: "row-best" }
+          ]
+        }
+      ]
+    }
+  };
+
+  let curMode = "flow";
+  let curStep = 0;
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function addPulseDot(layer, x, y, color) {
+    layer.appendChild(svgEl("circle", { cx: x, cy: y, r: 8, fill: color, opacity: 0.28, class: "dot-halo" }));
+    layer.appendChild(svgEl("circle", { cx: x, cy: y, r: 4.8, fill: color, stroke: "#ffffff", "stroke-width": 1.5 }));
+  }
+
+  function drawBox(layer, x, y, w, h, title, sub, active, color, soft) {
+    layer.appendChild(svgEl("rect", {
+      x, y, width: w, height: h, rx: 9,
+      fill: active ? soft : "#ffffff",
+      stroke: active ? color : "#94a3b8",
+      "stroke-width": active ? 2.5 : 1.8
+    }));
+    layer.appendChild(svgEl("text", {
+      x: x + w / 2, y: y + (sub ? h / 2 - 3 : h / 2 + 4),
+      "text-anchor": "middle", "font-size": 12, "font-weight": 800,
+      fill: active ? color : "#0f172a"
+    }, title));
+    if (sub) {
+      layer.appendChild(svgEl("text", {
+        x: x + w / 2, y: y + h / 2 + 13,
+        "text-anchor": "middle", "font-size": 10.5, "font-weight": 700,
+        fill: active ? "#1e293b" : "#64748b"
+      }, sub));
+    }
+  }
+
+  function drawFlowScene(layer, scene) {
+    const hiIR = scene === "flow_2" || scene === "flow_3";
+    const hiGen = scene === "flow_3";
+    const hiCMAR = scene === "flow_2" || scene === "flow_3" || scene === "flow_4" || scene === "flow_5";
+    const hiCM = scene === "flow_1" || scene === "flow_2" || scene === "flow_4" || scene === "flow_5" || scene === "flow_6";
+    const hiCMDR = scene === "flow_2" || scene === "flow_4" || scene === "flow_5";
+
+    const cmarSub = scene === "flow_2" ? "0x00 (取指)" : (scene === "flow_3" || scene === "flow_4" ? "0x10 (取数)" : (scene === "flow_5" ? "0x11 (加法)" : "μPC 地址"));
+    const irSub = (scene === "flow_1") ? "等待指令" : "ADD R1,[M]";
+
+    // Wires first
+    // 1. IR -> 微地址形成部件
+    const wIrGen = svgEl("line", { x1: 108, y1: 42, x2: 146, y2: 42, stroke: scene === "flow_3" ? "#0284c7" : "#cbd5e1", "stroke-width": scene === "flow_3" ? 3 : 2 });
+    if (scene === "flow_3") wIrGen.setAttribute("class", "wire-flow");
+    layer.appendChild(wIrGen);
+
+    // 2. 微地址形成部件 -> CMAR
+    const wGenCmar = svgEl("line", { x1: 266, y1: 42, x2: 306, y2: 42, stroke: scene === "flow_3" ? "#0284c7" : "#cbd5e1", "stroke-width": scene === "flow_3" ? 3 : 2 });
+    if (scene === "flow_3") wGenCmar.setAttribute("class", "wire-flow");
+    layer.appendChild(wGenCmar);
+
+    // 3. CMAR -> CM
+    const wCmarCm = svgEl("line", { x1: 374, y1: 68, x2: 374, y2: 96, stroke: (scene === "flow_2" || scene === "flow_4" || scene === "flow_5") ? "#0284c7" : "#cbd5e1", "stroke-width": (scene === "flow_2" || scene === "flow_4" || scene === "flow_5") ? 3 : 2 });
+    if (scene === "flow_2" || scene === "flow_4" || scene === "flow_5") wCmarCm.setAttribute("class", "wire-flow");
+    layer.appendChild(wCmarCm);
+
+    // 4. CM -> CMDR
+    const wCmCmdr = svgEl("path", { d: "M 284 128 L 246 128 L 246 164", fill: "none", stroke: hiCMDR ? "#059669" : "#cbd5e1", "stroke-width": hiCMDR ? 3 : 2 });
+    if (hiCMDR) wCmCmdr.setAttribute("class", "wire-flow");
+    layer.appendChild(wCmCmdr);
+
+    // 5. CMDR 下地址 -> CMAR feedback loop
+    const fbAct = scene === "flow_4" || scene === "flow_5";
+    const wFb = svgEl("path", {
+      d: "M 294 216 L 294 234 L 448 234 L 448 42 L 438 42",
+      fill: "none", stroke: fbAct ? "#d97706" : "#cbd5e1", "stroke-width": fbAct ? 2.8 : 1.8
+    });
+    if (fbAct) wFb.setAttribute("class", "wire-flow");
+    layer.appendChild(wFb);
+    layer.appendChild(svgEl("text", { x: 372, y: 229, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: fbAct ? "#b45309" : "#94a3b8" }, scene === "flow_4" ? "下地址 0x11 回送 CMAR" : (scene === "flow_5" ? "下地址 0x00 回跳取指" : "下地址回送 CMAR")));
+
+    // 6. CMDR 操作控制 -> CPU micro-commands (left arrow)
+    const opAct = scene === "flow_2" || scene === "flow_4" || scene === "flow_5";
+    const wOp = svgEl("line", { x1: 112, y1: 192, x2: 18, y2: 192, stroke: opAct ? "#059669" : "#cbd5e1", "stroke-width": opAct ? 3 : 2 });
+    if (opAct) wOp.setAttribute("class", "wire-flow");
+    layer.appendChild(wOp);
+    const opLabel = scene === "flow_2" ? "取指微命令" : (scene === "flow_4" ? "读[M]→MDR" : (scene === "flow_5" ? "R1+MDR→R1" : "微命令信号"));
+    layer.appendChild(svgEl("rect", { x: 10, y: 158, width: 92, height: 22, rx: 6, fill: opAct ? "#d1fae5" : "#f8fafc", stroke: opAct ? "#059669" : "#e2e8f0" }));
+    layer.appendChild(svgEl("text", { x: 56, y: 173, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: opAct ? "#065f46" : "#64748b" }, opLabel));
+
+    // Top row boxes: IR, 微地址形成部件, CMAR
+    drawBox(layer, 12, 16, 96, 52, "IR 指令寄存器", irSub, hiIR, "#7c3aed", "#ede9fe");
+    drawBox(layer, 146, 16, 120, 52, "微地址形成部件", scene === "flow_3" ? "OP→入口 0x10" : "操作码映射", hiGen, "#0284c7", "#e0f2fe");
+    drawBox(layer, 306, 16, 132, 52, "CMAR (μPC)", cmarSub, hiCMAR, "#0284c7", "#e0f2fe");
+
+    // Control Memory CM (ROM) showing 3 microinstructions
+    layer.appendChild(svgEl("rect", {
+      x: 284, y: 96, width: 154, height: 108, rx: 10,
+      fill: hiCM ? "#f0f9ff" : "#ffffff",
+      stroke: hiCM ? "#0284c7" : "#94a3b8", "stroke-width": hiCM ? 2.4 : 1.8
+    }));
+    layer.appendChild(svgEl("text", { x: 361, y: 114, "text-anchor": "middle", "font-size": 11.5, "font-weight": 800, fill: "#0369a1" }, "控制存储器 CM (ROM)"));
+
+    const cmRows = [
+      { addr: "0x00", desc: "取指微程序", hit: scene === "flow_2" },
+      { addr: "0x10", desc: "ADD① 取[M]", hit: scene === "flow_4" },
+      { addr: "0x11", desc: "ADD② 加法", hit: scene === "flow_5" }
+    ];
+    cmRows.forEach((r, idx) => {
+      const ry = 122 + idx * 25;
+      layer.appendChild(svgEl("rect", {
+        x: 292, y: ry, width: 138, height: 21, rx: 5,
+        fill: r.hit ? "#0284c7" : "#ffffff",
+        stroke: r.hit ? "#0284c7" : "#cbd5e1"
+      }));
+      layer.appendChild(svgEl("text", {
+        x: 361, y: ry + 14.5, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800,
+        fill: r.hit ? "#ffffff" : "#334155"
+      }, `${r.addr}: ${r.desc}`));
+    });
+
+    // CMDR (μIR) split into 操作控制 + 下地址
+    layer.appendChild(svgEl("rect", {
+      x: 112, y: 164, width: 224, height: 52, rx: 9,
+      fill: hiCMDR ? "#fffbeb" : "#ffffff",
+      stroke: hiCMDR ? "#d97706" : "#94a3b8", "stroke-width": hiCMDR ? 2.4 : 1.8
+    }));
+    layer.appendChild(svgEl("text", { x: 224, y: 180, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#0f172a" }, "CMDR (μIR) 微指令寄存器"));
+    // Inner two halves
+    layer.appendChild(svgEl("rect", { x: 118, y: 186, width: 124, height: 24, rx: 5, fill: opAct ? "#d1fae5" : "#f1f5f9", stroke: opAct ? "#059669" : "#cbd5e1" }));
+    layer.appendChild(svgEl("text", { x: 180, y: 202, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: opAct ? "#065f46" : "#475569" }, "操作控制字段"));
+
+    const nextAddrTxt = scene === "flow_4" ? "下地址:0x11" : (scene === "flow_5" ? "下地址:0x00" : "下地址字段");
+    layer.appendChild(svgEl("rect", { x: 246, y: 186, width: 84, height: 24, rx: 5, fill: fbAct ? "#fef3c7" : "#f1f5f9", stroke: fbAct ? "#d97706" : "#cbd5e1" }));
+    layer.appendChild(svgEl("text", { x: 288, y: 202, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: fbAct ? "#b45309" : "#475569" }, nextAddrTxt));
+
+    // Glowing pulse dots per step
+    if (scene === "flow_2") { addPulseDot(layer, 374, 82, "#0284c7"); addPulseDot(layer, 68, 192, "#059669"); }
+    else if (scene === "flow_3") { addPulseDot(layer, 127, 42, "#7c3aed"); addPulseDot(layer, 286, 42, "#0284c7"); }
+    else if (scene === "flow_4") { addPulseDot(layer, 246, 144, "#059669"); addPulseDot(layer, 372, 234, "#d97706"); }
+    else if (scene === "flow_5") { addPulseDot(layer, 68, 192, "#059669"); addPulseDot(layer, 448, 140, "#d97706"); }
+    else if (scene === "flow_6") { addPulseDot(layer, 361, 132, "#0284c7"); }
+  }
+
+  function drawCodeScene(layer, scene) {
+    // Visual breakdown of 3 mutually-exclusive groups: 7, 15, 3 -> 3 + 4 + 2 = 9 bits
+    layer.appendChild(svgEl("text", { x: 230, y: 22, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#0f172a" },
+      scene === "code_1"
+        ? "直接编码：25 个微命令 = 占 25 位（太宽！）"
+        : "字段直接编码：3 组互斥命令（7, 15, 3）→ 仅需 9 位！"
+    ));
+
+    if (scene === "code_1") {
+      // Show wide 25-bit bar
+      layer.appendChild(svgEl("rect", { x: 20, y: 58, width: 420, height: 42, rx: 8, fill: "#ffe4e6", stroke: "#e11d48", "stroke-width": 2 }));
+      layer.appendChild(svgEl("text", { x: 230, y: 84, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: "#be123c" }, "1 位控 1 个命令 → 总宽 25 位（控存严重浪费！）"));
+
+      layer.appendChild(svgEl("rect", { x: 80, y: 132, width: 300, height: 64, rx: 10, fill: "#f8fafc", stroke: "#cbd5e1", "stroke-width": 1.8 }));
+      layer.appendChild(svgEl("text", { x: 230, y: 158, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#334155" }, "💡 发现规律：很多命令绝不会同时发生！"));
+      layer.appendChild(svgEl("text", { x: 230, y: 180, "text-anchor": "middle", "font-size": 11.5, "font-weight": 700, fill: "#0284c7" }, "把互斥命令打包分组 → 每组用小译码器译码！"));
+      addPulseDot(layer, 230, 114, "#e11d48");
+      return;
+    }
+
+    const groups = [
+      { name: "字段 A", cmds: 7, states: 8, bits: 3, x: 18, w: 128, col: "#0284c7", soft: "#e0f2fe" },
+      { name: "字段 B", cmds: 15, states: 16, bits: 4, x: 162, w: 136, col: "#d97706", soft: "#fef3c7" },
+      { name: "字段 C", cmds: 3, states: 4, bits: 2, x: 314, w: 128, col: "#7c3aed", soft: "#ede9fe" }
+    ];
+
+    const showPlus1 = scene === "code_3" || scene === "code_4" || scene === "code_5";
+    const showBits = scene === "code_4" || scene === "code_5";
+
+    groups.forEach(g => {
+      // Top field bit box
+      layer.appendChild(svgEl("rect", {
+        x: g.x, y: 40, width: g.w, height: 52, rx: 9,
+        fill: showBits ? g.col : g.soft, stroke: g.col, "stroke-width": 2.2
+      }));
+      layer.appendChild(svgEl("text", {
+        x: g.x + g.w / 2, y: 61, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800,
+        fill: showBits ? "#ffffff" : g.col
+      }, showBits ? `${g.name}：${g.bits} 位` : `${g.name} (${g.cmds}个互斥)`));
+      layer.appendChild(svgEl("text", {
+        x: g.x + g.w / 2, y: 80, "text-anchor": "middle", "font-size": 10.8, "font-weight": 700,
+        fill: showBits ? "#f8fafc" : "#334155"
+      }, showBits ? `⌈log₂(${g.cmds}+1)⌉ = ${g.bits}` : "组内互斥"));
+
+      // Arrow down to decoder
+      const line = svgEl("line", { x1: g.x + g.w / 2, y1: 92, x2: g.x + g.w / 2, y2: 124, stroke: g.col, "stroke-width": 2.4 });
+      if (showBits) line.setAttribute("class", "wire-flow");
+      layer.appendChild(line);
+
+      // Decoder / +1 box
+      layer.appendChild(svgEl("rect", {
+        x: g.x + 6, y: 124, width: g.w - 12, height: 54, rx: 8,
+        fill: "#ffffff", stroke: showPlus1 ? "#e11d48" : "#cbd5e1", "stroke-width": showPlus1 ? 2.2 : 1.6
+      }));
+      layer.appendChild(svgEl("text", {
+        x: g.x + g.w / 2, y: 145, "text-anchor": "middle", "font-size": 11.2, "font-weight": 800,
+        fill: showPlus1 ? "#be123c" : "#475569"
+      }, showPlus1 ? `${g.cmds} + 1 = ${g.states} 态` : `${g.cmds} 个微命令`));
+      layer.appendChild(svgEl("text", {
+        x: g.x + g.w / 2, y: 165, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700,
+        fill: showPlus1 ? "#e11d48" : "#64748b"
+      }, showPlus1 ? "含 1 个全0空操作!" : "待加全0空操作"));
+    });
+
+    if (scene === "code_3") {
+      addPulseDot(layer, 82, 150, "#e11d48");
+      addPulseDot(layer, 230, 150, "#e11d48");
+      addPulseDot(layer, 378, 150, "#e11d48");
+    }
+    if (scene === "code_4") {
+      addPulseDot(layer, 82, 108, "#0284c7");
+      addPulseDot(layer, 230, 108, "#d97706");
+      addPulseDot(layer, 378, 108, "#7c3aed");
+    }
+
+    // Bottom summary bar
+    if (scene === "code_5") {
+      layer.appendChild(svgEl("rect", { x: 24, y: 196, width: 412, height: 38, rx: 9, fill: "#d1fae5", stroke: "#059669", "stroke-width": 2.2 }));
+      layer.appendChild(svgEl("text", { x: 230, y: 220, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: "#065f46" }, "✅ 操作控制字段总宽 = 3 + 4 + 2 = 9 位（狂省 16 位！）"));
+      addPulseDot(layer, 230, 196, "#059669");
+    } else {
+      layer.appendChild(svgEl("rect", { x: 40, y: 198, width: 380, height: 32, rx: 8, fill: "#f8fafc", stroke: "#e2e8f0" }));
+      layer.appendChild(svgEl("text", { x: 230, y: 218, "text-anchor": "middle", "font-size": 11.2, "font-weight": 700, fill: "#475569" },
+        scene === "code_3" ? "⚠️ 易错提醒：全 0 状态（不发命令）每组必须单独 +1！" : "公式：总位数 = ∑ ⌈log₂(每组互斥命令数 + 1)⌉"
+      ));
+    }
+  }
+
+  function render() {
+    const m = MODES[curMode];
+    const st = m.steps[curStep];
+    const total = m.steps.length;
+
+    document.getElementById("tabFlow").className = "mode-tab" + (curMode === "flow" ? " active-flow" : "");
+    document.getElementById("tabCode").className = "mode-tab" + (curMode === "code" ? " active-code" : "");
+
+    document.getElementById("analogyBar").textContent = m.analogy;
+    document.getElementById("stepPill").textContent = `第 ${curStep + 1} / ${total} 步`;
+
+    const progRow = document.getElementById("progRow");
+    progRow.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement("div");
+      seg.className = "prog-seg" + (i === curStep ? ` now-${curMode}` : (i < curStep ? " done" : ""));
+      seg.onclick = () => { curStep = i; render(); };
+      progRow.appendChild(seg);
+    }
+
+    const expBox = document.getElementById("explainBox");
+    expBox.className = "explain-box" + (curMode === "code" ? " theme-code" : "");
+    document.getElementById("expTitle").textContent = st.title;
+    document.getElementById("expText").textContent = st.text;
+
+    const bigBtn = document.getElementById("bigNextBtn");
+    bigBtn.className = "big-next-btn" + (curMode === "code" ? " theme-code" : "");
+    if (curStep < total - 1) {
+      bigBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+    } else {
+      bigBtn.textContent = curMode === "flow"
+        ? "✅ 微程序流程看懂了！点我切到 ② 字段直接编码 →"
+        : "✅ 全都掌握啦！点我重头再看 ↺";
+    }
+    document.getElementById("prevBtn").disabled = curStep === 0;
+
+    document.getElementById("nbTitle").textContent = m.nbTitle;
+    let tbl = "<table><thead><tr><th>部件/分组</th><th>当前值/计算</th><th>408 核心要点</th></tr></thead><tbody>";
+    st.rows.forEach(r => {
+      tbl += `<tr class="${r.cls}"><td>${r.col1}</td><td>${r.col2}</td><td>${r.col3}</td></tr>`;
+    });
+    tbl += "</tbody></table>";
+    document.getElementById("nbBody").innerHTML = tbl;
+
+    const layer = document.getElementById("svgLayer");
+    layer.innerHTML = "";
+    if (curMode === "flow") drawFlowScene(layer, st.scene);
+    else drawCodeScene(layer, st.scene);
+  }
+
+  function switchMode(mode) {
+    curMode = mode;
+    curStep = 0;
+    render();
+  }
+
+  function goStep(delta) {
+    const total = MODES[curMode].steps.length;
+    if (delta > 0 && curStep === total - 1) {
+      if (curMode === "flow") switchMode("code");
+      else { curStep = 0; render(); }
+      return;
+    }
+    curStep = Math.max(0, Math.min(total - 1, curStep + delta));
+    render();
+  }
+
+  function resetMode() {
+    curStep = 0;
+    render();
+  }
+
+  // Interactive Sandbox: 3 mutually-exclusive command groups
+  let grpVals = [7, 15, 3];
+
+  function calcBits(n) {
+    return Math.ceil(Math.log2(n + 1));
+  }
+
+  function setPreset(a, b, c) {
+    grpVals = [a, b, c];
+    document.getElementById("pre_7_15_3").classList.toggle("active", a === 7 && b === 15 && c === 3);
+    document.getElementById("pre_4_8_12").classList.toggle("active", a === 4 && b === 8 && c === 12);
+    document.getElementById("pre_3_7_15").classList.toggle("active", a === 3 && b === 7 && c === 15);
+    renderCodeLab();
+  }
+
+  function adjGrp(idx, delta) {
+    grpVals[idx] = Math.max(1, Math.min(31, grpVals[idx] + delta));
+    document.getElementById("pre_7_15_3").classList.remove("active");
+    document.getElementById("pre_4_8_12").classList.remove("active");
+    document.getElementById("pre_3_7_15").classList.remove("active");
+    renderCodeLab();
+  }
+
+  function renderCodeLab() {
+    const bits = grpVals.map(calcBits);
+    const totalBits = bits[0] + bits[1] + bits[2];
+    const directBits = grpVals[0] + grpVals[1] + grpVals[2];
+    const saved = directBits - totalBits;
+
+    const names = ["A", "B", "C"];
+    const colors = ["#0284c7", "#d97706", "#7c3aed"];
+    const traps = [];
+
+    for (let i = 0; i < 3; i++) {
+      const n = grpVals[i];
+      const b = bits[i];
+      document.getElementById("val" + i).textContent = n;
+      document.getElementById("bits" + i).textContent = `⌈log₂(${n}+1)⌉ = ${b}位`;
+      const wrongB = Math.ceil(Math.log2(n));
+      if (b > wrongB) {
+        traps.push(`字段${names[i]}(${n}个)：忘+1会错算成 ${wrongB} 位，实际必须 <strong>${b} 位</strong>！`);
+      }
+    }
+
+    document.getElementById("bitBar").innerHTML =
+      `<div class="bit-seg" style="flex:${bits[0]};background:${colors[0]};">A: ${bits[0]}位</div>` +
+      `<div class="bit-seg" style="flex:${bits[1]};background:${colors[1]};">B: ${bits[1]}位</div>` +
+      `<div class="bit-seg" style="flex:${bits[2]};background:${colors[2]};">C: ${bits[2]}位</div>`;
+
+    const trapHtml = traps.length > 0
+      ? `<div style="color:#be123c;margin-top:4px;">⚠️ <strong>触发 408 高频陷阱！</strong>${traps.join(" ")}</div>`
+      : `<div style="color:#065f46;margin-top:4px;">✅ 提示：试着把任意一组调成 <code>4</code>、<code>8</code> 或 <code>16</code>，观察“+1”进位陷阱！</div>`;
+
+    document.getElementById("codeLabResult").innerHTML =
+      `<div>• <strong>操作控制字段总宽度</strong>：<code>${bits[0]} + ${bits[1]} + ${bits[2]}</code> = <strong>${totalBits} 位</strong></div>` +
+      `<div>• <strong>对比直接编码</strong>：直接编码需 <code>${directBits}</code> 位，字段直接编码节省了 <strong>${saved} 位</strong>！</div>` +
+      trapHtml;
+  }
+
+  render();
+  renderCodeLab();
+</script>
+</body>
+</html>

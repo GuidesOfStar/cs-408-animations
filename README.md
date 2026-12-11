@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 50 个交互动画）
+## 在线直达链接（共 54 个交互动画）
 
 ### 数据结构 (`data-structures/` · 13 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -40,7 +40,7 @@
 - [PV 专题⑤：南北独木桥 & 博物馆参观问题](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-bridge-and-museum.html)
 - [PV 专题⑥：408 真题前驱图（DAG）与车间流水线](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-408-real-exam-precedence.html)
 
-### 计算机组成原理 (`computer-organization/` · 10 个)
+### 计算机组成原理 (`computer-organization/` · 14 个)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)
 - [RAID 01 与 RAID 10 命名顺序与分步数据写入动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-01-vs-raid-10.html)
 - [RAID 6 双重校验（P+Q）全动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-6-dual-parity.html)
@@ -51,6 +51,10 @@
 - [Booth 补码一位乘与双符号位溢出动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/booth-multiplication-and-overflow.html)
 - [溢出判断三大方法与 ALU 标志位（OF/CF/ZF/SF）动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/overflow-and-alu-flags.html)
 - [CPU 内部寄存器与“汇编程序员是否可见”动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/cpu-registers-visibility.html)
+- [寻址方式与 PC 相对寻址逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/addressing-modes-and-pc.html)
+- [DMA 周期挪用与多重中断屏蔽字逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/dma-and-interrupt-masking.html)
+- [主存扩展与低位多体交叉存储器逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/memory-expansion-and-interleaving.html)
+- [微程序控制器与字段直接编码逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/microprogram-vs-hardwired-cu.html)
 
 ### 计算机网络 (`computer-networks/` · 10 个)
 - [TCP 三次握手与四次挥手交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-handshake-and-teardown.html)
