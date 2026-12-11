@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>考研408 计组进阶：CPU 全寄存器接力与指令周期微操作动画</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #ea580c;
+      --accent-soft: #fff7ed;
+      --blue: #0284c7;
+      --blue-soft: #f0f9ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #ffffff;
+      color: var(--text);
+      line-height: 1.55;
+      padding: 12px 12px 44px;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid #bae6fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: 19.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.32;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-tab {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .mode-tab.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-pill {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Micro-op Formula Banner */
+    .micro-banner {
+      background: #0f172a;
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 8px 11px;
+      margin-bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .micro-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .micro-phase {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #334155;
+      color: #e2e8f0;
+    }
+
+    /* SVG Stage */
+    .svg-wrap {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .reg-box {
+      transition: stroke 0.2s ease, fill 0.2s ease, stroke-width 0.2s ease;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { r: 7; opacity: 0.95; }
+      50% { r: 10.5; opacity: 0.45; }
+    }
+
+    .pulse-ring {
+      animation: pulseGlow 1.05s ease-in-out infinite;
+    }
+
+    /* Explanation Box */
+    .explain-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .explain-head {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .explain-body {
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .explain-tip {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #9a3412;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-weight: 600;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-next {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-next:active { transform: scale(0.985); }
+
+    .btn-next.done {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sec {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .btn-sec:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pdot {
+      width: 20px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pdot.done { background: #fdba74; }
+    .pdot.active { background: var(--accent); width: 30px; }
+
+    /* Register Cheat Sheet */
+    .reg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .reg-table th, .reg-table td {
+      border: 1px solid #e2e8f0;
+      padding: 6px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .reg-table th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    .tag-vis {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .tag-hid {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+    }
+
+    /* Sandbox */
+    .preset-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #9a3412;
+    }
+
+    .lab-inputs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .num-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .num-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .flag-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .flag-card {
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 7px 4px;
+      text-align: center;
+    }
+
+    .flag-card.on {
+      border-color: #ea580c;
+      background: #fff7ed;
+    }
+
+    .flag-card.warn {
+      border-color: #dc2626;
+      background: #fef2f2;
+    }
+
+    .flag-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+    }
+
+    .flag-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: #0f172a;
+      margin: 1px 0;
+    }
+
+    .flag-desc {
+      font-size: 10.5px;
+      color: #64748b;
+    }
+
+    .lab-trace {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <a class="back-link" href="../index.html">← 返回 408 目录</a>
+      <span class="badge">计组第 2 课 · 全寄存器接力</span>
+    </div>
+
+    <h1>CPU 内部全寄存器接力：一条指令如何跑完微操作？</h1>
+    <p class="subtitle">钻进 CPU 内部，看 <b>PC、MAR、MDR、IR、CU、R1、Y、Z、ALU、PSW、SP</b> 全部 11 个核心部件如何接力完成 <b>ADD R1, [100]</b>（`3 + 5 = 8`）与中断压栈！</p>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabAdd" onclick="switchMode('add')">① 访存加法 ADD R1,[100]（9步）</button>
+      <button class="mode-tab" id="tabInt" onclick="switchMode('int')">② 遇中断！SP 压栈保存现场（4步）</button>
+    </div>
+
+    <!-- Main Animation Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>单总线 CPU 全寄存器动态架构图</span>
+        <span class="step-pill" id="stepCounter">第 1 / 9 步</span>
+      </div>
+
+      <div class="micro-banner">
+        <span class="micro-code" id="microCode">(PC) → MAR</span>
+        <span class="micro-phase" id="microPhase">取指周期 FE</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="cpuSvg" viewBox="0 0 380 462" xmlns="http://www.w3.org/2000/svg" aria-label="单总线CPU全寄存器协作图">
+          <rect x="0" y="0" width="380" height="462" fill="#ffffff" />
+
+          <!-- CPU Outer Boundary -->
+          <rect x="8" y="8" width="364" height="356" rx="14" fill="#fafafa" stroke="#cbd5e1" stroke-width="1.8" stroke-dasharray="5 3" />
+          <text x="18" y="25" font-size="11.5" font-weight="800" fill="#475569">CPU 芯片内部（单总线结构：同一拍总线只传 1 个数）</text>
+
+          <!-- Central Internal CPU Bus -->
+          <line id="internalBus" x1="190" y1="36" x2="190" y2="346" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
+          <rect x="163" y="34" width="54" height="17" rx="6" fill="#0f172a" />
+          <text x="190" y="46" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">内部总线</text>
+
+          <!-- Horizontal taps from registers to internal bus -->
+          <line id="tapPc" x1="154" y1="76" x2="190" y2="76" stroke="#cbd5e1" stroke-width="3.5" />
+          <line id="tapIr" x1="154" y1="136" x2="190" y2="136" stroke="#cbd5e1" stroke-width="3.5" />
+          <line id="tapCu" x1="86" y1="158" x2="86" y2="178" stroke="#cbd5e1" stroke-width="3" />
+          <line id="tapMar" x1="154" y1="258" x2="190" y2="258" stroke="#cbd5e1" stroke-width="3.5" />
+          <line id="tapMdr" x1="154" y1="318" x2="190" y2="318" stroke="#cbd5e1" stroke-width="3.5" />
+
+          <line id="tapR1" x1="190" y1="76" x2="226" y2="76" stroke="#cbd5e1" stroke-width="3.5" />
+          <line id="tapSp" x1="190" y1="136" x2="226" y2="136" stroke="#cbd5e1" stroke-width="3.5" />
+          <line id="tapY" x1="190" y1="194" x2="226" y2="194" stroke="#cbd5e1" stroke-width="3.5" />
+          <line id="tapAluBus" x1="190" y1="244" x2="226" y2="244" stroke="#cbd5e1" stroke-width="3.5" />
+          <line id="tapZ" x1="190" y1="296" x2="226" y2="296" stroke="#cbd5e1" stroke-width="3.5" />
+          <line id="tapYAlu" x1="294" y1="214" x2="294" y2="226" stroke="#cbd5e1" stroke-width="3" />
+          <line id="tapAluZ" x1="294" y1="266" x2="294" y2="278" stroke="#cbd5e1" stroke-width="3" />
+          <line id="tapAluPsw" x1="294" y1="314" x2="294" y2="324" stroke="#cbd5e1" stroke-width="2.5" />
+
+          <!-- External Buses: MAR -> RAM (Address), MDR <-> RAM (Data) -->
+          <line id="extAddrBus" x1="56" y1="280" x2="56" y2="386" stroke="#cbd5e1" stroke-width="4" />
+          <text x="20" y="376" font-size="10.5" font-weight="800" fill="#64748b">地址总线</text>
+          <line id="extDataBus" x1="120" y1="340" x2="120" y2="386" stroke="#cbd5e1" stroke-width="4" />
+          <text x="126" y="376" font-size="10.5" font-weight="800" fill="#64748b">数据总线</text>
+
+          <!-- LEFT COLUMN REGISTERS -->
+          <!-- PC -->
+          <rect id="boxPc" class="reg-box" x="18" y="54" width="136" height="44" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="26" y="70" font-size="11" font-weight="800" fill="#0369a1">PC 程序计数器（可见）</text>
+          <text id="valPc" x="86" y="89" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0f172a">200</text>
+
+          <!-- IR -->
+          <rect id="boxIr" class="reg-box" x="18" y="114" width="136" height="44" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="26" y="130" font-size="11" font-weight="800" fill="#b91c1c">IR 指令寄存器（透明）</text>
+          <text id="valIr" x="86" y="149" text-anchor="middle" font-size="11.5" font-weight="800" fill="#64748b">空</text>
+
+          <!-- CU -->
+          <rect id="boxCu" class="reg-box" x="18" y="178" width="136" height="40" rx="9" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.8" />
+          <text x="86" y="195" text-anchor="middle" font-size="11.5" font-weight="800" fill="#6d28d9">CU 控制单元（译码）</text>
+          <text id="valCu" x="86" y="211" text-anchor="middle" font-size="11" font-weight="700" fill="#5b21b6">待机</text>
+
+          <!-- MAR -->
+          <rect id="boxMar" class="reg-box" x="18" y="236" width="136" height="44" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="26" y="252" font-size="11" font-weight="800" fill="#b91c1c">MAR 地址寄存器（透明）</text>
+          <text id="valMar" x="86" y="271" text-anchor="middle" font-size="12.5" font-weight="900" fill="#64748b">空</text>
+
+          <!-- MDR -->
+          <rect id="boxMdr" class="reg-box" x="18" y="296" width="136" height="44" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="26" y="312" font-size="11" font-weight="800" fill="#b91c1c">MDR 数据寄存器（透明）</text>
+          <text id="valMdr" x="86" y="331" text-anchor="middle" font-size="11.5" font-weight="800" fill="#64748b">空</text>
+
+          <!-- RIGHT COLUMN REGISTERS -->
+          <!-- R1 -->
+          <rect id="boxR1" class="reg-box" x="226" y="54" width="136" height="44" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="234" y="70" font-size="11" font-weight="800" fill="#047857">R1 通用寄存器（可见）</text>
+          <text id="valR1" x="294" y="89" text-anchor="middle" font-size="13" font-weight="900" fill="#0f172a">3</text>
+
+          <!-- SP -->
+          <rect id="boxSp" class="reg-box" x="226" y="114" width="136" height="44" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="234" y="130" font-size="11" font-weight="800" fill="#047857">SP 堆栈指针（可见）</text>
+          <text id="valSp" x="294" y="149" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0f172a">1000</text>
+
+          <!-- Y Temp -->
+          <rect id="boxY" class="reg-box" x="226" y="174" width="136" height="40" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="234" y="190" font-size="11" font-weight="800" fill="#b91c1c">Y 输入暂存器（透明）</text>
+          <text id="valY" x="294" y="207" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">空</text>
+
+          <!-- ALU -->
+          <rect id="boxAlu" class="reg-box" x="226" y="226" width="136" height="40" rx="9" fill="#fff7ed" stroke="#fdba74" stroke-width="2" />
+          <text x="294" y="242" text-anchor="middle" font-size="11.5" font-weight="800" fill="#c2410c">ALU 算术逻辑单元</text>
+          <text id="valAlu" x="294" y="259" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9a3412">待命中</text>
+
+          <!-- Z Temp -->
+          <rect id="boxZ" class="reg-box" x="226" y="278" width="136" height="36" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="234" y="292" font-size="10.5" font-weight="800" fill="#b91c1c">Z 输出暂存器（透明）</text>
+          <text id="valZ" x="294" y="308" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">空</text>
+
+          <!-- PSW -->
+          <rect id="boxPsw" class="reg-box" x="226" y="322" width="136" height="34" rx="8" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="294" y="336" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0369a1">PSW 标志位（可见）</text>
+          <text id="valPsw" x="294" y="350" text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569">ZF=0 SF=0 OF=0 CF=0</text>
+
+          <!-- MAIN MEMORY RAM (Bottom) -->
+          <rect id="boxRam" class="reg-box" x="8" y="386" width="364" height="68" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2" />
+          <text x="18" y="404" font-size="11.5" font-weight="800" fill="#0369a1">主存 RAM（指令区 / 数据区 / 堆栈区）</text>
+
+          <rect id="memInstBox" x="16" y="412" width="128" height="34" rx="7" fill="#ffffff" stroke="#bae6fd" stroke-width="1.4" />
+          <text x="80" y="426" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">地址 200（指令）</text>
+          <text x="80" y="440" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">ADD R1, [100]</text>
+
+          <rect id="memDataBox" x="150" y="412" width="102" height="34" rx="7" fill="#ffffff" stroke="#bae6fd" stroke-width="1.4" />
+          <text x="201" y="426" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">地址 100（数据）</text>
+          <text x="201" y="440" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">数据 = 5</text>
+
+          <rect id="memStackBox" x="258" y="412" width="106" height="34" rx="7" fill="#ffffff" stroke="#bae6fd" stroke-width="1.4" />
+          <text x="311" y="426" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">地址 996（栈）</text>
+          <text id="valStack" x="311" y="440" text-anchor="middle" font-size="11" font-weight="800" fill="#64748b">[ 空 ]</text>
+
+          <!-- Animated Signal Pulse Dot -->
+          <g id="packetGroup" visibility="hidden">
+            <circle id="pulseRing" class="pulse-ring" cx="190" cy="76" r="8" fill="#ea580c" opacity="0.4" />
+            <circle id="pulseDot" cx="190" cy="76" r="5" fill="#ea580c" stroke="#ffffff" stroke-width="1.5" />
+            <rect id="packetPill" x="128" y="54" width="124" height="22" rx="11" fill="#ea580c" />
+            <text id="packetText" x="190" y="69" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">传输中</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Explanation Box -->
+      <div class="explain-box">
+        <div class="explain-head" id="stepHeading">1. 送指令地址</div>
+        <div class="explain-body" id="stepBody"></div>
+        <div class="explain-tip" id="stepTip"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="btn-next" id="nextBtn" onclick="nextStep()">👆 点一下进一步 →（第 1 / 9 步）</button>
+        <div class="sub-controls">
+          <button class="btn-sec" id="prevBtn" onclick="prevStep()">← 上一步</button>
+          <button class="btn-sec" onclick="resetSteps()">↺ 重头看</button>
+        </div>
+      </div>
+
+      <div class="progress-dots" id="progressDots"></div>
+    </div>
+
+    <!-- Register Role & Visibility Cheat Sheet -->
+    <div class="card">
+      <div class="card-title">
+        <span>📋 408 必考：这 10 个寄存器谁干啥 & 程序员可不可见？</span>
+      </div>
+      <table class="reg-table">
+        <thead>
+          <tr>
+            <th>寄存器</th>
+            <th>干什么用</th>
+            <th>可见性</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><b>PC</b></td><td>存<b>下一条</b>指令的地址，取指后自动加 1 条指令长度</td><td><span class="tag-vis">可见</span></td></tr>
+          <tr><td><b>R1 / 通用</b></td><td>存操作数和运算结果，ALU 算完写回这里</td><td><span class="tag-vis">可见</span></td></tr>
+          <tr><td><b>SP</b></td><td>堆栈指针，中断/调用子程序压栈时指向栈顶</td><td><span class="tag-vis">可见</span></td></tr>
+          <tr><td><b>PSW</b></td><td>程序状态字，存 ZF/SF/OF/CF 标志位与中断允许位</td><td><span class="tag-vis">可见</span></td></tr>
+          <tr><td><b>MAR</b></td><td>主存地址寄存器，专接地址总线（放要读/写的地址）</td><td><span class="tag-hid">透明</span></td></tr>
+          <tr><td><b>MDR</b></td><td>主存数据寄存器，专接数据总线（中转读/写的数据）</td><td><span class="tag-hid">透明</span></td></tr>
+          <tr><td><b>IR</b></td><td>指令寄存器，存当前正在执行的机器指令（OP+Ad）</td><td><span class="tag-hid">透明</span></td></tr>
+          <tr><td><b>Y / Z</b></td><td>单总线 CPU 专用暂存器：Y 锁第 1 个输入，Z 锁 ALU 输出</td><td><span class="tag-hid">透明</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Interactive Sandbox -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧪 动手实验台：改 8 位有符号数，实测 Y/Z/R1 与 PSW 标志位！</span>
+      </div>
+      <p style="font-size:12.5px; color:#475569; margin-bottom:9px;">
+        假设 CPU 是 <b>8 位有符号补码机</b>（范围 `-128 ~ +127`），点击预设或调数字，看 <b>Y → ALU → Z → R1</b> 与 <b>PSW 四大标志位</b> 怎么变化！
+      </p>
+
+      <div class="preset-row">
+        <button class="preset-btn active" id="preNorm" onclick="applyPreset(3, 5, 'preNorm')">正常：3 + 5 = 8</button>
+        <button class="preset-btn" id="preZero" onclick="applyPreset(-5, 5, 'preZero')">零标志：-5 + 5 = 0</button>
+        <button class="preset-btn" id="preNeg" onclick="applyPreset(3, -10, 'preNeg')">负数：3 + (-10) = -7</button>
+        <button class="preset-btn" id="preOv" onclick="applyPreset(100, 50, 'preOv')">正溢出：100 + 50 (OF=1!)</button>
+      </div>
+
+      <div class="lab-inputs">
+        <div class="num-picker">
+          <span>R1 =</span>
+          <button class="num-btn" onclick="adjLab('r1', -5)">−5</button>
+          <span id="labR1" style="min-width:34px; text-align:center;">3</span>
+          <button class="num-btn" onclick="adjLab('r1', 5)">+5</button>
+        </div>
+        <div class="num-picker">
+          <span>M[100] =</span>
+          <button class="num-btn" onclick="adjLab('mem', -5)">−5</button>
+          <span id="labMem" style="min-width:34px; text-align:center;">5</span>
+          <button class="num-btn" onclick="adjLab('mem', 5)">+5</button>
+        </div>
+      </div>
+
+      <div class="flag-grid">
+        <div class="flag-card" id="fcZf">
+          <div class="flag-name">ZF 零标志</div>
+          <div class="flag-val" id="fvZf">0</div>
+          <div class="flag-desc">结果为0置1</div>
+        </div>
+        <div class="flag-card" id="fcSf">
+          <div class="flag-name">SF 符号位</div>
+          <div class="flag-val" id="fvSf">0</div>
+          <div class="flag-desc">最高位为1</div>
+        </div>
+        <div class="flag-card" id="fcOf">
+          <div class="flag-name">OF 有符号溢出</div>
+          <div class="flag-val" id="fvOf">0</div>
+          <div class="flag-desc">超-128~127</div>
+        </div>
+        <div class="flag-card" id="fcCf">
+          <div class="flag-name">CF 无符号进位</div>
+          <div class="flag-val" id="fvCf">0</div>
+          <div class="flag-desc">最高位进位</div>
+        </div>
+      </div>
+
+      <div class="lab-trace" id="labTrace"></div>
+    </div>
+  </div>
+
+  <script>
+    // Coordinates of key waypoints for packet animation
+    const PT = {
+      pc: [154, 76],
+      ir: [154, 136],
+      cu: [86, 196],
+      mar: [154, 258],
+      mdr: [154, 318],
+      r1: [226, 76],
+      sp: [226, 136],
+      y: [226, 194],
+      alu: [226, 244],
+      z: [226, 296],
+      busTop: [190, 76],
+      busIr: [190, 136],
+      busSp: [190, 136],
+      busY: [190, 194],
+      busAlu: [190, 244],
+      busMar: [190, 258],
+      busZ: [190, 296],
+      busMdr: [190, 318],
+      ramInst: [80, 412],
+      ramData: [120, 412],
+      ramStack: [290, 412],
+      addrBot: [56, 386],
+      addrTop: [56, 280],
+      dataBot: [120, 386],
+      dataTop: [120, 340]
+    };
+
+    const ADD_STEPS = [
+      {
+        code: "(PC) → MAR",
+        phase: "取指周期 FE · 第 1 拍",
+        heading: "1. PC 把指令地址 200 送进 MAR",
+        body: "CPU 要开始执行新指令了！PC 里记着地址 200，控制单元打开 PC 输出门和 MAR 输入门，200 经内部总线送进 MAR，准备去主存找指令。",
+        tip: "💡 408 考点：CPU 永远不能直接把 PC 连到内存，必须经过 MAR 放到地址总线上！",
+        vals: { pc: "200", ir: "空", cu: "发 PCout, MARin", mar: "200", mdr: "空", r1: "3", sp: "1000", y: "空", alu: "待命中", z: "空", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxPc", "boxMar"],
+        bus: ["internalBus", "tapPc", "tapMar"],
+        path: [PT.pc, PT.busTop, PT.busMar, PT.mar],
+        pktLabel: "地址 200 → MAR",
+        pktColor: "#0284c7"
+      },
+      {
+        code: "M(MAR) → MDR；(PC)+4 → PC",
+        phase: "取指周期 FE · 第 2 拍",
+        heading: "2. 按 MAR=200 读出指令进 MDR，同时 PC 自动 +4",
+        body: "MAR=200 经地址总线找到主存 200 号单元，把机器指令「ADD R1, [100]」经数据总线送进 MDR！与此同时，PC 自动 +4 变成 204，提前指向下一条指令。",
+        tip: "💡 高频易错：取完指 PC 就已经变成 204 了，还没开始算加法呢！（相对寻址 EA=(PC)+A 陷阱就在这！）",
+        vals: { pc: "204 (+4!)", ir: "空", cu: "发 MemRead, PC+4", mar: "200", mdr: "ADD R1,[100]", r1: "3", sp: "1000", y: "空", alu: "待命中", z: "空", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxMar", "boxRam", "memInstBox", "boxMdr", "boxPc"],
+        bus: ["extAddrBus", "extDataBus"],
+        path: [PT.ramInst, PT.dataBot, PT.dataTop],
+        pktLabel: "指令 → MDR",
+        pktColor: "#059669"
+      },
+      {
+        code: "(MDR) → IR",
+        phase: "取指周期 FE · 第 3 拍",
+        heading: "3. 指令从 MDR 送入指令寄存器 IR",
+        body: "MDR 只是临时中转站（一会儿还要用来接数据 5），所以立刻把指令「ADD R1, [100]」经内部总线送进专门存放当前指令的 IR！至此，取指周期（FE）完美收官。",
+        tip: "💡 为什么不能直接放 MDR 里不搬走？因为后面取操作数 5 时，MDR 会被新数据覆盖！",
+        vals: { pc: "204", ir: "ADD R1,[100]", cu: "发 MDRout, IRin", mar: "200", mdr: "ADD R1,[100]", r1: "3", sp: "1000", y: "空", alu: "待命中", z: "空", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxMdr", "boxIr"],
+        bus: ["internalBus", "tapMdr", "tapIr"],
+        path: [PT.mdr, PT.busMdr, PT.busIr, PT.ir],
+        pktLabel: "指令 → IR",
+        pktColor: "#ea580c"
+      },
+      {
+        code: "OP(IR) → CU（指令译码）",
+        phase: "译码阶段 ID",
+        heading: "4. CU 控制单元译码：看懂要算什么！",
+        body: "IR 把操作码 OP（ADD）送给控制器 CU。CU 译码后明白了两件事：① 要去主存地址 100 拿一个数；② 把拿回来的数和 R1 相加，结果写回 R1。",
+        tip: "💡 IR 的两半各司其职：操作码 OP 给 CU 译码，地址码 Ad(100) 下一步给 MAR 去找数！",
+        vals: { pc: "204", ir: "OP:ADD | Ad:100", cu: "译码: 读M[100]加R1", mar: "200", mdr: "ADD R1,[100]", r1: "3", sp: "1000", y: "空", alu: "待命中", z: "空", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxIr", "boxCu"],
+        bus: ["tapCu"],
+        path: [[86, 158], [86, 184]],
+        pktLabel: "OP(ADD) → CU",
+        pktColor: "#7c3aed"
+      },
+      {
+        code: "Ad(IR) → MAR",
+        phase: "执行周期 EX · 取操作数",
+        heading: "5. 把 IR 里的地址码 100 送进 MAR",
+        body: "现在要去主存拿操作数了！IR 把地址字段 Ad = 100 经内部总线送进 MAR，覆盖掉刚才的指令地址 200。",
+        tip: "💡 看到没：MAR 既用来寻指令（刚才放 200），又用来寻数据（现在放 100）！",
+        vals: { pc: "204", ir: "OP:ADD | Ad:100", cu: "发 Ad(IR)out, MARin", mar: "100", mdr: "ADD R1,[100]", r1: "3", sp: "1000", y: "空", alu: "待命中", z: "空", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxIr", "boxMar"],
+        bus: ["internalBus", "tapIr", "tapMar"],
+        path: [PT.ir, PT.busIr, PT.busMar, PT.mar],
+        pktLabel: "地址 100 → MAR",
+        pktColor: "#0284c7"
+      },
+      {
+        code: "M(MAR) → MDR",
+        phase: "执行周期 EX · 取操作数",
+        heading: "6. 按 MAR=100 从主存读出数据 5 进 MDR",
+        body: "地址总线把 100 发给主存，主存 100 号单元把操作数 5 经数据总线送回 MDR！此时两个加数都在 CPU 里就位了：R1 = 3，MDR = 5。",
+        tip: "💡 思考一下：为什么下一步不能同时把 R1 和 MDR 一起送进 ALU？点下一步揭晓！",
+        vals: { pc: "204", ir: "OP:ADD | Ad:100", cu: "发 MemRead", mar: "100", mdr: "5", r1: "3", sp: "1000", y: "空", alu: "待命中", z: "空", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxMar", "boxRam", "memDataBox", "boxMdr"],
+        bus: ["extAddrBus", "extDataBus"],
+        path: [PT.ramData, PT.dataBot, PT.dataTop],
+        pktLabel: "数据 5 → MDR",
+        pktColor: "#059669"
+      },
+      {
+        code: "(R1) → Y（单总线必考！）",
+        phase: "执行周期 EX · 锁存第 1 数",
+        heading: "7. 先把 R1 = 3 送进暂存器 Y 占好位！",
+        body: "因为 CPU 内部只有 1 条总线，同一拍只能传 1 个数！如果同时放 R1 和 MDR 就会撞车。所以必须先花 1 拍把 R1 = 3 送进 ALU 入口旁的暂存器 Y 里存着。",
+        tip: "💡 408 超级经典考点：为什么单总线 CPU 必须配暂存器 Y 和 Z？答案就是“防止单总线数据冲突”！",
+        vals: { pc: "204", ir: "OP:ADD | Ad:100", cu: "发 R1out, Yin", mar: "100", mdr: "5", r1: "3", sp: "1000", y: "3", alu: "Y端=3 就绪", z: "空", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxR1", "boxY"],
+        bus: ["internalBus", "tapR1", "tapY"],
+        path: [PT.r1, PT.busTop, PT.busY, PT.y],
+        pktLabel: "R1(3) → 暂存 Y",
+        pktColor: "#d97706"
+      },
+      {
+        code: "(Y) + (MDR) → Z；更新 PSW",
+        phase: "执行周期 EX · ALU 运算",
+        heading: "8. MDR = 5 进 ALU 与 Y = 3 相加 → 结果 8 锁入 Z & 改 PSW",
+        body: "这一拍总线专心送 MDR = 5 进 ALU 另一端，ALU 立刻算出 3 + 5 = 8！结果不能直接倒回总线（总线正被 MDR 占着），所以锁进输出暂存器 Z = 8，同时硬件自动刷新 PSW 标志位！",
+        tip: "💡 这一拍一口气联动了 5 个部件：MDR + Y → ALU → Z + PSW！",
+        vals: { pc: "204", ir: "OP:ADD | Ad:100", cu: "发 MDRout, ADD, Zin", mar: "100", mdr: "5", r1: "3", sp: "1000", y: "3", alu: "3 + 5 = 8", z: "8", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxMdr", "boxY", "boxAlu", "boxZ", "boxPsw"],
+        bus: ["internalBus", "tapMdr", "tapAluBus", "tapYAlu", "tapAluZ", "tapAluPsw"],
+        path: [PT.mdr, PT.busMdr, PT.busAlu, PT.alu],
+        pktLabel: "5 进 ALU → Z=8",
+        pktColor: "#ea580c"
+      },
+      {
+        code: "(Z) → R1",
+        phase: "执行周期 EX · 结果写回",
+        heading: "9. 把结果 8 从 Z 写回通用寄存器 R1！",
+        body: "现在总线空闲了！打开 Z 的输出门和 R1 的输入门，结果 8 从 Z 经内部总线写回 R1（覆盖旧值 3）。至此，整条 ADD R1, [100] 全部执行完成！",
+        tip: "💡 下一拍会检查有没有外部中断——点上方「② 遇中断！SP 压栈保存现场」看看堆栈指针 SP 怎么登场！",
+        vals: { pc: "204", ir: "OP:ADD | Ad:100", cu: "发 Zout, R1in ✓", mar: "100", mdr: "5", r1: "8 ✓", sp: "1000", y: "3", alu: "完成", z: "8", psw: "ZF=0 SF=0 OF=0 CF=0", stack: "[ 空 ]" },
+        hl: ["boxZ", "boxR1"],
+        bus: ["internalBus", "tapZ", "tapR1"],
+        path: [PT.z, PT.busZ, PT.busTop, PT.r1],
+        pktLabel: "Z(8) → R1 ✓",
+        pktColor: "#059669"
+      }
+    ];
+
+    const INT_STEPS = [
+      {
+        code: "检测 INTR=1 & IF=1 → 响应中断",
+        phase: "中断隐指令 · 第 1 步",
+        heading: "1. 指令刚结束，外部 I/O 中断到达！",
+        body: "CPU 在每条指令执行完的末尾检查中断请求。现在发现有外设中断！为了处理完中断还能回到地址 204 继续跑主程序，必须把当前断点 PC = 204 压入内存堆栈（当前栈顶 SP = 1000）。",
+        tip: "💡 408 考点：保存断点（PC）和关中断是由硬件“中断隐指令”自动完成的，不是程序员手写的指令！",
+        vals: { pc: "204 (断点)", ir: "中断隐指令", cu: "响应中断 · 关中断", mar: "1000", mdr: "5", r1: "8", sp: "1000", y: "3", alu: "待命中", z: "8", psw: "IF=0 (已关中断)", stack: "[ 空 ]" },
+        hl: ["boxCu", "boxSp", "boxPc", "boxPsw"],
+        bus: [],
+        path: null,
+        pktLabel: "",
+        pktColor: "#7c3aed"
+      },
+      {
+        code: "(SP) - 4 → SP；(SP) → MAR",
+        phase: "中断隐指令 · 第 2 步",
+        heading: "2. 堆栈指针 SP 减 4 腾出新栈顶，并送入 MAR",
+        body: "内存堆栈通常向低地址生长：SP 从 1000 减 4 变成 996，然后把新栈顶地址 996 经内部总线送进 MAR，准备往主存 996 号单元写东西！",
+        tip: "💡 SP 永远指向栈顶元素，每次压入一个 32 位地址（4 字节）就先减 4 再写入。",
+        vals: { pc: "204 (断点)", ir: "中断隐指令", cu: "发 SP-4, SPout, MARin", mar: "996", mdr: "5", r1: "8", sp: "996 (-4!)", y: "3", alu: "SP - 4", z: "996", psw: "IF=0 (已关中断)", stack: "[ 空 ]" },
+        hl: ["boxSp", "boxMar"],
+        bus: ["internalBus", "tapSp", "tapMar"],
+        path: [PT.sp, PT.busSp, PT.busMar, PT.mar],
+        pktLabel: "栈顶 996 → MAR",
+        pktColor: "#0284c7"
+      },
+      {
+        code: "(PC) → MDR；(MDR) → M(MAR)",
+        phase: "中断隐指令 · 第 3 步",
+        heading: "3. 把断点 PC = 204 经 MDR 压入内存堆栈 M[996]",
+        body: "PC 里的断点地址 204 经内部总线送入 MDR，再由 MDR 经数据总线写入 MAR=996 指向的主存堆栈区！从此主程序的“回家路标 204”安全存好了。",
+        tip: "💡 这一步把 PC → MDR → 主存堆栈 串起来了，以后执行 IRET 返回指令时再从 M[996] 弹回 PC！",
+        vals: { pc: "204 (已备份)", ir: "中断隐指令", cu: "发 PCout, MDRin, Write", mar: "996", mdr: "204", r1: "8", sp: "996", y: "3", alu: "待命中", z: "996", psw: "IF=0 (已关中断)", stack: "断点 PC=204 ✓" },
+        hl: ["boxPc", "boxMdr", "boxRam", "memStackBox"],
+        bus: ["internalBus", "tapPc", "tapMdr", "extAddrBus", "extDataBus"],
+        path: [PT.pc, PT.busTop, PT.busMdr, PT.mdr, PT.dataBot, PT.ramStack],
+        pktLabel: "断点 204 压栈!",
+        pktColor: "#059669"
+      },
+      {
+        code: "中断向量入口 800 → PC",
+        phase: "中断隐指令 · 第 4 步",
+        heading: "4. 把中断服务程序入口地址 800 装入 PC！",
+        body: "最后硬件把中断服务程序的入口地址 800 放进 PC！下一拍取指时，CPU 就会自然地从地址 800 开始执行中断处理程序了。",
+        tip: "💡 恭喜通关！你刚刚亲眼看完了 PC/MAR/MDR/IR/CU/R1/Y/Z/ALU/PSW/SP 全部 11 个核心部件的真实接力！",
+        vals: { pc: "800 (中断入口)", ir: "准备取 800 指令", cu: "转入中断服务程序 ✓", mar: "996", mdr: "204", r1: "8", sp: "996", y: "3", alu: "待命中", z: "996", psw: "IF=0 (已关中断)", stack: "断点 PC=204 ✓" },
+        hl: ["boxPc", "boxCu"],
+        bus: ["internalBus", "tapPc"],
+        path: [PT.busIr, PT.busTop, PT.pc],
+        pktLabel: "入口 800 → PC ✓",
+        pktColor: "#ea580c"
+      }
+    ];
+
+    let mode = "add";
+    let stepIdx = 0;
+    let animFrame = null;
+
+    function getSteps() {
+      return mode === "add" ? ADD_STEPS : INT_STEPS;
+    }
+
+    function switchMode(m) {
+      mode = m;
+      stepIdx = 0;
+      document.getElementById("tabAdd").classList.toggle("active", m === "add");
+      document.getElementById("tabInt").classList.toggle("active", m === "int");
+      renderStep();
+    }
+
+    function animatePolyline(pts, label, color) {
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+      const grp = document.getElementById("packetGroup");
+      if (!pts || pts.length < 2) {
+        grp.setAttribute("visibility", "hidden");
+        return;
+      }
+      grp.setAttribute("visibility", "visible");
+      const dot = document.getElementById("pulseDot");
+      const ring = document.getElementById("pulseRing");
+      const pill = document.getElementById("packetPill");
+      const text = document.getElementById("packetText");
+
+      dot.setAttribute("fill", color);
+      ring.setAttribute("fill", color);
+      pill.setAttribute("fill", color);
+      text.textContent = label;
+
+      // Precompute segment lengths
+      const segs = [];
+      let totalLen = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1][0] - pts[i][0];
+        const dy = pts[i + 1][1] - pts[i][1];
+        const len = Math.hypot(dx, dy);
+        segs.push({ x0: pts[i][0], y0: pts[i][1], dx, dy, len });
+        totalLen += len;
+      }
+
+      const duration = Math.min(1150, Math.max(650, totalLen * 2.2));
+      let start = null;
+
+      function tick(ts) {
+        if (!start) start = ts;
+        const p = Math.min(1, (ts - start) / duration);
+        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        let dist = ease * totalLen;
+        let cx = pts[pts.length - 1][0];
+        let cy = pts[pts.length - 1][1];
+
+        for (let i = 0; i < segs.length; i++) {
+          if (dist <= segs[i].len || i === segs.length - 1) {
+            const t = segs[i].len > 0 ? Math.min(1, dist / segs[i].len) : 1;
+            cx = segs[i].x0 + segs[i].dx * t;
+            cy = segs[i].y0 + segs[i].dy * t;
+            break;
+          }
+          dist -= segs[i].len;
+        }
+
+        dot.setAttribute("cx", cx.toFixed(1));
+        dot.setAttribute("cy", cy.toFixed(1));
+        ring.setAttribute("cx", cx.toFixed(1));
+        ring.setAttribute("cy", cy.toFixed(1));
+
+        const pillX = Math.max(10, Math.min(246, cx - 62));
+        const pillY = cy > 46 ? cy - 30 : cy + 12;
+        pill.setAttribute("x", pillX.toFixed(1));
+        pill.setAttribute("y", pillY.toFixed(1));
+        text.setAttribute("x", (pillX + 62).toFixed(1));
+        text.setAttribute("y", (pillY + 15).toFixed(1));
+
+        if (p < 1) {
+          animFrame = requestAnimationFrame(tick);
+        } else {
+          animFrame = null;
+        }
+      }
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    function renderStep() {
+      const steps = getSteps();
+      const s = steps[stepIdx];
+      const total = steps.length;
+
+      document.getElementById("stepCounter").textContent = `第 ${stepIdx + 1} / ${total} 步`;
+      document.getElementById("microCode").textContent = s.code;
+      document.getElementById("microPhase").textContent = s.phase;
+      document.getElementById("stepHeading").textContent = s.heading;
+      document.getElementById("stepBody").textContent = s.body;
+      document.getElementById("stepTip").textContent = s.tip;
+
+      // Update register texts
+      const v = s.vals;
+      document.getElementById("valPc").textContent = v.pc;
+      document.getElementById("valIr").textContent = v.ir;
+      document.getElementById("valCu").textContent = v.cu;
+      document.getElementById("valMar").textContent = v.mar;
+      document.getElementById("valMdr").textContent = v.mdr;
+      document.getElementById("valR1").textContent = v.r1;
+      document.getElementById("valSp").textContent = v.sp;
+      document.getElementById("valY").textContent = v.y;
+      document.getElementById("valAlu").textContent = v.alu;
+      document.getElementById("valZ").textContent = v.z;
+      document.getElementById("valPsw").textContent = v.psw;
+      document.getElementById("valStack").textContent = v.stack;
+
+      // Highlight boxes
+      const allBoxes = [
+        "boxPc", "boxIr", "boxCu", "boxMar", "boxMdr",
+        "boxR1", "boxSp", "boxY", "boxAlu", "boxZ", "boxPsw",
+        "boxRam", "memInstBox", "memDataBox", "memStackBox"
+      ];
+      allBoxes.forEach(id => {
+        const el = document.getElementById(id);
+        const active = s.hl.includes(id);
+        if (id === "boxCu") {
+          el.setAttribute("stroke", active ? "#7c3aed" : "#c4b5fd");
+          el.setAttribute("fill", active ? "#ede9fe" : "#f5f3ff");
+        } else if (id === "boxAlu") {
+          el.setAttribute("stroke", active ? "#ea580c" : "#fdba74");
+          el.setAttribute("fill", active ? "#ffedd5" : "#fff7ed");
+        } else if (id === "boxRam") {
+          el.setAttribute("stroke", active ? "#0284c7" : "#7dd3fc");
+          el.setAttribute("fill", active ? "#e0f2fe" : "#f0f9ff");
+        } else if (id.startsWith("mem")) {
+          el.setAttribute("stroke", active ? "#059669" : "#bae6fd");
+          el.setAttribute("fill", active ? "#ecfdf5" : "#ffffff");
+        } else {
+          el.setAttribute("stroke", active ? "#ea580c" : "#94a3b8");
+          el.setAttribute("fill", active ? "#fff7ed" : "#ffffff");
+        }
+        el.setAttribute("stroke-width", active ? "2.8" : "1.6");
+      });
+
+      // Highlight bus segments
+      const allBuses = [
+        "internalBus", "tapPc", "tapIr", "tapCu", "tapMar", "tapMdr",
+        "tapR1", "tapSp", "tapY", "tapAluBus", "tapZ", "tapYAlu",
+        "tapAluZ", "tapAluPsw", "extAddrBus", "extDataBus"
+      ];
+      allBuses.forEach(id => {
+        const el = document.getElementById(id);
+        const active = s.bus.includes(id);
+        el.setAttribute("stroke", active ? s.pktColor : (id === "internalBus" ? "#94a3b8" : "#cbd5e1"));
+        el.setAttribute("stroke-width", active ? (id === "internalBus" ? "7" : "4.5") : (id === "internalBus" ? "5.5" : "3"));
+      });
+
+      animatePolyline(s.path, s.pktLabel, s.pktColor);
+
+      // Update Controls
+      const nextBtn = document.getElementById("nextBtn");
+      if (stepIdx < total - 1) {
+        nextBtn.classList.remove("done");
+        nextBtn.textContent = `👆 点一下进一步 →（第 ${stepIdx + 1} / ${total} 步）`;
+      } else if (mode === "add") {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "✅ ADD 跑完了！点我看「② 遇中断 SP 压栈」→";
+      } else {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "🎉 11 个部件全通关！点我重新播放 ↺";
+      }
+
+      document.getElementById("prevBtn").disabled = stepIdx === 0;
+
+      // Dots
+      const wrap = document.getElementById("progressDots");
+      wrap.innerHTML = "";
+      for (let i = 0; i < total; i++) {
+        const d = document.createElement("div");
+        d.className = "pdot" + (i === stepIdx ? " active" : i < stepIdx ? " done" : "");
+        d.onclick = () => { stepIdx = i; renderStep(); };
+        wrap.appendChild(d);
+      }
+    }
+
+    function nextStep() {
+      const steps = getSteps();
+      if (stepIdx < steps.length - 1) {
+        stepIdx++;
+        renderStep();
+      } else if (mode === "add") {
+        switchMode("int");
+      } else {
+        switchMode("add");
+      }
+    }
+
+    function prevStep() {
+      if (stepIdx > 0) {
+        stepIdx--;
+        renderStep();
+      }
+    }
+
+    function resetSteps() {
+      stepIdx = 0;
+      renderStep();
+    }
+
+    // ==================== Interactive 8-bit ALU + PSW Sandbox ====================
+    const lab = { r1: 3, mem: 5 };
+
+    function to8Bin(n) {
+      return ((n & 0xff) >>> 0).toString(2).padStart(8, "0");
+    }
+
+    function applyPreset(r1, mem, btnId) {
+      lab.r1 = r1;
+      lab.mem = mem;
+      ["preNorm", "preZero", "preNeg", "preOv"].forEach(id => {
+        document.getElementById(id).classList.toggle("active", id === btnId);
+      });
+      renderLab();
+    }
+
+    function adjLab(key, delta) {
+      lab[key] = Math.max(-128, Math.min(127, lab[key] + delta));
+      ["preNorm", "preZero", "preNeg", "preOv"].forEach(id => {
+        document.getElementById(id).classList.remove("active");
+      });
+      renderLab();
+    }
+
+    function renderLab() {
+      document.getElementById("labR1").textContent = lab.r1;
+      document.getElementById("labMem").textContent = lab.mem;
+
+      const uA = lab.r1 & 0xff;
+      const uB = lab.mem & 0xff;
+      const rawSum = uA + uB;
+      const res8 = rawSum & 0xff;
+      const signedRes = res8 >= 128 ? res8 - 256 : res8;
+
+      const zf = res8 === 0 ? 1 : 0;
+      const sf = (res8 & 0x80) ? 1 : 0;
+      const cf = rawSum > 0xff ? 1 : 0;
+      const trueSigned = lab.r1 + lab.mem;
+      const of = (trueSigned > 127 || trueSigned < -128) ? 1 : 0;
+
+      document.getElementById("fvZf").textContent = zf;
+      document.getElementById("fvSf").textContent = sf;
+      document.getElementById("fvOf").textContent = of;
+      document.getElementById("fvCf").textContent = cf;
+
+      document.getElementById("fcZf").className = "flag-card" + (zf ? " on" : "");
+      document.getElementById("fcSf").className = "flag-card" + (sf ? " on" : "");
+      document.getElementById("fcOf").className = "flag-card" + (of ? " warn" : "");
+      document.getElementById("fcCf").className = "flag-card" + (cf ? " on" : "");
+
+      const ovNote = of
+        ? `<br><span style="color:#dc2626; font-weight:800;">⚠️ 触发有符号溢出（OF=1）！真实结果 ${trueSigned} 超出 8 位范围 [-128, 127]，存入 Z/R1 的 8 位补码被截断成了 ${signedRes}！</span>`
+        : `<br><span style="color:#059669; font-weight:800;">✅ 无溢出（OF=0）：结果 ${signedRes} 合法，已从 Z 安全写回 R1！</span>`;
+
+      document.getElementById("labTrace").innerHTML =
+        `<b>单总线微操作实况：</b><br>` +
+        `① <code>(R1) → Y</code>：Y = ${lab.r1}（补码 <code>${to8Bin(lab.r1)}</code>）<br>` +
+        `② <code>(Y) + (MDR) → Z</code>：MDR = ${lab.mem}（补码 <code>${to8Bin(lab.mem)}</code>）<br>` +
+        `③ <code>(Z) → R1</code>：8 位结果 <code>${to8Bin(res8)}</code>（有符号 = <b>${signedRes}</b>）` +
+        ovNote;
+    }
+
+    renderStep();
+    renderLab();
+  </script>
+</body>
+</html>

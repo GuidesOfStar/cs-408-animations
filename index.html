@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 68</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 69</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,10 +488,10 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (68)</button>
+        <button class="tab active" data-filter="all">全部 (69)</button>
         <button class="tab" data-filter="ds">数据结构 (17)</button>
         <button class="tab" data-filter="os">操作系统 (20)</button>
-        <button class="tab" data-filter="co">计组 (18)</button>
+        <button class="tab" data-filter="co">计组 (19)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
         <button class="tab" data-filter="todo">📌 待复习</button>
@@ -572,8 +572,9 @@
       { id: "os-spool2", subject: "os", chapter: "I/O 管理与假脱机", title: "SPOOLing 完整双向架构与三程序图解", desc: "完整还原预输入 SPi、井管理程序与缓输出 SPo 的双向数据通路。", href: "./operating-systems/spooling-bidirectional-architecture.html", tags: ["双向架构", "三程序"], kw: "spooling 双向 输入井 输出井 spi spo 井管理程序" },
       { id: "os-disksched", subject: "os", chapter: "I/O 管理与假脱机", title: "磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）", desc: "磁头折返折线图对比 SCAN 触边与 LOOK 折返，实时算总移动柱面数。", href: "./operating-systems/disk-scheduling-algorithms.html", tags: ["磁盘调度", "电梯SCAN"], kw: "磁盘调度 fcfs sstf scan 电梯 cscan look 磁头 柱面 寻道" },
 
-      // ==================== 计算机组成原理 (18) ====================
+      // ==================== 计算机组成原理 (19) ====================
       { id: "co-datapath", subject: "co", chapter: "整机数据全链路（计组总览）", title: "整机数据全链路：硬盘 → 内存 → Cache → 寄存器 → ALU", desc: "用 3+5=8 逐步演示 DMA 载入、64B 预取命中、ALU 计算、写回法脏位与断电实验。", href: "./computer-organization/full-datapath-disk-to-alu.html", tags: ["整机总览", "硬盘到CPU"], kw: "硬盘 内存 ram cache 寄存器 alu dma 写回法 写直达 脏位 dirty 断电 数据通路 总览" },
+      { id: "co-microops", subject: "co", chapter: "整机数据全链路（计组总览）", title: "CPU 全寄存器接力：单总线微操作与中断压栈", desc: "PC/MAR/MDR/IR/CU/R1/Y/Z/ALU/PSW/SP 11 部件接力跑完 ADD R1,[100] 与 SP 压栈。", href: "./computer-organization/cpu-registers-micro-ops-cycle.html", tags: ["全寄存器", "单总线微操作"], kw: "寄存器 pc mar mdr ir cu r1 y z alu psw sp 堆栈指针 单总线 微操作 取指周期 中断隐指令 压栈" },
 
       { id: "co-ieee", subject: "co", chapter: "数据表示、运算与溢出", title: "IEEE 754 单精度浮点数编码拆解", desc: "32 位 S / E(移码+127) / M(隐含1) 与十六进制转换，支持任意十进制。", href: "./computer-organization/ieee754-floating-point.html", tags: ["IEEE 754", "浮点数"], kw: "ieee754 浮点数 阶码 尾数 移码 规格化 单精度" },
       { id: "co-fpadd", subject: "co", chapter: "数据表示、运算与溢出", title: "浮点数加减运算五步法（对阶 / 规格化 / 舍入）", desc: "小阶向大阶看齐、尾数加减、左规/右规、0舍1入与阶码溢出判断。", href: "./computer-organization/floating-point-add-sub.html", tags: ["浮点加减", "对阶规格化"], kw: "浮点数 加减 对阶 左规 右规 规格化 舍入 阶码溢出" },

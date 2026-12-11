@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 68 个交互动画）
+## 在线直达链接（共 69 个交互动画）
 
 ### 数据结构 (`data-structures/` · 17 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -47,8 +47,9 @@
 - [磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-scheduling-algorithms.html)
 - [二级页表省空间原理与工作集防抖动动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/multilevel-pagetable-and-workingset.html)
 
-### 计算机组成原理 (`computer-organization/` · 18 个)
+### 计算机组成原理 (`computer-organization/` · 19 个)
 - [整机数据全链路：硬盘 → 内存 → Cache → 寄存器 → ALU](https://guidesofstar.github.io/cs-408-animations/computer-organization/full-datapath-disk-to-alu.html)
+- [CPU 全寄存器接力：单总线微操作与中断压栈](https://guidesofstar.github.io/cs-408-animations/computer-organization/cpu-registers-micro-ops-cycle.html)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)
 - [RAID 01 与 RAID 10 命名顺序与分步数据写入动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-01-vs-raid-10.html)
 - [RAID 6 双重校验（P+Q）全动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-6-dual-parity.html)
