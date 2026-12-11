@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>考研408 计组核心：高位交叉编址 vs 低位交叉编址逐步动画</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #ea580c;
+      --accent-soft: #fff7ed;
+      --blue: #0284c7;
+      --blue-soft: #f0f9ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #ffffff;
+      color: var(--text);
+      line-height: 1.55;
+      padding: 12px 12px 44px;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid #bae6fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: 19.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.32;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .mode-tab {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 12px;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .mode-tab.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-pill {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #fed7aa;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { r: 7; opacity: 0.95; }
+      50% { r: 10.5; opacity: 0.4; }
+    }
+
+    .pulse-ring {
+      animation: pulseGlow 1.05s ease-in-out infinite;
+    }
+
+    .explain-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .explain-head {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .time-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .time-badge.warn {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    .time-badge.good {
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .explain-body {
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .explain-tip {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #9a3412;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-next {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(234, 88, 12, 0.28);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-next:active { transform: scale(0.985); }
+
+    .btn-next.done {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sec {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .btn-sec:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .pdot {
+      width: 22px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pdot.done { background: #fdba74; }
+    .pdot.active { background: var(--accent); width: 32px; }
+
+    /* Comparison Table */
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .cmp-table th, .cmp-table td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .cmp-table th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    .formula-box {
+      margin-top: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.65;
+    }
+
+    /* Sandbox */
+    .ctrl-group {
+      margin-bottom: 9px;
+    }
+
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .chip-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .chip-row.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .chip {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 9px;
+      padding: 8px 5px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .chip.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      color: #0369a1;
+    }
+
+    .lab-seq-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .seq-card {
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 7px 4px;
+      text-align: center;
+    }
+
+    .seq-card.conflict {
+      border-color: #f87171;
+      background: #fef2f2;
+    }
+
+    .seq-card.ok {
+      border-color: #34d399;
+      background: #ecfdf5;
+    }
+
+    .seq-addr {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .seq-bin {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: #475569;
+      margin: 2px 0;
+    }
+
+    .seq-bank {
+      font-size: 11px;
+      font-weight: 800;
+      color: #0369a1;
+    }
+
+    .lab-result {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 9px 10px;
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <a class="back-link" href="../index.html">← 返回 408 目录</a>
+      <span class="badge">存储系统高频考点</span>
+    </div>
+
+    <h1>高位交叉编址 vs 低位交叉编址（多体并行存储器）</h1>
+    <p class="subtitle">用 4 个存储体 <b>M0~M3</b>（存取周期 <b>T = 4τ</b>，总线周期 <b>τ</b>），亲眼看懂为什么低位交叉能把 <b>16τ</b> 压成 <b>7τ</b>，以及步长=4 为什么会体冲突！</p>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabHigh" onclick="switchMode('high')">① 高位交叉<br>读 0→1→2→3</button>
+      <button class="mode-tab" id="tabLow" onclick="switchMode('low')">② 低位交叉<br>读 0→1→2→3</button>
+      <button class="mode-tab" id="tabConf" onclick="switchMode('conf')">③ 低位踩坑<br>读 0→4→8→12</button>
+    </div>
+
+    <!-- Main Animation Card -->
+    <div class="card">
+      <div class="card-title">
+        <span id="stageTitle">地址拆解 + 4 体分布 + 实时耗时时空图</span>
+        <span class="step-pill" id="stepCounter">第 1 / 4 步</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="interleaveSvg" viewBox="0 0 380 416" xmlns="http://www.w3.org/2000/svg" aria-label="高位与低位交叉编址动态图">
+          <rect x="0" y="0" width="380" height="416" fill="#ffffff" />
+
+          <!-- TOP: 4-bit Address Split Banner -->
+          <rect x="12" y="10" width="356" height="62" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+          <text id="addrModeTitle" x="22" y="28" font-size="11.5" font-weight="800" fill="#0f172a">当前地址格式：高位交叉 = [ 高2位: 体号 | 低2位: 体内地址 ]</text>
+
+          <!-- Left Half Bits -->
+          <rect id="bitBoxLeft" x="22" y="36" width="144" height="28" rx="7" fill="#fff7ed" stroke="#fb923c" stroke-width="1.8" />
+          <text id="bitTextLeft" x="94" y="54" text-anchor="middle" font-size="11.5" font-weight="900" fill="#c2410c">体号: 00 (M0)</text>
+
+          <!-- Right Half Bits -->
+          <rect id="bitBoxRight" x="174" y="36" width="144" height="28" rx="7" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.8" />
+          <text id="bitTextRight" x="246" y="54" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0369a1">体内: 00 (#0)</text>
+
+          <!-- Decimal Addr Badge -->
+          <rect x="324" y="36" width="36" height="28" rx="7" fill="#0f172a" />
+          <text id="addrDec" x="342" y="54" text-anchor="middle" font-size="12" font-weight="900" fill="#ffffff">0</text>
+
+          <!-- MIDDLE: 4 Memory Banks M0..M3 -->
+          <text x="14" y="92" font-size="11.5" font-weight="800" fill="#475569">4 个独立存储体（每个体存取周期 T = 4τ）</text>
+
+          <!-- M0 -->
+          <g id="bank0">
+            <rect id="bBox0" x="14" y="100" width="82" height="122" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+            <text x="55" y="117" text-anchor="middle" font-size="12" font-weight="900" fill="#0f172a">M0 (00)</text>
+            <rect id="c0_0" x="21" y="124" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t0_0" x="55" y="138" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">0</text>
+            <rect id="c0_1" x="21" y="148" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t0_1" x="55" y="162" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">1</text>
+            <rect id="c0_2" x="21" y="172" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t0_2" x="55" y="186" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">2</text>
+            <rect id="c0_3" x="21" y="196" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t0_3" x="55" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">3</text>
+          </g>
+
+          <!-- M1 -->
+          <g id="bank1">
+            <rect id="bBox1" x="104" y="100" width="82" height="122" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+            <text x="145" y="117" text-anchor="middle" font-size="12" font-weight="900" fill="#0f172a">M1 (01)</text>
+            <rect id="c1_0" x="111" y="124" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t1_0" x="145" y="138" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">4</text>
+            <rect id="c1_1" x="111" y="148" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t1_1" x="145" y="162" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">5</text>
+            <rect id="c1_2" x="111" y="172" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t1_2" x="145" y="186" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">6</text>
+            <rect id="c1_3" x="111" y="196" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t1_3" x="145" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">7</text>
+          </g>
+
+          <!-- M2 -->
+          <g id="bank2">
+            <rect id="bBox2" x="194" y="100" width="82" height="122" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+            <text x="235" y="117" text-anchor="middle" font-size="12" font-weight="900" fill="#0f172a">M2 (10)</text>
+            <rect id="c2_0" x="201" y="124" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t2_0" x="235" y="138" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">8</text>
+            <rect id="c2_1" x="201" y="148" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t2_1" x="235" y="162" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">9</text>
+            <rect id="c2_2" x="201" y="172" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t2_2" x="235" y="186" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">10</text>
+            <rect id="c2_3" x="201" y="196" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t2_3" x="235" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">11</text>
+          </g>
+
+          <!-- M3 -->
+          <g id="bank3">
+            <rect id="bBox3" x="284" y="100" width="82" height="122" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+            <text x="325" y="117" text-anchor="middle" font-size="12" font-weight="900" fill="#0f172a">M3 (11)</text>
+            <rect id="c3_0" x="291" y="124" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t3_0" x="325" y="138" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">12</text>
+            <rect id="c3_1" x="291" y="148" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t3_1" x="325" y="162" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">13</text>
+            <rect id="c3_2" x="291" y="172" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t3_2" x="325" y="186" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">14</text>
+            <rect id="c3_3" x="291" y="196" width="68" height="20" rx="5" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+            <text id="t3_3" x="325" y="210" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">15</text>
+          </g>
+
+          <!-- BOTTOM: Live Timeline Gantt Chart (0..16 tau) -->
+          <rect x="12" y="236" width="356" height="170" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+          <text x="22" y="255" font-size="11.5" font-weight="800" fill="#0f172a">实时访存时空图（每小格 = 1τ，每个体工作 4τ）</text>
+          <text id="totalTimeText" x="358" y="255" text-anchor="end" font-size="11.5" font-weight="900" fill="#ea580c">当前耗时：4τ</text>
+
+          <!-- Row labels M0..M3 -->
+          <text x="22" y="285" font-size="11" font-weight="800" fill="#334155">M0</text>
+          <text x="22" y="313" font-size="11" font-weight="800" fill="#334155">M1</text>
+          <text x="22" y="341" font-size="11" font-weight="800" fill="#334155">M2</text>
+          <text x="22" y="369" font-size="11" font-weight="800" fill="#334155">M3</text>
+
+          <!-- Grid lines for 0..16 tau (x from 46 to 358, width 312 => 19.5px per tau) -->
+          <g id="timelineGrid"></g>
+          <!-- Dynamic Gantt bars -->
+          <g id="timelineBars"></g>
+
+          <!-- X-axis labels -->
+          <text x="46" y="396" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">0</text>
+          <text x="124" y="396" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">4τ</text>
+          <text x="182.5" y="396" text-anchor="middle" font-size="10.5" font-weight="800" fill="#059669">7τ</text>
+          <text x="202" y="396" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">8τ</text>
+          <text x="280" y="396" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">12τ</text>
+          <text x="358" y="396" text-anchor="middle" font-size="10.5" font-weight="800" fill="#dc2626">16τ</text>
+
+          <!-- Moving Pulse Dot -->
+          <g id="packetGroup" visibility="hidden">
+            <circle id="pulseRing" class="pulse-ring" cx="55" cy="72" r="8" fill="#ea580c" opacity="0.4" />
+            <circle id="pulseDot" cx="55" cy="72" r="5" fill="#ea580c" stroke="#ffffff" stroke-width="1.5" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Explanation -->
+      <div class="explain-box">
+        <div class="explain-head">
+          <span id="stepHeading">第 1 步</span>
+          <span class="time-badge" id="stepBadge">耗时 4τ</span>
+        </div>
+        <div class="explain-body" id="stepBody"></div>
+        <div class="explain-tip" id="stepTip"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="btn-next" id="nextBtn" onclick="nextStep()">👆 点一下进一步 →（第 1 / 4 步）</button>
+        <div class="sub-controls">
+          <button class="btn-sec" id="prevBtn" onclick="prevStep()">← 上一步</button>
+          <button class="btn-sec" onclick="resetSteps()">↺ 重头看</button>
+        </div>
+      </div>
+
+      <div class="progress-dots" id="progressDots"></div>
+    </div>
+
+    <!-- 408 Core Exam Comparison -->
+    <div class="card">
+      <div class="card-title">
+        <span>📌 408 必背对照：高位交叉 vs 低位交叉</span>
+      </div>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>对比维度</th>
+            <th>高位交叉（顺序）</th>
+            <th>低位交叉（交叉）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>地址结构</b></td>
+            <td><code>[高位:体号 | 低位:体内]</code></td>
+            <td><code>[高位:体内 | 低位:体号]</code></td>
+          </tr>
+          <tr>
+            <td><b>体号怎么算</b></td>
+            <td><code>地址 ÷ 单体容量</code></td>
+            <td><code>地址 mod 体数 m</code>（取余！）</td>
+          </tr>
+          <tr>
+            <td><b>连续读 n 个字</b></td>
+            <td>全砸同一体 → <b>串行排队</b><br>耗时 = <code>n × T</code></td>
+            <td>轮流分散各体 → <b>流水重叠</b><br>耗时 = <code>T + (n − 1)τ</code></td>
+          </tr>
+          <tr>
+            <td><b>主要作用</b></td>
+            <td>纯粹<b>扩容</b>，不能提速</td>
+            <td><b>大幅提速</b>（提高主存带宽）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="formula-box">
+        <b>🔑 408 真题两大铁律：</b><br>
+        1️⃣ <b>流水不冲突条件：</b>存储体数 <code>m ≥ T / τ</code>（例如 <code>T = 4τ</code> 时至少要 4 个体，否则第 5 个还没轮回来，前一个就已经撞车）。<br>
+        2️⃣ <b>低位交叉的死穴（体冲突）：</b>如果程序按步长 <code>m</code> 跳着读（如 4 体里读 <code>0, 4, 8, 12</code>），因为 <code>mod 4</code> 全等于 0，会全部撞死在 <code>M0</code> 上，退化成串行！
+      </div>
+    </div>
+
+    <!-- Interactive Sandbox -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧪 动手实验台：切换编址与步长，实测冲突与耗时！</span>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">1. 选择编址方式</div>
+        <div class="chip-row" id="schemeChips">
+          <button class="chip" data-val="high" onclick="setLab('scheme', 'high')">高位交叉（顺序）</button>
+          <button class="chip active" data-val="low" onclick="setLab('scheme', 'low')">低位交叉（取余）</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">2. 选择连续访问的 4 个地址（步长对比）</div>
+        <div class="chip-row three" id="seqChips">
+          <button class="chip active" data-val="1" onclick="setLab('stride', 1)">连续 0,1,2,3</button>
+          <button class="chip" data-val="2" onclick="setLab('stride', 2)">步长2: 0,2,4,6</button>
+          <button class="chip" data-val="4" onclick="setLab('stride', 4)">步长4: 0,4,8,12</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <div class="ctrl-label">3. 单个存储体存取周期 T（设总线周期 τ = 1）</div>
+        <div class="chip-row" id="tChips">
+          <button class="chip active" data-val="4" onclick="setLab('T', 4)">T = 4τ（正好 4 体不冲突）</button>
+          <button class="chip" data-val="6" onclick="setLab('T', 6)">T = 6τ（T/τ=6 > 4 体！）</button>
+        </div>
+      </div>
+
+      <div class="lab-seq-grid" id="labSeqGrid"></div>
+      <div class="lab-result" id="labResult"></div>
+    </div>
+  </div>
+
+  <script>
+    const HIGH_LAYOUT = [
+      [0, 1, 2, 3],
+      [4, 5, 6, 7],
+      [8, 9, 10, 11],
+      [12, 13, 14, 15]
+    ];
+
+    const LOW_LAYOUT = [
+      [0, 4, 8, 12],
+      [1, 5, 9, 13],
+      [2, 6, 10, 14],
+      [3, 7, 11, 15]
+    ];
+
+    const BANK_COLORS = ["#ea580c", "#0284c7", "#059669", "#7c3aed"];
+
+    const HIGH_STEPS = [
+      {
+        addr: 0, bank: 0, row: 0,
+        heading: "1. 读地址 0（00|00）→ 落在 M0",
+        badge: "0τ ~ 4τ", badgeType: "",
+        body: "高位交叉用高 2 位当体号：地址 0 = 0000，高 2 位 00 → 选中 M0！M0 开始工作，需要独占 4τ（从 0τ 忙到 4τ）。",
+        tip: "💡 连续地址 0, 1, 2, 3 的高 2 位全都是 00，意味着接下来全都要排队找 M0！",
+        bars: [{ bank: 0, start: 0, dur: 4, label: "读0" }],
+        total: "4τ"
+      },
+      {
+        addr: 1, bank: 0, row: 1,
+        heading: "2. 读地址 1（00|01）→ 还是 M0！被迫干等！",
+        badge: "冲突等待 → 4τ ~ 8τ", badgeType: "warn",
+        body: "地址 1 = 0001，高 2 位还是 00 → 又砸在 M0 上！但 M0 要忙到 4τ 才能腾出手，所以地址 1 只能干等到 4τ 才开始读（4τ ~ 8τ），M1/M2/M3 全在旁边摸鱼！",
+        tip: "💡 4 个体里有 3 个全程空闲，完全没发挥多体并行的优势！",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 0, start: 4, dur: 4, label: "读1" }
+        ],
+        total: "8τ"
+      },
+      {
+        addr: 2, bank: 0, row: 2,
+        heading: "3. 读地址 2（00|10）→ 又是 M0！继续排队！",
+        badge: "8τ ~ 12τ", badgeType: "warn",
+        body: "地址 2 = 0010，体号还是 00（M0），只好继续等地址 1 读完，在 8τ ~ 12τ 串行读取。",
+        tip: "💡 高位交叉编址就像超市开了 4 个收银台，却规定 1~4 号顾客全去 1 号台排队。",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 0, start: 4, dur: 4, label: "读1" },
+          { bank: 0, start: 8, dur: 4, label: "读2" }
+        ],
+        total: "12τ"
+      },
+      {
+        addr: 3, bank: 0, row: 3,
+        heading: "4. 读地址 3（00|11）→ 总耗时 4 × 4τ = 16τ！",
+        badge: "总耗时 16τ（串行）", badgeType: "warn",
+        body: "地址 3 = 0011 依然在 M0，12τ ~ 16τ 才读完。连续读 4 个字总共花了 16τ（公式：n × T = 4 × 4τ），完全没有提速！",
+        tip: "💡 点下面按钮切换到「② 低位交叉 读 0→1→2→3」，看同样 4 个数怎么瞬间砍半到 7τ！",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 0, start: 4, dur: 4, label: "读1" },
+          { bank: 0, start: 8, dur: 4, label: "读2" },
+          { bank: 0, start: 12, dur: 4, label: "读3" }
+        ],
+        total: "16τ"
+      }
+    ];
+
+    const LOW_STEPS = [
+      {
+        addr: 0, bank: 0, row: 0,
+        heading: "1. 读地址 0（00|00）→ 低 2 位 00 选中 M0",
+        badge: "0τ ~ 4τ 启动", badgeType: "good",
+        body: "低位交叉用【低 2 位】当体号（等价于 地址 mod 4）！地址 0 mod 4 = 0 → 0τ 时刻启动 M0（工作 0τ ~ 4τ）。",
+        tip: "💡 关键：只要花 1 个总线周期 τ 把地址发给 M0，总线就空出来了，立刻可以去启动 M1！",
+        bars: [{ bank: 0, start: 0, dur: 4, label: "读0" }],
+        total: "4τ"
+      },
+      {
+        addr: 1, bank: 1, row: 0,
+        heading: "2. 1τ 时刻读地址 1（00|01）→ 低 2 位 01 选中 M1！",
+        badge: "1τ ~ 5τ 重叠并行!", badgeType: "good",
+        body: "地址 1 mod 4 = 1 → 落在全新的 M1！根本不用等 M0 干完，在 1τ 时刻直接启动 M1（1τ ~ 5τ），M0 和 M1 并行干活！",
+        tip: "💡 看下面时空图：M0 和 M1 错开 1τ 叠在一起跑起来了！",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 1, start: 1, dur: 4, label: "读1" }
+        ],
+        total: "5τ"
+      },
+      {
+        addr: 2, bank: 2, row: 0,
+        heading: "3. 2τ 时刻读地址 2（00|10）→ 低 2 位 10 选中 M2！",
+        badge: "2τ ~ 6τ 三体并行!", badgeType: "good",
+        body: "地址 2 mod 4 = 2 → 落在空闲的 M2！2τ 时刻启动 M2（2τ ~ 6τ），此时 M0、M1、M2 三个体同时在读数据！",
+        tip: "💡 每隔 1τ 就能吞进一个新访存请求，这就是多体交叉流水线！",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 1, start: 1, dur: 4, label: "读1" },
+          { bank: 2, start: 2, dur: 4, label: "读2" }
+        ],
+        total: "6τ"
+      },
+      {
+        addr: 3, bank: 3, row: 0,
+        heading: "4. 3τ 时刻读地址 3（00|11）→ 低 2 位 11 选中 M3！总耗时仅 7τ！",
+        badge: "总耗时仅 7τ！（快2.3倍）", badgeType: "good",
+        body: "地址 3 mod 4 = 3 → 落在 M3（3τ ~ 7τ）！4 个数全部读完只花了 T + (4−1)τ = 4τ + 3τ = 7τ！而且到 4τ 时 M0 刚好空闲，第 5 个数（地址 4）可以无缝接上！",
+        tip: "💡 408 必考公式：连续读 n 个字总耗时 = T + (n − 1)τ！比高位交叉的 16τ 省了一大半！",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 1, start: 1, dur: 4, label: "读1" },
+          { bank: 2, start: 2, dur: 4, label: "读2" },
+          { bank: 3, start: 3, dur: 4, label: "读3" }
+        ],
+        total: "7τ ✓"
+      }
+    ];
+
+    const CONF_STEPS = [
+      {
+        addr: 0, bank: 0, row: 0,
+        heading: "1. 步长=4 跳着读：地址 0（00|00）→ M0",
+        badge: "0τ ~ 4τ", badgeType: "",
+        body: "如果程序按列遍历二维数组，每次地址 +4：先读地址 0（0 mod 4 = 0），落在 M0（0τ ~ 4τ）。",
+        tip: "💡 408 真题超级大坑：低位交叉不是万能的！看下一个地址 4 会去哪！",
+        bars: [{ bank: 0, start: 0, dur: 4, label: "读0" }],
+        total: "4τ"
+      },
+      {
+        addr: 4, bank: 0, row: 1,
+        heading: "2. 读地址 4（01|00）→ 低 2 位又是 00！撞死在 M0！",
+        badge: "发生体冲突！4τ ~ 8τ", badgeType: "warn",
+        body: "地址 4 = 0100，低 2 位又是 00（4 mod 4 = 0）→ 再次命中 M0！虽然是低位交叉，但 M0 正在忙，被迫干等到 4τ 才能开始读！",
+        tip: "💡 这叫“存储体冲突（Bank Conflict）”：只要访问步长是体数 m 的倍数，就会全部撞在同一个体上！",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 0, start: 4, dur: 4, label: "读4" }
+        ],
+        total: "8τ"
+      },
+      {
+        addr: 8, bank: 0, row: 2,
+        heading: "3. 读地址 8（10|00）→ 又是 M0！继续堵车！",
+        badge: "8τ ~ 12τ", badgeType: "warn",
+        body: "地址 8 = 1000，低 2 位还是 00（8 mod 4 = 0），继续在 M0 门外排长队（8τ ~ 12τ）。",
+        tip: "💡 记牢：在 4 体低位交叉里，连续读（步长1）最快，步长 4 最惨！",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 0, start: 4, dur: 4, label: "读4" },
+          { bank: 0, start: 8, dur: 4, label: "读8" }
+        ],
+        total: "12τ"
+      },
+      {
+        addr: 12, bank: 0, row: 3,
+        heading: "4. 读地址 12（11|00）→ 退化成串行 16τ！",
+        badge: "冲突退化：16τ", badgeType: "warn",
+        body: "4 个地址（0, 4, 8, 12）的 mod 4 全是 0，全砸在 M0，总耗时退化成 16τ！这就是 408 必考的“按行遍历 vs 按列遍历”性能差距来源之一。",
+        tip: "💡 滑到最下面「🧪 动手实验台」，自己试试 步长=2（0,2,4,6）或 T=6τ 时到底会不会冲突！",
+        bars: [
+          { bank: 0, start: 0, dur: 4, label: "读0" },
+          { bank: 0, start: 4, dur: 4, label: "读4" },
+          { bank: 0, start: 8, dur: 4, label: "读8" },
+          { bank: 0, start: 12, dur: 4, label: "读12" }
+        ],
+        total: "16τ (冲突!)"
+      }
+    ];
+
+    let mode = "high";
+    let stepIdx = 0;
+    let animFrame = null;
+
+    function getSteps() {
+      if (mode === "high") return HIGH_STEPS;
+      if (mode === "low") return LOW_STEPS;
+      return CONF_STEPS;
+    }
+
+    function switchMode(m) {
+      mode = m;
+      stepIdx = 0;
+      document.getElementById("tabHigh").classList.toggle("active", m === "high");
+      document.getElementById("tabLow").classList.toggle("active", m === "low");
+      document.getElementById("tabConf").classList.toggle("active", m === "conf");
+      renderStep();
+    }
+
+    function initGrid() {
+      const g = document.getElementById("timelineGrid");
+      g.innerHTML = "";
+      for (let i = 0; i <= 16; i++) {
+        const x = 46 + i * 19.5;
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", x.toFixed(1));
+        line.setAttribute("y1", "266");
+        line.setAttribute("x2", x.toFixed(1));
+        line.setAttribute("y2", "380");
+        line.setAttribute("stroke", i % 4 === 0 ? "#cbd5e1" : "#e2e8f0");
+        line.setAttribute("stroke-width", i % 4 === 0 ? "1.2" : "0.8");
+        g.appendChild(line);
+      }
+      for (let r = 0; r < 4; r++) {
+        const y = 266 + r * 28;
+        const hline = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        hline.setAttribute("x1", "46");
+        hline.setAttribute("y1", y);
+        hline.setAttribute("x2", "358");
+        hline.setAttribute("y2", y);
+        hline.setAttribute("stroke", "#e2e8f0");
+        hline.setAttribute("stroke-width", "1");
+        g.appendChild(hline);
+      }
+    }
+
+    function animateDotTo(bank, row) {
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+      const grp = document.getElementById("packetGroup");
+      grp.setAttribute("visibility", "visible");
+      const dot = document.getElementById("pulseDot");
+      const ring = document.getElementById("pulseRing");
+      const color = BANK_COLORS[bank];
+      dot.setAttribute("fill", color);
+      ring.setAttribute("fill", color);
+
+      const sx = 190, sy = 72;
+      const tx = 55 + bank * 90;
+      const ty = 134 + row * 24;
+
+      const duration = 520;
+      let start = null;
+      function tick(ts) {
+        if (!start) start = ts;
+        const p = Math.min(1, (ts - start) / duration);
+        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const cx = sx + (tx - sx) * ease;
+        const cy = sy + (ty - sy) * ease;
+        dot.setAttribute("cx", cx.toFixed(1));
+        dot.setAttribute("cy", cy.toFixed(1));
+        ring.setAttribute("cx", cx.toFixed(1));
+        ring.setAttribute("cy", cy.toFixed(1));
+        if (p < 1) animFrame = requestAnimationFrame(tick);
+        else animFrame = null;
+      }
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    function renderStep() {
+      const steps = getSteps();
+      const s = steps[stepIdx];
+      const total = steps.length;
+      const isHigh = mode === "high";
+      const layout = isHigh ? HIGH_LAYOUT : LOW_LAYOUT;
+
+      // Update bank cell labels
+      for (let b = 0; b < 4; b++) {
+        const bBox = document.getElementById(`bBox${b}`);
+        const isActBank = b === s.bank;
+        bBox.setAttribute("stroke", isActBank ? BANK_COLORS[b] : "#cbd5e1");
+        bBox.setAttribute("stroke-width", isActBank ? "2.6" : "1.6");
+        bBox.setAttribute("fill", isActBank ? "#fff7ed" : "#f8fafc");
+        for (let r = 0; r < 4; r++) {
+          const cell = document.getElementById(`c${b}_${r}`);
+          const txt = document.getElementById(`t${b}_${r}`);
+          txt.textContent = layout[b][r];
+          const isTarget = b === s.bank && r === s.row;
+          cell.setAttribute("fill", isTarget ? BANK_COLORS[b] : "#ffffff");
+          cell.setAttribute("stroke", isTarget ? BANK_COLORS[b] : "#e2e8f0");
+          txt.setAttribute("fill", isTarget ? "#ffffff" : "#334155");
+        }
+      }
+
+      // Update 4-bit address banner
+      const bin4 = s.addr.toString(2).padStart(4, "0");
+      const hi2 = bin4.slice(0, 2);
+      const lo2 = bin4.slice(2, 4);
+      document.getElementById("addrDec").textContent = s.addr;
+
+      if (isHigh) {
+        document.getElementById("addrModeTitle").textContent = "高位交叉 = [ 高2位: 体号 | 低2位: 体内地址 ]";
+        document.getElementById("bitBoxLeft").setAttribute("fill", "#fff7ed");
+        document.getElementById("bitBoxLeft").setAttribute("stroke", "#fb923c");
+        document.getElementById("bitTextLeft").setAttribute("fill", "#c2410c");
+        document.getElementById("bitTextLeft").textContent = `体号: ${hi2} (M${s.bank})`;
+
+        document.getElementById("bitBoxRight").setAttribute("fill", "#f0f9ff");
+        document.getElementById("bitBoxRight").setAttribute("stroke", "#7dd3fc");
+        document.getElementById("bitTextRight").setAttribute("fill", "#0369a1");
+        document.getElementById("bitTextRight").textContent = `体内: ${lo2} (#${s.row})`;
+      } else {
+        document.getElementById("addrModeTitle").textContent = "低位交叉 = [ 高2位: 体内地址 | 低2位: 体号 ]";
+        document.getElementById("bitBoxLeft").setAttribute("fill", "#f0f9ff");
+        document.getElementById("bitBoxLeft").setAttribute("stroke", "#7dd3fc");
+        document.getElementById("bitTextLeft").setAttribute("fill", "#0369a1");
+        document.getElementById("bitTextLeft").textContent = `体内: ${hi2} (#${s.row})`;
+
+        document.getElementById("bitBoxRight").setAttribute("fill", "#ecfdf5");
+        document.getElementById("bitBoxRight").setAttribute("stroke", "#34d399");
+        document.getElementById("bitTextRight").setAttribute("fill", "#047857");
+        document.getElementById("bitTextRight").textContent = `体号: ${lo2} (M${s.bank})`;
+      }
+
+      // Render Gantt Bars
+      const barsG = document.getElementById("timelineBars");
+      barsG.innerHTML = "";
+      s.bars.forEach((bar, idx) => {
+        const x = 46 + bar.start * 19.5 + 1;
+        const w = bar.dur * 19.5 - 2;
+        const y = 270 + bar.bank * 28;
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", x.toFixed(1));
+        rect.setAttribute("y", y);
+        rect.setAttribute("width", w.toFixed(1));
+        rect.setAttribute("height", "20");
+        rect.setAttribute("rx", "5");
+        rect.setAttribute("fill", BANK_COLORS[bar.bank]);
+        rect.setAttribute("opacity", idx === s.bars.length - 1 ? "1" : "0.72");
+        barsG.appendChild(rect);
+
+        const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        label.setAttribute("x", (x + w / 2).toFixed(1));
+        label.setAttribute("y", y + 14);
+        label.setAttribute("text-anchor", "middle");
+        label.setAttribute("font-size", "10.5");
+        label.setAttribute("font-weight", "800");
+        label.setAttribute("fill", "#ffffff");
+        label.textContent = bar.label;
+        barsG.appendChild(label);
+      });
+
+      document.getElementById("totalTimeText").textContent = `当前耗时：${s.total}`;
+      document.getElementById("stepCounter").textContent = `第 ${stepIdx + 1} / ${total} 步`;
+      document.getElementById("stepHeading").textContent = s.heading;
+      const badge = document.getElementById("stepBadge");
+      badge.textContent = s.badge;
+      badge.className = "time-badge" + (s.badgeType ? ` ${s.badgeType}` : "");
+      document.getElementById("stepBody").textContent = s.body;
+      document.getElementById("stepTip").textContent = s.tip;
+
+      animateDotTo(s.bank, s.row);
+
+      const nextBtn = document.getElementById("nextBtn");
+      if (stepIdx < total - 1) {
+        nextBtn.classList.remove("done");
+        nextBtn.textContent = `👆 点一下进一步 →（第 ${stepIdx + 1} / ${total} 步）`;
+      } else if (mode === "high") {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "✅ 看懂高位堵车啦！点我看「② 低位交叉」→";
+      } else if (mode === "low") {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "🚀 7τ 提速通关！点我看「③ 步长=4 踩坑」→";
+      } else {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "🎉 全部看懂！点我重头再看 ↺";
+      }
+
+      document.getElementById("prevBtn").disabled = stepIdx === 0;
+
+      const wrap = document.getElementById("progressDots");
+      wrap.innerHTML = "";
+      for (let i = 0; i < total; i++) {
+        const d = document.createElement("div");
+        d.className = "pdot" + (i === stepIdx ? " active" : i < stepIdx ? " done" : "");
+        d.onclick = () => { stepIdx = i; renderStep(); };
+        wrap.appendChild(d);
+      }
+    }
+
+    function nextStep() {
+      const steps = getSteps();
+      if (stepIdx < steps.length - 1) {
+        stepIdx++;
+        renderStep();
+      } else if (mode === "high") {
+        switchMode("low");
+      } else if (mode === "low") {
+        switchMode("conf");
+      } else {
+        switchMode("high");
+      }
+    }
+
+    function prevStep() {
+      if (stepIdx > 0) {
+        stepIdx--;
+        renderStep();
+      }
+    }
+
+    function resetSteps() {
+      stepIdx = 0;
+      renderStep();
+    }
+
+    // ==================== Interactive Sandbox ====================
+    const lab = { scheme: "low", stride: 1, T: 4 };
+
+    function setLab(key, val) {
+      lab[key] = val;
+      [["schemeChips", lab.scheme], ["seqChips", String(lab.stride)], ["tChips", String(lab.T)]].forEach(([cid, v]) => {
+        document.querySelectorAll(`#${cid} .chip`).forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.val === v);
+        });
+      });
+      renderLab();
+    }
+
+    function renderLab() {
+      const addrs = [0, 1, 2, 3].map(i => i * lab.stride);
+      const bankFreeAt = [0, 0, 0, 0];
+      let nextIssue = 0;
+      let maxEnd = 0;
+      let conflictCount = 0;
+
+      const grid = document.getElementById("labSeqGrid");
+      grid.innerHTML = "";
+
+      addrs.forEach(addr => {
+        const bin = addr.toString(2).padStart(4, "0");
+        const bank = lab.scheme === "high" ? Math.floor(addr / 4) % 4 : addr % 4;
+        const start = Math.max(nextIssue, bankFreeAt[bank]);
+        const waited = start > nextIssue;
+        if (waited) conflictCount++;
+        const end = start + lab.T;
+        bankFreeAt[bank] = end;
+        nextIssue = start + 1;
+        if (end > maxEnd) maxEnd = end;
+
+        const card = document.createElement("div");
+        card.className = "seq-card " + (waited ? "conflict" : "ok");
+        const binFmt = lab.scheme === "high"
+          ? `<b>${bin.slice(0, 2)}</b>|${bin.slice(2)}`
+          : `${bin.slice(0, 2)}|<b>${bin.slice(2)}</b>`;
+        card.innerHTML =
+          `<div class="seq-addr">地址 ${addr}</div>` +
+          `<div class="seq-bin">${binFmt}</div>` +
+          `<div class="seq-bank">M${bank} · ${start}→${end}τ</div>`;
+        grid.appendChild(card);
+      });
+
+      const serialTime = 4 * lab.T;
+      const speedup = (serialTime / maxEnd).toFixed(2);
+      const condNote = lab.T > 4
+        ? `<br>⚠️ <b>注意：</b>因为 <code>T/τ = ${lab.T} > 体数 4</code>，如果继续连续读第 5 个字（回到 M0），也会在 4τ 撞车等待！`
+        : "";
+
+      document.getElementById("labResult").innerHTML =
+        `<b>📊 实验结果（4 个存储体，T = ${lab.T}τ）：</b><br>` +
+        `• 总耗时：<b>${maxEnd}τ</b>（纯串行需 ${serialTime}τ，加速比 <b>${speedup}×</b>）<br>` +
+        `• 体冲突次数：<b>${conflictCount} 次</b>` +
+        (conflictCount === 0
+          ? `（✅ 完美流水！适用公式 <code>T + (n−1)τ = ${lab.T} + 3 = ${maxEnd}τ</code>）`
+          : `（🔴 发生体冲突排队！红框地址撞在了同一个忙着的存储体上）`) +
+        condNote;
+    }
+
+    initGrid();
+    renderStep();
+    renderLab();
+  </script>
+</body>
+</html>

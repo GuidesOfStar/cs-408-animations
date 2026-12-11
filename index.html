@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 70</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 71</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,10 +488,10 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (70)</button>
+        <button class="tab active" data-filter="all">全部 (71)</button>
         <button class="tab" data-filter="ds">数据结构 (17)</button>
         <button class="tab" data-filter="os">操作系统 (20)</button>
-        <button class="tab" data-filter="co">计组 (20)</button>
+        <button class="tab" data-filter="co">计组 (21)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
         <button class="tab" data-filter="todo">📌 待复习</button>
@@ -572,7 +572,7 @@
       { id: "os-spool2", subject: "os", chapter: "I/O 管理与假脱机", title: "SPOOLing 完整双向架构与三程序图解", desc: "完整还原预输入 SPi、井管理程序与缓输出 SPo 的双向数据通路。", href: "./operating-systems/spooling-bidirectional-architecture.html", tags: ["双向架构", "三程序"], kw: "spooling 双向 输入井 输出井 spi spo 井管理程序" },
       { id: "os-disksched", subject: "os", chapter: "I/O 管理与假脱机", title: "磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）", desc: "磁头折返折线图对比 SCAN 触边与 LOOK 折返，实时算总移动柱面数。", href: "./operating-systems/disk-scheduling-algorithms.html", tags: ["磁盘调度", "电梯SCAN"], kw: "磁盘调度 fcfs sstf scan 电梯 cscan look 磁头 柱面 寻道" },
 
-      // ==================== 计算机组成原理 (20) ====================
+      // ==================== 计算机组成原理 (21) ====================
       { id: "co-datapath", subject: "co", chapter: "整机数据全链路（计组总览）", title: "整机数据全链路：硬盘 → 内存 → Cache → 寄存器 → ALU", desc: "用 3+5=8 逐步演示 DMA 载入、64B 预取命中、ALU 计算、写回法脏位与断电实验。", href: "./computer-organization/full-datapath-disk-to-alu.html", tags: ["整机总览", "硬盘到CPU"], kw: "硬盘 内存 ram cache 寄存器 alu dma 写回法 写直达 脏位 dirty 断电 数据通路 总览" },
       { id: "co-microops", subject: "co", chapter: "整机数据全链路（计组总览）", title: "CPU 全寄存器接力：单总线微操作与中断压栈", desc: "PC/MAR/MDR/IR/CU/R1/Y/Z/ALU/PSW/SP 11 部件接力跑完 ADD R1,[100] 与 SP 压栈。", href: "./computer-organization/cpu-registers-micro-ops-cycle.html", tags: ["全寄存器", "单总线微操作"], kw: "寄存器 pc mar mdr ir cu r1 y z alu psw sp 堆栈指针 单总线 微操作 取指周期 中断隐指令 压栈" },
       { id: "co-bus", subject: "co", chapter: "整机数据全链路（计组总览）", title: "系统总线三剑客：地址总线 / 数据总线 / 控制总线", desc: "单向AB寻址 2ⁿ、双向DB窄总线分次搬运、AD分时复用省引脚与408带宽计算器。", href: "./computer-organization/system-bus-address-data-control.html", tags: ["地址/数据总线", "总线带宽"], kw: "总线 地址总线 数据总线 控制总线 ab db cb 单向 双向 寻址空间 带宽 分时复用 锁存器 引脚" },
@@ -590,6 +590,7 @@
       { id: "co-raid01", subject: "co", chapter: "存储系统与 RAID", title: "RAID 01 与 RAID 10 命名顺序与写入动画", desc: "对比先条带后镜像与先镜像后条带的写入路径与双盘容错差异。", href: "./computer-organization/raid-01-vs-raid-10.html", tags: ["RAID 01/10"], kw: "raid01 raid10 磁盘阵列 条带 镜像 容错" },
       { id: "co-raid6", subject: "co", chapter: "存储系统与 RAID", title: "RAID 6 双重校验（P+Q）全动画", desc: "演示 P/Q 双重校验块分布及任意两块磁盘故障时的数据重建。", href: "./computer-organization/raid-6-dual-parity.html", tags: ["RAID 6", "P+Q校验"], kw: "raid6 双重校验 异或 重建 磁盘阵列" },
       { id: "co-memexp", subject: "co", chapter: "存储系统与 RAID", title: "主存扩展与低位多体交叉存储器", desc: "位扩展/字扩展片选译码，以及 4 体低位交叉流水线提速时空图。", href: "./computer-organization/memory-expansion-and-interleaving.html", tags: ["主存扩展", "低位交叉"], kw: "主存扩展 字扩展 位扩展 译码器 片选 低位交叉 多体交叉 存储器" },
+      { id: "co-interleave", subject: "co", chapter: "存储系统与 RAID", title: "高位交叉编址 vs 低位交叉编址专项对比", desc: "同屏对比顺序编址(16τ)与低位取余流水(7τ)、步长4体冲突陷阱与步长实验台。", href: "./computer-organization/high-vs-low-order-interleaving.html", tags: ["高位vs低位", "体冲突"], kw: "高位交叉 低位交叉 交叉编址 多体并行 体号 体内地址 流水线 16τ 7τ 体冲突 步长" },
 
       { id: "co-addr", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "寻址方式与 PC 相对寻址逐步动画", desc: "破解相对寻址 EA=(PC)+A 指令长度陷阱，对比基址 BR 与变址 IX。", href: "./computer-organization/addressing-modes-and-pc.html", tags: ["寻址方式", "PC+A"], kw: "寻址方式 直接寻址 间接寻址 相对寻址 pc 基址 变址 访存次数" },
       { id: "co-regs", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "CPU 内部寄存器与“汇编程序员是否可见”", desc: "指令周期通路红绿分色标注可见与透明寄存器，带 408 真题自测台。", href: "./computer-organization/cpu-registers-visibility.html", tags: ["寄存器可见性", "真题测验"], kw: "寄存器 可见 不可见 透明 pc psw ir mar mdr 暂存器 通用寄存器" },

@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 70 个交互动画）
+## 在线直达链接（共 71 个交互动画）
 
 ### 数据结构 (`data-structures/` · 17 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -47,7 +47,7 @@
 - [磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-scheduling-algorithms.html)
 - [二级页表省空间原理与工作集防抖动动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/multilevel-pagetable-and-workingset.html)
 
-### 计算机组成原理 (`computer-organization/` · 20 个)
+### 计算机组成原理 (`computer-organization/` · 21 个)
 - [整机数据全链路：硬盘 → 内存 → Cache → 寄存器 → ALU](https://guidesofstar.github.io/cs-408-animations/computer-organization/full-datapath-disk-to-alu.html)
 - [CPU 全寄存器接力：单总线微操作与中断压栈](https://guidesofstar.github.io/cs-408-animations/computer-organization/cpu-registers-micro-ops-cycle.html)
 - [系统总线三剑客：地址总线 / 数据总线 / 控制总线](https://guidesofstar.github.io/cs-408-animations/computer-organization/system-bus-address-data-control.html)
@@ -64,6 +64,7 @@
 - [寻址方式与 PC 相对寻址逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/addressing-modes-and-pc.html)
 - [DMA 周期挪用与多重中断屏蔽字逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/dma-and-interrupt-masking.html)
 - [主存扩展与低位多体交叉存储器逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/memory-expansion-and-interleaving.html)
+- [高位交叉编址 vs 低位交叉编址专项对比动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/high-vs-low-order-interleaving.html)
 - [微程序控制器与字段直接编码逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/microprogram-vs-hardwired-cu.html)
 - [海明校验码与 CRC 循环冗余校验逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/hamming-and-crc-error-coding.html)
 - [浮点数加减运算五步法逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/floating-point-add-sub.html)
