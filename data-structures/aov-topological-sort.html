@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：AOV 网拓扑排序与有环检测逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nav-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--purple);
+    text-decoration: none;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+  }
+  .mode-tab small { display: block; font-size: 10.5px; font-weight: 600; margin-top: 2px; opacity: 0.85; }
+  .mode-tab.active-ok { background: #eff6ff; border-color: var(--blue); color: #0369a1; }
+  .mode-tab.active-cyc { background: #fff1f2; border-color: var(--rose); color: #9f1239; }
+
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  .prog-row { display: flex; gap: 5px; margin-bottom: 10px; }
+  .prog-seg { flex: 1; height: 6px; border-radius: 99px; background: #e2e8f0; cursor: pointer; }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now { background: var(--blue); }
+  .prog-seg.now-cyc { background: var(--rose); }
+
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg { width: 100%; height: auto; display: block; user-select: none; }
+  @keyframes dashFlow { to { stroke-dashoffset: -20; } }
+  .wire-flow { stroke-dasharray: 6 4; animation: dashFlow 0.7s linear infinite; }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .dot-halo { animation: pulseRing 1.1s ease-in-out infinite; }
+
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .status-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .status-lbl { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+  .status-val { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 800; color: #0f172a; }
+
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.cyc { background: #fff1f2; border-color: #fecdd3; border-left-color: var(--rose); }
+  .explain-title { font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+  .explain-text { font-size: 13px; color: #1e293b; }
+
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--blue);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+  }
+  .big-next-btn.cyc { background: var(--rose); box-shadow: 0 3px 10px rgba(225, 29, 72, 0.22); }
+  .big-next-btn:active { transform: scale(0.98); }
+
+  .sub-btn-row { display: flex; gap: 8px; }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+  .cmp-wrap th, .cmp-wrap td { padding: 7px 8px; border-bottom: 1px solid #f1f5f9; }
+  .cmp-wrap th { background: #f8fafc; color: #475569; font-weight: 700; }
+
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .node-btn-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .node-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 9px;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+  }
+  .node-btn.ready { background: #ecfdf5; border-color: var(--green); color: #065f46; }
+  .node-btn.picked { background: #e2e8f0; border-color: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
+  .lab-log {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #334155;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构 · 图论 AOV 网</span>
+    <h1>AOV 网拓扑排序与有环检测逐步动画</h1>
+    <div class="subtitle">顶点代表活动（如选课先修）· Kahn 入度法逐步删点 + 判环原理 + AOV vs AOE 区别</div>
+    <a class="nav-link" href="./aoe-critical-path-and-toposort.html">→ 对比查看 AOE 网关键路径动画</a>
+  </div>
+
+  <!-- 模块一：点一下进一步演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. Kahn 入度法拓扑排序（点一下进一步）</span>
+      <span class="step-pill" id="stepPill">第 1 / 6 步</span>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active-ok" id="tabDag" onclick="switchMode('dag')">① 无环 AOV 网<small>顺利排出拓扑序</small></button>
+      <button class="mode-tab" id="tabCyc" onclick="switchMode('cyc')">② 含环 AOV 网<small>入度全≥1 判定死锁!</small></button>
+    </div>
+
+    <div class="analogy-bar" id="analogyBar"></div>
+    <div class="prog-row" id="progRow"></div>
+
+    <div class="stage-wrap">
+      <svg id="aovSvg" viewBox="0 0 460 220" xmlns="http://www.w3.org/2000/svg" aria-label="AOV网拓扑排序画布">
+        <defs>
+          <marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#94a3b8" />
+          </marker>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0284c7" />
+          </marker>
+          <marker id="arrRose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#e11d48" />
+          </marker>
+        </defs>
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <div class="status-grid">
+      <div class="status-box">
+        <div class="status-lbl">📥 当前入度=0 待选集合</div>
+        <div class="status-val" id="zeroSetVal" style="color:var(--green);">[ C1 ]</div>
+      </div>
+      <div class="status-box">
+        <div class="status-lbl">📤 已输出拓扑序列</div>
+        <div class="status-val" id="outSeqVal" style="color:var(--blue);">（空）</div>
+      </div>
+    </div>
+
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，逐步看入度清零与删边过程。</div>
+    </div>
+
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考 AOV vs AOE 区别 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 必背：AOV 网 vs AOE 网核心区别</span>
+    </div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>对比项</th>
+            <th style="color:var(--blue);">AOV 网</th>
+            <th style="color:var(--purple);">AOE 网</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>顶点表示</strong></td><td><strong>活动</strong>（如某门课程）</td><td><strong>事件</strong>（某时刻状态）</td></tr>
+          <tr><td><strong>有向边表示</strong></td><td>活动间的先修/制约关系（无权）</td><td><strong>活动</strong>（带权=工期耗时）</td></tr>
+          <tr><td><strong>核心算法</strong></td><td><strong>拓扑排序</strong>（Kahn / DFS）</td><td><strong>关键路径</strong>（ve / vl / e / l）</td></tr>
+          <tr><td><strong>时间复杂度</strong></td><td>邻接表 O(|V|+|E|)；邻接矩阵 O(|V|²)</td><td>O(|V|+|E|)</td></tr>
+          <tr><td><strong>高频考点</strong></td><td>入度=0 不止 1 个时<strong>拓扑序不唯一</strong>；输出数 &lt; |V| 则必有环！</td><td>压缩单条关键活动不一定缩短总工期</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：动手拼出不同合法拓扑序列 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：亲手点出不同的合法拓扑序列</span>
+    </div>
+    <div class="lab-box">
+      <div style="font-size:12.5px;color:#334155;">绿色按钮表示当前<strong>入度 = 0</strong>（无未修先修课）。试试先选 <code>C2</code> 或先选 <code>C3</code>，亲身体验<strong>拓扑序不唯一</strong>！</div>
+      <div class="node-btn-row" id="labBtns"></div>
+      <div class="lab-log" id="labLog">点击绿色（入度=0）的课程开始排课！</div>
+      <button class="sub-btn" onclick="resetLab()">↺ 重新排课（再试另一条拓扑序）</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const POS = {
+    C1: { x: 64,  y: 112, name: "C1", sub: "高数" },
+    C2: { x: 185, y: 52,  name: "C2", sub: "线代" },
+    C3: { x: 185, y: 172, name: "C3", sub: "离散" },
+    C4: { x: 306, y: 112, name: "C4", sub: "数据" },
+    C5: { x: 404, y: 112, name: "C5", sub: "算法" }
+  };
+
+  const DAG_EDGES = [["C1","C2"], ["C1","C3"], ["C2","C4"], ["C3","C4"], ["C4","C5"]];
+  const CYC_EDGES = [["C1","C2"], ["C1","C3"], ["C2","C4"], ["C3","C4"], ["C4","C5"], ["C4","C2"]];
+
+  const MODES = {
+    dag: {
+      analogy: "🎓 大白话：AOV 网就是“大学选课先修图”——只能先学【入度=0（没有前置课）】的课，学完一门就划掉它指出的箭头！",
+      edges: DAG_EDGES,
+      steps: [
+        {
+          inDeg: { C1:0, C2:1, C3:1, C4:2, C5:1 }, removed: [], activeNode: "C1", activeEdges: [],
+          zero: ["C1"], out: [],
+          title: "第 1 步：统计所有顶点入度，找出入度 = 0 的 C1",
+          text: "只有 C1（高数）没有任何先修课（入度=0），先把 C1 放入待选栈/队列！"
+        },
+        {
+          inDeg: { C1:-1, C2:0, C3:0, C4:2, C5:1 }, removed: ["C1"], activeNode: "C1", activeEdges: [["C1","C2"],["C1","C3"]],
+          zero: ["C2","C3"], out: ["C1"],
+          title: "第 2 步：输出 C1，删掉它的两条出边 → C2、C3 入度变 0！",
+          text: "高数学完了！删除 C1→C2 和 C1→C3，于是 C2 和 C3 的入度都减 1 变成 0。注意：现在有 2 个入度=0 的点，先选谁都合法（拓扑序不唯一）！"
+        },
+        {
+          inDeg: { C1:-1, C2:-1, C3:0, C4:1, C5:1 }, removed: ["C1","C2"], activeNode: "C2", activeEdges: [["C2","C4"]],
+          zero: ["C3"], out: ["C1","C2"],
+          title: "第 3 步：输出 C2，删边 C2→C4（C4 入度 2→1）",
+          text: "注意：C4 的入度从 2 降到了 1（还差离散 C3 没学），所以 C4 暂时还不能进栈！"
+        },
+        {
+          inDeg: { C1:-1, C2:-1, C3:-1, C4:0, C5:1 }, removed: ["C1","C2","C3"], activeNode: "C3", activeEdges: [["C3","C4"]],
+          zero: ["C4"], out: ["C1","C2","C3"],
+          title: "第 4 步：输出 C3，删边 C3→C4 → C4 入度清零！",
+          text: "C2 和 C3 都修完了！C4 的入度终于从 1 减到 0，立刻把 C4 加入待选集合！"
+        },
+        {
+          inDeg: { C1:-1, C2:-1, C3:-1, C4:-1, C5:0 }, removed: ["C1","C2","C3","C4"], activeNode: "C4", activeEdges: [["C4","C5"]],
+          zero: ["C5"], out: ["C1","C2","C3","C4"],
+          title: "第 5 步：输出 C4，删边 C4→C5 → C5 入度变 0",
+          text: "数据结构学完，最后解锁算法 C5（入度 1→0）。"
+        },
+        {
+          inDeg: { C1:-1, C2:-1, C3:-1, C4:-1, C5:-1 }, removed: ["C1","C2","C3","C4","C5"], activeNode: "C5", activeEdges: [],
+          zero: [], out: ["C1","C2","C3","C4","C5"],
+          title: "✅ 拓扑排序成功！共输出 5 = |V| 个顶点（无环）",
+          text: "得到一条合法拓扑序列：C1 → C2 → C3 → C4 → C5（也可 C1 → C3 → C2 → C4 → C5）。所有顶点都成功输出，证明该 AOV 网绝对无环！"
+        }
+      ]
+    },
+    cyc: {
+      analogy: "💥 有环 AOV 网：如果 C2(线代) 要求先学 C4(数据)，C4 又要求先学 C2，就会陷入“先有鸡还是先有蛋”的死循环！",
+      edges: CYC_EDGES,
+      steps: [
+        {
+          inDeg: { C1:0, C2:2, C3:1, C4:2, C5:1 }, removed: [], activeNode: "C1", activeEdges: [["C4","C2"]],
+          zero: ["C1"], out: [],
+          title: "第 1 步：注意红色回边 C4→C2！C2 的入度变成了 2",
+          text: "因为多了回边 C4→C2，C2 和 C4 互为先修（构成有向环），目前依然只有 C1 入度为 0。"
+        },
+        {
+          inDeg: { C1:-1, C2:1, C3:0, C4:2, C5:1 }, removed: ["C1"], activeNode: "C1", activeEdges: [["C1","C2"],["C1","C3"]],
+          zero: ["C3"], out: ["C1"],
+          title: "第 2 步：输出 C1，C3 入度变 0，但 C2 入度仍为 1！",
+          text: "删掉 C1 的出边后，C3 顺利变为入度 0；但 C2 还在死等 C4，入度降到 1 没清零！"
+        },
+        {
+          inDeg: { C1:-1, C2:1, C3:-1, C4:1, C5:1 }, removed: ["C1","C3"], activeNode: "C3", activeEdges: [["C3","C4"]],
+          zero: [], out: ["C1","C3"],
+          title: "第 3 步：输出 C3，删边 C3→C4（C4 入度 2→1）",
+          text: "C4 减 1 后入度仍然 = 1（还在等 C2）！此时待选集合彻底变空了！"
+        },
+        {
+          inDeg: { C1:-1, C2:1, C3:-1, C4:1, C5:1 }, removed: ["C1","C3"], activeNode: null, activeEdges: [["C2","C4"],["C4","C2"]],
+          zero: [], out: ["C1","C3"],
+          title: "🚨 判环结论：待选集已空，但仅输出 2 < 5 个顶点 → 必有环！",
+          text: "408 必考判环标准：当拓扑排序提前终止、已输出顶点数 count < |V| 时，剩下的顶点中必定存在有向环（C2 ↔ C4）！"
+        }
+      ]
+    }
+  };
+
+  let curMode = "dag";
+  let curStep = 0;
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function render() {
+    const m = MODES[curMode];
+    const s = m.steps[curStep];
+    const total = m.steps.length;
+    const isCyc = curMode === "cyc";
+
+    document.getElementById("tabDag").className = "mode-tab" + (!isCyc ? " active-ok" : "");
+    document.getElementById("tabCyc").className = "mode-tab" + (isCyc ? " active-cyc" : "");
+    document.getElementById("analogyBar").textContent = m.analogy;
+    document.getElementById("stepPill").textContent = `第 ${curStep + 1} / ${total} 步`;
+
+    const pr = document.getElementById("progRow");
+    pr.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement("div");
+      d.className = "prog-seg" + (i === curStep ? (isCyc ? " now-cyc" : " now") : (i < curStep ? " done" : ""));
+      d.onclick = () => { curStep = i; render(); };
+      pr.appendChild(d);
+    }
+
+    document.getElementById("zeroSetVal").textContent = s.zero.length ? `[ ${s.zero.join(", ")} ]` : "（空）";
+    document.getElementById("outSeqVal").textContent = s.out.length ? s.out.join(" → ") : "（空）";
+
+    const expBox = document.getElementById("explainBox");
+    expBox.className = "explain-box" + (isCyc ? " cyc" : "");
+    document.getElementById("expTitle").textContent = s.title;
+    document.getElementById("expText").textContent = s.text;
+
+    const btn = document.getElementById("bigNextBtn");
+    btn.className = "big-next-btn" + (isCyc ? " cyc" : "");
+    if (curStep < total - 1) {
+      btn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+    } else {
+      btn.textContent = !isCyc ? "✅ 无环看懂了！切到 ② 有环判死锁 →" : "✅ 判环看懂了！点我重头再看 ↺";
+    }
+    document.getElementById("prevBtn").disabled = curStep === 0;
+
+    const layer = document.getElementById("svgLayer");
+    layer.innerHTML = "";
+
+    // Draw edges
+    m.edges.forEach(([u, v]) => {
+      const a = POS[u], b = POS[v];
+      const isGone = s.removed.includes(u) && !s.activeEdges.some(([x, y]) => x === u && y === v);
+      const isAct = s.activeEdges.some(([x, y]) => x === u && y === v);
+      const isBack = u === "C4" && v === "C2";
+
+      if (isBack) {
+        const d = `M ${a.x - 10} ${a.y - 20} Q 260 12 ${b.x + 18} ${b.y - 12}`;
+        const path = svgEl("path", {
+          d, fill: "none", stroke: "#e11d48", "stroke-width": isAct ? 2.8 : 2,
+          "marker-end": "url(#arrRose)"
+        });
+        if (isAct) path.setAttribute("class", "wire-flow");
+        layer.appendChild(path);
+      } else {
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const sx = a.x + (dx / dist) * 24;
+        const sy = a.y + (dy / dist) * 24;
+        const ex = b.x - (dx / dist) * 26;
+        const ey = b.y - (dy / dist) * 26;
+        const col = isAct ? (isCyc && u === "C2" ? "#e11d48" : "#0284c7") : (isGone ? "#e2e8f0" : "#94a3b8");
+        const mk = isAct ? (isCyc && u === "C2" ? "url(#arrRose)" : "url(#arrBlue)") : "url(#arrGray)";
+        const line = svgEl("line", {
+          x1: sx, y1: sy, x2: ex, y2: ey,
+          stroke: col, "stroke-width": isAct ? 2.8 : 1.8,
+          "stroke-dasharray": isGone ? "3 3" : "",
+          "marker-end": isGone ? "" : mk
+        });
+        if (isAct) line.setAttribute("class", "wire-flow");
+        layer.appendChild(line);
+      }
+    });
+
+    // Draw nodes + live inDegree badge
+    Object.entries(POS).forEach(([id, n]) => {
+      const deg = s.inDeg[id];
+      const isDone = deg < 0;
+      const isZero = deg === 0;
+      const isAct = id === s.activeNode;
+      let fill = "#ffffff", stroke = "#94a3b8", txt = "#0f172a";
+      if (isAct) { fill = "#0284c7"; stroke = "#0369a1"; txt = "#ffffff"; }
+      else if (isDone) { fill = "#f1f5f9"; stroke = "#cbd5e1"; txt = "#94a3b8"; }
+      else if (isZero) { fill = "#ecfdf5"; stroke = "#059669"; txt = "#065f46"; }
+      else if (isCyc && curStep === total - 1 && (id === "C2" || id === "C4")) {
+        fill = "#ffe4e6"; stroke = "#e11d48"; txt = "#9f1239";
+      }
+
+      if (isAct) {
+        layer.appendChild(svgEl("circle", { cx: n.x, cy: n.y, r: 28, fill: "#0284c7", opacity: 0.2, class: "dot-halo" }));
+      }
+      layer.appendChild(svgEl("circle", { cx: n.x, cy: n.y, r: 23, fill, stroke, "stroke-width": isAct || isZero ? 2.4 : 1.8 }));
+      layer.appendChild(svgEl("text", { x: n.x, y: n.y + 1, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: txt }, n.name));
+      layer.appendChild(svgEl("text", { x: n.x, y: n.y + 13, "text-anchor": "middle", "font-size": 9.5, "font-weight": 700, fill: isAct ? "#e0f2fe" : "#64748b" }, n.sub));
+
+      // In-degree pill above node
+      const badgeTxt = isDone ? "已出" : `入度=${deg}`;
+      const bFill = isDone ? "#e2e8f0" : (isZero ? "#059669" : "#f8fafc");
+      const bCol = isDone ? "#64748b" : (isZero ? "#ffffff" : "#475569");
+      layer.appendChild(svgEl("rect", { x: n.x - 22, y: n.y - 38, width: 44, height: 16, rx: 5, fill: bFill, stroke: isZero ? "#059669" : "#cbd5e1" }));
+      layer.appendChild(svgEl("text", { x: n.x, y: n.y - 27, "text-anchor": "middle", "font-size": 9.8, "font-weight": 800, fill: bCol }, badgeTxt));
+    });
+  }
+
+  function switchMode(m) {
+    curMode = m;
+    curStep = 0;
+    render();
+  }
+
+  function goStep(delta) {
+    const total = MODES[curMode].steps.length;
+    if (delta > 0 && curStep === total - 1) {
+      if (curMode === "dag") switchMode("cyc");
+      else { curStep = 0; render(); }
+      return;
+    }
+    curStep = Math.max(0, Math.min(total - 1, curStep + delta));
+    render();
+  }
+
+  function resetMode() { curStep = 0; render(); }
+
+  // Interactive Sandbox: manually pick zero-indegree nodes
+  let labDeg = {};
+  let labSeq = [];
+
+  function resetLab() {
+    labDeg = { C1: 0, C2: 1, C3: 1, C4: 2, C5: 1 };
+    labSeq = [];
+    renderLab("点击绿色（入度=0）的课程开始排课！");
+  }
+
+  function pickLabNode(id) {
+    if (labDeg[id] < 0) return;
+    if (labDeg[id] > 0) {
+      renderLab(`❌ 暂时不能选 <strong>${id}</strong>！它还有 <strong>${labDeg[id]}</strong> 门先修课没修完（入度=${labDeg[id]} ≠ 0）。`);
+      return;
+    }
+    labDeg[id] = -1;
+    labSeq.push(id);
+    DAG_EDGES.forEach(([u, v]) => { if (u === id && labDeg[v] > 0) labDeg[v]--; });
+    if (labSeq.length === 5) {
+      renderLab(`🎉 排课完成！你拼出的合法拓扑序为：<strong>${labSeq.join(" → ")}</strong>（点下方重置，试试把 C2 和 C3 换个顺序！）`);
+    } else {
+      renderLab(`✅ 已选 <strong>${id}</strong>！当前序列：<strong>${labSeq.join(" → ")}</strong>`);
+    }
+  }
+
+  function renderLab(msg) {
+    const wrap = document.getElementById("labBtns");
+    wrap.innerHTML = ["C1", "C2", "C3", "C4", "C5"].map(id => {
+      const d = labDeg[id];
+      const cls = d < 0 ? "picked" : (d === 0 ? "ready" : "");
+      const sub = d < 0 ? "✓" : `入:${d}`;
+      return `<button class="node-btn ${cls}" onclick="pickLabNode('${id}')">${id}<br><span style="font-size:10px;">${sub}</span></button>`;
+    }).join("");
+    document.getElementById("labLog").innerHTML = msg;
+  }
+
+  render();
+  resetLab();
+</script>
+</body>
+</html>

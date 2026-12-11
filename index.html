@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 64</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 65</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,8 +488,8 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (64)</button>
-        <button class="tab" data-filter="ds">数据结构 (16)</button>
+        <button class="tab active" data-filter="all">全部 (65)</button>
+        <button class="tab" data-filter="ds">数据结构 (17)</button>
         <button class="tab" data-filter="os">操作系统 (19)</button>
         <button class="tab" data-filter="co">计组 (16)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
@@ -538,6 +538,7 @@
 
       { id: "ds-dijk", subject: "ds", chapter: "图论核心算法", title: "Dijkstra 单源最短路径算法", desc: "带权有向图动态光点松弛，同步更新 final / dist / path 三表。", href: "./data-structures/dijkstra-shortest-path.html", tags: ["最短路径", "图"], kw: "dijkstra 迪杰斯特拉 最短路径 dist path 松弛 图" },
       { id: "ds-mst", subject: "ds", chapter: "图论核心算法", title: "最小生成树：Prim vs Kruskal", desc: "加点法与加边法+并查集判环同图对比，支持切换起点与等权预设。", href: "./data-structures/mst-prim-vs-kruskal.html", tags: ["Prim", "Kruskal"], kw: "最小生成树 mst prim kruskal 并查集 贪心 图" },
+      { id: "ds-aov", subject: "ds", chapter: "图论核心算法", title: "AOV 网拓扑排序与有环检测", desc: "Kahn 入度法逐步删点判环、拓扑序不唯一实验台与 AOV vs AOE 区别。", href: "./data-structures/aov-topological-sort.html", tags: ["AOV网", "拓扑排序"], kw: "aov 拓扑排序 kahn 入度 有环检测 判环 选课 图" },
       { id: "ds-aoe", subject: "ds", chapter: "图论核心算法", title: "AOE 网关键路径与拓扑排序", desc: "正推 ve、倒推 vl 与活动余量 d=0，含双关键路径陷阱实验台。", href: "./data-structures/aoe-critical-path-and-toposort.html", tags: ["AOE", "关键路径"], kw: "aoe 关键路径 拓扑排序 ve vl 最早 最迟 活动" },
       { id: "ds-floyd", subject: "ds", chapter: "图论核心算法", title: "Floyd 多源最短路径与并查集优化", desc: "Floyd 中转点 k 矩阵逐轮递推 + 并查集按秩合并与路径压缩实验台。", href: "./data-structures/floyd-and-union-find.html", tags: ["Floyd", "并查集"], kw: "floyd 弗洛伊德 多源最短路径 并查集 按秩合并 路径压缩" },
 
