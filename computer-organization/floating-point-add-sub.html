@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 计算机组成原理：浮点数加减运算五步法逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .step-pill.theme-sub {
+    color: var(--purple);
+    background: var(--purple-soft);
+    border-color: #ddd6fe;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+  .mode-tab.active-add {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+  .mode-tab.active-sub {
+    background: #f5f3ff;
+    border-color: var(--purple);
+    color: #6d28d9;
+  }
+
+  /* Analogy / Problem Banner */
+  .problem-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+  }
+
+  /* Progress Bar */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-add { background: var(--blue); }
+  .prog-seg.now-sub { background: var(--purple); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 7; opacity: 0.9; }
+    50% { r: 12; opacity: 0.2; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+
+  /* Register Notebook Table */
+  .notebook {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .notebook-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .notebook table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .notebook th, .notebook td {
+    padding: 6px 4px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .notebook th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  .row-hi {
+    background: #fef3c7;
+    font-weight: 800;
+    color: #92400e;
+  }
+  .row-ok {
+    background: #d1fae5;
+    font-weight: 800;
+    color: #065f46;
+  }
+  .row-warn {
+    background: #ffe4e6;
+    font-weight: 800;
+    color: #9f1239;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-sub {
+    background: #f5f3ff;
+    border-color: #ddd6fe;
+    border-left-color: var(--purple);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--blue);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-sub {
+    background: var(--purple);
+    box-shadow: 0 3px 10px rgba(124, 58, 237, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* 408 Summary Card */
+  .key-points {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .kp-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.8px;
+    color: #1e293b;
+  }
+  .kp-item strong {
+    color: #0f172a;
+  }
+  .tag-red {
+    display: inline-block;
+    background: var(--rose-soft);
+    color: var(--rose);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 6px;
+    margin-right: 4px;
+  }
+  .tag-blue {
+    display: inline-block;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 6px;
+    margin-right: 4px;
+  }
+  .tag-green {
+    display: inline-block;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 6px;
+    margin-right: 4px;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .chip-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 9px;
+    padding: 9px 7px;
+    font-size: 12.2px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .lab-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .lab-step {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--blue);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    color: #1e293b;
+  }
+  .lab-step.warn {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    border-left-color: var(--rose);
+  }
+  .lab-step.ok {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    border-left-color: var(--green);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 计算机组成原理 · 浮点运算</span>
+    <h1>浮点数加减运算：五步法逐步动画</h1>
+    <div class="subtitle">点一下走一小步 · 双符号位补码演示 对阶 → 尾数运算 → 规格化 → 舍入 → 溢出判断</div>
+  </div>
+
+  <!-- 主动画卡片 -->
+  <div class="card">
+    <div class="card-title">
+      <span>核心五步法动态图解</span>
+      <span class="step-pill" id="stepPill">第 1 / 6 步</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-add" id="tabAdd" onclick="switchMode('add')">
+        ① 浮点数加法
+        <small>触发右规 + 0舍1入</small>
+      </button>
+      <button class="mode-tab" id="tabSub" onclick="switchMode('sub')">
+        ② 浮点数减法
+        <small>触发左规（连左移2次）</small>
+      </button>
+    </div>
+
+    <!-- 题目说明栏 -->
+    <div class="problem-bar" id="problemBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态架构图 SVG -->
+    <div class="stage-wrap">
+      <svg id="fpSvg" viewBox="0 0 480 265" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+          </marker>
+          <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+          </marker>
+          <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+          </marker>
+        </defs>
+
+        <!-- 背景分区标题 -->
+        <text x="16" y="18" font-size="11" font-weight="700" fill="#64748b">寄存器 X（双符号位补码）</text>
+        <text x="256" y="18" font-size="11" font-weight="700" fill="#64748b">寄存器 Y（双符号位补码）</text>
+
+        <!-- 寄存器 X 容器 -->
+        <rect id="boxX" x="14" y="25" width="212" height="58" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+        <rect id="boxEx" x="22" y="33" width="76" height="42" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+        <text x="60" y="47" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">阶码 Ex</text>
+        <text id="txtEx" x="60" y="67" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">00,010</text>
+
+        <rect id="boxMx" x="104" y="33" width="114" height="42" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+        <text x="161" y="47" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">尾数 Mx</text>
+        <text id="txtMx" x="161" y="67" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">00.1101</text>
+
+        <!-- 寄存器 Y 容器 -->
+        <rect id="boxY" x="254" y="25" width="212" height="58" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+        <rect id="boxEy" x="262" y="33" width="76" height="42" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+        <text x="300" y="47" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">阶码 Ey</text>
+        <text id="txtEy" x="300" y="67" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">00,011</text>
+
+        <rect id="boxMy" x="344" y="33" width="114" height="42" rx="7" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+        <text x="401" y="47" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">尾数 My</text>
+        <text id="txtMy" x="401" y="67" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">00.1111</text>
+
+        <!-- 数据通路连线 -->
+        <path id="wireLeft" d="M 120 83 L 120 112 L 195 112 L 195 124" fill="none" stroke="#cbd5e1" stroke-width="2.2" />
+        <path id="wireRight" d="M 360 83 L 360 112 L 285 112 L 285 124" fill="none" stroke="#cbd5e1" stroke-width="2.2" />
+        <path id="wireOut" d="M 240 168 L 240 192" fill="none" stroke="#cbd5e1" stroke-width="2.2" />
+
+        <!-- 中央运算器 ALU / 移位控制 -->
+        <rect id="boxAlu" x="115" y="124" width="250" height="44" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.8" />
+        <text id="txtAluTitle" x="240" y="142" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0369a1">浮点运算控制单元 (ALU + 移位器)</text>
+        <text id="txtAluSub" x="240" y="159" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">等待开始：准备执行对阶</text>
+
+        <!-- 结果寄存器 Z -->
+        <rect id="boxZ" x="48" y="192" width="384" height="62" rx="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.8" />
+        <text id="txtZLabel" x="240" y="209" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">结果寄存器 Z（阶码 Ez | 尾数 Mz | 附加保护位）</text>
+
+        <rect id="boxEz" x="62" y="216" width="96" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+        <text id="txtEz" x="110" y="236" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">Ez: --</text>
+
+        <rect id="boxMz" x="166" y="216" width="144" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+        <text id="txtMz" x="238" y="236" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">Mz: --</text>
+
+        <rect id="boxGuard" x="318" y="216" width="100" height="30" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3" />
+        <text id="txtGuard" x="368" y="236" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">附加位: --</text>
+
+        <!-- 动态脉冲光点 -->
+        <g id="pulseGroup" style="display:none;">
+          <circle id="dotHalo" class="dot-halo" cx="240" cy="146" r="8" fill="#0284c7" opacity="0.35" />
+          <circle id="dotCore" cx="240" cy="146" r="5" fill="#0284c7" stroke="#ffffff" stroke-width="1.5" />
+          <rect id="pillBg" x="180" y="92" width="120" height="22" rx="11" fill="#0f172a" />
+          <text id="pillTxt" x="240" y="107" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">右移 1 位</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 实时状态记录表 -->
+    <div class="notebook">
+      <div class="notebook-title">
+        <span>📋 当前五步法状态记录</span>
+        <span class="mono" id="decCheck" style="font-size:11.5px; color:#0284c7;"></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>步骤</th>
+            <th>阶码 E</th>
+            <th>尾数 M（双符号位）</th>
+            <th>关键动作</th>
+          </tr>
+        </thead>
+        <tbody id="stateTbody"></tbody>
+      </table>
+    </div>
+
+    <!-- 大白话讲解框 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="explainTitle"></div>
+      <div class="explain-text" id="explainText"></div>
+    </div>
+
+    <!-- 大号点击推进按钮 -->
+    <button class="big-next-btn" id="nextBtn" onclick="nextStep()">👆 点一下进一步 →（第 2 / 6 步）</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="prevStep()">← 上一步</button>
+      <button class="sub-btn" id="resetBtn" onclick="resetStep()">↺ 重新演示</button>
+    </div>
+  </div>
+
+  <!-- 408 必考总结卡片 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🎯 考研 408 高频必考总结</span>
+    </div>
+    <div class="key-points">
+      <div class="kp-item">
+        <span class="tag-red">必考</span>
+        <strong>为什么对阶必须“小阶向大阶看齐”？</strong><br />
+        小阶变大阶时，尾数<strong>向右移位</strong>，丢弃的是<strong>最低位</strong>（只损失微小精度）；若大阶向小阶看齐，尾数要向左移位，会直接把<strong>最高有效位</strong>移丢，导致数值严重错误！
+      </div>
+      <div class="kp-item">
+        <span class="tag-blue">口诀</span>
+        <strong>左规 vs 右规一句话分清：</strong><br />
+        • <strong>右规</strong>（尾数溢出，双符号位为 <span class="mono">01</span> 或 <span class="mono">10</span>）：尾数右移 1 位，<strong>阶码 +1</strong>（最多只需 1 次）。<br />
+        • <strong>左规</strong>（尾数非规格化，如 <span class="mono">00.0011</span>）：尾数左移 1 位，<strong>阶码 -1</strong>，直到最高数值位与符号位不同（可能需要多次）。
+      </div>
+      <div class="kp-item">
+        <span class="tag-green">易错</span>
+        <strong>溢出判断看“阶码”，不看“尾数”！</strong><br />
+        尾数溢出可以通过<strong>右规</strong>挽救，不算真溢出；只有最终<strong>阶码双符号位为 <span class="mono">01</span>（上溢）</strong>才触发溢出异常！若阶码为 <span class="mono">10</span>（下溢），通常直接按<strong>机器零</strong>处理，不算异常。
+      </div>
+    </div>
+  </div>
+
+  <!-- 末尾交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>🧪 交互实验台：任选十进制心算直击五步</span>
+    </div>
+    <div class="lab-box">
+      <div style="font-size:12.5px; color:#475569; font-weight:600;">
+        点击下方经典 408 预设算式，立即查看完整的 5 步二进制对阶、加减、规格化与结果验证：
+      </div>
+      <div class="lab-row" id="labBtns">
+        <button class="chip-btn active" onclick="runLab(0)">3.5 + 1.25（对阶+舍入）</button>
+        <button class="chip-btn" onclick="runLab(1)">4.0 - 3.75（多次左规）</button>
+        <button class="chip-btn" onclick="runLab(2)">6.0 + 5.0（触发右规）</button>
+        <button class="chip-btn" onclick="runLab(3)">6.0 + 6.0（阶码上溢演示）</button>
+      </div>
+      <div class="lab-steps" id="labOut"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MODES = {
+  add: {
+    theme: 'add',
+    problemHtml: '心算题：<span class="mono">X = 0.1101 × 2<sup>10</sup> (3.25)</span> ＋ <span class="mono">Y = 0.1111 × 2<sup>11</sup> (7.5)</span> ＝ ？<br><span style="color:#64748b;font-size:11.5px;">约定：阶码 2 位符号 + 3 位数值；尾数 2 位符号 + 4 位数值（均为变形补码）</span>',
+    decHint: '心算参考：3.25 + 7.5 = 10.75',
+    steps: [
+      {
+        title: '初始状态：装入浮点寄存器 X 与 Y',
+        text: 'X 的阶码 Ex = 00,010 (+2)，尾数 Mx = 00.1101；Y 的阶码 Ey = 00,011 (+3)，尾数 My = 00.1111。两个数阶码不同，不能直接把尾数相加，就像 3.25×10⁰ 不能直接把小数点和 7.5×10¹ 对错位相加。',
+        ex: '00,010', mx: '00.1101', ey: '00,011', my: '00.1111',
+        ez: '--', mz: '--', guard: '--',
+        aluTitle: '初始装入寄存器',
+        aluSub: 'Ex = +2，Ey = +3（阶码不等）',
+        hi: [], pulse: null,
+        rows: [
+          { step: '初始', e: 'Ex=+2, Ey=+3', m: 'Mx=00.1101, My=00.1111', act: '准备对阶', cls: '' }
+        ]
+      },
+      {
+        title: '第 1 步：对阶（小阶向大阶看齐，尾数右移！）',
+        text: '求阶差 ΔE = Ex - Ey = (+2) - (+3) = -1，说明 X 是小阶。铁律：小阶向大阶看齐！把 Ex 加 1 升到 00,011 (+3)，同时 Mx 右移 1 位：00.1101 → 00.0110，移出的最低位 1 暂存进“附加保护位”。',
+        ex: '00,011', mx: '00.0110', ey: '00,011', my: '00.1111',
+        ez: '00,011', mz: 'Mx对齐', guard: '保留: 1',
+        aluTitle: '① 对阶：小阶 X 向大阶 Y 看齐',
+        aluSub: 'Ex + 1 → +3，Mx 右移 1 位（移出 1）',
+        hi: ['boxEx', 'boxMx', 'wireLeft'],
+        pulse: { x: 161, y: 60, px: 100, py: 90, label: 'Mx 右移 1 位 → 移出 1', color: '#0284c7' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'Mx→00.0110 (保留1)', act: '小阶右移对齐', cls: 'row-hi' }
+        ]
+      },
+      {
+        title: '第 2 步：尾数相加（发现双符号位 01！）',
+        text: '对齐后直接做补码加法：00.0110(1) + 00.1111(0) = 01.0101(1)。注意看结果双符号位变成了 01！这说明尾数绝对值 ≥ 1（尾数上溢），必须进入下一步“右规”挽救！',
+        ex: '00,011', mx: '00.0110', ey: '00,011', my: '00.1111',
+        ez: '00,011', mz: '01.0101', guard: '附加: 1',
+        aluTitle: '② 尾数相加：00.0110 + 00.1111',
+        aluSub: '结果 01.0101（双符号位 01 → 尾数溢出！）',
+        hi: ['boxAlu', 'boxMz', 'wireLeft', 'wireRight', 'wireOut'],
+        pulse: { x: 240, y: 146, px: 170, py: 90, label: '双符号位 01！需右规', color: '#e11d48' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'Mx→00.0110 (保留1)', act: '小阶右移对齐', cls: '' },
+          { step: '2.相加', e: '00,011 (+3)', m: '01.0101 | 1', act: '双符号位01溢出', cls: 'row-warn' }
+        ]
+      },
+      {
+        title: '第 3 步：右规（尾数右移 1 位，阶码 +1）',
+        text: '把 01.0101 | 1 整体算术右移 1 位，高符号位 0 补进左侧 → 00.1010 | 11（符号位恢复为 00！）；同时为了保持总数值不变，阶码 Ez 必须加 1：00,011 (+3) → 00,100 (+4)。',
+        ex: '00,011', mx: '00.0110', ey: '00,011', my: '00.1111',
+        ez: '00,100', mz: '00.1010', guard: '移出: 11',
+        aluTitle: '③ 右规：尾数右移 1 位，阶码 +1',
+        aluSub: '01.0101 → 00.1010 | 11，Ez → 00,100 (+4)',
+        hi: ['boxEz', 'boxMz', 'boxGuard'],
+        pulse: { x: 238, y: 231, px: 165, py: 172, label: '右移1位 · 阶码+1', color: '#d97706' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'Mx→00.0110 (保留1)', act: '小阶右移对齐', cls: '' },
+          { step: '2.相加', e: '00,011 (+3)', m: '01.0101 | 1', act: '双符号位01溢出', cls: '' },
+          { step: '3.右规', e: '00,100 (+4)', m: '00.1010 | 11', act: '尾右移1·阶+1', cls: 'row-hi' }
+        ]
+      },
+      {
+        title: '第 4 步：舍入（0 舍 1 入法）',
+        text: '右移时移出的附加位是 11，其最高位是 1！按“0 舍 1 入”规则（类似十进制四舍五入），尾数最低位加 1：00.1010 + 0.0001 = 00.1011。舍入后未再产生溢出。',
+        ex: '00,011', mx: '00.0110', ey: '00,011', my: '00.1111',
+        ez: '00,100', mz: '00.1011', guard: '已入位+1',
+        aluTitle: '④ 舍入：0 舍 1 入',
+        aluSub: '移出最高位为 1 → 尾数末位 +1 得 00.1011',
+        hi: ['boxMz', 'boxGuard'],
+        pulse: { x: 368, y: 231, px: 280, py: 172, label: '移出位=1 → 末位+1', color: '#0284c7' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'Mx→00.0110 (保留1)', act: '小阶右移对齐', cls: '' },
+          { step: '2.相加', e: '00,011 (+3)', m: '01.0101 | 1', act: '双符号位01溢出', cls: '' },
+          { step: '3.右规', e: '00,100 (+4)', m: '00.1010 | 11', act: '尾右移1·阶+1', cls: '' },
+          { step: '4.舍入', e: '00,100 (+4)', m: '00.1011', act: '0舍1入 末位+1', cls: 'row-hi' }
+        ]
+      },
+      {
+        title: '第 5 步：阶码溢出判断（双符号位检查）→ 完成！',
+        text: '检查最终阶码 Ez = 00,100 (+4)，双符号位为 00（两位相同），说明没有发生阶码溢出！最终结果 = 0.1011₂ × 2⁴ = 1011₂ = 11（精确值 10.75，4位尾数舍入后为 11）。',
+        ex: '00,011', mx: '00.0110', ey: '00,011', my: '00.1111',
+        ez: '00,100', mz: '00.1011', guard: '无溢出 ✔',
+        aluTitle: '⑤ 阶码溢出判断：双符号位 00',
+        aluSub: '✔ 正常结束！结果 = 0.1011 × 2⁴ = 11',
+        hi: ['boxZ', 'boxEz', 'boxMz'],
+        pulse: { x: 110, y: 231, px: 45, py: 172, label: '阶码00 · 无溢出✔', color: '#059669' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'Mx→00.0110 (保留1)', act: '小阶右移对齐', cls: '' },
+          { step: '2.相加', e: '00,011 (+3)', m: '01.0101 | 1', act: '双符号位01溢出', cls: '' },
+          { step: '3.右规', e: '00,100 (+4)', m: '00.1010 | 11', act: '尾右移1·阶+1', cls: '' },
+          { step: '4.舍入', e: '00,100 (+4)', m: '00.1011', act: '0舍1入 末位+1', cls: '' },
+          { step: '5.判溢', e: '00,100 (+4)', m: '00.1011', act: '双符号00 无溢出✔', cls: 'row-ok' }
+        ]
+      }
+    ]
+  },
+
+  sub: {
+    theme: 'sub',
+    problemHtml: '心算题：<span class="mono">X = 0.1010 × 2<sup>11</sup> (5.0)</span> － <span class="mono">Y = 0.1110 × 2<sup>10</sup> (3.5)</span> ＝ ？<br><span style="color:#64748b;font-size:11.5px;">减法变加补码：Mz = Mx + [-My]补，观察相减后高位变 0 如何触发多次左规！</span>',
+    decHint: '心算参考：5.0 - 3.5 = 1.5',
+    steps: [
+      {
+        title: '初始状态：装入被减数 X 与减数 Y',
+        text: 'X = 0.1010 × 2³ (5.0)，阶码 Ex = 00,011 (+3)；Y = 0.1110 × 2² (3.5)，阶码 Ey = 00,010 (+2)。阶码不同，先执行对阶。',
+        ex: '00,011', mx: '00.1010', ey: '00,010', my: '00.1110',
+        ez: '--', mz: '--', guard: '--',
+        aluTitle: '初始装入寄存器（准备做 X - Y）',
+        aluSub: 'Ex = +3，Ey = +2（Y 为小阶）',
+        hi: [], pulse: null,
+        rows: [
+          { step: '初始', e: 'Ex=+3, Ey=+2', m: 'Mx=00.1010, My=00.1110', act: '准备对阶', cls: '' }
+        ]
+      },
+      {
+        title: '第 1 步：对阶（小阶 Y 向大阶 X 看齐）',
+        text: 'Y 的阶码 (+2) 更小，向 X (+3) 看齐：Ey 加 1 变成 00,011 (+3)，同时 My 右移 1 位：00.1110 → 00.0111（移出位为 0，无精度损失！）。',
+        ex: '00,011', mx: '00.1010', ey: '00,011', my: '00.0111',
+        ez: '00,011', mz: 'My对齐', guard: '移出: 0',
+        aluTitle: '① 对阶：小阶 Y 向大阶 X 看齐',
+        aluSub: 'Ey + 1 → +3，My 右移 1 位 → 00.0111',
+        hi: ['boxEy', 'boxMy', 'wireRight'],
+        pulse: { x: 401, y: 60, px: 300, py: 90, label: 'My 右移 1 位 → 00.0111', color: '#7c3aed' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'My→00.0111 (移出0)', act: '小阶右移对齐', cls: 'row-hi' }
+        ]
+      },
+      {
+        title: '第 2 步：尾数相减（变成加 [-My]补）',
+        text: '先求 [-My]补：把 00.0111 各位取反加 1 得 11.1001。相加：00.1010 + 11.1001 = 00.0011！看小数点后高位：00.0011 开头全是 0，不是规格化正数（要求 00.1xxx），必须“左规”！',
+        ex: '00,011', mx: '00.1010', ey: '00,011', my: '11.1001',
+        ez: '00,011', mz: '00.0011', guard: '非规格化!',
+        aluTitle: '② 尾数相减：00.1010 + 11.1001',
+        aluSub: '得 00.0011（符号位与最高数值位同为0 → 需左规！）',
+        hi: ['boxAlu', 'boxMz', 'wireLeft', 'wireRight', 'wireOut'],
+        pulse: { x: 240, y: 146, px: 160, py: 90, label: '00.0011 非规格化！', color: '#e11d48' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'My→00.0111', act: '小阶右移对齐', cls: '' },
+          { step: '2.相减', e: '00,011 (+3)', m: '00.0011', act: '高位为0 需左规', cls: 'row-warn' }
+        ]
+      },
+      {
+        title: '第 3 步（第 1 次左规）：左移 1 位，阶码 -1',
+        text: '尾数 00.0011 左移 1 位（低位补 0）→ 00.0110，同时阶码 Ez 减 1：00,011 (+3) → 00,010 (+2)。检查最高数值位：仍然是 0，还没规格化，继续左规！',
+        ex: '00,011', mx: '00.1010', ey: '00,011', my: '11.1001',
+        ez: '00,010', mz: '00.0110', guard: '继续左规',
+        aluTitle: '③ 左规（第 1 次）：尾数左移 1 位，阶码 -1',
+        aluSub: '00.0011 → 00.0110，Ez → 00,010 (+2)（仍未规格化）',
+        hi: ['boxEz', 'boxMz'],
+        pulse: { x: 238, y: 231, px: 155, py: 172, label: '← 左移1位 · 阶码-1', color: '#7c3aed' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'My→00.0111', act: '小阶右移对齐', cls: '' },
+          { step: '2.相减', e: '00,011 (+3)', m: '00.0011', act: '高位为0 需左规', cls: '' },
+          { step: '3a.左规', e: '00,010 (+2)', m: '00.0110', act: '左移1位·阶-1', cls: 'row-hi' }
+        ]
+      },
+      {
+        title: '第 3 步（第 2 次左规）：再左移 1 位，规格化达成！',
+        text: '尾数 00.0110 再左移 1 位 → 00.1100，阶码 Ez 再减 1：00,010 (+2) → 00,001 (+1)。现在符号位 0 与最高数值位 1 不同，规格化完成！',
+        ex: '00,011', mx: '00.1010', ey: '00,011', my: '11.1001',
+        ez: '00,001', mz: '00.1100', guard: '已规格化 ✔',
+        aluTitle: '③ 左规（第 2 次）：尾数左移 1 位，阶码 -1',
+        aluSub: '00.0110 → 00.1100，Ez → 00,001 (+1)（规格化完成！）',
+        hi: ['boxEz', 'boxMz'],
+        pulse: { x: 238, y: 231, px: 155, py: 172, label: '← 再左移1位 · 达标✔', color: '#7c3aed' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'My→00.0111', act: '小阶右移对齐', cls: '' },
+          { step: '2.相减', e: '00,011 (+3)', m: '00.0011', act: '高位为0 需左规', cls: '' },
+          { step: '3a.左规', e: '00,010 (+2)', m: '00.0110', act: '左移1位·阶-1', cls: '' },
+          { step: '3b.左规', e: '00,001 (+1)', m: '00.1100', act: '再左移1·规格化✔', cls: 'row-hi' }
+        ]
+      },
+      {
+        title: '第 4~5 步：舍入 & 阶码溢出判断 → 完成！',
+        text: '左规过程没有丢弃低位有效数字，无需舍入。检查阶码 Ez = 00,001 (+1)，双符号位为 00 → 无溢出！最终结果 = 0.1100₂ × 2¹ = 1.1₂ = 1.5（心算 5.0 - 3.5 = 1.5，完全精确！）。',
+        ex: '00,011', mx: '00.1010', ey: '00,011', my: '11.1001',
+        ez: '00,001', mz: '00.1100', guard: '无溢出 ✔',
+        aluTitle: '④⑤ 无需舍入 · 阶码双符号位 00',
+        aluSub: '✔ 正常结束！结果 = 0.1100 × 2¹ = 1.5',
+        hi: ['boxZ', 'boxEz', 'boxMz'],
+        pulse: { x: 110, y: 231, px: 45, py: 172, label: '阶码00 · 结果1.5✔', color: '#059669' },
+        rows: [
+          { step: '1.对阶', e: '00,011 (+3)', m: 'My→00.0111', act: '小阶右移对齐', cls: '' },
+          { step: '2.相减', e: '00,011 (+3)', m: '00.0011', act: '高位为0 需左规', cls: '' },
+          { step: '3.左规', e: '00,001 (+1)', m: '00.1100', act: '共左移2次·阶-2', cls: '' },
+          { step: '4~5.判溢', e: '00,001 (+1)', m: '00.1100', act: '无舍入·无溢出✔', cls: 'row-ok' }
+        ]
+      }
+    ]
+  }
+};
+
+let curMode = 'add';
+let curStep = 0;
+
+function switchMode(mode) {
+  curMode = mode;
+  curStep = 0;
+  document.getElementById('tabAdd').className = 'mode-tab' + (mode === 'add' ? ' active-add' : '');
+  document.getElementById('tabSub').className = 'mode-tab' + (mode === 'sub' ? ' active-sub' : '');
+  render();
+}
+
+function nextStep() {
+  const total = MODES[curMode].steps.length;
+  if (curStep < total - 1) {
+    curStep++;
+    render();
+  }
+}
+
+function prevStep() {
+  if (curStep > 0) {
+    curStep--;
+    render();
+  }
+}
+
+function resetStep() {
+  curStep = 0;
+  render();
+}
+
+function jumpStep(idx) {
+  curStep = idx;
+  render();
+}
+
+function render() {
+  const cfg = MODES[curMode];
+  const st = cfg.steps[curStep];
+  const total = cfg.steps.length;
+  const isSub = curMode === 'sub';
+  const accent = isSub ? '#7c3aed' : '#0284c7';
+
+  // Pills & banners
+  const pill = document.getElementById('stepPill');
+  pill.textContent = `第 ${curStep + 1} / ${total} 步`;
+  pill.className = 'step-pill' + (isSub ? ' theme-sub' : '');
+  document.getElementById('problemBar').innerHTML = cfg.problemHtml;
+  document.getElementById('decCheck').textContent = cfg.decHint;
+
+  // Progress bar
+  const progRow = document.getElementById('progRow');
+  progRow.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'prog-seg' + (i < curStep ? ' done' : (i === curStep ? (isSub ? ' now-sub' : ' now-add') : ''));
+    seg.onclick = () => jumpStep(i);
+    progRow.appendChild(seg);
+  }
+
+  // SVG texts
+  document.getElementById('txtEx').textContent = st.ex;
+  document.getElementById('txtMx').textContent = st.mx;
+  document.getElementById('txtEy').textContent = st.ey;
+  document.getElementById('txtMy').textContent = st.my;
+  document.getElementById('txtEz').textContent = 'Ez: ' + st.ez;
+  document.getElementById('txtMz').textContent = 'Mz: ' + st.mz;
+  document.getElementById('txtGuard').textContent = st.guard;
+  document.getElementById('txtAluTitle').textContent = st.aluTitle;
+  document.getElementById('txtAluSub').textContent = st.aluSub;
+
+  // Reset highlights
+  const boxes = ['boxEx', 'boxMx', 'boxEy', 'boxMy', 'boxEz', 'boxMz', 'boxGuard', 'boxZ', 'boxAlu'];
+  boxes.forEach(id => {
+    const el = document.getElementById(id);
+    if (id === 'boxAlu') {
+      el.setAttribute('fill', isSub ? '#f5f3ff' : '#f0f9ff');
+      el.setAttribute('stroke', accent);
+      el.setAttribute('stroke-width', '1.8');
+    } else if (id === 'boxZ') {
+      el.setAttribute('fill', '#f8fafc');
+      el.setAttribute('stroke', '#cbd5e1');
+      el.setAttribute('stroke-width', '1.8');
+    } else {
+      el.setAttribute('fill', '#ffffff');
+      el.setAttribute('stroke', '#94a3b8');
+      el.setAttribute('stroke-width', '1.3');
+    }
+  });
+  ['wireLeft', 'wireRight', 'wireOut'].forEach(id => {
+    const w = document.getElementById(id);
+    w.setAttribute('stroke', '#cbd5e1');
+    w.setAttribute('stroke-width', '2.2');
+    w.classList.remove('wire-flow');
+  });
+
+  // Apply step highlights
+  st.hi.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (id.startsWith('wire')) {
+      el.setAttribute('stroke', accent);
+      el.setAttribute('stroke-width', '2.8');
+      el.classList.add('wire-flow');
+    } else {
+      el.setAttribute('fill', isSub ? '#ede9fe' : '#e0f2fe');
+      el.setAttribute('stroke', accent);
+      el.setAttribute('stroke-width', '2.2');
+    }
+  });
+
+  // Pulse indicator
+  const pg = document.getElementById('pulseGroup');
+  if (st.pulse) {
+    pg.style.display = 'block';
+    document.getElementById('dotHalo').setAttribute('cx', st.pulse.x);
+    document.getElementById('dotHalo').setAttribute('cy', st.pulse.y);
+    document.getElementById('dotHalo').setAttribute('fill', st.pulse.color);
+    document.getElementById('dotCore').setAttribute('cx', st.pulse.x);
+    document.getElementById('dotCore').setAttribute('cy', st.pulse.y);
+    document.getElementById('dotCore').setAttribute('fill', st.pulse.color);
+    const pillW = Math.max(122, st.pulse.label.length * 10 + 18);
+    const clampedX = Math.min(468 - pillW, Math.max(12, st.pulse.px));
+    document.getElementById('pillBg').setAttribute('x', clampedX);
+    document.getElementById('pillBg').setAttribute('y', st.pulse.py);
+    document.getElementById('pillBg').setAttribute('width', pillW);
+    document.getElementById('pillBg').setAttribute('fill', st.pulse.color);
+    document.getElementById('pillTxt').setAttribute('x', clampedX + pillW / 2);
+    document.getElementById('pillTxt').setAttribute('y', st.pulse.py + 15);
+    document.getElementById('pillTxt').textContent = st.pulse.label;
+  } else {
+    pg.style.display = 'none';
+  }
+
+  // Table rows
+  const tbody = document.getElementById('stateTbody');
+  tbody.innerHTML = st.rows.map(r => `
+    <tr class="${r.cls}">
+      <td>${r.step}</td>
+      <td class="mono">${r.e}</td>
+      <td class="mono">${r.m}</td>
+      <td>${r.act}</td>
+    </tr>
+  `).join('');
+
+  // Explain box
+  const expBox = document.getElementById('explainBox');
+  expBox.className = 'explain-box' + (isSub ? ' theme-sub' : '');
+  document.getElementById('explainTitle').textContent = st.title;
+  document.getElementById('explainText').textContent = st.text;
+
+  // Controls
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.className = 'big-next-btn' + (isSub ? ' theme-sub' : '');
+  if (curStep >= total - 1) {
+    nextBtn.disabled = true;
+    nextBtn.textContent = '🎉 本模式五步法已全部走完！可切换另一模式或点重播';
+  } else {
+    nextBtn.disabled = false;
+    nextBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+  }
+  document.getElementById('prevBtn').disabled = curStep === 0;
+}
+
+// Interactive Sandbox Presets
+const LAB_PRESETS = [
+  {
+    name: '3.5 + 1.25（对阶 + 尾数相加 + 0舍1入）',
+    steps: [
+      { cls: '', html: '<strong>0. 转规格化二进制：</strong>3.5 = <span class="mono">0.1110 × 2<sup>2</sup></span>；1.25 = <span class="mono">0.1010 × 2<sup>1</sup></span>' },
+      { cls: '', html: '<strong>1. 对阶（小阶向大阶看齐）：</strong>1.25 阶码 +1 → <span class="mono">2<sup>2</sup></span>，尾数右移 1 位：<span class="mono">0.1010 → 0.0101</span>' },
+      { cls: '', html: '<strong>2. 尾数相加：</strong><span class="mono">00.1110 + 00.0101 = 01.0011</span>（双符号位 <span class="mono">01</span>，尾数溢出！）' },
+      { cls: '', html: '<strong>3. 右规：</strong>尾数右移 1 位 → <span class="mono">00.1001 | 1</span>，阶码 +1 → <span class="mono">2<sup>3</sup></span>' },
+      { cls: '', html: '<strong>4. 舍入（0舍1入）：</strong>移出位为 <span class="mono">1</span> → 末位 +1 得 <span class="mono">00.1010</span>（若保留 5 位尾数则精确为 <span class="mono">0.10011 × 2<sup>3</sup> = 4.75</span>）' },
+      { cls: 'ok', html: '<strong>5. 溢出判断：</strong>阶码 <span class="mono">00,011 (+3)</span> 无溢出 ✔ 精确值 4.75，4位尾数舍入为 5.0！' }
+    ]
+  },
+  {
+    name: '4.0 - 3.75（触发连续 4 次左规！）',
+    steps: [
+      { cls: '', html: '<strong>0. 转规格化二进制：</strong>4.0 = <span class="mono">0.10000 × 2<sup>3</sup></span>；3.75 = <span class="mono">0.11110 × 2<sup>2</sup></span>' },
+      { cls: '', html: '<strong>1. 对阶：</strong>3.75 小阶向大阶看齐，阶码 → <span class="mono">2<sup>3</sup></span>，尾数右移 1 位 → <span class="mono">0.01111</span>' },
+      { cls: 'warn', html: '<strong>2. 尾数相减：</strong><span class="mono">00.10000 - 00.01111 = 00.00001</span>（小数点后连续 4 个 0！）' },
+      { cls: '', html: '<strong>3. 左规（连左移 4 次）：</strong><span class="mono">00.00001 → 00.10000</span>，阶码连减 4：<span class="mono">3 - 4 = -1</span>（补码 <span class="mono">11,111</span>）' },
+      { cls: '', html: '<strong>4. 舍入：</strong>左规无低位移出，无需舍入' },
+      { cls: 'ok', html: '<strong>5. 溢出判断：</strong>阶码 <span class="mono">11,111 (-1)</span> 双符号位相同 → 无溢出 ✔ 结果 = <span class="mono">0.10000 × 2<sup>-1</sup> = 0.25</span>！' }
+    ]
+  },
+  {
+    name: '6.0 + 5.0（同阶直接相加触发右规）',
+    steps: [
+      { cls: '', html: '<strong>0. 转规格化二进制：</strong>6.0 = <span class="mono">0.1100 × 2<sup>3</sup></span>；5.0 = <span class="mono">0.1010 × 2<sup>3</sup></span>' },
+      { cls: '', html: '<strong>1. 对阶：</strong>两数阶码同为 <span class="mono">+3</span>，阶差 ΔE = 0，直接跳过移位！' },
+      { cls: 'warn', html: '<strong>2. 尾数相加：</strong><span class="mono">00.1100 + 00.1010 = 01.0110</span>（双符号位 <span class="mono">01</span> → 尾数溢出！）' },
+      { cls: '', html: '<strong>3. 右规：</strong>尾数右移 1 位 → <span class="mono">00.1011 | 0</span>，阶码 +1 → <span class="mono">2<sup>4</sup></span>' },
+      { cls: '', html: '<strong>4. 舍入：</strong>移出位为 <span class="mono">0</span> → 0 舍弃，保持 <span class="mono">00.1011</span>' },
+      { cls: 'ok', html: '<strong>5. 溢出判断：</strong>阶码 <span class="mono">00,100 (+4)</span> 无溢出 ✔ 结果 = <span class="mono">0.1011 × 2<sup>4</sup> = 1011<sub>2</sub> = 11.0</span>！' }
+    ]
+  },
+  {
+    name: '6.0 + 6.0（若阶码上限仅 +3 → 阶码上溢！）',
+    steps: [
+      { cls: '', html: '<strong>0. 设定极小阶码范围：</strong>假设阶码只有 2 位数值位（范围 -4 ~ +3），6.0 = <span class="mono">0.1100 × 2<sup>3</sup></span>（阶码已达上限 <span class="mono">00,11</span>）' },
+      { cls: '', html: '<strong>1. 对阶：</strong>同阶 ΔE = 0，无需移位' },
+      { cls: '', html: '<strong>2. 尾数相加：</strong><span class="mono">00.1100 + 00.1100 = 01.1000</span>（尾数溢出，需右规）' },
+      { cls: '', html: '<strong>3. 右规：</strong>尾数右移 1 位 → <span class="mono">00.1100</span>，阶码 +1：<span class="mono">00,11 + 00,01 = 01,00</span>！' },
+      { cls: 'warn', html: '<strong>5. 溢出判断：</strong>阶码双符号位变为 <span class="mono">01</span>（一正一负）→ 🚨 <strong>触发阶码正溢出（上溢）中断！</strong>（尾数溢出可右规救回，但阶码上溢无法挽救！）' }
+    ]
+  }
+];
+
+function runLab(idx) {
+  const btns = document.querySelectorAll('#labBtns .chip-btn');
+  btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+  const out = document.getElementById('labOut');
+  out.innerHTML = LAB_PRESETS[idx].steps.map(s => `<div class="lab-step ${s.cls}">${s.html}</div>`).join('');
+}
+
+// Init
+render();
+runLab(0);
+</script>
+</body>
+</html>

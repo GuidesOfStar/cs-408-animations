@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：红黑树插入修复（叔红变色 vs 叔黑旋转）逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+    --slate: #1e293b;
+    --slate-soft: #e2e8f0;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --green: #059669;
+    --green-soft: #d1fae5;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #fff1f2 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--rose);
+    background: var(--rose-soft);
+    border: 1px solid #fecdd3;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--rose);
+    background: var(--rose-soft);
+    border: 1px solid #fecdd3;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .step-pill.theme-rot {
+    color: var(--blue);
+    background: var(--blue-soft);
+    border-color: #bae6fd;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.88;
+  }
+  .mode-tab.active-recolor {
+    background: #fff1f2;
+    border-color: var(--rose);
+    color: #be123c;
+  }
+  .mode-tab.active-rotate {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+
+  /* Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Bar */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-recolor { background: var(--rose); }
+  .prog-seg.now-rotate { background: var(--blue); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.75s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 22; opacity: 0.85; }
+    50% { r: 28; opacity: 0.18; }
+  }
+  .node-halo {
+    animation: pulseRing 1.15s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { r: 6; opacity: 1; }
+    50% { r: 10; opacity: 0.3; }
+  }
+  .dot-halo {
+    animation: dotPulse 1.05s ease-in-out infinite;
+  }
+
+  /* Live Status Table */
+  .notebook {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .notebook-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .notebook table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .notebook th, .notebook td {
+    padding: 6px 4px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .notebook th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+  .tag-red {
+    display: inline-block;
+    background: var(--rose-soft);
+    color: #be123c;
+    border: 1px solid #fecdd3;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-weight: 800;
+    font-size: 11px;
+  }
+  .tag-blk {
+    display: inline-block;
+    background: #e2e8f0;
+    color: #0f172a;
+    border: 1px solid #94a3b8;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-weight: 800;
+    font-size: 11px;
+  }
+  .row-warn { background: #fff1f2; color: #9f1239; font-weight: 800; }
+  .row-ok { background: #ecfdf5; color: #065f46; font-weight: 800; }
+  .row-hi { background: #fef3c7; color: #92400e; font-weight: 800; }
+
+  /* Explain Box */
+  .explain-box {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-left: 4px solid var(--rose);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-rotate {
+    background: #f0f9ff;
+    border-color: #bae6fd;
+    border-left-color: var(--blue);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--rose);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.24);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-rotate {
+    background: var(--blue);
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.24);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* 408 Mnemonic Grid */
+  .mnemonic-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mn-item {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .mn-head {
+    font-size: 13px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 2px;
+  }
+  .mn-desc {
+    font-size: 11.8px;
+    color: #475569;
+  }
+
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-btn {
+    flex: 1;
+    min-width: 96px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .lab-svg-wrap {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+  }
+  .lab-result {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 12.8px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构（红黑树）</span>
+    <h1>红黑树插入修复：叔红变色 vs 叔黑旋转</h1>
+    <div class="subtitle">点一下走一小步 · 亲眼看“不红红”冲突怎么一步步化解</div>
+  </div>
+
+  <!-- 模块一：点一下进一步逐步演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 6 步</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-recolor" id="tabRecolor" onclick="switchMode('recolor')">
+        ① 叔红变色
+        <small>不红红上浮（叔父爷变色）</small>
+      </button>
+      <button class="mode-tab" id="tabRotate" onclick="switchMode('rotate')">
+        ② 叔黑旋转
+        <small>LR→LL 旋转 + 换色</small>
+      </button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态红黑树 SVG -->
+    <div class="stage-wrap">
+      <svg id="treeSvg" viewBox="0 0 460 255" xmlns="http://www.w3.org/2000/svg" aria-label="红黑树插入修复动态图">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <!-- 关键角色实时状态表 -->
+    <div class="notebook">
+      <div class="notebook-title">
+        <span id="nbTitle">🔎 关键角色与红黑性质检查</span>
+        <span id="nbBh" style="font-size:11.5px;font-weight:700;color:#059669;">黑高 bh = 2</span>
+      </div>
+      <div id="nbBody"></div>
+    </div>
+
+    <!-- 步骤讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方按钮，逐步观察插入与修复过程。</div>
+    </div>
+
+    <!-- 主控按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →（第 1 / 6 步）</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" id="resetBtn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 口诀速记卡 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 红黑树 8 字口诀与修复铁律</span>
+    </div>
+
+    <div class="mnemonic-grid">
+      <div class="mn-item">
+        <div class="mn-head">① 左根右</div>
+        <div class="mn-desc">本质仍是二叉排序树（BST）：左 &lt; 根 &lt; 右。</div>
+      </div>
+      <div class="mn-item">
+        <div class="mn-head">② 根叶黑</div>
+        <div class="mn-desc">根结点与所有外部空叶子 <strong>NIL</strong> 必须为黑色。</div>
+      </div>
+      <div class="mn-item">
+        <div class="mn-head">③ 不红红</div>
+        <div class="mn-desc">绝不允许两个红色结点直接父子相邻。</div>
+      </div>
+      <div class="mn-item">
+        <div class="mn-head">④ 黑路同</div>
+        <div class="mn-desc">任一结点到其所有 NIL 叶子的黑结点数相同。</div>
+      </div>
+    </div>
+
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>插入后情况</th>
+            <th>核心动作</th>
+            <th>变色规则</th>
+            <th>需向上传？</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>新结点是根</strong></td>
+            <td>直接染黑</td>
+            <td>红 → 黑</td>
+            <td>否</td>
+          </tr>
+          <tr>
+            <td><strong>父结点是黑</strong></td>
+            <td>无需调整</td>
+            <td>不变色</td>
+            <td>否</td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--rose);">父红 + 叔红</strong></td>
+            <td><strong>只变色不旋转</strong></td>
+            <td>叔、父、爷全反色</td>
+            <td><strong>是（爷当新结点）</strong></td>
+          </tr>
+          <tr>
+            <td><strong style="color:var(--blue);">父红 + 叔黑</strong></td>
+            <td><strong>LL/RR/LR/RL 旋转</strong></td>
+            <td>旋转新根黑、原爷红</td>
+            <td>否（一步到位）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：408 红黑树性质诊断台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：408 红黑树性质诊断台</span>
+    </div>
+    <div class="lab-box">
+      <div style="font-size:12.5px;font-weight:700;color:#334155;">点击任意 408 考场插入场景，立即查看“修复动作 + 变色前后对比”：</div>
+      <div class="lab-row">
+        <button class="chip-btn active" id="scRoot" onclick="setScenario('root')">新插结点为根</button>
+        <button class="chip-btn" id="scBlkP" onclick="setScenario('blkP')">父黑</button>
+        <button class="chip-btn" id="scRedU" onclick="setScenario('redU')">父红叔红</button>
+        <button class="chip-btn" id="scLL" onclick="setScenario('ll')">父红叔黑(LL)</button>
+        <button class="chip-btn" id="scLR" onclick="setScenario('lr')">父红叔黑(LR)</button>
+      </div>
+
+      <div class="lab-svg-wrap">
+        <svg id="labSvg" viewBox="0 0 440 148" xmlns="http://www.w3.org/2000/svg" aria-label="诊断台前后对比图">
+          <g id="labSvgLayer"></g>
+        </svg>
+      </div>
+
+      <div class="lab-result" id="labResult"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function el(tag, attrs, parent) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function drawNil(g, x, y, highlight, tagText) {
+    if (highlight) {
+      el("rect", {
+        x: x - 21, y: y - 13, width: 42, height: 26, rx: 6,
+        fill: "none", stroke: "#0284c7", "stroke-width": 2.5, "stroke-dasharray": "4 3"
+      }, g);
+    }
+    el("rect", {
+      x: x - 17, y: y - 10, width: 34, height: 20, rx: 5,
+      fill: "#1e293b", stroke: highlight ? "#38bdf8" : "#0f172a", "stroke-width": 1.5
+    }, g);
+    const t = el("text", {
+      x: x, y: y + 4, "text-anchor": "middle",
+      "font-size": "11", "font-weight": "800", fill: "#ffffff"
+    }, g);
+    t.textContent = "NIL";
+    if (tagText) {
+      const s = el("text", {
+        x: x, y: y + 23, "text-anchor": "middle",
+        "font-size": "11", "font-weight": "800", fill: "#0284c7"
+      }, g);
+      s.textContent = tagText;
+    }
+  }
+
+  function drawNode(g, n) {
+    const r = 19;
+    const isRed = n.color === "R";
+    if (n.pulse) {
+      el("circle", {
+        cx: n.x, cy: n.y, r: 24,
+        fill: "none",
+        stroke: n.pulseColor || (isRed ? "#e11d48" : "#0284c7"),
+        "stroke-width": 3,
+        class: "node-halo"
+      }, g);
+    }
+    el("circle", {
+      cx: n.x, cy: n.y, r: r,
+      fill: isRed ? "#e11d48" : "#1e293b",
+      stroke: n.ring || (isRed ? "#9f1239" : "#0f172a"),
+      "stroke-width": n.ring ? 3 : 2
+    }, g);
+    const txt = el("text", {
+      x: n.x, y: n.y + 5, "text-anchor": "middle",
+      "font-size": "14", "font-weight": "800", fill: "#ffffff"
+    }, g);
+    txt.textContent = n.val;
+
+    if (n.role) {
+      const rx = n.roleDx ? n.x + n.roleDx : n.x;
+      const ry = n.roleDy ? n.y + n.roleDy : n.y - 25;
+      el("rect", {
+        x: rx - 22, y: ry - 11, width: 44, height: 18, rx: 9,
+        fill: n.roleBg || "#fef3c7", stroke: n.roleBorder || "#f59e0b", "stroke-width": 1.2
+      }, g);
+      const rt = el("text", {
+        x: rx, y: ry + 2, "text-anchor": "middle",
+        "font-size": "11", "font-weight": "800", fill: n.roleColor || "#92400e"
+      }, g);
+      rt.textContent = n.role;
+    }
+  }
+
+  function drawEdge(g, x1, y1, x2, y2, opts) {
+    const o = opts || {};
+    el("line", {
+      x1, y1, x2, y2,
+      stroke: o.color || "#94a3b8",
+      "stroke-width": o.width || 2.4,
+      class: o.flow ? "wire-flow" : ""
+    }, g);
+  }
+
+  function drawPulseDot(g, x, y, color) {
+    el("circle", { cx: x, cy: y, r: 9, fill: color, opacity: "0.35", class: "dot-halo" }, g);
+    el("circle", { cx: x, cy: y, r: 5, fill: color, stroke: "#ffffff", "stroke-width": 1.5 }, g);
+  }
+
+  function drawBanner(g, text, bg, border, fg) {
+    el("rect", {
+      x: 16, y: 8, width: 428, height: 24, rx: 12,
+      fill: bg, stroke: border, "stroke-width": 1.2
+    }, g);
+    const t = el("text", {
+      x: 230, y: 24, "text-anchor": "middle",
+      "font-size": "11.5", "font-weight": "800", fill: fg
+    }, g);
+    t.textContent = text;
+  }
+
+  // =============================================
+  // Mode Data: recolor (叔红变色) & rotate (叔黑旋转)
+  // =============================================
+  const MODES = {
+    recolor: {
+      analogy: "💡 一句话记住：叔叔是红的 → 绝不旋转！把【父、叔、爷】全反色，再把爷爷当新结点继续往上查。",
+      themeClass: "",
+      steps: [
+        {
+          title: "步骤 1：准备一棵合法红黑树（黑高 bh = 2）",
+          text: "当前树根 20(黑)，左孩子 10(红)、右孩子 30(红)，下方挂满黑色 NIL 叶子。验证：左根右成立、根叶黑成立、无红红相邻、每条到 NIL 的路径都经过 2 个黑结点（20 和 NIL）。",
+          bh: "黑高 bh = 2（合法 ✅）",
+          banner: { text: "初始合法红黑树：即将按 BST 规则插入整数 5", bg: "#f8fafc", border: "#cbd5e1", fg: "#334155" },
+          nodes: [
+            { val: "20", color: "B", x: 230, y: 74, role: "根", roleBg: "#e2e8f0", roleBorder: "#64748b", roleColor: "#0f172a" },
+            { val: "10", color: "R", x: 135, y: 146 },
+            { val: "30", color: "R", x: 325, y: 146 }
+          ],
+          nils: [
+            { x: 88, y: 215, from: [135, 146] },
+            { x: 182, y: 215, from: [135, 146] },
+            { x: 278, y: 215, from: [325, 146] },
+            { x: 372, y: 215, from: [325, 146] }
+          ],
+          edges: [
+            { x1: 230, y1: 74, x2: 135, y2: 146 },
+            { x1: 230, y1: 74, x2: 325, y2: 146 }
+          ],
+          rows: [
+            { role: "根 20", col: "B", st: "合法根结点", cls: "row-ok" },
+            { role: "左 10 / 右 30", col: "R", st: "父黑，不冲突", cls: "" }
+          ]
+        },
+        {
+          title: "步骤 2：插入 5（默认染红）→ 触发“不红红”冲突！",
+          text: "5 < 20 且 5 < 10，挂在 10 的左孩子位置。408 铁律：新插入的非根结点默认染红（这样不破坏“黑路同”）。但 5(红) 与父 10(红) 直接相连，红红冲突报警！",
+          bh: "⚠️ 违反“不红红”",
+          banner: { text: "⚠️ 报警：新结点 5(红) 与父结点 10(红) 构成红红冲突！", bg: "#fff1f2", border: "#fda4af", fg: "#be123c" },
+          nodes: [
+            { val: "20", color: "B", x: 230, y: 74, role: "爷 G", roleBg: "#e0f2fe", roleBorder: "#38bdf8", roleColor: "#0369a1" },
+            { val: "10", color: "R", x: 135, y: 142, role: "父 P", roleDx: -46, roleDy: -6, pulse: true, pulseColor: "#e11d48" },
+            { val: "30", color: "R", x: 325, y: 142, role: "叔 U", roleDx: 46, roleDy: -6 },
+            { val: "5",  color: "R", x: 75,  y: 212, role: "新 N", roleDx: -44, roleDy: 4, pulse: true, pulseColor: "#e11d48" }
+          ],
+          nils: [
+            { x: 185, y: 212, from: [135, 142] },
+            { x: 278, y: 212, from: [325, 142] },
+            { x: 372, y: 212, from: [325, 142] }
+          ],
+          edges: [
+            { x1: 230, y1: 74, x2: 135, y2: 142 },
+            { x1: 230, y1: 74, x2: 325, y2: 142 },
+            { x1: 135, y1: 142, x2: 75, y2: 212, color: "#e11d48", width: 3.5, flow: true }
+          ],
+          dots: [{ x: 105, y: 177, color: "#e11d48" }],
+          rows: [
+            { role: "新 N = 5", col: "R", st: "⚠️ 与父 10 红红冲突", cls: "row-warn" },
+            { role: "父 P = 10", col: "R", st: "⚠️ 红色父结点", cls: "row-warn" },
+            { role: "爷 G = 20", col: "B", st: "待查叔叔 U", cls: "" }
+          ]
+        },
+        {
+          title: "步骤 3：抬头看叔叔 U = 30 → 红色（叔红）！",
+          text: "解决红红冲突的第一步永远是“看叔叔颜色”！光点从 10 → 20 → 30 扫描：叔叔 30 是红色！命中【叔红变色】分支：不需要任何旋转，直接把 叔、父、爷 一起反色！",
+          bh: "🔍 判定：叔红 → 只变色",
+          banner: { text: "🔍 扫描叔叔：U = 30 为红色！口诀：叔红只变色（叔父爷全反色）", bg: "#fef3c7", border: "#fcd34d", fg: "#92400e" },
+          nodes: [
+            { val: "20", color: "B", x: 230, y: 74, role: "爷 G", roleBg: "#fef3c7", roleBorder: "#f59e0b", roleColor: "#92400e", ring: "#f59e0b" },
+            { val: "10", color: "R", x: 135, y: 142, role: "父 P", roleDx: -46, roleDy: -6, ring: "#f59e0b" },
+            { val: "30", color: "R", x: 325, y: 142, role: "叔 U(红!)", roleDx: 52, roleDy: -6, pulse: true, pulseColor: "#d97706" },
+            { val: "5",  color: "R", x: 75,  y: 212, role: "新 N", roleDx: -44, roleDy: 4 }
+          ],
+          nils: [
+            { x: 185, y: 212, from: [135, 142] },
+            { x: 278, y: 212, from: [325, 142] },
+            { x: 372, y: 212, from: [325, 142] }
+          ],
+          edges: [
+            { x1: 230, y1: 74, x2: 135, y2: 142, color: "#d97706", width: 3, flow: true },
+            { x1: 230, y1: 74, x2: 325, y2: 142, color: "#d97706", width: 3, flow: true },
+            { x1: 135, y1: 142, x2: 75, y2: 212, color: "#e11d48", width: 2.8 }
+          ],
+          dots: [{ x: 278, y: 108, color: "#d97706" }],
+          rows: [
+            { role: "父 P = 10", col: "R", st: "准备：红 → 黑", cls: "row-hi" },
+            { role: "叔 U = 30", col: "R", st: "准备：红 → 黑", cls: "row-hi" },
+            { role: "爷 G = 20", col: "B", st: "准备：黑 → 红", cls: "row-hi" }
+          ]
+        },
+        {
+          title: "步骤 4：执行变色！父 10 变黑、叔 30 变黑、爷 20 变红",
+          text: "唰！10 和 30 同时变黑，把 20 的“黑色份额”拆给左右两个孩子，20 自己变红。现在 10(黑)—5(红) 冲突彻底消失，且经过 20 的每条路径黑结点总数一分未变！",
+          bh: "局部红红已解，黑路仍同",
+          banner: { text: "🎨 叔父爷变色完成：10(黑)、30(黑)、20(红)，不红红冲突上浮到 20！", bg: "#ecfdf5", border: "#6ee7b7", fg: "#065f46" },
+          nodes: [
+            { val: "20", color: "R", x: 230, y: 74, role: "爷变红", roleBg: "#ffe4e6", roleBorder: "#fb7185", roleColor: "#be123c", pulse: true, pulseColor: "#e11d48" },
+            { val: "10", color: "B", x: 135, y: 142, role: "父变黑", roleDx: -48, roleDy: -6, ring: "#059669" },
+            { val: "30", color: "B", x: 325, y: 142, role: "叔变黑", roleDx: 48, roleDy: -6, ring: "#059669" },
+            { val: "5",  color: "R", x: 75,  y: 212, role: "N(正常)", roleDx: -46, roleDy: 4 }
+          ],
+          nils: [
+            { x: 185, y: 212, from: [135, 142] },
+            { x: 278, y: 212, from: [325, 142] },
+            { x: 372, y: 212, from: [325, 142] }
+          ],
+          edges: [
+            { x1: 230, y1: 74, x2: 135, y2: 142 },
+            { x1: 230, y1: 74, x2: 325, y2: 142 },
+            { x1: 135, y1: 142, x2: 75, y2: 212, color: "#059669", width: 2.8 }
+          ],
+          rows: [
+            { role: "父 P = 10", col: "B", st: "✅ 已染黑，5 合法", cls: "row-ok" },
+            { role: "叔 U = 30", col: "B", st: "✅ 已染黑，黑路平衡", cls: "row-ok" },
+            { role: "爷 G = 20", col: "R", st: "⚠️ 变红，当新结点查", cls: "row-warn" }
+          ]
+        },
+        {
+          title: "步骤 5：把爷爷 20(红) 当作“新结点”向上检查",
+          text: "如果 20 上面还有红父亲，就要继续递归修复（所谓“不红红上浮”）。这里 20 已经是整棵树的根结点了，而红色根违反了【根叶黑】！",
+          bh: "⚠️ 根结点 20 为红",
+          banner: { text: "⬆️ 向上检查 20(红)：20 是根结点，违反【根叶黑】！", bg: "#fff1f2", border: "#fda4af", fg: "#be123c" },
+          nodes: [
+            { val: "20", color: "R", x: 230, y: 74, role: "新N=根!", roleBg: "#ffe4e6", roleBorder: "#e11d48", roleColor: "#be123c", pulse: true, pulseColor: "#e11d48" },
+            { val: "10", color: "B", x: 135, y: 142 },
+            { val: "30", color: "B", x: 325, y: 142 },
+            { val: "5",  color: "R", x: 75,  y: 212 }
+          ],
+          nils: [
+            { x: 185, y: 212, from: [135, 142] },
+            { x: 278, y: 212, from: [325, 142] },
+            { x: 372, y: 212, from: [325, 142] }
+          ],
+          edges: [
+            { x1: 230, y1: 74, x2: 135, y2: 142 },
+            { x1: 230, y1: 74, x2: 325, y2: 142 },
+            { x1: 135, y1: 142, x2: 75, y2: 212 }
+          ],
+          dots: [{ x: 230, y: 48, color: "#e11d48" }],
+          rows: [
+            { role: "当前检查：20", col: "R", st: "⚠️ 是树根！必须染黑", cls: "row-warn" },
+            { role: "左右孩子 10/30", col: "B", st: "✅ 均已合法", cls: "row-ok" }
+          ]
+        },
+        {
+          title: "步骤 6：根结点 20 强制染黑，全树黑高 +1，修复完工！",
+          text: "把根 20 从红改黑！这是红黑树“整棵树黑高增加”的唯一途径：黑高从 bh=2 同步涨到 bh=3。四条口诀全部满足，0 次旋转完成修复！",
+          bh: "黑高 bh = 3（全部合法 ✅）",
+          banner: { text: "✅ 修复完成！根 20 染黑，全树黑高同步 2→3，0 次旋转！", bg: "#ecfdf5", border: "#6ee7b7", fg: "#065f46" },
+          nodes: [
+            { val: "20", color: "B", x: 230, y: 74, role: "根(染黑)", roleBg: "#d1fae5", roleBorder: "#059669", roleColor: "#065f46", ring: "#059669" },
+            { val: "10", color: "B", x: 135, y: 142 },
+            { val: "30", color: "B", x: 325, y: 142 },
+            { val: "5",  color: "R", x: 75,  y: 212 }
+          ],
+          nils: [
+            { x: 185, y: 212, from: [135, 142] },
+            { x: 278, y: 212, from: [325, 142] },
+            { x: 372, y: 212, from: [325, 142] }
+          ],
+          edges: [
+            { x1: 230, y1: 74, x2: 135, y2: 142 },
+            { x1: 230, y1: 74, x2: 325, y2: 142 },
+            { x1: 135, y1: 142, x2: 75, y2: 212 }
+          ],
+          rows: [
+            { role: "根 20", col: "B", st: "✅ 根叶黑满足", cls: "row-ok" },
+            { role: "10 / 30 / 5", col: "B", st: "✅ 不红红 & 黑路同 (bh=3)", cls: "row-ok" }
+          ]
+        }
+      ]
+    },
+
+    rotate: {
+      analogy: "💡 一句话记住：叔叔是黑的（含 NIL）→ 必须按 LL/RR/LR/RL 旋转，再把【旋转后的新根染黑、原爷爷染红】！",
+      themeClass: "theme-rotate",
+      steps: [
+        {
+          title: "步骤 1：初始合法红黑树（右孩子为黑 NIL）",
+          text: "树根 30(黑)，左孩子 10(红)，右孩子为空叶子 NIL(黑)。别忘了：在红黑树里，所有空指针 NIL 都是黑色结点！当前每条路径黑高均为 bh = 2。",
+          bh: "黑高 bh = 2（合法 ✅）",
+          banner: { text: "初始合法红黑树：即将插入整数 20（注意右子树是黑 NIL）", bg: "#f8fafc", border: "#cbd5e1", fg: "#334155" },
+          nodes: [
+            { val: "30", color: "B", x: 245, y: 74, role: "根", roleBg: "#e2e8f0", roleBorder: "#64748b", roleColor: "#0f172a" },
+            { val: "10", color: "R", x: 145, y: 146 }
+          ],
+          nils: [
+            { x: 98,  y: 215, from: [145, 146] },
+            { x: 192, y: 215, from: [145, 146] },
+            { x: 340, y: 146, from: [245, 74] }
+          ],
+          edges: [
+            { x1: 245, y1: 74, x2: 145, y2: 146 }
+          ],
+          rows: [
+            { role: "根 30", col: "B", st: "合法根结点", cls: "row-ok" },
+            { role: "左 10 / 右 NIL", col: "R", st: "bh = 2，全树合法", cls: "" }
+          ]
+        },
+        {
+          title: "步骤 2：插入 20(红) → 与父 10(红) 触发“不红红”！",
+          text: "20 < 30 且 20 > 10，挂到 10 的右孩子处，默认染红。立刻与父结点 10(红) 相邻，触发“不红红”冲突！",
+          bh: "⚠️ 违反“不红红”",
+          banner: { text: "⚠️ 报警：新结点 20(红) 挂在 10(红) 右下角，红红冲突！", bg: "#fff1f2", border: "#fda4af", fg: "#be123c" },
+          nodes: [
+            { val: "30", color: "B", x: 245, y: 74, role: "爷 G", roleBg: "#e0f2fe", roleBorder: "#38bdf8", roleColor: "#0369a1" },
+            { val: "10", color: "R", x: 145, y: 142, role: "父 P", roleDx: -46, roleDy: -6, pulse: true, pulseColor: "#e11d48" },
+            { val: "20", color: "R", x: 205, y: 212, role: "新 N", roleDx: 46, roleDy: 4, pulse: true, pulseColor: "#e11d48" }
+          ],
+          nils: [
+            { x: 92,  y: 212, from: [145, 142] },
+            { x: 345, y: 142, from: [245, 74] }
+          ],
+          edges: [
+            { x1: 245, y1: 74, x2: 145, y2: 142 },
+            { x1: 145, y1: 142, x2: 205, y2: 212, color: "#e11d48", width: 3.5, flow: true }
+          ],
+          dots: [{ x: 175, y: 177, color: "#e11d48" }],
+          rows: [
+            { role: "新 N = 20", col: "R", st: "⚠️ 与父 10 红红冲突", cls: "row-warn" },
+            { role: "父 P = 10", col: "R", st: "⚠️ 红色父结点", cls: "row-warn" },
+            { role: "爷 G = 30", col: "B", st: "准备查看叔叔 U", cls: "" }
+          ]
+        },
+        {
+          title: "步骤 3：查叔叔 U = NIL(黑) + 判定 LR 折线型！",
+          text: "光点扫描 30 的右孩子：是黑色 NIL！命中【叔黑旋转】分支。再看路径：从爷 30 往左(L)到 10，再往右(R)到 20，形成 LR 折线！需要：先左旋(变 LL) → 再右旋 → 换色。",
+          bh: "🔍 叔黑(NIL) + LR型",
+          banner: { text: "🔍 叔叔 U = NIL(黑)！路径 30→10→20 为 LR 折线，需先左旋再右旋", bg: "#e0f2fe", border: "#7dd3fc", fg: "#0369a1" },
+          nodes: [
+            { val: "30", color: "B", x: 245, y: 74, role: "爷 G", roleBg: "#e0f2fe", roleBorder: "#0284c7", roleColor: "#0369a1" },
+            { val: "10", color: "R", x: 145, y: 142, role: "父 P(L)", roleDx: -50, roleDy: -6 },
+            { val: "20", color: "R", x: 205, y: 212, role: "新 N(R)", roleDx: 50, roleDy: 4 }
+          ],
+          nils: [
+            { x: 92,  y: 212, from: [145, 142] },
+            { x: 345, y: 142, from: [245, 74], hi: true, tag: "叔 U = 黑!" }
+          ],
+          edges: [
+            { x1: 245, y1: 74, x2: 145, y2: 142, color: "#0284c7", width: 3.2, flow: true },
+            { x1: 145, y1: 142, x2: 205, y2: 212, color: "#0284c7", width: 3.2, flow: true },
+            { x1: 245, y1: 74, x2: 345, y2: 142, color: "#0284c7", width: 2.5, flow: true }
+          ],
+          dots: [{ x: 295, y: 108, color: "#0284c7" }],
+          rows: [
+            { role: "叔 U = NIL", col: "B", st: "🔵 黑色！必须旋转", cls: "row-hi" },
+            { role: "形态判定", col: "R", st: "30(L)→10(R)→20 = LR 型", cls: "row-hi" }
+          ]
+        },
+        {
+          title: "步骤 4：第 1 次旋转（对 10 左旋）→ 掰直成 LL 型",
+          text: "把 20 向上左旋，10 降为 20 的左孩子。现在三者排成向左倾斜的一条直线：30 → 20 → 10，成功转化为标准的 LL 型（若原题本身就是 LL，直接从这一步开始）！",
+          bh: "🔄 LR 左旋 → 已变 LL",
+          banner: { text: "🔄 左旋 10：20 上升、10 下降，折线掰直为 LL 型 (30→20→10)", bg: "#e0f2fe", border: "#7dd3fc", fg: "#0369a1" },
+          nodes: [
+            { val: "30", color: "B", x: 265, y: 74, role: "爷 G", roleBg: "#e0f2fe", roleBorder: "#0284c7", roleColor: "#0369a1" },
+            { val: "20", color: "R", x: 175, y: 142, role: "新父", roleDx: -46, roleDy: -6, pulse: true, pulseColor: "#0284c7" },
+            { val: "10", color: "R", x: 95,  y: 212, role: "左子", roleDx: -44, roleDy: 4 }
+          ],
+          nils: [
+            { x: 225, y: 212, from: [175, 142] },
+            { x: 360, y: 142, from: [265, 74], tag: "叔 U(NIL)" }
+          ],
+          edges: [
+            { x1: 265, y1: 74, x2: 175, y2: 142, color: "#0284c7", width: 3, flow: true },
+            { x1: 175, y1: 142, x2: 95, y2: 212, color: "#e11d48", width: 3 }
+          ],
+          dots: [{ x: 220, y: 108, color: "#0284c7" }],
+          rows: [
+            { role: "当前形态", col: "R", st: "LL 直线型 (30→20→10)", cls: "row-hi" },
+            { role: "下一步", col: "B", st: "对爷爷 30 执行右旋", cls: "" }
+          ]
+        },
+        {
+          title: "步骤 5：第 2 次旋转（对爷 30 右旋）→ 20 登顶！",
+          text: "对爷爷 30 做右旋：中位值 20 升到树顶，30 顺时针降为 20 的右孩子，10 留在 20 的左孩子。注意：此时还没变色，20(红) 和 10(红) 仍然相连，立刻进入最后一步换色！",
+          bh: "🔄 右旋完成，待换色",
+          banner: { text: "🔄 右旋 30：中位结点 20 登顶，30 降为右子！准备最后一步变色", bg: "#fef3c7", border: "#fcd34d", fg: "#92400e" },
+          nodes: [
+            { val: "20", color: "R", x: 230, y: 78, role: "新根(待黑)", roleBg: "#fef3c7", roleBorder: "#f59e0b", roleColor: "#92400e", pulse: true, pulseColor: "#f59e0b" },
+            { val: "10", color: "R", x: 135, y: 152 },
+            { val: "30", color: "B", x: 325, y: 152, role: "原爷(待红)", roleDx: 54, roleDy: -6, ring: "#f59e0b" }
+          ],
+          nils: [
+            { x: 88,  y: 220, from: [135, 152] },
+            { x: 182, y: 220, from: [135, 152] },
+            { x: 278, y: 220, from: [325, 152] },
+            { x: 372, y: 220, from: [325, 152] }
+          ],
+          edges: [
+            { x1: 230, y1: 78, x2: 135, y2: 152, color: "#e11d48", width: 2.8 },
+            { x1: 230, y1: 78, x2: 325, y2: 152, color: "#0284c7", width: 2.8 }
+          ],
+          rows: [
+            { role: "新根 20", col: "R", st: "准备：红 → 黑", cls: "row-hi" },
+            { role: "原爷 30", col: "B", st: "准备：黑 → 红", cls: "row-hi" },
+            { role: "左子 10", col: "R", st: "保持红色不变", cls: "" }
+          ]
+        },
+        {
+          title: "步骤 6：变色收尾（20 染黑、30 染红）→ 一步到位！",
+          text: "把旋转后的新子树根 20 染黑、原爷爷 30 染红！结果：20(黑) 左挂 10(红)、右挂 30(红)。因为子树根依然是黑色，绝不会引起上层冲突，无需向上传递，修复彻底结束！",
+          bh: "黑高 bh = 2（全部合法 ✅）",
+          banner: { text: "✅ 叔黑旋转完成！新根 20 染黑、原爷 30 染红，无需向上传递！", bg: "#ecfdf5", border: "#6ee7b7", fg: "#065f46" },
+          nodes: [
+            { val: "20", color: "B", x: 230, y: 78, role: "新根(黑)", roleBg: "#d1fae5", roleBorder: "#059669", roleColor: "#065f46", ring: "#059669" },
+            { val: "10", color: "R", x: 135, y: 152 },
+            { val: "30", color: "R", x: 325, y: 152, role: "原爷(红)", roleDx: 48, roleDy: -6, ring: "#059669" }
+          ],
+          nils: [
+            { x: 88,  y: 220, from: [135, 152] },
+            { x: 182, y: 220, from: [135, 152] },
+            { x: 278, y: 220, from: [325, 152] },
+            { x: 372, y: 220, from: [325, 152] }
+          ],
+          edges: [
+            { x1: 230, y1: 78, x2: 135, y2: 152 },
+            { x1: 230, y1: 78, x2: 325, y2: 152 }
+          ],
+          rows: [
+            { role: "新根 20", col: "B", st: "✅ 黑色根，绝不向上冲突", cls: "row-ok" },
+            { role: "10 / 30", col: "R", st: "✅ 左右平衡，bh = 2 不变", cls: "row-ok" }
+          ]
+        }
+      ]
+    }
+  };
+
+  let currentMode = "recolor";
+  let currentStep = 0;
+
+  function renderMain() {
+    const m = MODES[currentMode];
+    const s = m.steps[currentStep];
+    const total = m.steps.length;
+
+    // Tabs
+    document.getElementById("tabRecolor").className = "mode-tab" + (currentMode === "recolor" ? " active-recolor" : "");
+    document.getElementById("tabRotate").className = "mode-tab" + (currentMode === "rotate" ? " active-rotate" : "");
+
+    // Pill & Analogy
+    const pill = document.getElementById("stepPill");
+    pill.textContent = "第 " + (currentStep + 1) + " / " + total + " 步";
+    pill.className = "step-pill" + (currentMode === "rotate" ? " theme-rot" : "");
+    document.getElementById("analogyBar").textContent = m.analogy;
+
+    // Progress bar
+    const progRow = document.getElementById("progRow");
+    progRow.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement("div");
+      seg.className = "prog-seg" + (i < currentStep ? " done" : i === currentStep ? (currentMode === "recolor" ? " now-recolor" : " now-rotate") : "");
+      seg.onclick = () => { currentStep = i; renderMain(); };
+      progRow.appendChild(seg);
+    }
+
+    // SVG
+    const layer = document.getElementById("svgLayer");
+    layer.innerHTML = "";
+    if (s.banner) drawBanner(layer, s.banner.text, s.banner.bg, s.banner.border, s.banner.fg);
+
+    // Draw NIL edges & NIL boxes first
+    (s.nils || []).forEach(nil => {
+      drawEdge(layer, nil.from[0], nil.from[1], nil.x, nil.y, { color: "#cbd5e1", width: 1.8 });
+      drawNil(layer, nil.x, nil.y, nil.hi, nil.tag);
+    });
+
+    // Draw main edges
+    (s.edges || []).forEach(e => {
+      drawEdge(layer, e.x1, e.y1, e.x2, e.y2, e);
+    });
+
+    // Draw nodes
+    (s.nodes || []).forEach(n => drawNode(layer, n));
+
+    // Draw pulse dots
+    (s.dots || []).forEach(d => drawPulseDot(layer, d.x, d.y, d.color));
+
+    // Live status table
+    document.getElementById("nbBh").textContent = s.bh;
+    let html = "<table><thead><tr><th>结点 / 检查项</th><th>当前颜色</th><th>408 性质诊断</th></tr></thead><tbody>";
+    s.rows.forEach(r => {
+      const badge = r.col === "R" ? '<span class="tag-red">红色</span>' : '<span class="tag-blk">黑色</span>';
+      html += `<tr class="${r.cls}"><td><strong>${r.role}</strong></td><td>${badge}</td><td>${r.st}</td></tr>`;
+    });
+    html += "</tbody></table>";
+    document.getElementById("nbBody").innerHTML = html;
+
+    // Explain box
+    const expBox = document.getElementById("explainBox");
+    expBox.className = "explain-box" + (currentMode === "rotate" ? " theme-rotate" : "");
+    document.getElementById("expTitle").textContent = s.title;
+    document.getElementById("expText").textContent = s.text;
+
+    // Buttons
+    const nextBtn = document.getElementById("bigNextBtn");
+    nextBtn.className = "big-next-btn" + (currentMode === "rotate" ? " theme-rotate" : "");
+    if (currentStep === total - 1) {
+      nextBtn.textContent = "✅ 本模式已演示完（可切换另一模式或重头看）";
+      nextBtn.disabled = true;
+    } else {
+      nextBtn.textContent = "👆 点一下进一步 →（第 " + (currentStep + 1) + " / " + total + " 步）";
+      nextBtn.disabled = false;
+    }
+    document.getElementById("prevBtn").disabled = currentStep === 0;
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+    currentStep = 0;
+    renderMain();
+  }
+
+  function goStep(delta) {
+    const total = MODES[currentMode].steps.length;
+    const nxt = currentStep + delta;
+    if (nxt >= 0 && nxt < total) {
+      currentStep = nxt;
+      renderMain();
+    }
+  }
+
+  function resetMode() {
+    currentStep = 0;
+    renderMain();
+  }
+
+  // =============================================
+  // Interactive Sandbox: 408 红黑树性质诊断台
+  // =============================================
+  const SCENARIOS = {
+    root: {
+      btnId: "scRoot",
+      action: "直接染黑（0 次旋转）",
+      before: { label: "修复前", nodes: [{ v: "N", c: "R", x: 95, y: 74 }], edges: [] },
+      after:  { label: "修复后", nodes: [{ v: "N", c: "B", x: 345, y: 74 }], edges: [] },
+      detail: "<strong>📌 触发性质：</strong>违反【根叶黑】。<br><strong>🛠️ 修复动作：</strong>新结点直接染成黑色，整棵树黑高从 1 变为 2。<br><strong>🔁 是否向上传递：</strong>否，直接结束。"
+    },
+    blkP: {
+      btnId: "scBlkP",
+      action: "无需任何调整（0 次旋转，0 次变色）",
+      before: {
+        label: "插入后（已合法）",
+        nodes: [{ v: "P", c: "B", x: 105, y: 50 }, { v: "N", c: "R", x: 65, y: 108 }],
+        edges: [[105, 50, 65, 108]]
+      },
+      after: {
+        label: "保持原样",
+        nodes: [{ v: "P", c: "B", x: 355, y: 50 }, { v: "N", c: "R", x: 315, y: 108 }],
+        edges: [[355, 50, 315, 108]]
+      },
+      detail: "<strong>📌 触发性质：</strong>四条性质全部满足！<br><strong>🛠️ 修复动作：</strong>因为新结点默认染红，既不增加黑结点数，又与黑父亲不构成“红红”，<strong>什么都不用做</strong>。<br><strong>🔁 是否向上传递：</strong>否。"
+    },
+    redU: {
+      btnId: "scRedU",
+      action: "叔、父、爷全反色（0 次旋转）",
+      before: {
+        label: "修复前（叔红）",
+        nodes: [
+          { v: "G", c: "B", x: 105, y: 38 },
+          { v: "P", c: "R", x: 60, y: 84 },
+          { v: "U", c: "R", x: 150, y: 84 },
+          { v: "N", c: "R", x: 35, y: 126 }
+        ],
+        edges: [[105, 38, 60, 84], [105, 38, 150, 84], [60, 84, 35, 126]]
+      },
+      after: {
+        label: "修复后（变色上浮）",
+        nodes: [
+          { v: "G", c: "R", x: 345, y: 38 },
+          { v: "P", c: "B", x: 300, y: 84 },
+          { v: "U", c: "B", x: 390, y: 84 },
+          { v: "N", c: "R", x: 275, y: 126 }
+        ],
+        edges: [[345, 38, 300, 84], [345, 38, 390, 84], [300, 84, 275, 126]]
+      },
+      detail: "<strong>📌 触发性质：</strong>父 P(红) 与子 N(红) 违反【不红红】，且叔 U 为<strong>红色</strong>。<br><strong>🛠️ 修复动作：</strong>P 红→黑，U 红→黑，G 黑→红（不旋转）。<br><strong>🔁 是否向上传递：</strong><strong>是！</strong>把变红的 G 当作新插入结点继续向上检查（若 G 是根则再染黑）。"
+    },
+    ll: {
+      btnId: "scLL",
+      action: "右单旋（对 G 右旋）+ P 染黑、G 染红",
+      before: {
+        label: "修复前（叔黑 LL）",
+        nodes: [
+          { v: "G", c: "B", x: 125, y: 38 },
+          { v: "P", c: "R", x: 80, y: 84 },
+          { v: "N", c: "R", x: 40, y: 126 }
+        ],
+        edges: [[125, 38, 80, 84], [80, 84, 40, 126]]
+      },
+      after: {
+        label: "修复后（右旋+换色）",
+        nodes: [
+          { v: "P", c: "B", x: 345, y: 48 },
+          { v: "N", c: "R", x: 300, y: 108 },
+          { v: "G", c: "R", x: 390, y: 108 }
+        ],
+        edges: [[345, 48, 300, 108], [345, 48, 390, 108]]
+      },
+      detail: "<strong>📌 触发性质：</strong>父 P(红)、子 N(红) 冲突，叔 U 为<strong>黑(含 NIL)</strong>，呈 LL 直线。<br><strong>🛠️ 修复动作：</strong>对 G <strong>右单旋</strong>让 P 上位，然后 <strong>P 染黑、G 染红</strong>。<br><strong>🔁 是否向上传递：</strong>否！新子树根 P 为黑色，一步到位。"
+    },
+    lr: {
+      btnId: "scLR",
+      action: "先左旋 P 再右旋 G + N 染黑、G 染红",
+      before: {
+        label: "修复前（叔黑 LR）",
+        nodes: [
+          { v: "G", c: "B", x: 125, y: 38 },
+          { v: "P", c: "R", x: 65, y: 84 },
+          { v: "N", c: "R", x: 112, y: 126 }
+        ],
+        edges: [[125, 38, 65, 84], [65, 84, 112, 126]]
+      },
+      after: {
+        label: "修复后（双旋+换色）",
+        nodes: [
+          { v: "N", c: "B", x: 345, y: 48 },
+          { v: "P", c: "R", x: 300, y: 108 },
+          { v: "G", c: "R", x: 390, y: 108 }
+        ],
+        edges: [[345, 48, 300, 108], [345, 48, 390, 108]]
+      },
+      detail: "<strong>📌 触发性质：</strong>父 P(红)、子 N(红) 冲突，叔 U 为<strong>黑(含 NIL)</strong>，呈 LR 折线。<br><strong>🛠️ 修复动作：</strong>先对 P 左旋、再对 G 右旋，让最底下的 <strong>N 升到根部</strong>，然后 <strong>N 染黑、G 染红</strong>（P 保持红）。<br><strong>🔁 是否向上传递：</strong>否！新子树根 N 为黑色，一步到位。"
+    }
+  };
+
+  function drawMiniSide(g, side) {
+    const lbl = el("text", {
+      x: side.nodes[0].x, y: 15, "text-anchor": "middle",
+      "font-size": "11.5", "font-weight": "800", fill: "#475569"
+    }, g);
+    lbl.textContent = side.label;
+
+    side.edges.forEach(e => {
+      el("line", { x1: e[0], y1: e[1], x2: e[2], y2: e[3], stroke: "#94a3b8", "stroke-width": 2.2 }, g);
+    });
+    side.nodes.forEach(n => {
+      const isR = n.c === "R";
+      el("circle", {
+        cx: n.x, cy: n.y, r: 15,
+        fill: isR ? "#e11d48" : "#1e293b",
+        stroke: isR ? "#9f1239" : "#0f172a",
+        "stroke-width": 1.8
+      }, g);
+      const t = el("text", {
+        x: n.x, y: n.y + 4.5, "text-anchor": "middle",
+        "font-size": "12", "font-weight": "800", fill: "#ffffff"
+      }, g);
+      t.textContent = n.v;
+    });
+  }
+
+  function setScenario(key) {
+    Object.keys(SCENARIOS).forEach(k => {
+      document.getElementById(SCENARIOS[k].btnId).className = "chip-btn" + (k === key ? " active" : "");
+    });
+    const sc = SCENARIOS[key];
+    const g = document.getElementById("labSvgLayer");
+    g.innerHTML = "";
+
+    drawMiniSide(g, sc.before);
+
+    // Center arrow
+    el("line", { x1: 192, y1: 78, x2: 244, y2: 78, stroke: "#0284c7", "stroke-width": 3, class: "wire-flow" }, g);
+    el("polygon", { points: "242,72 254,78 242,84", fill: "#0284c7" }, g);
+    const midTxt = el("text", {
+      x: 222, y: 64, "text-anchor": "middle",
+      "font-size": "11", "font-weight": "800", fill: "#0369a1"
+    }, g);
+    midTxt.textContent = "修复";
+
+    drawMiniSide(g, sc.after);
+
+    document.getElementById("labResult").innerHTML =
+      `<div style="font-weight:800;color:#0369a1;margin-bottom:4px;">⚡ 结论：${sc.action}</div>${sc.detail}`;
+  }
+
+  // Init
+  renderMain();
+  setScenario("root");
+</script>
+</body>
+</html>

@@ -4,9 +4,9 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 57 个交互动画）
+## 在线直达链接（共 63 个交互动画）
 
-### 数据结构 (`data-structures/` · 13 个)
+### 数据结构 (`data-structures/` · 15 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
 - [计数排序、桶排序与基数排序（LSD）交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/non-comparison-sorts.html)
 - [排序算法最好 / 最坏时间复杂度推导动画](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-complexity-derivation.html)
@@ -20,8 +20,10 @@
 - [最小生成树（Prim 加点法 vs Kruskal 加边法）动画](https://guidesofstar.github.io/cs-408-animations/data-structures/mst-prim-vs-kruskal.html)
 - [散列表冲突处理与 ASL 成功/失败计算动画](https://guidesofstar.github.io/cs-408-animations/data-structures/hash-table-collision-and-asl.html)
 - [哈夫曼树构造、前缀编码与 WPL 计算动画](https://guidesofstar.github.io/cs-408-animations/data-structures/huffman-tree-and-coding.html)
+- [红黑树插入修复（叔红变色 vs 叔黑旋转）逐步动画](https://guidesofstar.github.io/cs-408-animations/data-structures/red-black-tree-insertion.html)
+- [Floyd 最短路径与并查集优化逐步动画](https://guidesofstar.github.io/cs-408-animations/data-structures/floyd-and-union-find.html)
 
-### 操作系统 (`operating-systems/` · 17 个)
+### 操作系统 (`operating-systems/` · 19 个)
 - [SPOOLing（假脱机技术）分步交互图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
 - [SPOOLing 完整双向架构与三程序动态图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-bidirectional-architecture.html)
 - [磁盘“扇区”与“簇”交互式动画演示](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-sector-and-cluster.html)
@@ -39,8 +41,10 @@
 - [PV 专题④：抽烟者问题 & 理发师睡觉问题](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-barber-and-smokers.html)
 - [PV 专题⑤：南北独木桥 & 博物馆参观问题](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-bridge-and-museum.html)
 - [PV 专题⑥：408 真题前驱图（DAG）与车间流水线](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-408-real-exam-precedence.html)
+- [磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-scheduling-algorithms.html)
+- [二级页表省空间原理与工作集防抖动动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/multilevel-pagetable-and-workingset.html)
 
-### 计算机组成原理 (`computer-organization/` · 15 个)
+### 计算机组成原理 (`computer-organization/` · 16 个)
 - [多级 Cache 命中与效率计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/multilevel-cache-explorer.html)
 - [RAID 01 与 RAID 10 命名顺序与分步数据写入动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-01-vs-raid-10.html)
 - [RAID 6 双重校验（P+Q）全动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/raid-6-dual-parity.html)
@@ -56,8 +60,9 @@
 - [主存扩展与低位多体交叉存储器逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/memory-expansion-and-interleaving.html)
 - [微程序控制器与字段直接编码逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/microprogram-vs-hardwired-cu.html)
 - [海明校验码与 CRC 循环冗余校验逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/hamming-and-crc-error-coding.html)
+- [浮点数加减运算五步法逐步动画](https://guidesofstar.github.io/cs-408-animations/computer-organization/floating-point-add-sub.html)
 
-### 计算机网络 (`computer-networks/` · 12 个)
+### 计算机网络 (`computer-networks/` · 13 个)
 - [TCP 三次握手与四次挥手交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-handshake-and-teardown.html)
 - [停等、GBN 与 SR 滑动窗口交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/sliding-window-and-arq.html)
 - [TCP 拥塞控制（慢开始 / 拥塞避免 / 快重传 / 快恢复）动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/tcp-congestion-control.html)
@@ -70,6 +75,7 @@
 - [IPv4 数据报分片与重组计算交互动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/ipv4-fragmentation-and-reassembly.html)
 - [应用层①：DNS 域名解析与 HTTP 持久/非持久连接动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/dns-and-http-application-layer.html)
 - [应用层②：电子邮件（SMTP/POP3/MIME）与 FTP 双连接动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/email-and-ftp-application-layer.html)
+- [NAT 端口映射与 DHCP 四步获取 IP 动画](https://guidesofstar.github.io/cs-408-animations/computer-networks/nat-and-dhcp-protocols.html)
 
 ## 命名规范
 - 所有目录和文件均采用 **小写英文 + 连字符 (`kebab-case`)**，避免中文和空格导致的 URL 转义问题，方便分享与长期维护。

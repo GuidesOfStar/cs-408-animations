@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：Floyd 最短路径与并查集优化逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .step-pill.theme-uf {
+    color: var(--green);
+    background: var(--green-soft);
+    border-color: #a7f3d0;
+  }
+
+  /* Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.88;
+  }
+  .mode-tab.active-floyd {
+    background: #f0f9ff;
+    border-color: var(--blue);
+    color: #0369a1;
+  }
+  .mode-tab.active-uf {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #065f46;
+  }
+
+  /* Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Bar */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-floyd { background: var(--blue); }
+  .prog-seg.now-uf { background: var(--green); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.72s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 22; opacity: 0.9; }
+    50% { r: 28; opacity: 0.2; }
+  }
+  .node-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { r: 6; opacity: 1; }
+    50% { r: 10; opacity: 0.3; }
+  }
+  .dot-halo {
+    animation: dotPulse 1.05s ease-in-out infinite;
+  }
+
+  /* Live Matrix / Array Notebook */
+  .notebook {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  .notebook-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .notebook table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .notebook th, .notebook td {
+    padding: 6px 4px;
+    border: 1px solid #e2e8f0;
+  }
+  .notebook th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 800;
+  }
+  .cell-k {
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 800;
+  }
+  .cell-upd {
+    background: #fef3c7;
+    color: #b45309;
+    font-weight: 800;
+    box-shadow: inset 0 0 0 2px #f59e0b;
+  }
+  .cell-root {
+    background: #d1fae5;
+    color: #065f46;
+    font-weight: 800;
+  }
+
+  /* Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-uf {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    border-left-color: var(--green);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--blue);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.24);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-uf {
+    background: var(--green);
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.24);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .cmp-wrap:last-child { margin-bottom: 0; }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .sel-box {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .action-btn {
+    flex: 1;
+    min-width: 130px;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .action-btn.union { background: var(--green); }
+  .action-btn.find  { background: var(--blue); }
+  .action-btn.chain { background: var(--amber); }
+  .action-btn.reset { background: #475569; }
+  .lab-log {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    color: #065f46;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构（图与并查集）</span>
+    <h1>Floyd 最短路径 &amp; 并查集双优化</h1>
+    <div class="subtitle">点一下走一小步 · 亲眼看中转点 k 刷新矩阵、路径压缩瞬间拍扁树高</div>
+  </div>
+
+  <!-- 模块一：点一下进一步逐步演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 5 步</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-floyd" id="tabFloyd" onclick="switchMode('floyd')">
+        ① Floyd 多源最短路径
+        <small>逐个开放中转点 k = 0..3</small>
+      </button>
+      <button class="mode-tab" id="tabUf" onclick="switchMode('uf')">
+        ② 并查集双优化
+        <small>按秩合并 + 路径压缩</small>
+      </button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态 SVG -->
+    <div class="stage-wrap">
+      <svg id="mainSvg" viewBox="0 0 460 230" xmlns="http://www.w3.org/2000/svg" aria-label="Floyd与并查集动态图">
+        <defs>
+          <marker id="arrGray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+          </marker>
+          <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+          </marker>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+          </marker>
+          <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+          </marker>
+        </defs>
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <!-- 实时矩阵 / parent[] 数组 -->
+    <div class="notebook">
+      <div class="notebook-title">
+        <span id="nbTitle">📊 距离矩阵 A^(-1)</span>
+        <span id="nbTag" style="font-size:11.5px;color:#0369a1;font-weight:700;">黄色格 = 本轮被松弛更新</span>
+      </div>
+      <div id="nbBody"></div>
+    </div>
+
+    <!-- 步骤讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步看懂核心递推。</div>
+    </div>
+
+    <!-- 超大“点一下进一步”按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →（第 1 / 5 步）</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" id="resetBtn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 考场速记对比表 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场必背对比表</span>
+    </div>
+
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>最短路径对比</th>
+            <th style="color:var(--amber);">Dijkstra</th>
+            <th style="color:var(--blue);">Floyd</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>求解目标</strong></td><td>单源（1 个起点）</td><td><strong>多源（任意两点）</strong></td></tr>
+          <tr><td><strong>核心思想</strong></td><td>贪心（选最近未确定点）</td><td><strong>动态规划（枚举中转点 k）</strong></td></tr>
+          <tr><td><strong>时间复杂度</strong></td><td>O(|V|²)</td><td><strong>O(|V|³)</strong></td></tr>
+          <tr><td><strong>允许负权边？</strong></td><td>❌ 不允许</td><td><strong>✅ 允许（但不能有负权回路）</strong></td></tr>
+          <tr><td><strong>松弛公式</strong></td><td>dist[u]+w &lt; dist[v]</td><td><strong>A[i][k]+A[k][j] &lt; A[i][j]</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>并查集优化方式</th>
+            <th>最坏树高</th>
+            <th>Find / Union 复杂度</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>未优化（随便挂）</strong></td><td>n（退化为链表）</td><td>O(n)</td></tr>
+          <tr><td><strong>按秩/按大小合并</strong></td><td>⌊log₂n⌋ + 1</td><td>O(log₂n)</td></tr>
+          <tr><td><strong style="color:var(--green);">按秩合并 + 路径压缩</strong></td><td><strong>极扁（几乎 ≤ 3）</strong></td><td><strong style="color:var(--green);">O(α(n)) ≈ O(1)</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：并查集动手实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：亲自操作并查集（0..5）</span>
+    </div>
+    <div class="lab-box">
+      <div class="ctrl-row">
+        <span>选择结点 x：</span>
+        <select class="sel-box" id="selX">
+          <option value="0">0</option><option value="1">1</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
+        </select>
+        <span>结点 y：</span>
+        <select class="sel-box" id="selY">
+          <option value="0" selected>0</option><option value="1">1</option><option value="2">2</option>
+          <option value="3">3</option><option value="4">4</option><option value="5">5</option>
+        </select>
+      </div>
+
+      <div class="lab-row">
+        <button class="action-btn union" onclick="labUnion()">🔗 Union(x, y) 小树挂大树</button>
+        <button class="action-btn find" onclick="labFind()">🔍 Find(x) 触发路径压缩</button>
+      </div>
+      <div class="lab-row">
+        <button class="action-btn chain" onclick="labMakeChain()">⛓️ 一键造长链 (再点 Find(5)!)</button>
+        <button class="action-btn reset" onclick="labReset()">↺ 重置 6 个独立结点</button>
+      </div>
+
+      <div class="stage-wrap" style="margin-bottom:0;">
+        <svg id="labSvg" viewBox="0 0 440 165" xmlns="http://www.w3.org/2000/svg" aria-label="并查集实验台森林图">
+          <g id="labSvgLayer"></g>
+        </svg>
+      </div>
+
+      <div class="notebook" style="margin-bottom:0;">
+        <div class="notebook-title">
+          <span>📦 实时 parent[] 数组（根存 -集合大小）</span>
+          <span style="font-size:11px;color:#059669;">绿底 = 根结点</span>
+        </div>
+        <div id="labArr"></div>
+      </div>
+
+      <div class="lab-log" id="labLog">👉 提示：先点「一键造长链」，再点「Find(5) 触发路径压缩」，亲眼看 5 层长链一秒拍扁！</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const INF = "∞";
+
+  function el(tag, attrs, parent) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) node.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  // =============================================
+  // Mode 1: Floyd 4-Vertex Graph & Matrix Steps
+  // =============================================
+  const FLOYD_POS = [
+    { id: "V0", x: 100, y: 66 },
+    { id: "V1", x: 360, y: 66 },
+    { id: "V2", x: 360, y: 184 },
+    { id: "V3", x: 100, y: 184 }
+  ];
+
+  // Directed edges: (u, v, weight, labelOffset)
+  const FLOYD_EDGES = [
+    { u: 0, v: 1, w: 3,  lx: 230, ly: 52 },
+    { u: 0, v: 3, w: 10, lx: 78,  ly: 126 },
+    { u: 1, v: 2, w: 2,  lx: 382, ly: 126 },
+    { u: 2, v: 0, w: 4,  lx: 205, ly: 104 },
+    { u: 2, v: 3, w: 1,  lx: 230, ly: 205 },
+    { u: 3, v: 1, w: 5,  lx: 266, ly: 146 }
+  ];
+
+  const FLOYD_STEPS = [
+    {
+      k: -1,
+      matName: "A^(-1)（初始邻接矩阵）",
+      title: "步骤 1：写下初始邻接矩阵 A^(-1)（不允许任何中转点）",
+      text: "只看直接相连的有向边：V0→V1=3，V0→V3=10，V1→V2=2，V2→V0=4，V2→V3=1，V3→V1=5。自己到自己为 0，无直达边记为 ∞。",
+      mat: [
+        [0,   3,   INF, 10],
+        [INF, 0,   2,   INF],
+        [4,   INF, 0,   1],
+        [INF, 5,   INF, 0]
+      ],
+      upd: [],
+      hiEdges: [],
+      dot: null
+    },
+    {
+      k: 0,
+      matName: "A^(0)（开放中转点 V0）",
+      title: "步骤 2：k = 0，允许经过 V0 中转 → 更新 A[2][1] = 7",
+      text: "盯住第 0 列和第 0 行！检查 A[2][0] + A[0][1] = 4 + 3 = 7 < ∞！于是 V2 借道 V0 到达 V1，A[2][1] 从 ∞ 刷新为 7！",
+      mat: [
+        [0,   3,   INF, 10],
+        [INF, 0,   2,   INF],
+        [4,   7,   0,   1],
+        [INF, 5,   INF, 0]
+      ],
+      upd: ["2,1"],
+      hiEdges: [[2,0], [0,1]],
+      dot: { x: 100, y: 66 }
+    },
+    {
+      k: 1,
+      matName: "A^(1)（开放中转点 V1）",
+      title: "步骤 3：k = 1，允许经过 V1 中转 → 更新 2 处！",
+      text: "借道 V1 的两条新路打通了：① V0→V1→V2 = 3 + 2 = 5，更新 A[0][2] = 5；② V3→V1→V2 = 5 + 2 = 7，更新 A[3][2] = 7！",
+      mat: [
+        [0,   3,   5,   10],
+        [INF, 0,   2,   INF],
+        [4,   7,   0,   1],
+        [INF, 5,   7,   0]
+      ],
+      upd: ["0,2", "3,2"],
+      hiEdges: [[0,1], [3,1], [1,2]],
+      dot: { x: 360, y: 66 }
+    },
+    {
+      k: 2,
+      matName: "A^(2)（开放中转点 V2）",
+      title: "步骤 4：k = 2，大丰收！V0→V3 绕路比直达更短（10 → 6）",
+      text: "经典 408 松弛瞬间：原来 V0→V3 直达要 10，现在经 V2 中转 A[0][2]+A[2][3] = 5+1 = 6 < 10！同时刷新 A[1][0]=6、A[1][3]=3、A[3][0]=11。",
+      mat: [
+        [0,   3,   5,   6],
+        [6,   0,   2,   3],
+        [4,   7,   0,   1],
+        [11,  5,   7,   0]
+      ],
+      upd: ["0,3", "1,0", "1,3", "3,0"],
+      hiEdges: [[1,2], [2,3], [2,0]],
+      dot: { x: 360, y: 184 }
+    },
+    {
+      k: 3,
+      matName: "A^(3)（最终全源最短路径矩阵）",
+      title: "步骤 5：k = 3，开放 V3 中转 → A[2][1] 再次变短（7 → 6）！",
+      text: "先前 V2→V1 绕 V0 是 7，现在经 V3 中转：A[2][3] + A[3][1] = 1 + 5 = 6 < 7！A[2][1] 刷成 6。4 个中转点全部枚举完毕，A^(3) 即为最终答案！",
+      mat: [
+        [0,   3,   5,   6],
+        [6,   0,   2,   3],
+        [4,   6,   0,   1],
+        [11,  5,   7,   0]
+      ],
+      upd: ["2,1"],
+      hiEdges: [[2,3], [3,1]],
+      dot: { x: 100, y: 184 }
+    }
+  ];
+
+  // =============================================
+  // Mode 2: Union-Find Optimization Steps
+  // =============================================
+  const UF_STEPS = [
+    {
+      title: "步骤 1：初始化 6 个独立集合（408 数组表示法）",
+      text: "每个结点自成一棵树，根结点在 parent[] 中存负数，绝对值表示该树结点总数（-1 表示大小=1）。目前 6 棵树彼此孤立。",
+      banner: "初始状态：6 个独立单结点，parent[i] 全为 -1",
+      parent: [-1, -1, -1, -1, -1, -1],
+      pos: [
+        { x: 55, y: 120 }, { x: 125, y: 120 }, { x: 195, y: 120 },
+        { x: 265, y: 120 }, { x: 335, y: 120 }, { x: 405, y: 120 }
+      ],
+      hiNodes: [],
+      hiEdges: [],
+      changed: [],
+      dot: null
+    },
+    {
+      title: "步骤 2：反面教材！不优化随便合并 → 退化成高为 4 的长链",
+      text: "如果每次合并都把大树挂到小树下面，就会长出 0←1←2←3 这样的长链！此时 Find(3) 要一路向上跳 3 次，最坏退化为 O(n)。",
+      banner: "⚠️ 未优化：0←1←2←3 退化成长链，右侧 {4,5} 为 2 结点小树",
+      parent: [-4, 0, 1, 2, -2, 4],
+      pos: [
+        { x: 120, y: 58 }, { x: 120, y: 108 }, { x: 120, y: 158 }, { x: 120, y: 205 },
+        { x: 330, y: 80 }, { x: 330, y: 148 }
+      ],
+      hiNodes: [3],
+      hiEdges: [[3,2], [2,1], [1,0]],
+      changed: [0, 1, 2, 3, 4, 5],
+      dot: { x: 120, y: 158 }
+    },
+    {
+      title: "步骤 3：优化① 按大小合并（小树挂大树）→ 树高不涨！",
+      text: "合并集合 0（大小=4，parent[0]=-4）和集合 4（大小=2，parent[4]=-2）：因为 4 > 2，把小树根 4 挂到大树根 0 下面！parent[4] 改 0，parent[0] 累加为 -6，最大树高保持 4 不增加！",
+      banner: "✅ 按秩/按大小合并：|-4| > |-2|，小树根 4 直接挂到大树根 0 下！",
+      parent: [-6, 0, 1, 2, 0, 4],
+      pos: [
+        { x: 210, y: 55 }, { x: 130, y: 105 }, { x: 130, y: 155 }, { x: 130, y: 205 },
+        { x: 310, y: 112 }, { x: 310, y: 174 }
+      ],
+      hiNodes: [0, 4],
+      hiEdges: [[4,0]],
+      changed: [0, 4],
+      dot: { x: 260, y: 83 }
+    },
+    {
+      title: "步骤 4：优化② 调用 Find(3) → 沿途向上寻找最终树根 0",
+      text: "现在执行 Find(3)：光点沿 3 → 2 → 1 → 0 一路爬到根 0。路径压缩的精髓：既然已经费劲找到根 0 了，顺手记住沿途经过的 3、2、1！",
+      banner: "🔍 Find(3) 爬树寻根：经过路径 3 → 2 → 1 → 0（记录沿途结点）",
+      parent: [-6, 0, 1, 2, 0, 4],
+      pos: [
+        { x: 210, y: 55 }, { x: 130, y: 105 }, { x: 130, y: 155 }, { x: 130, y: 205 },
+        { x: 310, y: 112 }, { x: 310, y: 174 }
+      ],
+      hiNodes: [3, 2, 1, 0],
+      hiEdges: [[3,2], [2,1], [1,0]],
+      changed: [],
+      dot: { x: 130, y: 130 }
+    },
+    {
+      title: "步骤 5：路径压缩生效！3 和 2 直接挂到根 0 下，一秒拍扁！",
+      text: "把沿途所有结点直接指向根 0：parent[3] = 0，parent[2] = 0！原本 4 层的长链瞬间拍扁成 2 层菊花树！以后再查 Find(3) 只需 1 步，均摊复杂度 O(α(n)) ≈ O(1)！",
+      banner: "⚡ 路径压缩完成：parent[3]=0, parent[2]=0，长链瞬间拍扁！",
+      parent: [-6, 0, 0, 0, 0, 4],
+      pos: [
+        { x: 230, y: 58 },
+        { x: 85,  y: 148 }, { x: 165, y: 148 }, { x: 245, y: 148 },
+        { x: 345, y: 122 }, { x: 345, y: 192 }
+      ],
+      hiNodes: [0, 2, 3],
+      hiEdges: [[2,0], [3,0]],
+      changed: [2, 3],
+      dot: { x: 230, y: 58 }
+    }
+  ];
+
+  let currentMode = "floyd";
+  let currentStep = 0;
+
+  function drawFloydSvg(step) {
+    const g = document.getElementById("svgLayer");
+    g.innerHTML = "";
+
+    // Banner
+    el("rect", {
+      x: 16, y: 6, width: 428, height: 22, rx: 11,
+      fill: step.k >= 0 ? "#fef3c7" : "#f8fafc",
+      stroke: step.k >= 0 ? "#fcd34d" : "#cbd5e1", "stroke-width": 1.2
+    }, g);
+    const bt = el("text", {
+      x: 230, y: 21, "text-anchor": "middle",
+      "font-size": "11.5", "font-weight": "800",
+      fill: step.k >= 0 ? "#92400e" : "#334155"
+    }, g);
+    bt.textContent = step.k >= 0 ? `当前中转点 k = V${step.k}（检查 A[i][${step.k}] + A[${step.k}][j] < A[i][j]）` : "初始有向带权图（4 个顶点 V0 ~ V3）";
+
+    // Edges
+    FLOYD_EDGES.forEach(e => {
+      const p1 = FLOYD_POS[e.u];
+      const p2 = FLOYD_POS[e.v];
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy);
+      const ux = dx / len, uy = dy / len;
+      const x1 = p1.x + ux * 22, y1 = p1.y + uy * 22;
+      const x2 = p2.x - ux * 24, y2 = p2.y - uy * 24;
+
+      const isHi = step.hiEdges.some(h => h[0] === e.u && h[1] === e.v);
+      el("line", {
+        x1, y1, x2, y2,
+        stroke: isHi ? "#d97706" : "#94a3b8",
+        "stroke-width": isHi ? 3.2 : 2.1,
+        "marker-end": isHi ? "url(#arrAmber)" : "url(#arrGray)",
+        class: isHi ? "wire-flow" : ""
+      }, g);
+
+      // Weight pill
+      el("rect", {
+        x: e.lx - 13, y: e.ly - 10, width: 26, height: 18, rx: 9,
+        fill: isHi ? "#fef3c7" : "#ffffff",
+        stroke: isHi ? "#f59e0b" : "#cbd5e1", "stroke-width": 1.2
+      }, g);
+      const wt = el("text", {
+        x: e.lx, y: e.ly + 3.5, "text-anchor": "middle",
+        "font-size": "11.5", "font-weight": "800",
+        fill: isHi ? "#b45309" : "#334155"
+      }, g);
+      wt.textContent = e.w;
+    });
+
+    // Nodes
+    FLOYD_POS.forEach((p, idx) => {
+      const isK = idx === step.k;
+      if (isK) {
+        el("circle", {
+          cx: p.x, cy: p.y, r: 24, fill: "none",
+          stroke: "#d97706", "stroke-width": 3, class: "node-halo"
+        }, g);
+      }
+      el("circle", {
+        cx: p.x, cy: p.y, r: 19,
+        fill: isK ? "#d97706" : "#0284c7",
+        stroke: isK ? "#92400e" : "#0369a1", "stroke-width": 2.2
+      }, g);
+      const nt = el("text", {
+        x: p.x, y: p.y + 5, "text-anchor": "middle",
+        "font-size": "13.5", "font-weight": "800", fill: "#ffffff"
+      }, g);
+      nt.textContent = p.id;
+    });
+
+    if (step.dot) {
+      el("circle", { cx: step.dot.x, cy: step.dot.y - 26, r: 8, fill: "#d97706", opacity: "0.35", class: "dot-halo" }, g);
+      el("circle", { cx: step.dot.x, cy: step.dot.y - 26, r: 4.5, fill: "#d97706", stroke: "#ffffff", "stroke-width": 1.5 }, g);
+    }
+  }
+
+  function renderFloydMatrix(step) {
+    document.getElementById("nbTitle").textContent = "📊 距离矩阵 " + step.matName;
+    document.getElementById("nbTag").textContent = step.upd.length ? `本轮松弛更新 ${step.upd.length} 处（黄底）` : "初始直达距离";
+    let html = "<table><thead><tr><th>从 \\ 到</th>";
+    for (let j = 0; j < 4; j++) {
+      html += `<th class="${j === step.k ? 'cell-k' : ''}">V${j}${j === step.k ? '(k)' : ''}</th>`;
+    }
+    html += "</tr></thead><tbody>";
+    for (let i = 0; i < 4; i++) {
+      html += `<tr><th class="${i === step.k ? 'cell-k' : ''}">V${i}${i === step.k ? '(k)' : ''}</th>`;
+      for (let j = 0; j < 4; j++) {
+        const key = i + "," + j;
+        const isUpd = step.upd.includes(key);
+        const isKLine = step.k >= 0 && (i === step.k || j === step.k);
+        const cls = isUpd ? "cell-upd" : (isKLine ? "cell-k" : "");
+        html += `<td class="${cls}">${step.mat[i][j]}${isUpd ? "★" : ""}</td>`;
+      }
+      html += "</tr>";
+    }
+    html += "</tbody></table>";
+    document.getElementById("nbBody").innerHTML = html;
+  }
+
+  function drawUfSvg(step) {
+    const g = document.getElementById("svgLayer");
+    g.innerHTML = "";
+
+    el("rect", {
+      x: 16, y: 6, width: 428, height: 22, rx: 11,
+      fill: "#ecfdf5", stroke: "#6ee7b7", "stroke-width": 1.2
+    }, g);
+    const bt = el("text", {
+      x: 230, y: 21, "text-anchor": "middle",
+      "font-size": "11.5", "font-weight": "800", fill: "#065f46"
+    }, g);
+    bt.textContent = step.banner;
+
+    // Edges: child -> parent arrow
+    for (let i = 0; i < 6; i++) {
+      const p = step.parent[i];
+      if (p >= 0) {
+        const cPos = step.pos[i];
+        const pPos = step.pos[p];
+        const dx = pPos.x - cPos.x;
+        const dy = pPos.y - cPos.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const x1 = cPos.x + (dx / len) * 18;
+        const y1 = cPos.y + (dy / len) * 18;
+        const x2 = pPos.x - (dx / len) * 21;
+        const y2 = pPos.y - (dy / len) * 21;
+        const isHi = step.hiEdges.some(e => e[0] === i && e[1] === p);
+        el("line", {
+          x1, y1, x2, y2,
+          stroke: isHi ? "#059669" : "#94a3b8",
+          "stroke-width": isHi ? 3.2 : 2.2,
+          "marker-end": isHi ? "url(#arrGreen)" : "url(#arrGray)",
+          class: isHi ? "wire-flow" : ""
+        }, g);
+      }
+    }
+
+    // Nodes
+    for (let i = 0; i < 6; i++) {
+      const pos = step.pos[i];
+      const isRoot = step.parent[i] < 0;
+      const isHi = step.hiNodes.includes(i);
+      if (isHi) {
+        el("circle", {
+          cx: pos.x, cy: pos.y, r: 22, fill: "none",
+          stroke: "#059669", "stroke-width": 2.8, class: "node-halo"
+        }, g);
+      }
+      el("circle", {
+        cx: pos.x, cy: pos.y, r: 17,
+        fill: isRoot ? "#059669" : "#ffffff",
+        stroke: isRoot ? "#065f46" : (isHi ? "#0284c7" : "#475569"),
+        "stroke-width": isRoot || isHi ? 2.5 : 2
+      }, g);
+      const t = el("text", {
+        x: pos.x, y: pos.y + 5, "text-anchor": "middle",
+        "font-size": "13.5", "font-weight": "800",
+        fill: isRoot ? "#ffffff" : "#0f172a"
+      }, g);
+      t.textContent = i;
+
+      if (isRoot) {
+        const sz = el("text", {
+          x: pos.x + 28, y: pos.y + 4, "text-anchor": "start",
+          "font-size": "11", "font-weight": "800", fill: "#065f46"
+        }, g);
+        sz.textContent = `(${step.parent[i]})`;
+      }
+    }
+
+    if (step.dot) {
+      el("circle", { cx: step.dot.x, cy: step.dot.y, r: 8, fill: "#0284c7", opacity: "0.35", class: "dot-halo" }, g);
+      el("circle", { cx: step.dot.x, cy: step.dot.y, r: 4.5, fill: "#0284c7", stroke: "#ffffff", "stroke-width": 1.5 }, g);
+    }
+  }
+
+  function renderUfArray(targetId, parentArr, changedIdx) {
+    let html = "<table><thead><tr><th>结点 i</th>";
+    for (let i = 0; i < 6; i++) html += `<th>${i}</th>`;
+    html += "</tr></thead><tbody><tr><th>parent[i]</th>";
+    for (let i = 0; i < 6; i++) {
+      const isChg = (changedIdx || []).includes(i);
+      const isRoot = parentArr[i] < 0;
+      const cls = isChg ? "cell-upd" : (isRoot ? "cell-root" : "");
+      html += `<td class="${cls}">${parentArr[i]}</td>`;
+    }
+    html += "</tr></tbody></table>";
+    document.getElementById(targetId).innerHTML = html;
+  }
+
+  function renderMain() {
+    const isFloyd = currentMode === "floyd";
+    const steps = isFloyd ? FLOYD_STEPS : UF_STEPS;
+    const s = steps[currentStep];
+    const total = steps.length;
+
+    document.getElementById("tabFloyd").className = "mode-tab" + (isFloyd ? " active-floyd" : "");
+    document.getElementById("tabUf").className = "mode-tab" + (!isFloyd ? " active-uf" : "");
+
+    const pill = document.getElementById("stepPill");
+    pill.textContent = "第 " + (currentStep + 1) + " / " + total + " 步";
+    pill.className = "step-pill" + (!isFloyd ? " theme-uf" : "");
+
+    document.getElementById("analogyBar").textContent = isFloyd
+      ? "💡 一句话记住 Floyd：每次多开放一个中转站 k，问一句「绕道 k 会不会比直达更便宜？」更便宜就刷新矩阵！"
+      : "💡 一句话记住并查集：合并时「小树挂大树」防长高，查找时「路径压缩」把沿途结点全拍扁直挂树根！";
+
+    const progRow = document.getElementById("progRow");
+    progRow.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement("div");
+      seg.className = "prog-seg" + (i < currentStep ? " done" : i === currentStep ? (isFloyd ? " now-floyd" : " now-uf") : "");
+      seg.onclick = () => { currentStep = i; renderMain(); };
+      progRow.appendChild(seg);
+    }
+
+    if (isFloyd) {
+      drawFloydSvg(s);
+      renderFloydMatrix(s);
+    } else {
+      drawUfSvg(s);
+      document.getElementById("nbTitle").textContent = "📦 parent[] 双亲数组（负数 = 树根及 -大小）";
+      document.getElementById("nbTag").textContent = s.changed.length ? "黄底 = 本步修改" : "绿底 = 树根";
+      renderUfArray("nbBody", s.parent, s.changed);
+    }
+
+    const expBox = document.getElementById("explainBox");
+    expBox.className = "explain-box" + (!isFloyd ? " theme-uf" : "");
+    document.getElementById("expTitle").textContent = s.title;
+    document.getElementById("expText").textContent = s.text;
+
+    const nextBtn = document.getElementById("bigNextBtn");
+    nextBtn.className = "big-next-btn" + (!isFloyd ? " theme-uf" : "");
+    if (currentStep === total - 1) {
+      nextBtn.textContent = "✅ 本模式已演示完（可切换另一模式或重头看）";
+      nextBtn.disabled = true;
+    } else {
+      nextBtn.textContent = "👆 点一下进一步 →（第 " + (currentStep + 1) + " / " + total + " 步）";
+      nextBtn.disabled = false;
+    }
+    document.getElementById("prevBtn").disabled = currentStep === 0;
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+    currentStep = 0;
+    renderMain();
+  }
+
+  function goStep(delta) {
+    const total = (currentMode === "floyd" ? FLOYD_STEPS : UF_STEPS).length;
+    const nxt = currentStep + delta;
+    if (nxt >= 0 && nxt < total) {
+      currentStep = nxt;
+      renderMain();
+    }
+  }
+
+  function resetMode() {
+    currentStep = 0;
+    renderMain();
+  }
+
+  // =============================================
+  // Interactive Sandbox: Live Union-Find (0..5)
+  // =============================================
+  let labParent = [-1, -1, -1, -1, -1, -1];
+  let labChanged = [];
+
+  function findRootPlain(x) {
+    while (labParent[x] >= 0) x = labParent[x];
+    return x;
+  }
+
+  function computeForestLayout(parentArr) {
+    const children = [[], [], [], [], [], []];
+    const roots = [];
+    for (let i = 0; i < 6; i++) {
+      if (parentArr[i] < 0) roots.push(i);
+      else children[parentArr[i]].push(i);
+    }
+
+    // Compute subtree leaf widths for clean spacing
+    function countLeaves(u) {
+      if (children[u].length === 0) return 1;
+      return children[u].reduce((acc, c) => acc + countLeaves(c), 0);
+    }
+
+    const totalSlots = roots.reduce((acc, r) => acc + countLeaves(r), 0);
+    const slotW = 400 / Math.max(totalSlots, 1);
+    const coords = new Array(6);
+
+    // Find max depth to scale vertical spacing cleanly
+    function getDepth(u) {
+      if (children[u].length === 0) return 1;
+      return 1 + Math.max(...children[u].map(getDepth));
+    }
+    const maxD = Math.max(...roots.map(getDepth), 1);
+    const yStep = maxD <= 1 ? 0 : Math.min(36, 118 / (maxD - 1));
+
+    let curSlot = 0;
+    function place(u, depth) {
+      const start = curSlot;
+      if (children[u].length === 0) {
+        const x = 20 + (curSlot + 0.5) * slotW;
+        curSlot += 1;
+        coords[u] = { x, y: 26 + depth * yStep };
+        return x;
+      }
+      const childXs = children[u].map(c => place(c, depth + 1));
+      const x = (childXs[0] + childXs[childXs.length - 1]) / 2;
+      coords[u] = { x, y: 26 + depth * yStep };
+      return x;
+    }
+
+    roots.forEach(r => place(r, 0));
+    return coords;
+  }
+
+  function renderLab() {
+    const coords = computeForestLayout(labParent);
+    const g = document.getElementById("labSvgLayer");
+    g.innerHTML = "";
+
+    // Edges
+    for (let i = 0; i < 6; i++) {
+      const p = labParent[i];
+      if (p >= 0) {
+        const cPos = coords[i], pPos = coords[p];
+        const dx = pPos.x - cPos.x, dy = pPos.y - cPos.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const isChg = labChanged.includes(i);
+        el("line", {
+          x1: cPos.x + (dx / len) * 14,
+          y1: cPos.y + (dy / len) * 14,
+          x2: pPos.x - (dx / len) * 16,
+          y2: pPos.y - (dy / len) * 16,
+          stroke: isChg ? "#0284c7" : "#94a3b8",
+          "stroke-width": isChg ? 2.8 : 2,
+          "marker-end": isChg ? "url(#arrBlue)" : "url(#arrGray)"
+        }, g);
+      }
+    }
+
+    // Nodes
+    for (let i = 0; i < 6; i++) {
+      const p = coords[i];
+      const isRoot = labParent[i] < 0;
+      const isChg = labChanged.includes(i);
+      el("circle", {
+        cx: p.x, cy: p.y, r: 14,
+        fill: isRoot ? "#059669" : (isChg ? "#fef3c7" : "#ffffff"),
+        stroke: isRoot ? "#065f46" : (isChg ? "#d97706" : "#475569"),
+        "stroke-width": isRoot || isChg ? 2.4 : 1.8
+      }, g);
+      const t = el("text", {
+        x: p.x, y: p.y + 4.5, "text-anchor": "middle",
+        "font-size": "12", "font-weight": "800",
+        fill: isRoot ? "#ffffff" : "#0f172a"
+      }, g);
+      t.textContent = i;
+    }
+
+    renderUfArray("labArr", labParent, labChanged);
+  }
+
+  function labUnion() {
+    const x = parseInt(document.getElementById("selX").value, 10);
+    const y = parseInt(document.getElementById("selY").value, 10);
+    const rx = findRootPlain(x);
+    const ry = findRootPlain(y);
+    if (rx === ry) {
+      labChanged = [rx];
+      document.getElementById("labLog").textContent = `ℹ️ 结点 ${x} 和 ${y} 已经在同一集合（共同树根 = ${rx}），无需合并！`;
+      renderLab();
+      return;
+    }
+    // Smaller tree attaches to larger tree (more negative = larger)
+    let big = rx, small = ry;
+    if (labParent[ry] < labParent[rx]) { big = ry; small = rx; }
+    const bigSize = -labParent[big], smallSize = -labParent[small];
+    labParent[big] += labParent[small];
+    labParent[small] = big;
+    labChanged = [big, small];
+    document.getElementById("labLog").textContent =
+      `🔗 Union(${x}, ${y})：比较根 ${big}(大小 ${bigSize}) 与根 ${small}(大小 ${smallSize}) → 小树 ${small} 挂到大树 ${big} 下！parent[${small}]=${big}，parent[${big}]=${labParent[big]}。`;
+    renderLab();
+  }
+
+  function labFind() {
+    const x = parseInt(document.getElementById("selX").value, 10);
+    const path = [];
+    let cur = x;
+    while (labParent[cur] >= 0) {
+      path.push(cur);
+      cur = labParent[cur];
+    }
+    const root = cur;
+    const compressed = [];
+    path.forEach(node => {
+      if (labParent[node] !== root) {
+        labParent[node] = root;
+        compressed.push(node);
+      }
+    });
+    labChanged = compressed.length ? compressed : [root];
+    if (compressed.length > 0) {
+      document.getElementById("labLog").textContent =
+        `⚡ Find(${x}) 返回树根 ${root}！触发路径压缩：结点 [${compressed.join(", ")}] 直接改挂到根 ${root} 下方，树瞬间拍扁！`;
+    } else {
+      document.getElementById("labLog").textContent =
+        `🔍 Find(${x}) 返回树根 ${root}（结点 ${x} 已是根或直接挂在根下，无需再压缩）。`;
+    }
+    renderLab();
+  }
+
+  function labMakeChain() {
+    labParent = [-6, 0, 1, 2, 3, 4];
+    labChanged = [1, 2, 3, 4, 5];
+    document.getElementById("selX").value = "5";
+    document.getElementById("labLog").textContent =
+      "⛓️ 已生成 6 层长链 0 ← 1 ← 2 ← 3 ← 4 ← 5！现在立刻点击「🔍 Find(x) 触发路径压缩」（x=5）见证奇迹！";
+    renderLab();
+  }
+
+  function labReset() {
+    labParent = [-1, -1, -1, -1, -1, -1];
+    labChanged = [];
+    document.getElementById("labLog").textContent = "↺ 已重置为 6 个独立单结点（parent[] 全为 -1）。";
+    renderLab();
+  }
+
+  // Init
+  renderMain();
+  renderLab();
+</script>
+</body>
+</html>

@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 操作系统：二级页表省空间原理与工作集防抖动动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 18.5px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 12.8px;
+    color: var(--muted);
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--blue);
+    background: var(--blue-soft);
+    border: 1px solid #bae6fd;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  /* 2 Mode Tabs */
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.88;
+  }
+  .mode-tab.active-pt { background: #f0f9ff; border-color: var(--blue); color: #0369a1; }
+  .mode-tab.active-ws { background: #f5f3ff; border-color: var(--purple); color: #6d28d9; }
+
+  /* Analogy Banner */
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  /* Progress Dots */
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now-pt { background: var(--blue); }
+  .prog-seg.now-ws { background: var(--purple); }
+
+  /* SVG Stage */
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 6; opacity: 0.9; }
+    50% { r: 12; opacity: 0.18; }
+  }
+  .dot-halo {
+    animation: pulseRing 1.1s ease-in-out infinite;
+  }
+
+  /* Live Status Panel */
+  .status-panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 11px;
+    margin-bottom: 10px;
+  }
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat-cell {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 7px 8px;
+    text-align: center;
+  }
+  .stat-cell .k {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .stat-cell .v {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+  }
+
+  /* Plain-Language Explain Box */
+  .explain-box {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-left: 4px solid var(--blue);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-box.theme-ws {
+    background: #f5f3ff;
+    border-color: #ddd6fe;
+    border-left-color: var(--purple);
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  /* Big Tap-to-Advance Button */
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--blue);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(2, 132, 199, 0.22);
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .big-next-btn.theme-ws {
+    background: var(--purple);
+    box-shadow: 0 3px 10px rgba(124, 58, 237, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+  .big-next-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* Compare Table */
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 6px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+  }
+
+  /* Interactive Sandbox */
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+  }
+  .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-btn {
+    flex: 1;
+    min-width: 80px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .seq-strip {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+  }
+  .seq-cell {
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    padding: 5px 2px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    background: #f8fafc;
+  }
+  .seq-cell.hit { background: #d1fae5; border-color: #10b981; color: #065f46; }
+  .seq-cell.miss { background: #ffe4e6; border-color: #f43f5e; color: #9f1239; }
+  .seq-cell small { display: block; font-size: 10px; font-weight: 700; margin-top: 1px; }
+
+  .lab-verdict {
+    border-radius: 10px;
+    padding: 10px 11px;
+    font-size: 12.8px;
+    line-height: 1.58;
+  }
+  .lab-verdict.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .lab-verdict.bad { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 操作系统虚拟内存核心</span>
+    <h1>二级页表省空间原理 &amp; 工作集防抖动</h1>
+    <div class="subtitle">点一下走一小步 · 看懂 4MB→12KB 怎么省内存，亲眼看懂 R &lt; |W| 为什么会抖动！</div>
+  </div>
+
+  <!-- 模块一：点一下进一步核心演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 点一下进一步（逐帧演示）</span>
+      <span class="step-pill" id="stepPill">第 1 / 6 步</span>
+    </div>
+
+    <!-- 双模式切换 -->
+    <div class="mode-tabs">
+      <button class="mode-tab active-pt" id="tabPt" onclick="switchMode('pt')">① 二级页表省内存<small>4MB → 12KB（408经典）</small></button>
+      <button class="mode-tab" id="tabWs" onclick="switchMode('ws')">② 工作集与防抖动<small>窗口 Δ=4 与 Thrashing</small></button>
+    </div>
+
+    <!-- 一句话大白话 -->
+    <div class="analogy-bar" id="analogyBar"></div>
+
+    <!-- 进度条 -->
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 动态原理 SVG -->
+    <div class="stage-wrap">
+      <svg id="mainSvg" viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" aria-label="二级页表与工作集动态原理图">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <!-- 实时关键指标 -->
+    <div class="status-panel">
+      <div class="status-grid">
+        <div class="stat-cell">
+          <div class="k" id="statK1">当前页表占用内存</div>
+          <div class="v" id="statV1">4 MB (连续)</div>
+        </div>
+        <div class="stat-cell">
+          <div class="k" id="statK2">无快表访存次数</div>
+          <div class="v" id="statV2">2 次</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 大白话步骤讲解 -->
+    <div class="explain-box" id="explainBox">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步看懂。</div>
+    </div>
+
+    <!-- 超大“点一下进一步”主按钮 -->
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" id="resetBtn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考速记表 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场高频考点与易错避坑</span>
+    </div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>知识点</th>
+            <th>408 必背公式 / 结论</th>
+            <th>常见大坑</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>二级页表<br>拆分原则</strong></td>
+            <td>顶级页目录 ≤ <strong>1 页 (4KB)</strong><br>32位 = 10 + 10 + 12</td>
+            <td>页表项 4B、页 4KB<br>→ 每页正好 1024 项 (2¹⁰)</td>
+          </tr>
+          <tr>
+            <td><strong>省空间原理</strong></td>
+            <td>二级页表<strong>按需分配</strong>且可<strong>离散存放</strong></td>
+            <td>代价：无 TLB 时访存<br>从 2 次变为 <strong>3 次</strong></td>
+          </tr>
+          <tr>
+            <td><strong>工作集 W</strong></td>
+            <td>最近 Δ 次访问中<strong>去重后</strong>的页面集合</td>
+            <td>不是驻留集！<br>必须满足 <strong>R ≥ |W|</strong></td>
+          </tr>
+          <tr>
+            <td><strong>抖动解法</strong></td>
+            <td>增大物理内存 / <strong>挂起部分进程</strong>(降并发度)</td>
+            <td style="color:var(--rose);font-weight:700;">增大交换区/换快CPU<br>都无法消除抖动!</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：工作集 & 抖动交互实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：调窗口 Δ 与物理块 R，实测是否抖动</span>
+    </div>
+    <div class="lab-box">
+      <div class="lab-label">测试访问串（共 10 次）：<code>2, 3, 2, 1, 5, 2, 4, 5, 3, 2</code>（采用 LRU 置换）</div>
+
+      <div class="lab-label">① 选择工作集窗口大小 Δ：</div>
+      <div class="lab-row">
+        <button class="chip-btn" id="d3" onclick="setDelta(3)">Δ = 3</button>
+        <button class="chip-btn active" id="d4" onclick="setDelta(4)">Δ = 4 (经典)</button>
+        <button class="chip-btn" id="d5" onclick="setDelta(5)">Δ = 5</button>
+      </div>
+
+      <div class="lab-label">② 选择分给进程的物理块数（驻留集 R）：</div>
+      <div class="lab-row">
+        <button class="chip-btn active" id="r2" onclick="setFrames(2)">R = 2 块</button>
+        <button class="chip-btn" id="r3" onclick="setFrames(3)">R = 3 块</button>
+        <button class="chip-btn" id="r4" onclick="setFrames(4)">R = 4 块</button>
+      </div>
+
+      <div class="lab-label">每次访问结果（绿 ✓ = 命中，红 ✗ = 缺页）：</div>
+      <div class="seq-strip" id="labStrip"></div>
+
+      <div class="lab-verdict bad" id="labVerdict"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const REF_SEQ = [2, 3, 2, 1, 5, 2, 4, 5, 3, 2];
+
+  const MODES = {
+    pt: {
+      analogy: "💬 二级页表一句话：把一本厚重的【4MB 连续字典】拆成【4KB 目录 + 按需创建的薄分册】，没用到的地址根本不建页表！",
+      steps: [
+        {
+          k1: "单级页表占用", v1: "4 MB (必须连续!)", k2: "无TLB访存次数", v2: "2 次",
+          title: "第 1 步：痛点！32位系统的单级页表要占 4MB 连续内存",
+          text: "32位虚拟地址 (4GB)，页大小 4KB (12位偏移)，页表项 4B。单级页表共有 2²⁰ = 100万项 → 必须占 4MB 连续物理内存！哪怕进程只用了 2 个页面，也得白白扣掉 4MB！"
+        },
+        {
+          k1: "32位地址拆分", v1: "10 + 10 + 12 位", k2: "每张小表大小", v2: "正好 4KB (1页)",
+          title: "第 2 步：拆分逻辑地址为【10位页目录 | 10位页表 | 12位偏移】",
+          text: "把 20 位页号拆成两段 10 位：每张小页表有 2¹⁰ = 1024 项 × 4B = 4KB，刚好塞进 1 个物理页框，再也不用找 4MB 连续大空地了！"
+        },
+        {
+          k1: "二级页表实占", v1: "12 KB (省 99.7%!)", k2: "分配方式", v2: "按需分配 + 离散",
+          title: "第 3 步：顶层页目录仅 4KB，二级页表【用到才建】！",
+          text: "顶层页目录表固定占 4KB (1页)。若进程只活跃使用 2 个区段（如代码段与栈区），只需建 2 张二级页表 (8KB)，其余 1022 项标 V=0 根本不分配！总计 4KB + 8KB = 12KB，狂省 99.7%！"
+        },
+        {
+          k1: "第 1 次访存", v1: "查页目录 [2]", k2: "查到二级页表框", v2: "物理框 #12",
+          title: "第 4 步：地址翻译第 1 跳——用 PDX=2 查页目录表",
+          text: "假设 CPU 访问虚拟地址 (PDX=2, PTX=5, Offset=100)。发光信号从页目录基址出发，查页目录第 2 项，找到对应二级页表存放在物理框 #12。"
+        },
+        {
+          k1: "第 2 次访存", v1: "查二级页表 [5]", k2: "查到数据物理框", v2: "物理框 #88",
+          title: "第 5 步：地址翻译第 2 跳——去框 #12 查二级页表第 5 项",
+          text: "发光信号跳到物理框 #12 的二级页表，按 PTX=5 索引，读出目标数据所在物理页框号为 #88。"
+        },
+        {
+          k1: "第 3 次访存", v1: "框 #88 + 偏移100", k2: "无TLB总访存", v2: "3 次 (靠TLB提速)",
+          title: "第 6 步：拼接物理地址，拿到数据！（408 必考总结）",
+          text: "把物理框 #88 与页内偏移 100 拼接，进行第 3 次访存读写数据。总结：二级页表用【时间换空间】（无快表多 1 次访存），配合 TLB 快表即可兼得高速度与省内存！"
+        }
+      ]
+    },
+    ws: {
+      analogy: "💬 工作集一句话：工作集 W(t, Δ) 是进程最近 Δ 步【真正在忙活的页】；分给它的物理块 R 必须 ≥ |W|，否则就会来回换页触发【抖动】！",
+      steps: [
+        {
+          k1: "当前工作集 W", v1: "{1, 2, 3} (|W|=3)", k2: "窗口 Δ 设定", v2: "Δ = 4 步",
+          title: "第 1 步：t=4 时刻，用 Δ=4 的窗口框住最近 4 次访问",
+          text: "最近 4 次访问为 [2, 3, 2, 1]，去重后得到工作集 W = {1, 2, 3}，大小 |W| = 3。这意味着当前进程至少需要 3 个物理块才能舒舒服服干活。"
+        },
+        {
+          k1: "当前工作集 W", v1: "{1, 2, 3, 5} (|W|=4)", k2: "工作集变化", v2: "扩大到 4 页!",
+          title: "第 2 步：t=5 窗口右移，新页面 5 进来 → |W| 涨到 4！",
+          text: "窗口滑到 [3, 2, 1, 5]，去重后 W = {1, 2, 3, 5}，大小 |W| = 4。进程正在切换局部性，工作集变胖了！"
+        },
+        {
+          k1: "驻留集 R vs |W|", v1: "R=2 < |W|=4 ⚠️", k2: "内存状态", v2: "严重不够住!",
+          title: "第 3 步：危险！如果系统只分给它 R = 2 个物理块",
+          text: "进程手头有 4 页要反复用，但内存只给 2 个床位 (R=2 < |W|=4)。每进一个新页，就必须踢走一个马上又要用的老页！"
+        },
+        {
+          k1: "当前状态", v1: "💥 严重抖动!", k2: "R=2 缺页率", v2: "90% (连环缺页)",
+          title: "第 4 步：触发页面抖动（Thrashing）——刚换出又要换入！",
+          text: "看 t=6→8 [2, 4, 5]：刚为了装 5 把 2 踢出去，下一拍马上要 2；装回 2 踢走 5，再下一拍又缺 4 和 5！CPU 90% 时间都在等磁盘换页，吞吐量断崖暴跌！"
+        },
+        {
+          k1: "驻留集 R vs |W|", v1: "R=4 ≥ |W|=4 ✅", k2: "防抖动效果", v2: "缺页骤降!",
+          title: "第 5 步：防抖动铁律——把驻留集扩大到 R = 4 (≥ |W|)",
+          text: "只要分给进程的物理块 R ≥ 工作集大小 |W| (4 块)，窗口里的活跃页全都能常驻内存，t=6 访问 2、t=8 访问 5、t=10 访问 2 全部直接命中！"
+        },
+        {
+          k1: "408 治本方案", v1: "挂起部分进程", k2: "错误迷惑项", v2: "换快CPU/扩交换区",
+          title: "第 6 步：408 必考：全局抖动怎么治？",
+          text: "当所有进程工作集之和 Σ|W| > 总物理块时，就会全局抖动。正确做法是【挂起部分进程】降低多道程序度、腾出物理块；增大磁盘交换区或提高 CPU 主频都治不了抖动！"
+        }
+      ]
+    }
+  };
+
+  let curMode = "pt";
+  let curStep = 0;
+
+  function render() {
+    const m = MODES[curMode];
+    const total = m.steps.length;
+    const st = m.steps[curStep];
+    const isWs = (curMode === "ws");
+
+    // Tabs
+    document.getElementById("tabPt").className = "mode-tab" + (!isWs ? " active-pt" : "");
+    document.getElementById("tabWs").className = "mode-tab" + (isWs ? " active-ws" : "");
+
+    // Pill & Analogy
+    const pill = document.getElementById("stepPill");
+    pill.textContent = `第 ${curStep + 1} / ${total} 步`;
+    pill.style.color = isWs ? "#7c3aed" : "#0284c7";
+    pill.style.background = isWs ? "#ede9fe" : "#e0f2fe";
+    pill.style.borderColor = isWs ? "#ddd6fe" : "#bae6fd";
+    document.getElementById("analogyBar").textContent = m.analogy;
+
+    // Progress bar
+    const prog = document.getElementById("progRow");
+    prog.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const seg = document.createElement("div");
+      seg.className = "prog-seg" + (i < curStep ? " done" : (i === curStep ? (isWs ? " now-ws" : " now-pt") : ""));
+      seg.onclick = () => { curStep = i; render(); };
+      prog.appendChild(seg);
+    }
+
+    // Status cells
+    document.getElementById("statK1").textContent = st.k1;
+    document.getElementById("statV1").textContent = st.v1;
+    document.getElementById("statK2").textContent = st.k2;
+    document.getElementById("statV2").textContent = st.v2;
+
+    // Explain box
+    const exp = document.getElementById("explainBox");
+    exp.className = "explain-box" + (isWs ? " theme-ws" : "");
+    document.getElementById("expTitle").textContent = st.title;
+    document.getElementById("expText").textContent = st.text;
+
+    // Big button
+    const nextBtn = document.getElementById("bigNextBtn");
+    nextBtn.className = "big-next-btn" + (isWs ? " theme-ws" : "");
+    if (curStep < total - 1) {
+      nextBtn.disabled = false;
+      nextBtn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+    } else {
+      nextBtn.disabled = true;
+      nextBtn.textContent = isWs ? "✅ 工作集演示完毕！下方实验台可动手调参" : "✅ 二级页表演示完毕！可切换上方看工作集";
+    }
+    document.getElementById("prevBtn").disabled = (curStep === 0);
+
+    if (!isWs) drawPageTableSvg(curStep);
+    else drawWorkingSetSvg(curStep);
+  }
+
+  function drawPageTableSvg(step) {
+    const g = document.getElementById("svgLayer");
+    let h = "";
+
+    if (step === 0) {
+      // Single-level 4MB pain comparison
+      h += `<text x="230" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">32位虚拟地址 → 单级页表的“连续4MB”噩梦</text>`;
+      // VA bar
+      h += `<rect x="40" y="38" width="240" height="32" rx="7" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.6" />`;
+      h += `<text x="160" y="59" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1">20位 虚页号 (共 2²⁰ = 100万项)</text>`;
+      h += `<rect x="284" y="38" width="136" height="32" rx="7" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" />`;
+      h += `<text x="352" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">12位 偏移 (4KB)</text>`;
+
+      // Giant continuous block
+      h += `<rect x="40" y="96" width="380" height="92" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2" />`;
+      h += `<rect x="48" y="106" width="34" height="72" rx="5" fill="#059669" />`;
+      h += `<text x="65" y="146" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">用</text>`;
+      h += `<rect x="90" y="106" width="280" height="72" rx="5" fill="#ffe4e6" stroke="#fda4af" stroke-dasharray="5 3" />`;
+      h += `<text x="230" y="138" text-anchor="middle" font-size="13" font-weight="800" fill="#be123c">99.9% 空置，却必须占满连续 4MB!</text>`;
+      h += `<text x="230" y="158" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">1,048,576 项 × 4B = 4,194,304 B = 4 MB</text>`;
+      h += `<rect x="378" y="106" width="34" height="72" rx="5" fill="#059669" />`;
+      h += `<text x="395" y="146" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">用</text>`;
+
+      h += `<text x="230" y="216" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">即使进程只用首尾 2 个页，单级页表也必须连续占用 1024 个物理框！</text>`;
+      g.innerHTML = h;
+      return;
+    }
+
+    // Steps 1..5: Two-level page table diagram
+    // Top VA split bar
+    const hiPdx = (step === 1 || step === 3);
+    const hiPtx = (step === 1 || step === 4);
+    const hiOff = (step === 5);
+
+    h += `<text x="230" y="18" text-anchor="middle" font-size="11.5" font-weight="800" fill="#475569">32位虚拟地址（示例：PDX=2, PTX=5, Offset=100）</text>`;
+    h += `<rect x="26" y="26" width="134" height="30" rx="6" fill="${hiPdx ? '#0284c7' : '#e0f2fe'}" stroke="#0284c7" stroke-width="1.5" />`;
+    h += `<text x="93" y="45" text-anchor="middle" font-size="11.5" font-weight="800" fill="${hiPdx ? '#ffffff' : '#0369a1'}">10位 页目录 PDX=2</text>`;
+
+    h += `<rect x="164" y="26" width="134" height="30" rx="6" fill="${hiPtx ? '#7c3aed' : '#ede9fe'}" stroke="#7c3aed" stroke-width="1.5" />`;
+    h += `<text x="231" y="45" text-anchor="middle" font-size="11.5" font-weight="800" fill="${hiPtx ? '#ffffff' : '#6d28d9'}">10位 页表号 PTX=5</text>`;
+
+    h += `<rect x="302" y="26" width="132" height="30" rx="6" fill="${hiOff ? '#059669' : '#d1fae5'}" stroke="#059669" stroke-width="1.5" />`;
+    h += `<text x="368" y="45" text-anchor="middle" font-size="11.5" font-weight="800" fill="${hiOff ? '#ffffff' : '#065f46'}">12位 偏移=100</text>`;
+
+    // Box 1: Page Directory (4KB)
+    h += `<rect x="22" y="88" width="122" height="142" rx="9" fill="#f0f9ff" stroke="#0284c7" stroke-width="${step >= 2 ? 2 : 1.4}" />`;
+    h += `<text x="83" y="106" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0369a1">顶层页目录 (4KB)</text>`;
+    // Directory entries
+    h += `<rect x="30" y="114" width="106" height="22" rx="4" fill="#d1fae5" stroke="#059669" />`;
+    h += `<text x="83" y="129" text-anchor="middle" font-size="10.8" font-weight="700" fill="#065f46">[0] V=1 → 框#5</text>`;
+
+    h += `<rect x="30" y="140" width="106" height="22" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="3 2" />`;
+    h += `<text x="83" y="155" text-anchor="middle" font-size="10.8" font-weight="600" fill="#64748b">[1] V=0 未分配</text>`;
+
+    h += `<rect x="30" y="166" width="106" height="24" rx="4" fill="${step >= 3 ? '#fef3c7' : '#d1fae5'}" stroke="${step >= 3 ? '#d97706' : '#059669'}" stroke-width="${step >= 3 ? 2 : 1.2}" />`;
+    h += `<text x="83" y="182" text-anchor="middle" font-size="10.8" font-weight="800" fill="${step >= 3 ? '#92400e' : '#065f46'}">[2] V=1 → 框#12</text>`;
+
+    h += `<rect x="30" y="195" width="106" height="24" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="3 2" />`;
+    h += `<text x="83" y="211" text-anchor="middle" font-size="10.8" font-weight="600" fill="#64748b">[3..1023] V=0 省!</text>`;
+
+    // Box 2: Secondary Page Table (#12, 4KB) + Unallocated ghost
+    h += `<rect x="174" y="88" width="124" height="50" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3" />`;
+    h += `<text x="236" y="110" text-anchor="middle" font-size="11" font-weight="700" fill="#94a3b8">其余 1022 张二级页表</text>`;
+    h += `<text x="236" y="127" text-anchor="middle" font-size="11" font-weight="800" fill="#059669">按需不分配 = 省 4084KB!</text>`;
+
+    h += `<rect x="174" y="148" width="124" height="82" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="${step >= 4 ? 2.2 : 1.5}" />`;
+    h += `<text x="236" y="166" text-anchor="middle" font-size="11.5" font-weight="800" fill="#6d28d9">二级页表 #12 (4KB)</text>`;
+    h += `<rect x="182" y="174" width="108" height="22" rx="4" fill="${step >= 4 ? '#fef3c7' : '#ffffff'}" stroke="${step >= 4 ? '#d97706' : '#c4b5fd'}" stroke-width="${step >= 4 ? 2 : 1}" />`;
+    h += `<text x="236" y="189" text-anchor="middle" font-size="10.8" font-weight="800" fill="#5b21b6">[5] → 物理框 #88</text>`;
+    h += `<text x="236" y="216" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">仅建 2 张表 = 8KB</text>`;
+
+    // Box 3: Physical Memory Frame #88
+    h += `<rect x="328" y="112" width="110" height="118" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="${step === 5 ? 2.4 : 1.5}" />`;
+    h += `<text x="383" y="132" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">物理页框 #88</text>`;
+    h += `<rect x="336" y="148" width="94" height="44" rx="6" fill="${step === 5 ? '#059669' : '#ffffff'}" stroke="#059669" />`;
+    h += `<text x="383" y="167" text-anchor="middle" font-size="11" font-weight="800" fill="${step === 5 ? '#ffffff' : '#065f46'}">偏移 +100</text>`;
+    h += `<text x="383" y="183" text-anchor="middle" font-size="10.8" font-weight="700" fill="${step === 5 ? '#d1fae5' : '#047857'}">🎯 目标数据</text>`;
+    h += `<text x="383" y="215" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">总占 12KB vs 4MB</text>`;
+
+    // Animated Lookup Wires & Glowing Pulse Dot
+    if (step >= 3) {
+      const active3 = (step === 3);
+      h += `<path d="M 93 56 L 93 84" stroke="#0284c7" stroke-width="${active3 ? 3 : 2}" ${active3 ? 'class="wire-flow"' : ''} fill="none" />`;
+      h += `<path d="M 136 178 L 174 178" stroke="#d97706" stroke-width="${active3 ? 3 : 2}" ${active3 ? 'class="wire-flow"' : ''} fill="none" />`;
+      if (active3) {
+        h += `<circle cx="155" cy="178" r="10" fill="#d97706" opacity="0.25" class="dot-halo" />`;
+        h += `<circle cx="155" cy="178" r="5.5" fill="#d97706" stroke="#ffffff" stroke-width="2" />`;
+      }
+    }
+    if (step >= 4) {
+      const active4 = (step === 4);
+      h += `<path d="M 231 56 L 231 146" stroke="#7c3aed" stroke-width="${active4 ? 3 : 1.8}" stroke-dasharray="4 3" fill="none" />`;
+      h += `<path d="M 290 185 L 328 168" stroke="#7c3aed" stroke-width="${active4 ? 3 : 2}" ${active4 ? 'class="wire-flow"' : ''} fill="none" />`;
+      if (active4) {
+        h += `<circle cx="309" cy="176" r="10" fill="#7c3aed" opacity="0.25" class="dot-halo" />`;
+        h += `<circle cx="309" cy="176" r="5.5" fill="#7c3aed" stroke="#ffffff" stroke-width="2" />`;
+      }
+    }
+    if (step === 5) {
+      h += `<path d="M 368 56 L 383 110" stroke="#059669" stroke-width="3" class="wire-flow" fill="none" />`;
+      h += `<circle cx="383" cy="168" r="11" fill="#059669" opacity="0.3" class="dot-halo" />`;
+    }
+
+    g.innerHTML = h;
+  }
+
+  function drawWorkingSetSvg(step) {
+    const g = document.getElementById("svgLayer");
+    let h = "";
+
+    // Choose spotlight t (0-indexed into REF_SEQ) and simulated R for each step
+    const cfg = [
+      { t: 3, R: 3, thrash: false, label: "t=4：窗口 [2,3,2,1] → W={1,2,3}, |W|=3" },
+      { t: 4, R: 3, thrash: false, label: "t=5：窗口 [3,2,1,5] → W={1,2,3,5}, |W|=4" },
+      { t: 4, R: 2, thrash: true,  label: "⚠️ 仅分配 R=2 块 < |W|=4：根本装不下！" },
+      { t: 7, R: 2, thrash: true,  label: "💥 t=6..8 连环缺页：页面反复换出又换入！" },
+      { t: 7, R: 4, thrash: false, label: "✅ 扩大到 R=4 块 ≥ |W|=4：活跃页全命中！" },
+      { t: 9, R: 4, thrash: false, label: "🏆 408铁律：保持 R ≥ |W|，总需求超限就挂起进程" }
+    ][step];
+
+    const winStart = Math.max(0, cfg.t - 3);
+    const winEnd = cfg.t;
+    const winSlice = REF_SEQ.slice(winStart, winEnd + 1);
+    const wsSet = Array.from(new Set(winSlice)).sort((a, b) => a - b);
+
+    // Title
+    h += `<text x="230" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="${cfg.thrash ? '#be123c' : '#0f172a'}">${cfg.label}</text>`;
+
+    // Reference strip (10 boxes)
+    const bx0 = 20, bw = 38, gap = 4.4;
+    // Sliding Window highlight frame
+    const wx = bx0 + winStart * (bw + gap) - 4;
+    const ww = (winEnd - winStart + 1) * (bw + gap) - gap + 8;
+    h += `<rect x="${wx.toFixed(1)}" y="34" width="${ww.toFixed(1)}" height="54" rx="9" fill="${cfg.thrash ? '#ffe4e6' : '#ede9fe'}" stroke="${cfg.thrash ? '#e11d48' : '#7c3aed'}" stroke-width="2" />`;
+    h += `<text x="${(wx + ww / 2).toFixed(1)}" y="102" text-anchor="middle" font-size="11" font-weight="800" fill="${cfg.thrash ? '#be123c' : '#6d28d9'}">工作集窗口 Δ = 4</text>`;
+
+    REF_SEQ.forEach((p, idx) => {
+      const x = bx0 + idx * (bw + gap);
+      const inWin = idx >= winStart && idx <= winEnd;
+      const isNow = idx === cfg.t;
+      h += `<rect x="${x.toFixed(1)}" y="40" width="${bw}" height="38" rx="7" fill="${isNow ? (cfg.thrash ? '#e11d48' : '#7c3aed') : (inWin ? '#ffffff' : '#f8fafc')}" stroke="${isNow ? '#0f172a' : (inWin ? '#7c3aed' : '#cbd5e1')}" stroke-width="${isNow ? 2 : 1.2}" />`;
+      h += `<text x="${(x + bw / 2).toFixed(1)}" y="64" text-anchor="middle" font-size="14" font-weight="800" fill="${isNow ? '#ffffff' : '#0f172a'}">${p}</text>`;
+      if (isNow) {
+        h += `<circle cx="${(x + bw / 2).toFixed(1)}" cy="40" r="8" fill="${cfg.thrash ? '#e11d48' : '#7c3aed'}" opacity="0.3" class="dot-halo" />`;
+        h += `<circle cx="${(x + bw / 2).toFixed(1)}" cy="40" r="4.5" fill="${cfg.thrash ? '#e11d48' : '#7c3aed'}" stroke="#ffffff" stroke-width="1.5" />`;
+      }
+    });
+
+    // Middle Left: Working Set W(t, 4)
+    h += `<rect x="20" y="118" width="198" height="72" rx="10" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5" />`;
+    h += `<text x="119" y="138" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5b21b6">工作集 W = { ${wsSet.join(", ")} }</text>`;
+    h += `<text x="119" y="160" text-anchor="middle" font-size="15" font-weight="800" fill="#6d28d9">需要页数 |W| = ${wsSet.length}</text>`;
+    h += `<text x="119" y="179" text-anchor="middle" font-size="10.8" font-weight="600" fill="#64748b">（窗口内去重后的活跃页）</text>`;
+
+    // Middle Right: Resident Set R
+    h += `<rect x="242" y="118" width="198" height="72" rx="10" fill="${cfg.thrash ? '#fff1f2' : '#ecfdf5'}" stroke="${cfg.thrash ? '#fda4af' : '#6ee7b7'}" stroke-width="1.5" />`;
+    h += `<text x="341" y="138" text-anchor="middle" font-size="11.5" font-weight="800" fill="${cfg.thrash ? '#be123c' : '#047857'}">分配的驻留集 R = ${cfg.R} 块</text>`;
+    // Draw R slot boxes
+    const slotW = 34, slotGap = 8;
+    const totalSW = cfg.R * slotW + (cfg.R - 1) * slotGap;
+    const sx0 = 341 - totalSW / 2;
+    for (let i = 0; i < cfg.R; i++) {
+      const sx = sx0 + i * (slotW + slotGap);
+      const pg = wsSet[wsSet.length - 1 - i] !== undefined ? wsSet[i] : "";
+      h += `<rect x="${sx.toFixed(1)}" y="148" width="${slotW}" height="28" rx="6" fill="#ffffff" stroke="${cfg.thrash ? '#e11d48' : '#059669'}" stroke-width="1.6" />`;
+      h += `<text x="${(sx + slotW / 2).toFixed(1)}" y="167" text-anchor="middle" font-size="12" font-weight="800" fill="${cfg.thrash ? '#be123c' : '#065f46'}">${pg}</text>`;
+    }
+
+    // Bottom status bar
+    h += `<rect x="20" y="202" width="420" height="36" rx="9" fill="${cfg.thrash ? '#e11d48' : '#059669'}" />`;
+    h += `<text x="230" y="225" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">${cfg.thrash ? '⚠️ R < |W|：疯狂换入换出 → 页面抖动 (Thrashing)！CPU 几乎停摆' : '✅ R ≥ |W|：活跃工作集全住进内存 → 运行丝滑，无抖动！'}</text>`;
+
+    g.innerHTML = h;
+  }
+
+  function switchMode(m) {
+    curMode = m;
+    curStep = 0;
+    render();
+  }
+
+  function goStep(d) {
+    const maxIdx = MODES[curMode].steps.length - 1;
+    curStep = Math.max(0, Math.min(maxIdx, curStep + d));
+    render();
+  }
+
+  function resetMode() {
+    curStep = 0;
+    render();
+  }
+
+  // ===== Sandbox: Live LRU + Working Set Thrashing Simulator =====
+  let labDelta = 4;
+  let labR = 2;
+
+  function renderLab() {
+    [3, 4, 5].forEach(d => {
+      document.getElementById("d" + d).className = "chip-btn" + (labDelta === d ? " active" : "");
+    });
+    [2, 3, 4].forEach(r => {
+      document.getElementById("r" + r).className = "chip-btn" + (labR === r ? " active" : "");
+    });
+
+    // Simulate LRU with labR frames
+    const frames = []; // most recently used at the end
+    let faults = 0;
+    let maxW = 0;
+    const cellsHtml = [];
+
+    REF_SEQ.forEach((page, idx) => {
+      // Working set at idx
+      const wStart = Math.max(0, idx - labDelta + 1);
+      const wSize = new Set(REF_SEQ.slice(wStart, idx + 1)).size;
+      if (wSize > maxW) maxW = wSize;
+
+      const pos = frames.indexOf(page);
+      let isHit = false;
+      if (pos !== -1) {
+        isHit = true;
+        frames.splice(pos, 1);
+        frames.push(page);
+      } else {
+        faults++;
+        if (frames.length >= labR) frames.shift();
+        frames.push(page);
+      }
+
+      cellsHtml.push(
+        `<div class="seq-cell ${isHit ? 'hit' : 'miss'}">${page}<small>${isHit ? '✓' : '✗'}</small></div>`
+      );
+    });
+
+    document.getElementById("labStrip").innerHTML = cellsHtml.join("");
+
+    const rate = Math.round((faults / REF_SEQ.length) * 100);
+    const thrash = (labR < maxW);
+    const vEl = document.getElementById("labVerdict");
+    vEl.className = "lab-verdict " + (thrash ? "bad" : "ok");
+    vEl.innerHTML =
+      `<strong>实测结果：</strong>窗口 <code>Δ = ${labDelta}</code> 时，最大工作集 <code>max|W| = ${maxW}</code>；当前驻留集 <code>R = ${labR}</code>。<br>` +
+      `<strong>缺页统计：</strong>10 次访问缺页 <strong>${faults} 次</strong>，缺页率 <strong>${rate}%</strong>。<br>` +
+      (thrash
+        ? `<strong>⚠️ 结论：会发生抖动！</strong>因为 <code>R (${labR}) &lt; max|W| (${maxW})</code>，物理块装不下活跃工作集，请试着调大 R 到 ${maxW}！`
+        : `<strong>✅ 结论：平稳无抖动！</strong>因为 <code>R (${labR}) ≥ max|W| (${maxW})</code>，核心工作集全部常驻内存，后半段命中率大幅提升。`);
+  }
+
+  function setDelta(d) { labDelta = d; renderLab(); }
+  function setFrames(r) { labR = r; renderLab(); }
+
+  render();
+  renderLab();
+</script>
+</body>
+</html>
