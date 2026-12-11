@@ -4,9 +4,9 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 63 个交互动画）
+## 在线直达链接（共 64 个交互动画）
 
-### 数据结构 (`data-structures/` · 15 个)
+### 数据结构 (`data-structures/` · 16 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
 - [计数排序、桶排序与基数排序（LSD）交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/non-comparison-sorts.html)
 - [排序算法最好 / 最坏时间复杂度推导动画](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-complexity-derivation.html)
@@ -15,6 +15,7 @@
 - [二叉树四种遍历与中序线索化交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/binary-tree-traversal-and-threading.html)
 - [Dijkstra 单源最短路径交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/dijkstra-shortest-path.html)
 - [B 树插入分裂与删除合并交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/b-tree-operations.html)
+- [B+ 树原理与 B 树核心区别逐步动画](https://guidesofstar.github.io/cs-408-animations/data-structures/b-plus-tree-vs-b-tree.html)
 - [AVL 平衡二叉树四种旋转（LL / RR / LR / RL）动画](https://guidesofstar.github.io/cs-408-animations/data-structures/avl-tree-rotations.html)
 - [AOE 网关键路径与拓扑排序交互动画](https://guidesofstar.github.io/cs-408-animations/data-structures/aoe-critical-path-and-toposort.html)
 - [最小生成树（Prim 加点法 vs Kruskal 加边法）动画](https://guidesofstar.github.io/cs-408-animations/data-structures/mst-prim-vs-kruskal.html)

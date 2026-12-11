@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 数据结构：B+ 树原理与 B 树核心区别逐步动画</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--green);
+    background: var(--green-soft);
+    border: 1px solid #a7f3d0;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .nav-link {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--blue);
+    text-decoration: none;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .mode-tab small {
+    display: block;
+    font-size: 10px;
+    font-weight: 600;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+  .mode-tab.active {
+    background: #ecfdf5;
+    border-color: var(--green);
+    color: #065f46;
+  }
+
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  .prog-row {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .prog-seg {
+    flex: 1;
+    height: 6px;
+    border-radius: 99px;
+    background: #e2e8f0;
+    cursor: pointer;
+  }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now { background: var(--green); }
+
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+  }
+  @keyframes dashFlow {
+    to { stroke-dashoffset: -20; }
+  }
+  .wire-flow {
+    stroke-dasharray: 6 4;
+    animation: dashFlow 0.7s linear infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { r: 6; opacity: 0.9; }
+    50% { r: 11; opacity: 0.2; }
+  }
+  .dot-halo { animation: pulseRing 1.1s ease-in-out infinite; }
+
+  .explain-box {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-left: 4px solid var(--green);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #065f46;
+    margin-bottom: 4px;
+  }
+  .explain-text {
+    font-size: 13px;
+    color: #1e293b;
+  }
+
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--green);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(5, 150, 105, 0.22);
+    transition: transform 0.08s ease;
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+
+  .sub-btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .cmp-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .cmp-wrap table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.8px;
+    text-align: left;
+  }
+  .cmp-wrap th, .cmp-wrap td {
+    padding: 7px 7px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: top;
+  }
+  .cmp-wrap th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip-btn {
+    flex: 1;
+    min-width: 110px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .vs-res {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .vs-card {
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .vs-b { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; }
+  .vs-bp { background: #ecfdf5; border: 1px solid #a7f3d0; color: #064e3b; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 数据结构 · B 树 vs B+ 树</span>
+    <h1>B+ 树原理与 B 树核心区别逐步动画</h1>
+    <div class="subtitle">亲眼看懂：结构不同、范围查找不用上下回溯、分裂是“复制上移”</div>
+    <a class="nav-link" href="./b-tree-operations.html">← 返回 B 树插入分裂与删除合并动画</a>
+  </div>
+
+  <!-- 模块一：点一下进一步对比演示 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. B 树 vs B+ 树同屏对比演示</span>
+      <span class="step-pill" id="stepPill">第 1 / 5 步</span>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabStruct" onclick="switchMode('struct')">① 结构区别<small>关键字与指针</small></button>
+      <button class="mode-tab" id="tabRange" onclick="switchMode('range')">② 范围查找<small>[20, 40] 对决</small></button>
+      <button class="mode-tab" id="tabSplit" onclick="switchMode('split')">③ 分裂区别<small>抽走 vs 复制</small></button>
+    </div>
+
+    <div class="analogy-bar" id="analogyBar"></div>
+    <div class="prog-row" id="progRow"></div>
+
+    <!-- 同屏上下双树 SVG（上方 B 树，下方 B+ 树，直观对比！） -->
+    <div class="stage-wrap">
+      <svg id="cmpSvg" viewBox="0 0 460 325" xmlns="http://www.w3.org/2000/svg" aria-label="B树与B+树对比画布">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <div class="explain-box">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步看清 B 树和 B+ 树的本质区别。</div>
+    </div>
+
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：408 必考对比速查表 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场必背：m 阶 B 树 vs m 阶 B+ 树</span>
+    </div>
+    <div class="cmp-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>对比维度</th>
+            <th style="color:var(--amber);">m 阶 B 树</th>
+            <th style="color:var(--green);">m 阶 B+ 树 (408教材)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>n 个关键字对应子树数</strong></td>
+            <td><strong>n + 1</strong> 棵子树</td>
+            <td><strong>n</strong> 棵子树（1 对 1 索引最大值）</td>
+          </tr>
+          <tr>
+            <td><strong>非根结点关键字数</strong></td>
+            <td>⌈m/2⌉ - 1 ~ m - 1</td>
+            <td><strong>⌈m/2⌉ ~ m</strong>（根为 2 ~ m）</td>
+          </tr>
+          <tr>
+            <td><strong>数据记录存在哪？</strong></td>
+            <td>所有结点都存数据</td>
+            <td><strong>只在叶结点</strong>（非叶仅存索引）</td>
+          </tr>
+          <tr>
+            <td><strong>关键字是否重复？</strong></td>
+            <td>绝不重复出现</td>
+            <td>叶结点含全部，非叶<strong>重复作索引</strong></td>
+          </tr>
+          <tr>
+            <td><strong>查找何时停止？</strong></td>
+            <td>可能在非叶结点提前命中</td>
+            <td><strong>必须一路查到叶结点</strong>才结束</td>
+          </tr>
+          <tr>
+            <td><strong>顺序 / 范围查找</strong></td>
+            <td>不支持，只能中序上下回溯</td>
+            <td><strong>支持！</strong>底层叶结点有有序链表</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 模块三：动手查询对决实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：同一批数据，查询路径差多少？</span>
+    </div>
+    <div class="lab-box">
+      <div style="font-size:12.5px;font-weight:700;color:#334155;">选择查询任务，实时对比 B 树与 B+ 树的查找路线：</div>
+      <div class="lab-row">
+        <button class="chip-btn active" id="q1" onclick="runLab('single30')">🎯 单点查 30</button>
+        <button class="chip-btn" id="q2" onclick="runLab('range2040')">📏 范围查 [20, 40]</button>
+        <button class="chip-btn" id="q3" onclick="runLab('scanAll')">📚 全表顺序扫描</button>
+      </div>
+      <div class="vs-res">
+        <div class="vs-card vs-b" id="labB"></div>
+        <div class="vs-card vs-bp" id="labBP"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const MODES = {
+    struct: {
+      analogy: "💡 一句话区别：B 树像“散放书籍的书架”，每层都放书；B+ 树像“图书馆目录 + 底层书架”，上层全是目录，所有书整齐排在最底层且串成链表！",
+      steps: [
+        {
+          title: "第 1 步：看关键字分布（同一组数据 10, 20, 30, 40, 50）",
+          text: "上方 3 阶 B 树：30 放在根结点，10/20 在左叶，40/50 在右叶——每个关键字只出现 1 次。下方 3 阶 B+ 树：所有 5 个关键字【全部存在最底层叶结点】！",
+          bHi: ["root"], bpHi: ["leaf1", "leaf2"], dot: { x: 230, y: 268, col: "#059669" },
+          bNote: "B 树：数据散落在根和叶", bpNote: "B+ 树：全量数据全在叶结点！"
+        },
+        {
+          title: "第 2 步：看非叶结点的作用（为什么 B+ 树更矮更胖？）",
+          text: "B+ 树的根结点 [30 | 50] 只存索引（每棵子树的最大值）和指针，不存庞大的数据记录！所以一个磁盘块能塞进更多索引，树更矮、磁盘 I/O 更少！",
+          bHi: ["root"], bpHi: ["root"], dot: { x: 230, y: 196, col: "#0284c7" },
+          bNote: "B 树根存 [30]+记录，1键2分支", bpNote: "B+ 树根仅存索引 [30|50]，2键2分支"
+        },
+        {
+          title: "第 3 步：看底层有序链表（B+ 树的王牌杀手锏！）",
+          text: "B+ 树最底层所有叶结点用指针顺次串成一条有序链表（10→20→30 → 40→50），还配了一个 SQT 顺序头指针！B 树完全没有这条链表！",
+          bHi: [], bpHi: ["leaf1", "leaf2"], bpLinkHi: true, dot: { x: 230, y: 274, col: "#059669" },
+          bNote: "B 树：叶结点之间孤立不相连", bpNote: "B+ 树：SQT → 叶1 → 叶2 有序链表！"
+        },
+        {
+          title: "第 4 步：单点查 30 —— 谁先停下来？",
+          text: "408 必考！查 30 时：B 树在根结点直接命中 30 提前结束；而 B+ 树在根看到 30 只是目录，【必须继续往下走到叶结点】才真正拿到 30 的数据记录！",
+          bHi: ["root"], bpHi: ["root", "leaf1"], bpPath: "left", dot: { x: 130, y: 268, col: "#7c3aed" },
+          bNote: "B 树：根命中 30 直接停（不稳定）", bpNote: "B+ 树：必须查到底层叶结点（耗时稳定）"
+        }
+      ]
+    },
+    range: {
+      analogy: "📏 范围查找 [20, 40] 大对决：为什么 MySQL 等数据库索引一律选 B+ 树而不是 B 树？点一下亲眼看！",
+      steps: [
+        {
+          title: "第 1 步：两棵树都从根出发，先找左边界 20",
+          text: "要查找区间 [20, 40] 内的所有记录。两棵树都从根结点开始向下定位 20 所在的左叶结点。",
+          bHi: ["root", "leaf1"], bpHi: ["root", "leaf1"], bPath: "left", bpPath: "left",
+          dot: { x: 130, y: 268, col: "#0284c7" },
+          bNote: "B 树：根 → 左叶，找到 20", bpNote: "B+ 树：根 → 左叶，找到 20"
+        },
+        {
+          title: "第 2 步：差距拉开了！B 树被迫“爬回根结点”取 30",
+          text: "在 B 树里，左叶只有 [10, 20]，30 还在上面的根结点里！所以 B 树不得不通过中序遍历【向上回溯到根】读取 30；而 B+ 树在左叶原地直接顺着读 20 → 30！",
+          bHi: ["root"], bpHi: ["leaf1"], bPath: "up", dot: { x: 230, y: 58, col: "#d97706" },
+          bNote: "B 树：被迫向上回溯回根取 30！", bpNote: "B+ 树：原地顺读 20 → 30，毫不回头"
+        },
+        {
+          title: "第 3 步：B 树再从根向下找 40；B+ 树沿链表一步滑过！",
+          text: "B 树又要从根向下进入右叶才能拿到 40（上上下下随机跳）；B+ 树直接顺着底层绿色链表指针【叶1 → 叶2】，一秒顺出 40！数据量越大，B+ 树碾压越明显！",
+          bHi: ["root", "leaf2"], bpHi: ["leaf1", "leaf2"], bPath: "right", bpLinkHi: true,
+          dot: { x: 330, y: 268, col: "#059669" },
+          bNote: "B 树：根 → 右叶取 40（反复上下跳）", bpNote: "B+ 树：沿叶链表 20→30→40 一步到位！"
+        }
+      ]
+    },
+    split: {
+      analogy: "✂️ 插入上溢分裂区别：B 树是把中间键【抽走上移】；B+ 树是把索引键【复制上移】，叶结点绝不丢数据！",
+      steps: [
+        {
+          title: "第 1 步：假设在满叶结点 [10, 20] 中插入新数 25（触发上溢！）",
+          text: "3 阶树单个结点最多存 2 个关键字（B 树 m-1=2），插入 25 后变成 [10, 20, 25]（3 个，上溢！），两棵树都要一分为二！",
+          bHi: ["leaf1"], bpHi: ["leaf1"], splitPreview: "overflow",
+          dot: { x: 130, y: 118, col: "#e11d48" },
+          bNote: "B 树左叶上溢：[10, 20, 25]", bpNote: "B+ 树左叶上溢：[10, 20, 25]"
+        },
+        {
+          title: "第 2 步：B 树分裂 —— 中间键 20 被“抽走”塞进根结点！",
+          text: "看上方 B 树：中间关键字 20 被【彻底抽走】升入父结点变成 [20 | 30]，下面两个叶结点只剩 [10] 和 [25]——20 在底层消失了！",
+          bHi: ["root"], bpHi: [], splitPreview: "b_done",
+          dot: { x: 230, y: 58, col: "#d97706" },
+          bNote: "B 树：20 被抽上去，叶结点不再有 20", bpNote: "等待看 B+ 树怎么分裂..."
+        },
+        {
+          title: "第 3 步：B+ 树分裂 —— 索引键“复制”上去，底层全保留！",
+          text: "看下方 B+ 树：叶结点裂成 [10, 20] 和 [25] 并用链表连好，同时把 20 【复制一份】作为目录写进父结点！因为 B+ 树叶结点必须永远保存全量关键字！",
+          bHi: ["root"], bpHi: ["root", "leaf1"], bpLinkHi: true, splitPreview: "both_done",
+          dot: { x: 230, y: 196, col: "#059669" },
+          bNote: "B 树：抽走上移（关键字不重复）", bpNote: "B+ 树：复制上移（叶结点全保留+链表不断）"
+        }
+      ]
+    }
+  };
+
+  let curMode = "struct";
+  let curStep = 0;
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function render() {
+    const m = MODES[curMode];
+    const s = m.steps[curStep];
+    const total = m.steps.length;
+
+    document.getElementById("tabStruct").className = "mode-tab" + (curMode === "struct" ? " active" : "");
+    document.getElementById("tabRange").className = "mode-tab" + (curMode === "range" ? " active" : "");
+    document.getElementById("tabSplit").className = "mode-tab" + (curMode === "split" ? " active" : "");
+
+    document.getElementById("analogyBar").textContent = m.analogy;
+    document.getElementById("stepPill").textContent = `第 ${curStep + 1} / ${total} 步`;
+
+    const pr = document.getElementById("progRow");
+    pr.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement("div");
+      d.className = "prog-seg" + (i === curStep ? " now" : (i < curStep ? " done" : ""));
+      d.onclick = () => { curStep = i; render(); };
+      pr.appendChild(d);
+    }
+
+    document.getElementById("expTitle").textContent = s.title;
+    document.getElementById("expText").textContent = s.text;
+    document.getElementById("prevBtn").disabled = curStep === 0;
+
+    const btn = document.getElementById("bigNextBtn");
+    if (curStep < total - 1) {
+      btn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+    } else {
+      btn.textContent = curMode === "struct"
+        ? "✅ 结构看懂了！切到 ② 范围查找对决 →"
+        : (curMode === "range" ? "✅ 范围查找看懂了！切到 ③ 分裂区别 →" : "✅ 全部看懂啦！点我重头再看 ↺");
+    }
+
+    const layer = document.getElementById("svgLayer");
+    layer.innerHTML = "";
+
+    // ==================== TOP HALF: B-TREE ====================
+    layer.appendChild(svgEl("rect", { x: 6, y: 4, width: 448, height: 146, rx: 10, fill: "#fffbeb", stroke: "#fde68a" }));
+    layer.appendChild(svgEl("text", { x: 16, y: 21, "font-size": 11.5, "font-weight": 800, fill: "#b45309" }, "▲ 3 阶 B 树（所有结点存数据，无叶链表）"));
+    layer.appendChild(svgEl("text", { x: 444, y: 21, "text-anchor": "end", "font-size": 10.5, "font-weight": 700, fill: "#92400e" }, s.bNote));
+
+    const bRootTxt = (s.splitPreview === "b_done" || s.splitPreview === "both_done") ? "20 | 30" : "30";
+    const bL1Txt = s.splitPreview === "overflow" ? "10 | 20 | 25!" : ((s.splitPreview === "b_done" || s.splitPreview === "both_done") ? "10" : "10 | 20");
+    const bL2Txt = (s.splitPreview === "b_done" || s.splitPreview === "both_done") ? "25   |   40 | 50" : "40 | 50";
+
+    // B-tree edges
+    const bLeftLine = svgEl("line", {
+      x1: 210, y1: 68, x2: 130, y2: 102,
+      stroke: (s.bPath === "left" || s.bPath === "up") ? "#d97706" : "#cbd5e1",
+      "stroke-width": (s.bPath === "left" || s.bPath === "up") ? 2.6 : 1.6
+    });
+    if (s.bPath === "left" || s.bPath === "up") bLeftLine.setAttribute("class", "wire-flow");
+    layer.appendChild(bLeftLine);
+
+    const bRightLine = svgEl("line", {
+      x1: 250, y1: 68, x2: 330, y2: 102,
+      stroke: s.bPath === "right" ? "#d97706" : "#cbd5e1",
+      "stroke-width": s.bPath === "right" ? 2.6 : 1.6
+    });
+    if (s.bPath === "right") bRightLine.setAttribute("class", "wire-flow");
+    layer.appendChild(bRightLine);
+
+    // B-tree nodes
+    const bRootHi = s.bHi.includes("root");
+    layer.appendChild(svgEl("rect", {
+      x: 185, y: 38, width: 90, height: 30, rx: 7,
+      fill: bRootHi ? "#d97706" : "#ffffff", stroke: "#d97706", "stroke-width": bRootHi ? 2.2 : 1.5
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 230, y: 58, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800,
+      fill: bRootHi ? "#ffffff" : "#92400e"
+    }, bRootTxt));
+
+    const bL1Hi = s.bHi.includes("leaf1");
+    layer.appendChild(svgEl("rect", {
+      x: 72, y: 102, width: 116, height: 30, rx: 7,
+      fill: s.splitPreview === "overflow" ? "#ffe4e6" : (bL1Hi ? "#d97706" : "#ffffff"),
+      stroke: s.splitPreview === "overflow" ? "#e11d48" : "#d97706", "stroke-width": bL1Hi ? 2.2 : 1.5
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 130, y: 121, "text-anchor": "middle", "font-size": 12, "font-weight": 800,
+      fill: s.splitPreview === "overflow" ? "#be123c" : (bL1Hi ? "#ffffff" : "#92400e")
+    }, bL1Txt));
+
+    const bL2Hi = s.bHi.includes("leaf2");
+    layer.appendChild(svgEl("rect", {
+      x: 266, y: 102, width: 128, height: 30, rx: 7,
+      fill: bL2Hi ? "#d97706" : "#ffffff", stroke: "#d97706", "stroke-width": bL2Hi ? 2.2 : 1.5
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 330, y: 121, "text-anchor": "middle", "font-size": 12, "font-weight": 800,
+      fill: bL2Hi ? "#ffffff" : "#92400e"
+    }, bL2Txt));
+
+    // ==================== BOTTOM HALF: B+ TREE ====================
+    layer.appendChild(svgEl("rect", { x: 6, y: 162, width: 448, height: 156, rx: 10, fill: "#ecfdf5", stroke: "#a7f3d0" }));
+    layer.appendChild(svgEl("text", { x: 16, y: 179, "font-size": 11.5, "font-weight": 800, fill: "#047857" }, "▼ 3 阶 B+ 树（上层纯索引，底层全数据+有序链表）"));
+    layer.appendChild(svgEl("text", { x: 444, y: 179, "text-anchor": "end", "font-size": 10.5, "font-weight": 700, fill: "#065f46" }, s.bpNote));
+
+    const bpRootTxt = s.splitPreview === "both_done" ? "20 | 30 | 50" : "30 | 50";
+    const bpL1Txt = s.splitPreview === "overflow" ? "10|20|25!" : (s.splitPreview === "both_done" ? "10 | 20" : "10 | 20 | 30");
+    const bpL2Txt = s.splitPreview === "both_done" ? "25 | 30  →  40 | 50" : "40 | 50";
+
+    // B+ tree edges
+    const bpLeft = svgEl("line", {
+      x1: 205, y1: 222, x2: 130, y2: 256,
+      stroke: s.bpPath === "left" ? "#059669" : "#94a3b8",
+      "stroke-width": s.bpPath === "left" ? 2.6 : 1.6
+    });
+    if (s.bpPath === "left") bpLeft.setAttribute("class", "wire-flow");
+    layer.appendChild(bpLeft);
+
+    layer.appendChild(svgEl("line", {
+      x1: 255, y1: 222, x2: 330, y2: 256,
+      stroke: "#94a3b8", "stroke-width": 1.6
+    }));
+
+    // Leaf linked list arrow (SQT -> leaf1 -> leaf2)!
+    layer.appendChild(svgEl("text", { x: 16, y: 275, "font-size": 10.5, "font-weight": 800, fill: "#059669" }, "SQT→"));
+    const linkLine = svgEl("line", {
+      x1: 192, y1: 271, x2: 262, y2: 271,
+      stroke: s.bpLinkHi ? "#059669" : "#34d399",
+      "stroke-width": s.bpLinkHi ? 3.2 : 2
+    });
+    if (s.bpLinkHi) linkLine.setAttribute("class", "wire-flow");
+    layer.appendChild(linkLine);
+    layer.appendChild(svgEl("text", { x: 227, y: 266, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#059669" }, "链表→"));
+
+    // B+ root
+    const bpRHi = s.bpHi.includes("root");
+    layer.appendChild(svgEl("rect", {
+      x: 175, y: 192, width: 110, height: 30, rx: 7,
+      fill: bpRHi ? "#0284c7" : "#ffffff", stroke: "#0284c7", "stroke-width": bpRHi ? 2.2 : 1.5
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 230, y: 211, "text-anchor": "middle", "font-size": 12, "font-weight": 800,
+      fill: bpRHi ? "#ffffff" : "#0369a1"
+    }, bpRootTxt));
+
+    // B+ leaves
+    const bpL1Hi = s.bpHi.includes("leaf1");
+    layer.appendChild(svgEl("rect", {
+      x: 62, y: 256, width: 130, height: 30, rx: 7,
+      fill: s.splitPreview === "overflow" ? "#ffe4e6" : (bpL1Hi ? "#059669" : "#ffffff"),
+      stroke: s.splitPreview === "overflow" ? "#e11d48" : "#059669", "stroke-width": bpL1Hi ? 2.2 : 1.5
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 127, y: 275, "text-anchor": "middle", "font-size": 12, "font-weight": 800,
+      fill: s.splitPreview === "overflow" ? "#be123c" : (bpL1Hi ? "#ffffff" : "#065f46")
+    }, bpL1Txt));
+
+    const bpL2Hi = s.bpHi.includes("leaf2");
+    layer.appendChild(svgEl("rect", {
+      x: 264, y: 256, width: 150, height: 30, rx: 7,
+      fill: bpL2Hi ? "#059669" : "#ffffff", stroke: "#059669", "stroke-width": bpL2Hi ? 2.2 : 1.5
+    }));
+    layer.appendChild(svgEl("text", {
+      x: 339, y: 275, "text-anchor": "middle", "font-size": 11.5, "font-weight": 800,
+      fill: bpL2Hi ? "#ffffff" : "#065f46"
+    }, bpL2Txt));
+
+    // Pulse dot
+    if (s.dot) {
+      layer.appendChild(svgEl("circle", { cx: s.dot.x, cy: s.dot.y, r: 8, fill: s.dot.col, opacity: 0.25, class: "dot-halo" }));
+      layer.appendChild(svgEl("circle", { cx: s.dot.x, cy: s.dot.y, r: 4.5, fill: s.dot.col, stroke: "#ffffff", "stroke-width": 1.5 }));
+    }
+  }
+
+  function switchMode(m) {
+    curMode = m;
+    curStep = 0;
+    render();
+  }
+
+  function goStep(delta) {
+    const total = MODES[curMode].steps.length;
+    if (delta > 0 && curStep === total - 1) {
+      if (curMode === "struct") switchMode("range");
+      else if (curMode === "range") switchMode("split");
+      else { curStep = 0; render(); }
+      return;
+    }
+    curStep = Math.max(0, Math.min(total - 1, curStep + delta));
+    render();
+  }
+
+  function resetMode() {
+    curStep = 0;
+    render();
+  }
+
+  function runLab(q) {
+    ["q1", "q2", "q3"].forEach((id, idx) => {
+      const keys = ["single30", "range2040", "scanAll"];
+      document.getElementById(id).classList.toggle("active", keys[idx] === q);
+    });
+    const b = document.getElementById("labB");
+    const bp = document.getElementById("labBP");
+    if (q === "single30") {
+      b.innerHTML = `<strong>B 树路线</strong>：根 [30] 命中！仅访问 <strong>1 个结点</strong>（最好情况快，但不同键耗时波动大）。`;
+      bp.innerHTML = `<strong>B+ 树路线</strong>：根 [30|50] → 叶 [10|20|30] 命中！访问 <strong>2 个结点</strong>（所有查找必到叶子，耗时极其稳定）。`;
+    } else if (q === "range2040") {
+      b.innerHTML = `<strong>B 树路线</strong>：根 → 左叶(20) → <strong>回溯根(30)</strong> → 右叶(40)，共 4 次结点跳转（反复随机 I/O）。`;
+      bp.innerHTML = `<strong>B+ 树路线</strong>：根 → 左叶(20, 30) → <strong>沿链表滑到右叶(40)</strong>，仅 3 次且底层纯顺序扫！`;
+    } else {
+      b.innerHTML = `<strong>B 树路线</strong>：必须对整棵树做<strong>中序递归遍历</strong>，频繁上下回溯，磁盘随机读写慢。`;
+      bp.innerHTML = `<strong>B+ 树路线</strong>：直接从头指针 <strong>SQT</strong> 顺着底层叶链表一扫到底（10→20→30→40→50），无需碰任何上层结点！`;
+    }
+  }
+
+  render();
+  runLab("single30");
+</script>
+</body>
+</html>

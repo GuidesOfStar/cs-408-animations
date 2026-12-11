@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 63</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 64</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,8 +488,8 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (63)</button>
-        <button class="tab" data-filter="ds">数据结构 (15)</button>
+        <button class="tab active" data-filter="all">全部 (64)</button>
+        <button class="tab" data-filter="ds">数据结构 (16)</button>
         <button class="tab" data-filter="os">操作系统 (19)</button>
         <button class="tab" data-filter="co">计组 (16)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
@@ -533,6 +533,7 @@
       { id: "ds-avl", subject: "ds", chapter: "查找树与散列表", title: "AVL 平衡二叉树四种旋转（LL/RR/LR/RL）", desc: "标注平衡因子 BF 与最小不平衡子树，动态演示旋转与自由插入。", href: "./data-structures/avl-tree-rotations.html", tags: ["AVL", "平衡因子"], kw: "avl 平衡二叉树 旋转 ll rr lr rl bf 平衡因子 bst" },
       { id: "ds-rbt", subject: "ds", chapter: "查找树与散列表", title: "红黑树插入修复（叔红变色 vs 叔黑旋转）", desc: "左根右、根叶黑、不红红、黑路同；动态演示叔红上浮与叔黑旋转换色。", href: "./data-structures/red-black-tree-insertion.html", tags: ["红黑树", "叔红/叔黑"], kw: "红黑树 rbt 插入 修复 变色 旋转 不红红 黑路同" },
       { id: "ds-btree", subject: "ds", chapter: "查找树与散列表", title: "B 树插入分裂与删除合并", desc: "3 阶/4 阶 B 树上溢分裂、下溢借位与合并，支持实时插删实验。", href: "./data-structures/b-tree-operations.html", tags: ["B树", "分裂合并"], kw: "b树 b-tree 多路平衡查找树 分裂 合并 上溢 下溢" },
+      { id: "ds-bplustree", subject: "ds", chapter: "查找树与散列表", title: "B+ 树原理与 B 树核心区别对比", desc: "同屏对比 B 树与 B+ 树结构、范围查找 [20,40] 链表优势与分裂复制上移。", href: "./data-structures/b-plus-tree-vs-b-tree.html", tags: ["B+树", "B树区别"], kw: "b+树 bplus 区别 范围查找 链表 索引 叶子 分裂 复制上移" },
       { id: "ds-hash", subject: "ds", chapter: "查找树与散列表", title: "散列表冲突处理与 ASL 成功/失败计算", desc: "线性探测、平方探测与拉链法，直观破解 ASL_失败 分母陷阱。", href: "./data-structures/hash-table-collision-and-asl.html", tags: ["散列表", "ASL"], kw: "散列表 哈希 hash 线性探测 平方探测 拉链法 asl 成功 失败 装填因子" },
 
       { id: "ds-dijk", subject: "ds", chapter: "图论核心算法", title: "Dijkstra 单源最短路径算法", desc: "带权有向图动态光点松弛，同步更新 final / dist / path 三表。", href: "./data-structures/dijkstra-shortest-path.html", tags: ["最短路径", "图"], kw: "dijkstra 迪杰斯特拉 最短路径 dist path 松弛 图" },
