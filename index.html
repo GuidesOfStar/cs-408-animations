@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 66</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 67</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,9 +488,9 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (66)</button>
+        <button class="tab active" data-filter="all">全部 (67)</button>
         <button class="tab" data-filter="ds">数据结构 (17)</button>
-        <button class="tab" data-filter="os">操作系统 (19)</button>
+        <button class="tab" data-filter="os">操作系统 (20)</button>
         <button class="tab" data-filter="co">计组 (17)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
@@ -548,6 +548,7 @@
 
       // ==================== 操作系统 (17) ====================
       { id: "os-sched", subject: "os", chapter: "进程调度与死锁避免", title: "进程调度算法（FCFS / SJF / SRTF / RR）", desc: "动态甘特图与就绪队列，实时计算周转时间与带权周转时间。", href: "./operating-systems/cpu-scheduling-algorithms.html", tags: ["调度", "时间片RR"], kw: "进程调度 fcfs sjf srtf rr 时间片轮转 周转时间 甘特图 mlfq" },
+      { id: "os-gantt", subject: "os", chapter: "进程调度与死锁避免", title: "甘特图在 408 解题中的实战用法", desc: "草稿纸画甘特图秒杀进程调度、CPU/IO 双行并发利用率与流水线周期题！", href: "./operating-systems/gantt-chart-exam-techniques.html", tags: ["甘特图", "解题技巧"], kw: "甘特图 gantt 解题 画法 进程调度 cpu io 利用率 并发 流水线 时空图" },
       { id: "os-banker", subject: "os", chapter: "进程调度与死锁避免", title: "银行家算法与安全性检查", desc: "扫描 Max/Alloc/Need 与 Work 向量构造安全序列，支持请求试探。", href: "./operating-systems/bankers-algorithm-deadlock.html", tags: ["银行家", "安全序列"], kw: "银行家算法 死锁避免 安全序列 max allocation need available work" },
 
       { id: "os-pv", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 基础：生产者-消费者与 P 顺序写反致死锁", desc: "对比正确顺序与 P(mutex) 写反导致的死锁现场，支持手动触发死锁。", href: "./operating-systems/pv-synchronization-and-deadlock.html", tags: ["PV基础", "死锁原理"], kw: "pv 信号量 同步 互斥 死锁 生产者 消费者 mutex" },

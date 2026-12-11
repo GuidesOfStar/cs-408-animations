@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://guidesofstar.github.io/cs-408-animations/
 
-## 在线直达链接（共 66 个交互动画）
+## 在线直达链接（共 67 个交互动画）
 
 ### 数据结构 (`data-structures/` · 17 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://guidesofstar.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -25,7 +25,7 @@
 - [红黑树插入修复（叔红变色 vs 叔黑旋转）逐步动画](https://guidesofstar.github.io/cs-408-animations/data-structures/red-black-tree-insertion.html)
 - [Floyd 最短路径与并查集优化逐步动画](https://guidesofstar.github.io/cs-408-animations/data-structures/floyd-and-union-find.html)
 
-### 操作系统 (`operating-systems/` · 19 个)
+### 操作系统 (`operating-systems/` · 20 个)
 - [SPOOLing（假脱机技术）分步交互图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
 - [SPOOLing 完整双向架构与三程序动态图解](https://guidesofstar.github.io/cs-408-animations/operating-systems/spooling-bidirectional-architecture.html)
 - [磁盘“扇区”与“簇”交互式动画演示](https://guidesofstar.github.io/cs-408-animations/operating-systems/disk-sector-and-cluster.html)
@@ -36,6 +36,7 @@
 - [页面置换算法（OPT / FIFO / LRU / 改进型 CLOCK）动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/page-replacement-algorithms.html)
 - [UNIX 多级混合索引文件分配交互动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/unix-indexed-file-allocation.html)
 - [进程调度算法（FCFS / SJF / SRTF / RR）动画](https://guidesofstar.github.io/cs-408-animations/operating-systems/cpu-scheduling-algorithms.html)
+- [甘特图（Gantt Chart）在 408 解题中的实战用法](https://guidesofstar.github.io/cs-408-animations/operating-systems/gantt-chart-exam-techniques.html)
 - [PV 基础：生产者-消费者与 P 顺序写反致死锁](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-synchronization-and-deadlock.html)
 - [PV 专题①：水果盘问题（爸妈放果、儿女吃果）](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-producer-consumer-variants.html)
 - [PV 专题②：读者-写者（读优先饥饿 vs 读写公平）](https://guidesofstar.github.io/cs-408-animations/operating-systems/pv-readers-writers-fairness.html)

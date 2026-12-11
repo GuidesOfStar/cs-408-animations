@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>考研408 解题神器：甘特图在调度、CPU/IO 并发与流水线中的用法</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --card: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #0284c7;
+    --blue-soft: #e0f2fe;
+    --green: #059669;
+    --green-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --rose: #e11d48;
+    --rose-soft: #ffe4e6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: #ffffff;
+    color: var(--text);
+    line-height: 1.55;
+    padding: 14px 12px 48px;
+  }
+
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--purple);
+    background: var(--purple-soft);
+    border: 1px solid #ddd6fe;
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  h1 { font-size: 19px; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--muted); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .step-pill {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--amber);
+    background: var(--amber-soft);
+    border: 1px solid #fde68a;
+    padding: 2px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mode-tab {
+    background: #ffffff;
+    color: #475569;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    padding: 8px 4px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+  }
+  .mode-tab small { display: block; font-size: 10px; font-weight: 600; margin-top: 2px; opacity: 0.85; }
+  .mode-tab.active { background: #f5f3ff; border-color: var(--purple); color: #6d28d9; }
+
+  .analogy-bar {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 10px;
+  }
+
+  .prog-row { display: flex; gap: 5px; margin-bottom: 10px; }
+  .prog-seg { flex: 1; height: 6px; border-radius: 99px; background: #e2e8f0; cursor: pointer; }
+  .prog-seg.done { background: #94a3b8; }
+  .prog-seg.now { background: var(--purple); }
+
+  .stage-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  svg { width: 100%; height: auto; display: block; user-select: none; }
+  @keyframes pulseRing {
+    0%, 100% { r: 6; opacity: 0.9; }
+    50% { r: 10; opacity: 0.2; }
+  }
+  .dot-halo { animation: pulseRing 1.1s ease-in-out infinite; }
+
+  .formula-strip {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    color: #0f172a;
+    margin-bottom: 10px;
+    line-height: 1.65;
+  }
+
+  .explain-box {
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-left: 4px solid var(--purple);
+    border-radius: 10px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+  }
+  .explain-title { font-size: 14px; font-weight: 800; color: #5b21b6; margin-bottom: 4px; }
+  .explain-text { font-size: 13px; color: #1e293b; }
+
+  .big-next-btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 13px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #ffffff;
+    background: var(--purple);
+    cursor: pointer;
+    margin-bottom: 8px;
+    box-shadow: 0 3px 10px rgba(124, 58, 237, 0.22);
+  }
+  .big-next-btn:active { transform: scale(0.98); }
+
+  .sub-btn-row { display: flex; gap: 8px; }
+  .sub-btn {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sub-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .rule-list {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 12.6px;
+    color: #334155;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .rule-list strong { color: #0f172a; }
+
+  .lab-box {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .lab-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip-btn {
+    flex: 1;
+    min-width: 95px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .chip-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+  .lab-res {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    color: #0f172a;
+    line-height: 1.65;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部标题 -->
+  <div class="header">
+    <span class="badge">考研 408 · 考场通用解题神器</span>
+    <h1>甘特图（Gantt Chart）在 408 解题中的实战用法</h1>
+    <div class="subtitle">草稿纸上画一条时间轴，秒杀「进程调度、CPU/IO 并发利用率、流水线周期」三大算晕题！</div>
+  </div>
+
+  <!-- 模块一：点一下进一步 -->
+  <div class="card">
+    <div class="card-title">
+      <span>1. 三大题型手把手画甘特图</span>
+      <span class="step-pill" id="stepPill">第 1 / 5 步</span>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabSched" onclick="switchMode('sched')">① 进程调度<small>秒算周转/等待</small></button>
+      <button class="mode-tab" id="tabCpuio" onclick="switchMode('cpuio')">② CPU+I/O并发<small>双行算利用率</small></button>
+      <button class="mode-tab" id="tabPipe" onclick="switchMode('pipe')">③ 流水线时空图<small>数格子算周期</small></button>
+    </div>
+
+    <div class="analogy-bar" id="analogyBar"></div>
+    <div class="prog-row" id="progRow"></div>
+
+    <div class="stage-wrap">
+      <svg id="ganttSvg" viewBox="0 0 460 225" xmlns="http://www.w3.org/2000/svg" aria-label="甘特图解题演示画布">
+        <g id="svgLayer"></g>
+      </svg>
+    </div>
+
+    <div class="formula-strip" id="formulaStrip"></div>
+
+    <div class="explain-box">
+      <div class="explain-title" id="expTitle">准备开始</div>
+      <div class="explain-text" id="expText">点击下方大按钮，一步步学会在草稿纸上画甘特图。</div>
+    </div>
+
+    <button class="big-next-btn" id="bigNextBtn" onclick="goStep(1)">👆 点一下进一步 →</button>
+    <div class="sub-btn-row">
+      <button class="sub-btn" id="prevBtn" onclick="goStep(-1)">← 上一步</button>
+      <button class="sub-btn" onclick="resetMode()">↺ 重头看</button>
+    </div>
+  </div>
+
+  <!-- 模块二：考场画甘特图四条铁律 -->
+  <div class="card">
+    <div class="card-title">
+      <span>2. 408 考场草稿纸画甘特图 4 条铁律</span>
+    </div>
+    <div class="rule-list">
+      <div><strong>① 先标“到达点”小箭头：</strong>拿到调度题别急着算，先画一条横轴，在对应刻度下面标好 <code>P1(0), P2(2), P3(4)</code>，防止把还没到达的进程提前拉去运行！</div>
+      <div><strong>② 色块左右必须写刻度：</strong>每画完一段立刻在右下角标上结束时刻（如 <code>0 → 2 → 5 → 9</code>），算周转时间时只需盯色块最右端：<code>周转 = 完成 - 到达</code>。</div>
+      <div><strong>③ CPU + I/O 题一定要画“两行”：</strong>上行画 CPU、下行画 I/O，同一垂直时间列上若上下都有色块，就说明并发重叠！<strong>总耗时看两行最右端，CPU 利用率 = 上行色块总宽 ÷ 总耗时</strong>。</div>
+      <div><strong>④ 抢占 / 时间片轮转要标剩余时间：</strong>每次被切走时，在进程名旁顺手划掉旧剩余时间（如 <code>P1: 7→5</code>），绝不会算漏！</div>
+    </div>
+  </div>
+
+  <!-- 模块三：CPU+I/O 双行甘特图实战对比实验台 -->
+  <div class="card">
+    <div class="card-title">
+      <span>3. 动手实验台：单道串行 vs 多道并发利用率对比</span>
+    </div>
+    <div class="lab-box">
+      <div style="font-size:12.5px;font-weight:700;color:#334155;">切换不同作业特征，看双行甘特图如何直接读出 CPU 利用率：</div>
+      <div class="lab-row">
+        <button class="chip-btn active" id="p1" onclick="runLab('balanced')">⚖️ 均衡型作业</button>
+        <button class="chip-btn" id="p2" onclick="runLab('iobound')">💾 I/O 密集型</button>
+        <button class="chip-btn" id="p3" onclick="runLab('cpubound')">⚡ CPU 密集型</button>
+      </div>
+      <div class="lab-res" id="labRes"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const MODES = {
+    sched: {
+      analogy: "📌 场景①（抢占式 SRTF 调度）：P1(到0,需6)、P2(到2,需2)、P3(到4,需3)。看怎么用甘特图 10 秒零失误算出全部周转时间！",
+      steps: [
+        {
+          kind: "sched", blocks: [], markers: [0, 2, 4], curT: 0,
+          formula: "准备：标出到达时刻 → P1(t=0, 需6) | P2(t=2, 需2) | P3(t=4, 需3)",
+          title: "第 1 步：画时间轴，先标出所有进程的“到达刻度”",
+          text: "考场第一步千万别硬算！在草稿纸上画一条横线，标出 t=0(P1到)、t=2(P2到)、t=4(P3到)，避免漏看抢占点。"
+        },
+        {
+          kind: "sched", blocks: [{ s:0, e:2, name:"P1(剩4)", col:"#0284c7" }], markers: [0, 2, 4], curT: 2,
+          formula: "t=0..2：仅 P1 在，跑 2 拍（P1 剩 6-2 = 4）｜t=2 时 P2(需2) 到达 → 2 < 4 抢占！",
+          title: "第 2 步：t=0→2 画 P1；到 t=2 时 P2 到达并抢占！",
+          text: "t=2 时 P1 还剩 4，新来的 P2 只需 2（更短！）。立刻在刻度 2 截断 P1，顺手写上“剩4”。"
+        },
+        {
+          kind: "sched", blocks: [{ s:0, e:2, name:"P1", col:"#0284c7" }, { s:2, e:4, name:"P2 ✓", col:"#059669" }], markers: [0, 2, 4], curT: 4,
+          formula: "P2 完成时刻 = 4 → 周转 = 4 - 2 = 2，等待 = 2 - 2 = 0！",
+          title: "第 3 步：t=2→4 画 P2 跑完，立刻读出 P2 完成时刻 = 4",
+          text: "P2 跑满 2 拍在 t=4 完工！盯着色块右端 4 直接口算：P2 周转时间 = 4 - 2 = 2。"
+        },
+        {
+          kind: "sched", blocks: [{ s:0, e:2, name:"P1", col:"#0284c7" }, { s:2, e:4, name:"P2 ✓", col:"#059669" }, { s:4, e:7, name:"P3 ✓", col:"#7c3aed" }], markers: [0, 2, 4], curT: 7,
+          formula: "t=4 时 P3(需3) 到达 < P1(剩4) → 先跑 P3！P3 完成=7，周转 = 7 - 4 = 3。",
+          title: "第 4 步：t=4 时 P3(需3) 到达，比 P1(剩4) 短 → t=4→7 画 P3",
+          text: "P3 在 t=7 完成，盯右端立刻算出 P3 周转 = 7 - 4 = 3。"
+        },
+        {
+          kind: "sched", blocks: [{ s:0, e:2, name:"P1", col:"#0284c7" }, { s:2, e:4, name:"P2 ✓", col:"#059669" }, { s:4, e:7, name:"P3 ✓", col:"#7c3aed" }, { s:7, e:11, name:"P1 ✓", col:"#0284c7" }], markers: [0, 2, 4], curT: 11,
+          formula: "✅ 读图汇总：P1周转=11-0=11 | P2=2 | P3=3 ⇒ 平均周转 = (11+2+3)/3 = 5.33",
+          title: "✅ 第 5 步：t=7→11 跑完 P1 剩余 4 拍，全题秒杀！",
+          text: "看色块右端直接抄完成时间（11, 4, 7），分别减去到达时间（0, 2, 4），完全不需要脑内记状态！"
+        }
+      ]
+    },
+    cpuio: {
+      analogy: "💻 场景②（多道批处理 CPU+I/O 利用率）：作业 A(算10→IO20→算10)、作业 B(算15→IO15→算5)。画【双行甘特图】一眼看出并发重叠！",
+      steps: [
+        {
+          kind: "cpuio", cpu: [{ s:0, e:10, name:"A算(10)", col:"#0284c7" }], io: [], curT: 10,
+          formula: "t=0..10：作业 A 占用 CPU 计算 10ms（此时 I/O 设备空闲）。",
+          title: "第 1 步：画上下两行（上行 CPU，下行 I/O），t=0→10 放 A 算",
+          text: "把 CPU 和 I/O 画成平行的两行轨道，这是解决一切多道并发题的终极武器！"
+        },
+        {
+          kind: "cpuio",
+          cpu: [{ s:0, e:10, name:"A算", col:"#0284c7" }, { s:10, e:25, name:"B算(15)", col:"#059669" }],
+          io:  [{ s:10, e:30, name:"A的I/O(20)", col:"#d97706" }], curT: 25,
+          formula: "t=10..25：A 去下行做 I/O(10→30)，CPU 立刻切给 B 算(10→25)！上下重叠并发！",
+          title: "第 2 步：核心重叠！A 转下行 I/O，B 立刻抢占上行 CPU！",
+          text: "看 t=10 到 25 这一段：上行 CPU 和下行 I/O 同时有色块！这就是多道程序提升利用率的本质！"
+        },
+        {
+          kind: "cpuio",
+          cpu: [{ s:0, e:10, name:"A算", col:"#0284c7" }, { s:10, e:25, name:"B算", col:"#059669" }],
+          io:  [{ s:10, e:30, name:"A的I/O(20)", col:"#d97706" }, { s:30, e:45, name:"B的I/O(15)", col:"#7c3aed" }], curT: 30,
+          formula: "注意 t=25..30：B 算完想做 I/O，但 I/O 正被 A 占着(到30)！CPU 空闲 5ms！",
+          title: "第 3 步：盯紧空档！t=25→30 时 I/O 还没空，CPU 出现 5ms 空白",
+          text: "画图的最大好处：一眼就能看见 t=25 到 30 上行留白了 5ms（因为 B 等 I/O、A 还在做 I/O），绝对不会算错总时间！"
+        },
+        {
+          kind: "cpuio",
+          cpu: [{ s:0, e:10, name:"A算", col:"#0284c7" }, { s:10, e:25, name:"B算", col:"#059669" }, { s:30, e:40, name:"A算(10)", col:"#0284c7" }, { s:45, e:50, name:"B算(5)", col:"#059669" }],
+          io:  [{ s:10, e:30, name:"A的I/O(20)", col:"#d97706" }, { s:30, e:45, name:"B的I/O(15)", col:"#7c3aed" }], curT: 50,
+          formula: "✅ 总耗时=50ms（串行要75ms！）｜CPU忙=10+15+10+5=40ms ⇒ 利用率=40/50=80%！",
+          title: "✅ 第 4 步：收尾读图！总耗时 50ms，CPU 利用率直接数色块 = 80%",
+          text: "t=30 A 做完 I/O 回到 CPU 算 10ms（同时 B 在下行做 I/O 到 45），t=45→50 B 算完收官！直接把上行色块宽度相加 40 ÷ 50 = 80%！"
+        }
+      ]
+    },
+    pipe: {
+      analogy: "⚡ 场景③（计组流水线时空图）：横轴为时钟周期 C1..C8，纵轴为指令 I1..I3，本质就是带偏移的多行甘特图！",
+      steps: [
+        {
+          kind: "pipe", rows: 1, stall: false, curC: 5,
+          formula: "I1 占 C1..C5（IF→ID→EX→MEM→WB），共 5 个时钟周期。",
+          title: "第 1 步：画第 1 行指令 I1，占满 C1~C5 共 5 格",
+          text: "每条指令按 5 段（IF/ID/EX/MEM/WB）依次向右排 5 格。"
+        },
+        {
+          kind: "pipe", rows: 2, stall: true, curC: 7,
+          formula: "若 I2 依赖 I1 的结果（Load-Use 冒险）→ 在 EX 前画 1 格灰色气泡 Stall！",
+          title: "第 2 步：遇到数据冒险，直接插入灰色“气泡格子 Stall”",
+          text: "不要硬背公式！只要 I2 需要等 I1 的数据，就在甘特图里把 I2 往右推 1 格填上灰色 Stall，结束周期立刻顺延到 C7！"
+        },
+        {
+          kind: "pipe", rows: 3, stall: true, curC: 8,
+          formula: "✅ 直接数最右端格子 = C8！3 条指令总耗时 8 拍 ⇒ 吞吐率=3/8，CPI=8/3=2.67！",
+          title: "✅ 第 3 步：画完 I3，盯最右端格子直接读出总周期 = 8 拍！",
+          text: "无论题目里有多少气泡、分支冲刷，只要老老实实把时空甘特图画出来，最右端列号就是总时钟周期，零公式也能满分！"
+        }
+      ]
+    }
+  };
+
+  let curMode = "sched";
+  let curStep = 0;
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function render() {
+    const m = MODES[curMode];
+    const s = m.steps[curStep];
+    const total = m.steps.length;
+
+    document.getElementById("tabSched").className = "mode-tab" + (curMode === "sched" ? " active" : "");
+    document.getElementById("tabCpuio").className = "mode-tab" + (curMode === "cpuio" ? " active" : "");
+    document.getElementById("tabPipe").className = "mode-tab" + (curMode === "pipe" ? " active" : "");
+
+    document.getElementById("analogyBar").textContent = m.analogy;
+    document.getElementById("stepPill").textContent = `第 ${curStep + 1} / ${total} 步`;
+
+    const pr = document.getElementById("progRow");
+    pr.innerHTML = "";
+    for (let i = 0; i < total; i++) {
+      const d = document.createElement("div");
+      d.className = "prog-seg" + (i === curStep ? " now" : (i < curStep ? " done" : ""));
+      d.onclick = () => { curStep = i; render(); };
+      pr.appendChild(d);
+    }
+
+    document.getElementById("formulaStrip").textContent = s.formula;
+    document.getElementById("expTitle").textContent = s.title;
+    document.getElementById("expText").textContent = s.text;
+    document.getElementById("prevBtn").disabled = curStep === 0;
+
+    const btn = document.getElementById("bigNextBtn");
+    if (curStep < total - 1) {
+      btn.textContent = `👆 点一下进一步 →（第 ${curStep + 2} / ${total} 步）`;
+    } else {
+      btn.textContent = curMode === "sched"
+        ? "✅ 调度画法学会了！切到 ② CPU+I/O 双行甘特图 →"
+        : (curMode === "cpuio" ? "✅ 双行甘特图学会了！切到 ③ 流水线时空图 →" : "✅ 三大题型全通关！点我重头看 ↺");
+    }
+
+    const layer = document.getElementById("svgLayer");
+    layer.innerHTML = "";
+
+    if (s.kind === "sched") {
+      const x0 = 32, xEnd = 434, maxT = 12;
+      const px = (t) => x0 + (t / maxT) * (xEnd - x0);
+      // Axis
+      layer.appendChild(svgEl("line", { x1: x0, y1: 145, x2: xEnd, y2: 145, stroke: "#334155", "stroke-width": 2 }));
+      for (let t = 0; t <= 11; t++) {
+        const tx = px(t);
+        layer.appendChild(svgEl("line", { x1: tx, y1: 140, x2: tx, y2: 150, stroke: "#94a3b8", "stroke-width": 1.2 }));
+        layer.appendChild(svgEl("text", { x: tx, y: 165, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#64748b" }, String(t)));
+      }
+      // Arrival markers
+      const arrLbl = { 0: "↑P1到", 2: "↑P2到", 4: "↑P3到" };
+      s.markers.forEach(t => {
+        layer.appendChild(svgEl("text", { x: px(t), y: 186, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#e11d48" }, arrLbl[t]));
+      });
+      // Blocks
+      s.blocks.forEach(b => {
+        const bx = px(b.s), bw = px(b.e) - bx;
+        layer.appendChild(svgEl("rect", { x: bx, y: 74, width: bw, height: 54, rx: 7, fill: b.col, stroke: "#ffffff", "stroke-width": 1.5 }));
+        layer.appendChild(svgEl("text", { x: bx + bw / 2, y: 106, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#ffffff" }, b.name));
+      });
+      // Playhead dot
+      const cx = px(s.curT);
+      layer.appendChild(svgEl("line", { x1: cx, y1: 42, x2: cx, y2: 145, stroke: "#7c3aed", "stroke-width": 1.8, "stroke-dasharray": "4 3" }));
+      layer.appendChild(svgEl("circle", { cx, cy: 42, r: 8, fill: "#7c3aed", opacity: 0.25, class: "dot-halo" }));
+      layer.appendChild(svgEl("circle", { cx, cy: 42, r: 4.5, fill: "#7c3aed", stroke: "#ffffff", "stroke-width": 1.5 }));
+      layer.appendChild(svgEl("text", { x: cx, y: 26, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#7c3aed" }, `t = ${s.curT}`));
+    } else if (s.kind === "cpuio") {
+      const x0 = 56, xEnd = 438, maxT = 55;
+      const px = (t) => x0 + (t / maxT) * (xEnd - x0);
+      layer.appendChild(svgEl("text", { x: 48, y: 76, "text-anchor": "end", "font-size": 12, "font-weight": 800, fill: "#0284c7" }, "CPU"));
+      layer.appendChild(svgEl("text", { x: 48, y: 144, "text-anchor": "end", "font-size": 12, "font-weight": 800, fill: "#d97706" }, "I/O"));
+      layer.appendChild(svgEl("rect", { x: x0, y: 50, width: xEnd - x0, height: 42, rx: 6, fill: "#f8fafc", stroke: "#e2e8f0" }));
+      layer.appendChild(svgEl("rect", { x: x0, y: 118, width: xEnd - x0, height: 42, rx: 6, fill: "#f8fafc", stroke: "#e2e8f0" }));
+
+      for (let t = 0; t <= 50; t += 5) {
+        const tx = px(t);
+        layer.appendChild(svgEl("line", { x1: tx, y1: 164, x2: tx, y2: 172, stroke: "#94a3b8" }));
+        layer.appendChild(svgEl("text", { x: tx, y: 186, "text-anchor": "middle", "font-size": 10.5, "font-weight": 700, fill: "#64748b" }, String(t)));
+      }
+      s.cpu.forEach(b => {
+        const bx = px(b.s), bw = px(b.e) - bx;
+        layer.appendChild(svgEl("rect", { x: bx, y: 52, width: bw, height: 38, rx: 6, fill: b.col, stroke: "#ffffff", "stroke-width": 1.2 }));
+        layer.appendChild(svgEl("text", { x: bx + bw / 2, y: 75, "text-anchor": "middle", "font-size": 10.8, "font-weight": 800, fill: "#ffffff" }, b.name));
+      });
+      s.io.forEach(b => {
+        const bx = px(b.s), bw = px(b.e) - bx;
+        layer.appendChild(svgEl("rect", { x: bx, y: 120, width: bw, height: 38, rx: 6, fill: b.col, stroke: "#ffffff", "stroke-width": 1.2 }));
+        layer.appendChild(svgEl("text", { x: bx + bw / 2, y: 143, "text-anchor": "middle", "font-size": 10.8, "font-weight": 800, fill: "#ffffff" }, b.name));
+      });
+      // Highlight CPU idle gap 25..30 if curT >= 30
+      if (s.curT >= 30) {
+        layer.appendChild(svgEl("text", { x: px(27.5), y: 75, "text-anchor": "middle", "font-size": 10.5, "font-weight": 800, fill: "#e11d48" }, "空5"));
+      }
+      const cx = px(s.curT);
+      layer.appendChild(svgEl("line", { x1: cx, y1: 30, x2: cx, y2: 168, stroke: "#7c3aed", "stroke-width": 1.8, "stroke-dasharray": "4 3" }));
+      layer.appendChild(svgEl("circle", { cx, cy: 30, r: 8, fill: "#7c3aed", opacity: 0.25, class: "dot-halo" }));
+      layer.appendChild(svgEl("circle", { cx, cy: 30, r: 4.5, fill: "#7c3aed", stroke: "#ffffff", "stroke-width": 1.5 }));
+      layer.appendChild(svgEl("text", { x: 230, y: 210, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#047857" }, "上下同一列同时有色块 = CPU 与 I/O 真正并行！"));
+    } else {
+      // Pipeline Space-Time Gantt
+      const x0 = 54, cw = 46, startY = 48, rh = 42;
+      for (let c = 1; c <= 8; c++) {
+        layer.appendChild(svgEl("text", { x: x0 + (c - 0.5) * cw, y: 32, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: "#64748b" }, `C${c}`));
+      }
+      const stages = ["IF", "ID", "EX", "MEM", "WB"];
+      const cols = ["#0284c7", "#7c3aed", "#d97706", "#059669", "#0f766e"];
+      const plan = [
+        { lbl: "I1", cells: [[1,"IF",0],[2,"ID",1],[3,"EX",2],[4,"MEM",3],[5,"WB",4]] },
+        { lbl: "I2", cells: [[2,"IF",0],[3,"ID",1],[4,"Stall",-1],[5,"EX",2],[6,"MEM",3],[7,"WB",4]] },
+        { lbl: "I3", cells: [[3,"IF",0],[4,"Stall",-1],[5,"ID",1],[6,"EX",2],[7,"MEM",3],[8,"WB",4]] }
+      ];
+      for (let r = 0; r < s.rows; r++) {
+        const y = startY + r * (rh + 10);
+        layer.appendChild(svgEl("text", { x: 38, y: y + 25, "text-anchor": "end", "font-size": 12.5, "font-weight": 800, fill: "#0f172a" }, plan[r].lbl));
+        plan[r].cells.forEach(([c, txt, ci]) => {
+          const x = x0 + (c - 1) * cw + 2;
+          const isStall = ci === -1;
+          layer.appendChild(svgEl("rect", {
+            x, y, width: cw - 4, height: rh - 4, rx: 6,
+            fill: isStall ? "#e2e8f0" : cols[ci],
+            stroke: isStall ? "#94a3b8" : "#ffffff", "stroke-dasharray": isStall ? "3 2" : ""
+          }));
+          layer.appendChild(svgEl("text", {
+            x: x + (cw - 4) / 2, y: y + 23, "text-anchor": "middle", "font-size": 11, "font-weight": 800,
+            fill: isStall ? "#475569" : "#ffffff"
+          }, txt));
+        });
+      }
+      const endX = x0 + (s.curC - 0.5) * cw;
+      layer.appendChild(svgEl("circle", { cx: endX, cy: 16, r: 7, fill: "#e11d48", opacity: 0.25, class: "dot-halo" }));
+      layer.appendChild(svgEl("circle", { cx: endX, cy: 16, r: 4, fill: "#e11d48", stroke: "#ffffff", "stroke-width": 1.5 }));
+    }
+  }
+
+  function switchMode(m) { curMode = m; curStep = 0; render(); }
+  function goStep(delta) {
+    const total = MODES[curMode].steps.length;
+    if (delta > 0 && curStep === total - 1) {
+      if (curMode === "sched") switchMode("cpuio");
+      else if (curMode === "cpuio") switchMode("pipe");
+      else { curStep = 0; render(); }
+      return;
+    }
+    curStep = Math.max(0, Math.min(total - 1, curStep + delta));
+    render();
+  }
+  function resetMode() { curStep = 0; render(); }
+
+  function runLab(type) {
+    ["p1", "p2", "p3"].forEach((id, i) => {
+      document.getElementById(id).classList.toggle("active", ["balanced", "iobound", "cpubound"][i] === type);
+    });
+    const box = document.getElementById("labRes");
+    if (type === "balanced") {
+      box.innerHTML =
+        `<div>• <strong>作业配置</strong>：A(算10/IO20/算10)，B(算15/IO15/算5)</div>` +
+        `<div>• <strong>单道串行</strong>：总耗时 <strong>75ms</strong>，CPU 利用率 = 40/75 = <strong>53.3%</strong></div>` +
+        `<div>• <strong>双行并发甘特图</strong>：总耗时骤降到 <strong>50ms</strong>（省 25ms），CPU 利用率飙升至 40/50 = <strong style="color:#059669;">80%</strong>！</div>`;
+    } else if (type === "iobound") {
+      box.innerHTML =
+        `<div>• <strong>作业配置</strong>：A(算5/IO40/算5)，B(算5/IO40/算5)</div>` +
+        `<div>• <strong>单道串行</strong>：总耗时 <strong>100ms</strong>，CPU 利用率仅 20/100 = <strong>20%</strong></div>` +
+        `<div>• <strong>双行并发甘特图</strong>：I/O 排队导致总耗时 <strong>90ms</strong>，CPU 利用率仅 20/90 = <strong>22.2%</strong>（瓶颈在 I/O，光加多道也救不了！）。</div>`;
+    } else {
+      box.innerHTML =
+        `<div>• <strong>作业配置</strong>：A(算30/IO10/算20)，B(算30/IO10/算20)</div>` +
+        `<div>• <strong>单道串行</strong>：总耗时 <strong>120ms</strong>，CPU 利用率 = 100/120 = <strong>83.3%</strong></div>` +
+        `<div>• <strong>双行并发甘特图</strong>：I/O 完全藏在另一作业的 CPU 计算下！总耗时 <strong>100ms</strong>，CPU 利用率拉满到 100/100 = <strong style="color:#059669;">100%</strong>！</div>`;
+    }
+  }
+
+  render();
+  runLab("balanced");
+</script>
+</body>
+</html>
