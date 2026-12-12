@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://imissyou7021.github.io/cs-408-animations/
 
-## 在线直达链接（共 88 个交互动画）
+## 在线直达链接（共 89 个交互动画）
 
 ### 数据结构 (`data-structures/` · 17 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://imissyou7021.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -25,7 +25,7 @@
 - [红黑树插入修复（叔红变色 vs 叔黑旋转）逐步动画](https://imissyou7021.github.io/cs-408-animations/data-structures/red-black-tree-insertion.html)
 - [Floyd 最短路径与并查集优化逐步动画](https://imissyou7021.github.io/cs-408-animations/data-structures/floyd-and-union-find.html)
 
-### 操作系统 (`operating-systems/` · 33 个)
+### 操作系统 (`operating-systems/` · 34 个)
 - [操作系统内核架构与组织结构全景对照](https://imissyou7021.github.io/cs-408-animations/operating-systems/os-kernel-architecture.html)
 - [操作系统三级调度与“中级调度”易错点](https://imissyou7021.github.io/cs-408-animations/operating-systems/three-level-scheduling.html)
 - [资源分配图（RAG）化简与死锁判定](https://imissyou7021.github.io/cs-408-animations/operating-systems/resource-allocation-graph-deadlock.html)
@@ -35,6 +35,7 @@
 - [内存管理动画演示：页式 · 段式 · 段页式](https://imissyou7021.github.io/cs-408-animations/operating-systems/paging-segmentation-segmented-paging.html)
 - [段页式内存管理详解：先查段表，再查页表](https://imissyou7021.github.io/cs-408-animations/operating-systems/segmented-paging-address-translation.html)
 - [文件系统在磁盘中的布局（MBR/超级块/Inode）](https://imissyou7021.github.io/cs-408-animations/operating-systems/filesystem-disk-layout.html)
+- [FAT32 文件分配表：显式链接与 4GB 上限](https://imissyou7021.github.io/cs-408-animations/operating-systems/fat32-explicit-linked-allocation.html)
 - [文件结构与流式文件优缺点双向联动](https://imissyou7021.github.io/cs-408-animations/operating-systems/file-structure-and-stream-files.html)
 - [索引分配家族与混合索引全解析](https://imissyou7021.github.io/cs-408-animations/operating-systems/index-allocation-family.html)
 - [多次磁盘 I/O 与多级索引寻址（大字版）](https://imissyou7021.github.io/cs-408-animations/operating-systems/disk-io-multilevel-index-addressing.html)

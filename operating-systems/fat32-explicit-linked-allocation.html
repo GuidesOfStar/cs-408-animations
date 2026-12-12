@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>考研408 操作系统：FAT32 文件分配表与显式链接分配逐步动画</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #7c3aed;
+      --accent-soft: #f5f3ff;
+      --blue: #0284c7;
+      --blue-soft: #f0f9ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #ffffff;
+      color: var(--text);
+      line-height: 1.55;
+      padding: 12px 12px 44px;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid #bae6fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #ddd6fe;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: 19.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.32;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .mode-tab {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .mode-tab.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-pill {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #ddd6fe;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { r: 7; opacity: 0.95; }
+      50% { r: 10.5; opacity: 0.4; }
+    }
+
+    .pulse-ring {
+      animation: pulseGlow 1.05s ease-in-out infinite;
+    }
+
+    .explain-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .explain-head {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag-chip {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f5f3ff;
+      color: #6d28d9;
+    }
+
+    .tag-chip.good { background: #ecfdf5; color: #047857; }
+    .tag-chip.warn { background: #fef2f2; color: #b91c1c; }
+
+    .explain-body {
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .explain-tip {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #5b21b6;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-next {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-next:active { transform: scale(0.985); }
+
+    .btn-next.done {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sec {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .btn-sec:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .pdot {
+      width: 22px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pdot.done { background: #c4b5fd; }
+    .pdot.active { background: var(--accent); width: 32px; }
+
+    /* Table */
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .cmp-table th, .cmp-table td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .cmp-table th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    /* Sandbox */
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .chip-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip-row.four {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .chip {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 9px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #5b21b6;
+    }
+
+    .lab-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 11px;
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.65;
+      margin-bottom: 10px;
+    }
+
+    .lab-box.ok { border-color: #34d399; background: #ecfdf5; }
+    .lab-box.err { border-color: #f87171; background: #fef2f2; }
+
+    .divider {
+      height: 1px;
+      background: #e2e8f0;
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <a class="back-link" href="../index.html">← 返回 408 目录</a>
+      <span class="badge">操作系统 · 显式链接分配</span>
+    </div>
+
+    <h1>FAT32 文件分配表：显式链接原理与 4GB 上限揭秘</h1>
+    <p class="subtitle">直观演示 408 必考的 <b>FAT 表常驻内存查链（5→9→12→EOF）</b>、为什么支持随机存取，以及为什么 <b>4.5GB 电影拷不进 FAT32 U 盘</b>！</p>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabRead" onclick="switchMode('read')">① 查 FAT 表读文件（5步）</button>
+      <button class="mode-tab" id="tabWrite" onclick="switchMode('write')">② 写文件与 4GB 死线（4步）</button>
+    </div>
+
+    <!-- Main Animation Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>目录项 FCB → 内存 FAT32 表 → 磁盘数据簇</span>
+        <span class="step-pill" id="stepCounter">第 1 / 5 步</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="fatSvg" viewBox="0 0 380 412" xmlns="http://www.w3.org/2000/svg" aria-label="FAT32目录项与文件分配表交互图">
+          <rect x="0" y="0" width="380" height="412" fill="#ffffff" />
+
+          <!-- TIER 1: Directory Entry (FCB) -->
+          <rect id="boxFcb" x="12" y="10" width="356" height="68" rx="12" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2" />
+          <text x="22" y="28" font-size="11.5" font-weight="800" fill="#5b21b6">① 目录项（FCB）：记录文件名、大小(32位)、起始簇号</text>
+
+          <rect id="fcbNameBox" x="22" y="36" width="106" height="32" rx="7" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.4" />
+          <text x="75" y="49" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">文件名</text>
+          <text id="fcbName" x="75" y="63" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0f172a">note.txt</text>
+
+          <rect id="fcbSizeBox" x="136" y="36" width="120" height="32" rx="7" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.4" />
+          <text x="196" y="49" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">大小 (32位无符号)</text>
+          <text id="fcbSize" x="196" y="63" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0f172a">12 KB (3簇)</text>
+
+          <rect id="fcbStartBox" x="264" y="36" width="94" height="32" rx="7" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.4" />
+          <text x="311" y="49" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">起始簇号</text>
+          <text id="fcbStart" x="311" y="63" text-anchor="middle" font-size="12" font-weight="900" fill="#7c3aed">簇 #5</text>
+
+          <!-- TIER 2: FAT32 Table in RAM (16 clusters: 2 rows x 8 cols) -->
+          <rect id="boxFat" x="12" y="92" width="356" height="142" rx="12" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2" />
+          <text x="22" y="110" font-size="11.5" font-weight="800" fill="#0369a1">② FAT32 表（常驻内存！存“下一簇号” / EOF / 0空闲 / BAD坏簇）</text>
+          <g id="fatGrid"></g>
+
+          <!-- Connector Arrow RAM FAT -> Disk -->
+          <line id="busFatDisk" x1="190" y1="234" x2="190" y2="258" stroke="#cbd5e1" stroke-width="4" />
+          <rect x="118" y="237" width="144" height="19" rx="9" fill="#0f172a" />
+          <text id="busLabel" x="190" y="250" text-anchor="middle" font-size="10.5" font-weight="800" fill="#ffffff">内存查完链 → 直达磁盘</text>
+
+          <!-- TIER 3: Physical Disk Data Area (16 clusters) -->
+          <rect id="boxDisk" x="12" y="260" width="356" height="142" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="2" />
+          <text x="22" y="278" font-size="11.5" font-weight="800" fill="#047857">③ 磁盘数据区（按 4KB 簇存放真实数据 · 物理分散存放）</text>
+          <g id="diskGrid"></g>
+
+          <!-- Moving Pulse Dot -->
+          <g id="packetGroup" visibility="hidden">
+            <circle id="pulseRing" class="pulse-ring" cx="75" cy="52" r="8" fill="#7c3aed" opacity="0.4" />
+            <circle id="pulseDot" cx="75" cy="52" r="5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Explanation Box -->
+      <div class="explain-box">
+        <div class="explain-head">
+          <span id="stepHeading">第 1 步</span>
+          <span class="tag-chip" id="stepTag">目录项 FCB</span>
+        </div>
+        <div class="explain-body" id="stepBody"></div>
+        <div class="explain-tip" id="stepTip"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="btn-next" id="nextBtn" onclick="nextStep()">👆 点一下进一步 →（第 1 / 5 步）</button>
+        <div class="sub-controls">
+          <button class="btn-sec" id="prevBtn" onclick="prevStep()">← 上一步</button>
+          <button class="btn-sec" onclick="resetSteps()">↺ 重头看</button>
+        </div>
+      </div>
+
+      <div class="progress-dots" id="progressDots"></div>
+    </div>
+
+    <!-- 408 Comparison Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>📌 408 必考对比：隐式链接 vs FAT32 显式链接 vs NTFS</span>
+      </div>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>特性</th>
+            <th>隐式链接</th>
+            <th>FAT32（显式链接）</th>
+            <th>NTFS / ext4</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>指针存哪</b></td>
+            <td>每个磁盘块末尾</td>
+            <td><b>集中放 FAT 表（常驻内存）</b></td>
+            <td>MFT / Inode 多级索引</td>
+          </tr>
+          <tr>
+            <td><b>随机存取</b></td>
+            <td>❌ 不支持（须顺着读盘）</td>
+            <td>✅ <b>支持</b>（内存查链后 1 次读盘）</td>
+            <td>✅ 高效支持</td>
+          </tr>
+          <tr>
+            <td><b>单文件上限</b></td>
+            <td>无硬限制</td>
+            <td><b>4 GB - 1 B</b>（32位大小字段）</td>
+            <td>TB ~ EB 级</td>
+          </tr>
+          <tr>
+            <td><b>断电保护</b></td>
+            <td>易断链</td>
+            <td>❌ <b>无日志</b>，热拔易损</td>
+            <td>✅ <b>带日志</b>快速恢复</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Interactive Sandbox -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧪 动手实验台①：随机跳读对比（隐式链接 vs FAT32）</span>
+      </div>
+      <div class="ctrl-label">点选你要直接跳读 <code>note.txt</code>（链：簇5 → 簇9 → 簇12）的第几块：</div>
+      <div class="chip-row" id="blkChips">
+        <button class="chip active" data-val="1" onclick="setReadBlk(1)">第 1 块（簇 5）</button>
+        <button class="chip" data-val="2" onclick="setReadBlk(2)">第 2 块（簇 9）</button>
+        <button class="chip" data-val="3" onclick="setReadBlk(3)">第 3 块（簇 12）</button>
+      </div>
+      <div class="lab-box ok" id="readCompareBox"></div>
+
+      <div class="divider"></div>
+
+      <div class="card-title">
+        <span>🧪 动手实验台②：往 U 盘拷电影，亲测 4GB 死线！</span>
+      </div>
+      <div class="ctrl-label">1. 选择要拷贝的文件大小：</div>
+      <div class="chip-row four" id="sizeChips">
+        <button class="chip" data-val="0.5" onclick="setCopyParam('size', 0.5)">500 MB</button>
+        <button class="chip" data-val="3.99" onclick="setCopyParam('size', 3.99)">3.99 GB</button>
+        <button class="chip active" data-val="4.5" onclick="setCopyParam('size', 4.5)">4.50 GB</button>
+        <button class="chip" data-val="12" onclick="setCopyParam('size', 12)">12 GB</button>
+      </div>
+
+      <div class="ctrl-label">2. 选择 U 盘文件系统格式：</div>
+      <div class="chip-row" id="fsChips">
+        <button class="chip active" data-val="fat32" onclick="setCopyParam('fs', 'fat32')">FAT32</button>
+        <button class="chip" data-val="exfat" onclick="setCopyParam('fs', 'exfat')">exFAT</button>
+        <button class="chip" data-val="ntfs" onclick="setCopyParam('fs', 'ntfs')">NTFS</button>
+      </div>
+
+      <div class="lab-box" id="copyResultBox"></div>
+    </div>
+  </div>
+
+  <script>
+    // Initial 16-cluster FAT32 state
+    // note.txt: 5 -> 9 -> 12 -> EOF
+    // sys.bin: 1 -> 2 -> EOF
+    // BAD cluster: 10
+    const BASE_FAT = [
+      "RSV", "2", "EOF", "0", "0", "9", "0", "0",
+      "0", "12", "BAD", "0", "EOF", "0", "0", "0"
+    ];
+    const BASE_DISK = [
+      "引导", "sys1", "sys2", "空", "空", "note1", "空", "空",
+      "空", "note2", "坏簇", "空", "note3", "空", "空", "空"
+    ];
+
+    const WRITE_FAT = [
+      "RSV", "2", "EOF", "7", "0", "9", "0", "EOF",
+      "0", "12", "BAD", "0", "EOF", "0", "0", "0"
+    ];
+    const WRITE_DISK = [
+      "引导", "sys1", "sys2", "pic1", "空", "note1", "空", "pic2",
+      "空", "note2", "坏簇", "空", "note3", "空", "空", "空"
+    ];
+
+    const READ_STEPS = [
+      {
+        heading: "1. 先查目录项（FCB）：找到 note.txt 起始簇 = 5",
+        tag: "目录项 FCB", tagType: "",
+        body: "操作系统打开 note.txt，先看目录项：文件大小 12 KB（占 3 个 4KB 簇），最关键的是【起始簇号 = 5】。",
+        tip: "💡 408 考点：显式链接在目录项里只需要记“起始块号”，不需要记长度表或全部块号！",
+        fcb: { name: "note.txt", size: "12 KB (3簇)", start: "簇 #5" },
+        fat: BASE_FAT, disk: BASE_DISK,
+        hlFat: [], hlDisk: [], hlFcb: ["fcbStartBox"],
+        busText: "拿到起点：簇 #5",
+        dotTarget: { x: 311, y: 52, color: "#7c3aed" }
+      },
+      {
+        heading: "2. 内存查 FAT32 表：顺藤摸瓜 5 → 9 → 12 → EOF！",
+        tag: "0 次读盘！全程内存查表", tagType: "good",
+        body: "FAT32 表常驻在内存里！CPU 在内存中瞬间查出完整链条：FAT[5] = 9 → FAT[9] = 12 → FAT[12] = EOF（结束）。这 3 次查表都在内存纳秒级完成，完全不用碰慢速磁盘！",
+        tip: "💡 这就是 FAT 表（显式链接）相比隐式链接最大的威力：把指针全抽出来放内存！",
+        fcb: { name: "note.txt", size: "12 KB (3簇)", start: "簇 #5" },
+        fat: BASE_FAT, disk: BASE_DISK,
+        hlFat: [5, 9, 12], hlDisk: [], hlFcb: [],
+        busText: "内存查出链：5 → 9 → 12",
+        dotTarget: { x: 213, y: 196, color: "#0284c7" }
+      },
+      {
+        heading: "3. 为什么支持随机存取？想跳读第 3 块直接去簇 12！",
+        tag: "仅 1 次磁盘 I/O！", tagType: "good",
+        body: "假设你想直接看 note.txt 的第 3 块：隐式链接必须先读盘簇 5、再读盘簇 9、最后读簇 12（3 次 I/O）；而 FAT32 已经在内存算出了第 3 块就是簇 12，磁头直接 1 次直达簇 12！",
+        tip: "💡 408 高频选择题：隐式链接只能顺序存取；显式链接（FAT）因为表在内存，支持随机存取！",
+        fcb: { name: "note.txt", size: "12 KB (3簇)", start: "簇 #5" },
+        fat: BASE_FAT, disk: BASE_DISK,
+        hlFat: [12], hlDisk: [12], hlFcb: [],
+        busText: "随机直达磁盘簇 #12 ✓",
+        dotTarget: { x: 213, y: 364, color: "#059669" }
+      },
+      {
+        heading: "4. 完整读出簇 5、簇 9、簇 12，拼回 note.txt！",
+        tag: "逻辑连续 · 物理分散", tagType: "good",
+        body: "可以看到 note.txt 的 3 块数据在磁盘上完全不连续（分散在 5、9、12 号簇），但对用户来说它就是一个连续的 12KB 文件，而且完全没有外部碎片！",
+        tip: "💡 磁盘按固定大小的“簇”分配，消除了外部碎片，只会有最后一个簇没装满的一点内部碎片。",
+        fcb: { name: "note.txt", size: "12 KB (3簇)", start: "簇 #5" },
+        fat: BASE_FAT, disk: BASE_DISK,
+        hlFat: [5, 9, 12], hlDisk: [5, 9, 12], hlFcb: [],
+        busText: "拼回完整 note.txt ✓",
+        dotTarget: { x: 256, y: 312, color: "#059669" }
+      },
+      {
+        heading: "5. FAT 表的隐藏技能：0 = 空闲簇，BAD = 自动绕开坏簇",
+        tag: "顺带管空闲空间", tagType: "",
+        body: "看看 FAT 表其他格子：填「0」的簇（如 3, 4, 6, 7...）表示空闲，直接省掉了单独的位示图！填「BAD」的簇 10 表示坏扇区，以后分配新文件会自动绕开它。",
+        tip: "💡 点上方「② 写文件与 4GB 死线」，看看写新文件怎么占空闲簇，以及 4.5GB 电影为什么会被拒！",
+        fcb: { name: "note.txt", size: "12 KB (3簇)", start: "簇 #5" },
+        fat: BASE_FAT, disk: BASE_DISK,
+        hlFat: [3, 7, 10], hlDisk: [10], hlFcb: [],
+        busText: "0=空闲 · BAD=坏簇绕开",
+        dotTarget: { x: 127, y: 196, color: "#d97706" }
+      }
+    ];
+
+    const WRITE_STEPS = [
+      {
+        heading: "1. 写入新文件 pic.jpg（8 KB，需 2 簇）：扫 FAT 找 0",
+        tag: "分配空闲簇 #3, #7", tagType: "",
+        body: "要在 U 盘里存一张 8KB 图片 pic.jpg：系统在内存扫 FAT 表，挑出两个填「0」的空闲簇（比如簇 #3 和簇 #7），准备写入数据。",
+        tip: "💡 无需连续空闲空间，只要磁盘里还能凑出 2 个空闲簇就能存进去！",
+        fcb: { name: "pic.jpg", size: "8 KB (2簇)", start: "待分配" },
+        fat: BASE_FAT, disk: BASE_DISK,
+        hlFat: [3, 7], hlDisk: [3, 7], hlFcb: ["fcbNameBox"],
+        busText: "找到空闲簇 #3 与 #7",
+        dotTarget: { x: 170, y: 144, color: "#0284c7" }
+      },
+      {
+        heading: "2. 改 FAT 表（3→7→EOF）+ 写目录项（注意：无日志！）",
+        tag: "无日志 · 别直接拔盘!", tagType: "warn",
+        body: "把 pic1、pic2 写入磁盘簇 3 和簇 7，同时改写 FAT[3] = 7、FAT[7] = EOF，再在目录项填上起始簇 #3。因为 FAT32 没有日志（Journal），如果写到一半直接拔 U 盘，极易出现“FAT 占了坑但目录没记上”的孤儿簇！",
+        tip: "💡 这就是为什么 Windows 以前总提醒你对 FAT32 U 盘点“安全弹出硬件”！",
+        fcb: { name: "pic.jpg", size: "8 KB (2簇)", start: "簇 #3 ✓" },
+        fat: WRITE_FAT, disk: WRITE_DISK,
+        hlFat: [3, 7], hlDisk: [3, 7], hlFcb: ["fcbStartBox"],
+        busText: "FAT[3]=7, FAT[7]=EOF ✓",
+        dotTarget: { x: 342, y: 312, color: "#059669" }
+      },
+      {
+        heading: "3. 尝试拷 4.5 GB 电影 → 撞上目录项 32 位大小上限！",
+        tag: "32 位无符号整数溢出!", tagType: "warn",
+        body: "现在往 FAT32 U 盘拷一部 4.5 GB 的 movie.mkv：问题不在 FAT 表，而在于目录项里的【文件大小字段 DIR_FileSize】只有 32 位（4 字节）！最大只能写到 2³² - 1 = 4,294,967,295 B（即 4 GB - 1 B）！",
+        tip: "💡 超级经典面试 & 常识题：为什么叫 FAT32 且单文件限 4GB？真正卡死 4GB 的是目录项的 32 位文件大小字段！",
+        fcb: { name: "movie.mkv", size: "4.5 GB > 4GB!", start: "被拒绝 ❌" },
+        fat: WRITE_FAT, disk: WRITE_DISK,
+        hlFat: [], hlDisk: [], hlFcb: ["fcbSizeBox"],
+        busText: "溢出 2³²-1 B → 拒绝写入!",
+        dotTarget: { x: 196, y: 52, color: "#dc2626" }
+      },
+      {
+        heading: "4. 怎么破？U 盘改格式化成 exFAT，系统盘用 NTFS / ext4！",
+        tag: "408 & 实战总结", tagType: "good",
+        body: "exFAT 把文件大小字段扩成 64 位，瞬间突破 4GB 限制且依然全平台轻量兼容；而电脑系统盘则用带日志、支持权限控制的 NTFS（Windows）或 ext4（Linux）。",
+        tip: "💡 去下面「🧪 动手实验台」亲自试一下随机跳读对比和 U 盘 4GB 拷贝测试吧！",
+        fcb: { name: "movie.mkv", size: "exFAT/NTFS ✓", start: "64位无上限" },
+        fat: WRITE_FAT, disk: WRITE_DISK,
+        hlFat: [3, 5, 7, 9, 12], hlDisk: [3, 5, 7, 9, 12], hlFcb: ["fcbSizeBox"],
+        busText: "换 exFAT / NTFS 完美解决 ✓",
+        dotTarget: { x: 196, y: 52, color: "#059669" }
+      }
+    ];
+
+    let mode = "read";
+    let stepIdx = 0;
+
+    function getSteps() {
+      return mode === "read" ? READ_STEPS : WRITE_STEPS;
+    }
+
+    function switchMode(m) {
+      mode = m;
+      stepIdx = 0;
+      document.getElementById("tabRead").classList.toggle("active", m === "read");
+      document.getElementById("tabWrite").classList.toggle("active", m === "write");
+      renderStep();
+    }
+
+    function buildGrids() {
+      const fatG = document.getElementById("fatGrid");
+      const diskG = document.getElementById("diskGrid");
+      fatG.innerHTML = "";
+      diskG.innerHTML = "";
+
+      for (let i = 0; i < 16; i++) {
+        const row = Math.floor(i / 8);
+        const col = i % 8;
+        const x = 20 + col * 43;
+        const yFat = 120 + row * 52;
+        const yDisk = 288 + row * 52;
+
+        // FAT cell
+        const fRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        fRect.setAttribute("id", `fatCell_${i}`);
+        fRect.setAttribute("x", x);
+        fRect.setAttribute("y", yFat);
+        fRect.setAttribute("width", "39");
+        fRect.setAttribute("height", "44");
+        fRect.setAttribute("rx", "6");
+        fRect.setAttribute("fill", "#ffffff");
+        fRect.setAttribute("stroke", "#bae6fd");
+        fRect.setAttribute("stroke-width", "1.4");
+        fatG.appendChild(fRect);
+
+        const fIdx = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        fIdx.setAttribute("x", x + 19.5);
+        fIdx.setAttribute("y", yFat + 15);
+        fIdx.setAttribute("text-anchor", "middle");
+        fIdx.setAttribute("font-size", "10.5");
+        fIdx.setAttribute("font-weight", "700");
+        fIdx.setAttribute("fill", "#64748b");
+        fIdx.textContent = `#${i}`;
+        fatG.appendChild(fIdx);
+
+        const fVal = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        fVal.setAttribute("id", `fatVal_${i}`);
+        fVal.setAttribute("x", x + 19.5);
+        fVal.setAttribute("y", yFat + 34);
+        fVal.setAttribute("text-anchor", "middle");
+        fVal.setAttribute("font-size", "11");
+        fVal.setAttribute("font-weight", "900");
+        fVal.setAttribute("fill", "#0f172a");
+        fatG.appendChild(fVal);
+
+        // Disk cell
+        const dRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        dRect.setAttribute("id", `diskCell_${i}`);
+        dRect.setAttribute("x", x);
+        dRect.setAttribute("y", yDisk);
+        dRect.setAttribute("width", "39");
+        dRect.setAttribute("height", "44");
+        dRect.setAttribute("rx", "6");
+        dRect.setAttribute("fill", "#ffffff");
+        dRect.setAttribute("stroke", "#a7f3d0");
+        dRect.setAttribute("stroke-width", "1.4");
+        diskG.appendChild(dRect);
+
+        const dIdx = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        dIdx.setAttribute("x", x + 19.5);
+        dIdx.setAttribute("y", yDisk + 15);
+        dIdx.setAttribute("text-anchor", "middle");
+        dIdx.setAttribute("font-size", "10.5");
+        dIdx.setAttribute("font-weight", "700");
+        dIdx.setAttribute("fill", "#64748b");
+        dIdx.textContent = `簇${i}`;
+        diskG.appendChild(dIdx);
+
+        const dVal = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        dVal.setAttribute("id", `diskVal_${i}`);
+        dVal.setAttribute("x", x + 19.5);
+        dVal.setAttribute("y", yDisk + 34);
+        dVal.setAttribute("text-anchor", "middle");
+        dVal.setAttribute("font-size", "10.5");
+        dVal.setAttribute("font-weight", "800");
+        dVal.setAttribute("fill", "#334155");
+        diskG.appendChild(dVal);
+      }
+    }
+
+    function renderStep() {
+      const steps = getSteps();
+      const s = steps[stepIdx];
+      const total = steps.length;
+
+      document.getElementById("stepCounter").textContent = `第 ${stepIdx + 1} / ${total} 步`;
+      document.getElementById("stepHeading").textContent = s.heading;
+      const tagEl = document.getElementById("stepTag");
+      tagEl.textContent = s.tag;
+      tagEl.className = "tag-chip" + (s.tagType ? ` ${s.tagType}` : "");
+      document.getElementById("stepBody").textContent = s.body;
+      document.getElementById("stepTip").textContent = s.tip;
+
+      document.getElementById("fcbName").textContent = s.fcb.name;
+      document.getElementById("fcbSize").textContent = s.fcb.size;
+      document.getElementById("fcbStart").textContent = s.fcb.start;
+      document.getElementById("busLabel").textContent = s.busText;
+
+      ["fcbNameBox", "fcbSizeBox", "fcbStartBox"].forEach(id => {
+        const el = document.getElementById(id);
+        const active = s.hlFcb.includes(id);
+        const isErr = id === "fcbSizeBox" && s.tagType === "warn";
+        el.setAttribute("stroke", active ? (isErr ? "#dc2626" : "#7c3aed") : "#ddd6fe");
+        el.setAttribute("stroke-width", active ? "2.6" : "1.4");
+        el.setAttribute("fill", active ? (isErr ? "#fef2f2" : "#ede9fe") : "#ffffff");
+      });
+
+      for (let i = 0; i < 16; i++) {
+        const fc = document.getElementById(`fatCell_${i}`);
+        const fv = document.getElementById(`fatVal_${i}`);
+        const val = s.fat[i];
+        fv.textContent = val;
+
+        const isHlF = s.hlFat.includes(i);
+        if (val === "BAD") {
+          fc.setAttribute("fill", isHlF ? "#fee2e2" : "#fef2f2");
+          fc.setAttribute("stroke", "#ef4444");
+          fv.setAttribute("fill", "#b91c1c");
+        } else if (isHlF) {
+          fc.setAttribute("fill", "#0284c7");
+          fc.setAttribute("stroke", "#0369a1");
+          fv.setAttribute("fill", "#ffffff");
+        } else {
+          fc.setAttribute("fill", val === "0" ? "#f8fafc" : "#ffffff");
+          fc.setAttribute("stroke", "#bae6fd");
+          fv.setAttribute("fill", val === "0" ? "#94a3b8" : "#0f172a");
+        }
+        fc.setAttribute("stroke-width", isHlF ? "2.4" : "1.3");
+
+        const dc = document.getElementById(`diskCell_${i}`);
+        const dv = document.getElementById(`diskVal_${i}`);
+        const dval = s.disk[i];
+        dv.textContent = dval;
+
+        const isHlD = s.hlDisk.includes(i);
+        if (dval === "坏簇") {
+          dc.setAttribute("fill", "#fef2f2");
+          dc.setAttribute("stroke", "#ef4444");
+          dv.setAttribute("fill", "#b91c1c");
+        } else if (isHlD) {
+          dc.setAttribute("fill", "#059669");
+          dc.setAttribute("stroke", "#047857");
+          dv.setAttribute("fill", "#ffffff");
+        } else {
+          dc.setAttribute("fill", dval === "空" ? "#f8fafc" : "#ffffff");
+          dc.setAttribute("stroke", "#a7f3d0");
+          dv.setAttribute("fill", dval === "空" ? "#94a3b8" : "#334155");
+        }
+        dc.setAttribute("stroke-width", isHlD ? "2.4" : "1.3");
+      }
+
+      // Pulse dot
+      const grp = document.getElementById("packetGroup");
+      if (s.dotTarget) {
+        grp.setAttribute("visibility", "visible");
+        document.getElementById("pulseDot").setAttribute("cx", s.dotTarget.x);
+        document.getElementById("pulseDot").setAttribute("cy", s.dotTarget.y);
+        document.getElementById("pulseDot").setAttribute("fill", s.dotTarget.color);
+        document.getElementById("pulseRing").setAttribute("cx", s.dotTarget.x);
+        document.getElementById("pulseRing").setAttribute("cy", s.dotTarget.y);
+        document.getElementById("pulseRing").setAttribute("fill", s.dotTarget.color);
+      } else {
+        grp.setAttribute("visibility", "hidden");
+      }
+
+      const nextBtn = document.getElementById("nextBtn");
+      if (stepIdx < total - 1) {
+        nextBtn.classList.remove("done");
+        nextBtn.textContent = `👆 点一下进一步 →（第 ${stepIdx + 1} / ${total} 步）`;
+      } else if (mode === "read") {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "✅ 读文件看懂啦！点我看「② 写文件与 4GB 死线」→";
+      } else {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "🎉 FAT32 全通关！点我重新播放 ↺";
+      }
+
+      document.getElementById("prevBtn").disabled = stepIdx === 0;
+
+      const wrap = document.getElementById("progressDots");
+      wrap.innerHTML = "";
+      for (let i = 0; i < total; i++) {
+        const d = document.createElement("div");
+        d.className = "pdot" + (i === stepIdx ? " active" : i < stepIdx ? " done" : "");
+        d.onclick = () => { stepIdx = i; renderStep(); };
+        wrap.appendChild(d);
+      }
+    }
+
+    function nextStep() {
+      const steps = getSteps();
+      if (stepIdx < steps.length - 1) {
+        stepIdx++;
+        renderStep();
+      } else if (mode === "read") {
+        switchMode("write");
+      } else {
+        switchMode("read");
+      }
+    }
+
+    function prevStep() {
+      if (stepIdx > 0) {
+        stepIdx--;
+        renderStep();
+      }
+    }
+
+    function resetSteps() {
+      stepIdx = 0;
+      renderStep();
+    }
+
+    // ==================== Sandbox 1: Random Read ====================
+    const CHAIN = [5, 9, 12];
+    function setReadBlk(k) {
+      document.querySelectorAll("#blkChips .chip").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.val) === k);
+      });
+      const targetCluster = CHAIN[k - 1];
+      const pathStr = CHAIN.slice(0, k).map(c => `簇#${c}`).join(" → ");
+      document.getElementById("readCompareBox").innerHTML =
+        `<b>🎯 目标：直接读取 <code>note.txt</code> 的第 ${k} 块（物理位置：簇 #${targetCluster}）</b><br>` +
+        `• <b>隐式链接分配</b>：必须顺着磁盘指针读 <code>${pathStr}</code> → 耗时 <b>${k} 次磁盘 I/O</b>！<br>` +
+        `• <b>FAT32 显式链接</b>：先在内存里秒查 FAT 表定位到簇 #${targetCluster}，然后直奔磁盘 → 永远只需 <b>1 次磁盘 I/O</b>！`;
+    }
+
+    // ==================== Sandbox 2: 4GB Copy Test ====================
+    const copyState = { size: 4.5, fs: "fat32" };
+    function setCopyParam(key, val) {
+      copyState[key] = val;
+      document.querySelectorAll("#sizeChips .chip").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.val) === copyState.size);
+      });
+      document.querySelectorAll("#fsChips .chip").forEach(b => {
+        b.classList.toggle("active", b.dataset.val === copyState.fs);
+      });
+      renderCopyTest();
+    }
+
+    function renderCopyTest() {
+      const box = document.getElementById("copyResultBox");
+      const bytes = Math.round(copyState.size * 1024 * 1024 * 1024);
+      const maxFat32 = 4294967295; // 2^32 - 1
+
+      if (copyState.fs === "fat32" && bytes > maxFat32) {
+        box.className = "lab-box err";
+        box.innerHTML =
+          `❌ <b>拷贝失败！系统弹窗：「文件太大，无法放入目标文件系统」</b><br>` +
+          `• 你的文件大小：<code>${copyState.size} GB</code>（约 ${bytes.toLocaleString()} 字节）<br>` +
+          `• FAT32 目录项 32 位上限：<code>2³² - 1 = 4,294,967,295 B</code>（约 3.999999 GB）<br>` +
+          `💡 <b>解决办法：</b>把上方格式切到 <b>exFAT</b> 或 <b>NTFS</b> 试试！`;
+      } else {
+        box.className = "lab-box ok";
+        const note = copyState.fs === "fat32"
+          ? "未超过 4 GB - 1 B 上限，32 位目录项放得下！（注意写完要安全弹出，因为无日志）"
+          : copyState.fs === "exfat"
+            ? "exFAT 采用 64 位文件大小字段，轻松拿下超大文件，且 Win/Mac 均原生免驱！"
+            : "NTFS 采用 64 位文件大小 + 日志保护机制，断电不易损坏，最适合大容量移动硬盘/系统盘！";
+        box.innerHTML =
+          `✅ <b>拷贝成功！</b>（${copyState.size} GB → <b>${copyState.fs.toUpperCase()}</b>）<br>` +
+          `• 说明：${note}`;
+      }
+    }
+
+    buildGrids();
+    renderStep();
+    setReadBlk(1);
+    renderCopyTest();
+  </script>
+</body>
+</html>

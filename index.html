@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 88</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 89</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,9 +488,9 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (88)</button>
+        <button class="tab active" data-filter="all">全部 (89)</button>
         <button class="tab" data-filter="ds">数据结构 (17)</button>
-        <button class="tab" data-filter="os">操作系统 (33)</button>
+        <button class="tab" data-filter="os">操作系统 (34)</button>
         <button class="tab" data-filter="co">计组 (25)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
@@ -546,7 +546,7 @@
       { id: "ds-noncmp", subject: "ds", chapter: "排序算法专题", title: "计数排序、桶排序与基数排序（LSD）", desc: "三大线性时间非比较排序：前缀和倒序回填、分桶与 0~9 队列分配收集。", href: "./data-structures/non-comparison-sorts.html", tags: ["基数排序", "桶/计数"], kw: "计数排序 桶排序 基数排序 lsd 线性排序 分配 收集" },
       { id: "ds-sortcmp", subject: "ds", chapter: "排序算法专题", title: "排序算法最好 / 最坏时间复杂度推导", desc: "用逐趟面积图与递归树推导 O(n)、O(n log n) 与 O(n²) 的来历。", href: "./data-structures/sorting-complexity-derivation.html", tags: ["复杂度推导", "递归树"], kw: "时间复杂度 最好 最坏 推导 递归树 排序 比较次数" },
 
-      // ==================== 操作系统 (33) ====================
+      // ==================== 操作系统 (34) ====================
       { id: "os-kernel", subject: "os", chapter: "进程调度与死锁避免", title: "操作系统内核架构与组织结构全景对照", desc: "宏内核、微内核、分层结构与模块化的核心原理、优缺点与 408 考点全景对比。", href: "./operating-systems/os-kernel-architecture.html", tags: ["内核架构", "微内核"], kw: "内核 宏内核 微内核 分层 模块化 操作系统结构 内核态 用户态" },
       { id: "os-3sched", subject: "os", chapter: "进程调度与死锁避免", title: "操作系统三级调度与“中级调度”易错点", desc: "高级（作业）/中级（内存挂起对换）/低级（进程）三级调度关系与高频易错辨析。", href: "./operating-systems/three-level-scheduling.html", tags: ["三级调度", "中级调度"], kw: "三级调度 高级调度 中级调度 低级调度 作业调度 挂起 对换 进程调度" },
       { id: "os-sched", subject: "os", chapter: "进程调度与死锁避免", title: "进程调度算法（FCFS / SJF / SRTF / RR）", desc: "动态甘特图与就绪队列，实时计算周转时间与带权周转时间。", href: "./operating-systems/cpu-scheduling-algorithms.html", tags: ["调度", "时间片RR"], kw: "进程调度 fcfs sjf srtf rr 时间片轮转 周转时间 甘特图 mlfq" },
@@ -571,6 +571,7 @@
       { id: "os-mlpt", subject: "os", chapter: "虚拟内存管理", title: "二级页表省空间原理与工作集防抖动", desc: "10+10+12 二级页表按需分配省内存 + 工作集窗口 Δ 与页面抖动实验。", href: "./operating-systems/multilevel-pagetable-and-workingset.html", tags: ["二级页表", "工作集抖动"], kw: "多级页表 二级页表 工作集 驻留集 抖动 thrashing 局部性" },
 
       { id: "os-fsdisk", subject: "os", chapter: "文件系统与磁盘空间管理", title: "文件系统在磁盘中的布局（MBR/超级块/Inode）", desc: "交互式拆解主引导记录、分区引导块、超级块、位图、i节点区与数据区。", href: "./operating-systems/filesystem-disk-layout.html", tags: ["磁盘布局", "超级块"], kw: "文件系统 磁盘布局 mbr 引导块 超级块 superblock inode i节点 根目录" },
+      { id: "os-fat32", subject: "os", chapter: "文件系统与磁盘空间管理", title: "FAT32 文件分配表：显式链接与 4GB 上限", desc: "内存查 FAT 表（5→9→12→EOF）实现随机存取、0=空闲/BAD=坏簇与 4.5GB 拷盘实验。", href: "./operating-systems/fat32-explicit-linked-allocation.html", tags: ["FAT32", "显式链接"], kw: "fat32 fat 文件分配表 显式链接 隐式链接 随机存取 4gb 上限 exfat ntfs 簇" },
       { id: "os-fstruct", subject: "os", chapter: "文件系统与磁盘空间管理", title: "文件结构与流式文件优缺点双向联动", desc: "对比无结构流式文件与顺序/索引/索引顺序文件结构及随机存取性能。", href: "./operating-systems/file-structure-and-stream-files.html", tags: ["文件结构", "流式文件"], kw: "文件结构 流式文件 顺序文件 索引文件 索引顺序文件 记录" },
       { id: "os-idxfam", subject: "os", chapter: "文件系统与磁盘空间管理", title: "索引分配家族与混合索引全解析", desc: "单级索引、链接索引、多级索引与 UNIX 混合索引对比及最大文件容量推导。", href: "./operating-systems/index-allocation-family.html", tags: ["索引分配", "混合索引"], kw: "索引分配 链接索引 多级索引 混合索引 inode 磁盘块" },
       { id: "os-diskio", subject: "os", chapter: "文件系统与磁盘空间管理", title: "多次磁盘 I/O 与多级索引寻址（大字版）", desc: "大字动画逐次高亮“到底读了几次磁盘”，彻底搞清索引块与数据块 I/O 次数。", href: "./operating-systems/disk-io-multilevel-index-addressing.html", tags: ["读盘次数", "多级索引"], kw: "磁盘io 读盘次数 多级索引 间接索引 寻址 大字版" },
