@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>关中断、开中断与中断向量表（IVT）超大字号分步演示</title>
+    <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.active\:scale-95:active{transform:scale(0.95);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-slate-200{background-color:rgb(226,232,240);}
+.bg-slate-300{background-color:rgb(203,213,225);}
+.bg-slate-50{background-color:rgb(248,250,252);}
+.bg-slate-900{background-color:rgb(15,23,42);}
+.bg-white{background-color:rgb(255,255,255);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-slate-200{border-color:rgb(226,232,240);}
+.border-slate-300{border-color:rgb(203,213,225);}
+.border-slate-500{border-color:rgb(100,116,139);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.border-t-2{border-top-width:2px;border-top-style:solid;}
+.duration-200{transition-duration:200ms;}
+.duration-300{transition-duration:300ms;}
+.flex{display:flex;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.font-black{font-weight:900;}
+.font-bold{font-weight:700;}
+.font-extrabold{font-weight:800;}
+.font-semibold{font-weight:600;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-4{gap:1rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.h-3\.5{height:0.875rem;}
+.h-auto{height:auto;}
+.hover\:bg-slate-100:hover{background-color:rgb(241,245,249);}
+.hover\:bg-slate-400:hover{background-color:rgb(148,163,184);}
+.hover\:bg-slate-50:hover{background-color:rgb(248,250,252);}
+.hover\:bg-white:hover{background-color:rgb(255,255,255);}
+.items-center{align-items:center;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.leading-relaxed{line-height:1.625;}
+.leading-snug{line-height:1.375;}
+.max-w-\[960px\]{max-width:960px;}
+.min-h-screen{min-height:100vh;}
+.overflow-hidden{overflow:hidden;}
+.p-2{padding:0.5rem;}
+.px-1{padding-left:0.25rem;padding-right:0.25rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-3\.5{padding-left:0.875rem;padding-right:0.875rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.px-5{padding-left:1.25rem;padding-right:1.25rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem;}
+.py-4{padding-top:1rem;padding-bottom:1rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-3xl{border-radius:1.5rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-xl{border-radius:0.75rem;}
+.select-none{user-select:none;}
+.shadow-\[0_8px_30px_-8px_rgba\(15\,23\,42\,0\.06\)\]{box-shadow:0 8px 30px -8px rgba(15,23,42,0.06);}
+.shadow-md{box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.text-\[15px\]{font-size:15px;}
+.text-\[16px\]{font-size:16px;}
+.text-\[19px\]{font-size:19px;}
+.text-\[22px\]{font-size:22px;}
+.text-left{text-align:left;}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-slate-900{color:rgb(15,23,42);}
+.text-white{color:rgb(255,255,255);}
+.tracking-tight{letter-spacing:-0.025em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.w-3\.5{width:0.875rem;}
+.w-9{width:2.25rem;}
+.w-full{width:100%;}
+@media (min-width:640px){.sm\:flex{display:flex;}.sm\:flex-row{flex-direction:row;}.sm\:p-4{padding:1rem;}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:px-7{padding-left:1.75rem;padding-right:1.75rem;}.sm\:py-4{padding-top:1rem;padding-bottom:1rem;}.sm\:py-5{padding-top:1.25rem;padding-bottom:1.25rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-\[17px\]{font-size:17px;}.sm\:text-\[18px\]{font-size:18px;}.sm\:text-\[21px\]{font-size:21px;}.sm\:text-\[26px\]{font-size:26px;}.sm\:text-center{text-align:center;}.sm\:w-auto{width:auto;}}
+@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}}
+</style>
+  <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #FFFFFF;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* 信号流动画 */
+        @keyframes flowPulse {
+            from { stroke-dashoffset: 32; }
+            to   { stroke-dashoffset: 0; }
+        }
+        .flow-active {
+            stroke-dasharray: 8 8;
+            animation: flowPulse 0.55s linear infinite;
+        }
+
+        /* 压栈滑入效果 */
+        @keyframes stackPushIn {
+            0%   { opacity: 0; transform: translateY(-28px) scale(0.92); }
+            65%  { opacity: 1; transform: translateY(3px) scale(1.02); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .stack-push {
+            animation: stackPushIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 盾牌拦截震动效果 */
+        @keyframes shieldReject {
+            0%   { transform: translateX(0); }
+            30%  { transform: translateX(-22px); }
+            55%  { transform: translateX(-10px); }
+            80%  { transform: translateX(-18px); }
+            100% { transform: translateX(0); }
+        }
+        .shield-bounce {
+            animation: shieldReject 0.75s ease-in-out infinite;
+        }
+
+        /* 开关弹出缩放 */
+        @keyframes switchPop {
+            0%   { transform: scale(0.94); }
+            50%  { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+        .switch-pop {
+            animation: switchPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+</head>
+<body class="bg-white min-h-screen flex flex-col items-center py-4 px-3 sm:py-6 sm:px-5">
+
+    <!-- 主容器：宽屏大气，最大宽度 960px -->
+    <div class="w-full max-w-[960px] flex flex-col gap-4">
+
+        <!-- 顶部标题 + 2 个超大模式切换按钮 -->
+        <header class="flex flex-col gap-3 px-1">
+            <h1 class="text-[22px] sm:text-[26px] font-black text-slate-900 tracking-tight leading-snug">
+                关中断、开中断与中断向量表（IVT）分步演示
+            </h1>
+
+            <nav class="grid grid-cols-1 md:grid-cols-2 gap-2.5 bg-slate-100 p-2 rounded-2xl border border-slate-200" role="tablist">
+                <button onclick="switchMode('loop')" id="tab-loop"
+                    class="py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 bg-slate-900 text-white shadow-sm text-left sm:text-center">
+                    模式一：8 步完整中断响应闭环（关中断 → 查表 → 开中断 → 返回）
+                </button>
+                <button onclick="switchMode('nest')" id="tab-nest"
+                    class="py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white text-left sm:text-center">
+                    模式二：新中断突发对比（IF=0 屏蔽 vs IF=1 嵌套）
+                </button>
+            </nav>
+        </header>
+
+        <!-- 核心超大 SVG 动画舞台卡片（竖向双列高清晰架构 viewBox="0 0 680 760"） -->
+        <main class="w-full bg-white rounded-3xl border-2 border-slate-200 shadow-[0_8px_30px_-8px_rgba(15,23,42,0.06)] overflow-hidden flex flex-col">
+
+            <!-- 响应式超大 SVG 画布 -->
+            <div class="w-full bg-white select-none flex items-center justify-center p-2 sm:p-4">
+                <svg id="stage-svg" viewBox="0 0 680 760" class="w-full h-auto block">
+                    <defs>
+                        <marker id="arr-emerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                        </marker>
+                        <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                        </marker>
+                        <marker id="arr-indigo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5" />
+                        </marker>
+                        <marker id="arr-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED" />
+                        </marker>
+                        <marker id="arr-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706" />
+                        </marker>
+                        <marker id="arr-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+                        </marker>
+                    </defs>
+
+                    <g id="scene-root"></g>
+                </svg>
+            </div>
+
+            <!-- 下方大字白话解说框 -->
+            <div class="px-5 py-4 sm:px-7 sm:py-5 border-t-2 border-slate-200 bg-slate-50 flex flex-col gap-2">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="step-pill" class="px-3.5 py-1 rounded-xl text-[15px] font-extrabold text-white" style="background-color:#059669;">
+                        第 1 步 / 共 8 步
+                    </span>
+                    <h2 id="step-headline" class="text-[19px] sm:text-[21px] font-black text-slate-900">
+                        主程序正常运行（IF = 1 绿灯·开中断）
+                    </h2>
+                </div>
+                <p id="step-detail" class="text-[16px] sm:text-[18px] font-semibold text-slate-700 leading-relaxed">
+                    CPU 正在执行主程序 0x2004，此时 IF = 1 允许接收外部中断，外设突然发来 IRQ 请求。
+                </p>
+            </div>
+
+            <!-- 底部超大拇指友好控制栏 -->
+            <div class="px-4 py-4 sm:px-6 sm:py-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row items-center justify-between gap-4">
+                
+                <!-- 大号步骤圆点 -->
+                <div class="flex items-center gap-2.5 flex-wrap justify-center" id="step-dots"></div>
+
+                <!-- 3 个高大按钮 (min-height: 52px, 16px-17px bold) -->
+                <div class="grid grid-cols-3 sm:flex items-center gap-2.5 w-full sm:w-auto">
+                    <button onclick="prevStep()"
+                        style="min-height: 52px;"
+                        class="px-4 sm:px-5 rounded-2xl text-[16px] sm:text-[17px] font-bold border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 active:scale-95 transition flex items-center justify-center">
+                        ← 上一步
+                    </button>
+                    <button onclick="nextStep()" id="btn-next"
+                        style="min-height: 52px; background-color:#059669;"
+                        class="px-5 sm:px-6 rounded-2xl text-[16px] sm:text-[17px] font-extrabold text-white active:scale-95 transition shadow-md flex items-center justify-center">
+                        下一步 →
+                    </button>
+                    <button onclick="toggleAuto()" id="btn-auto"
+                        style="min-height: 52px;"
+                        class="px-4 sm:px-5 rounded-2xl text-[16px] sm:text-[17px] font-bold border-2 border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100 active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <span id="auto-icon">▶</span>
+                        <span id="auto-label">自动演示</span>
+                    </button>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        // 全局状态
+        const state = {
+            mode: 'loop', // 'loop' | 'nest'
+            step: 0,
+            timer: null
+        };
+
+        // =========================================================================
+        // 模式一：8 步完整中断响应闭环
+        // =========================================================================
+        const LOOP_STEPS = [
+            {
+                pill: '第 1 步 / 共 8 步',
+                color: '#059669',
+                headline: '主程序正常运行（IF = 1 绿灯·开中断）',
+                detail: 'CPU 正在执行主程序 0x2004，此时 IF = 1 允许接收外部中断，外设突然发来 IRQ 请求。',
+                ifVal: 1,
+                pcVal: '0x2004',
+                pcHighlight: false,
+                picVec: '33',
+                picStatus: '⚡ 发出 IRQ 请求',
+                picHighlight: true,
+                ivtHitVec: null,
+                stack: [],
+                execZone: 'main',
+                isrStep: 0,
+                signal: 'irq'
+            },
+            {
+                pill: '第 2 步 / 共 8 步',
+                color: '#2563EB',
+                headline: '指令周期末尾检测 IRQ 并发送 INTA 应答',
+                detail: 'CPU 执行完当前指令后检测到 IRQ，向 PIC 发出 INTA 确认信号，准备响应中断。',
+                ifVal: 1,
+                pcVal: '0x2004',
+                pcHighlight: false,
+                picVec: '33',
+                picStatus: '收到 INTA 应答',
+                picHighlight: true,
+                ivtHitVec: null,
+                stack: [],
+                execZone: 'main',
+                isrStep: 0,
+                signal: 'inta'
+            },
+            {
+                pill: '第 3 步 / 共 8 步',
+                color: '#DC2626',
+                headline: '硬件自动关中断（IF → 0 红灯）并压栈保护断点',
+                detail: '硬件自动将 IF 拨为 0（防止保存断点被打断），同时把旧 PC(0x2004) 和旧 PSW(IF=1) 压入内核堆栈。',
+                ifVal: 0,
+                pcVal: '0x2004',
+                pcHighlight: false,
+                picVec: '33',
+                picStatus: '等待送出向量号',
+                picHighlight: false,
+                ivtHitVec: null,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' }
+                ],
+                execZone: 'main',
+                isrStep: 0,
+                signal: 'push_pc'
+            },
+            {
+                pill: '第 4 步 / 共 8 步',
+                color: '#4F46E5',
+                headline: '查中断向量表（IVT[33] → 0x8040）装入 PC',
+                detail: 'PIC 送出向量号 = 33，精准命中内存 IVT 第 33 项，读出入口地址 0x8040 装入 PC。',
+                ifVal: 0,
+                pcVal: '0x8040',
+                pcHighlight: true,
+                picVec: '33',
+                picStatus: '送出向量号 = 33',
+                picHighlight: true,
+                ivtHitVec: 33,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' }
+                ],
+                execZone: 'isr',
+                isrStep: 1,
+                signal: 'ivt_lookup'
+            },
+            {
+                pill: '第 5 步 / 共 8 步',
+                color: '#7C3AED',
+                headline: '进入 ISR（0x8040）并压栈保存通用寄存器',
+                detail: 'CPU 跳转到 0x8040 开始执行中断服务程序，先把 AX / BX 等寄存器压栈保护现场。',
+                ifVal: 0,
+                pcVal: '0x8044',
+                pcHighlight: false,
+                picVec: '33',
+                picStatus: '外设服务中',
+                picHighlight: false,
+                ivtHitVec: null,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' },
+                    { label: '主程序现场 AX / BX', color: '#7C3AED' }
+                ],
+                execZone: 'isr',
+                isrStep: 1,
+                signal: 'push_reg'
+            },
+            {
+                pill: '第 6 步 / 共 8 步',
+                color: '#059669',
+                headline: '执行 STI 开中断（IF → 1 绿灯），允许中断嵌套',
+                detail: '现场保护完成后，执行 STI 将 IF 拨回 1（开中断），一边处理核心任务一边允许更高优先级中断嵌套。',
+                ifVal: 1,
+                pcVal: '0x8050',
+                pcHighlight: false,
+                picVec: '33',
+                picStatus: '允许更高优中断',
+                picHighlight: false,
+                ivtHitVec: null,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' },
+                    { label: '主程序现场 AX / BX', color: '#7C3AED' }
+                ],
+                execZone: 'isr',
+                isrStep: 2,
+                signal: 'none'
+            },
+            {
+                pill: '第 7 步 / 共 8 步',
+                color: '#DC2626',
+                headline: '执行 CLI 关中断（IF → 0 红灯）并弹出恢复现场',
+                detail: '核心任务完成，执行 CLI 再次关中断防止恢复现场被打断，从堆栈安全弹出恢复 AX / BX。',
+                ifVal: 0,
+                pcVal: '0x8060',
+                pcHighlight: false,
+                picVec: '33',
+                picStatus: '恢复现场中',
+                picHighlight: false,
+                ivtHitVec: null,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' }
+                ],
+                execZone: 'isr',
+                isrStep: 3,
+                signal: 'pop_reg'
+            },
+            {
+                pill: '第 8 步 / 共 8 步',
+                color: '#059669',
+                headline: '执行 IRET 中断返回，自动恢复 IF = 1 回到主程序',
+                detail: 'IRET 从堆栈弹出旧 PC(0x2004) 和旧 PSW，IF 自动恢复为 1（绿灯），主程序无缝继续运行！',
+                ifVal: 1,
+                pcVal: '0x2004',
+                pcHighlight: true,
+                picVec: '33',
+                picStatus: '中断处理完成 ✓',
+                picHighlight: false,
+                ivtHitVec: null,
+                stack: [],
+                execZone: 'main',
+                isrStep: 0,
+                signal: 'iret'
+            }
+        ];
+
+        // =========================================================================
+        // 模式二：新中断突发对比（4 步）
+        // =========================================================================
+        const NEST_STEPS = [
+            {
+                pill: '对比 1 / 4',
+                color: '#D97706',
+                headline: '突发场景：正在执行 ISR-1 时，高优先级新中断 IRQ-40 到达',
+                detail: 'CPU 正在运行普通中断 ISR-1，更高优先级外设突然发来 IRQ-40 请求。',
+                ifVal: 0,
+                pcVal: '0x8044',
+                pcHighlight: false,
+                picVec: '40',
+                picStatus: '⚡ 突发 IRQ-40',
+                picHighlight: true,
+                ivtHitVec: null,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' },
+                    { label: '主程序现场 AX / BX', color: '#7C3AED' }
+                ],
+                nestState: 'arrive'
+            },
+            {
+                pill: '对比 2 / 4',
+                color: '#DC2626',
+                headline: '情况 A（IF = 0 关中断状态）：红盾牌直接屏蔽，新中断排队等待',
+                detail: '当 IF = 0（如正在保护/恢复现场）时，CPU 硬件屏蔽新中断信号，新中断只能挂起等待，绝不打断当前关键操作。',
+                ifVal: 0,
+                pcVal: '0x8046',
+                pcHighlight: false,
+                picVec: '40',
+                picStatus: '🛡️ 被 IF=0 屏蔽排队',
+                picHighlight: false,
+                ivtHitVec: null,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' },
+                    { label: '主程序现场 AX / BX', color: '#7C3AED' }
+                ],
+                nestState: 'shield'
+            },
+            {
+                pill: '对比 3 / 4',
+                color: '#059669',
+                headline: '情况 B（IF = 1 开中断状态）：绿灯放行，触发「中断嵌套」压栈',
+                detail: '当 IF = 1（已执行 STI）时，CPU 立即响应 IRQ-40，把 ISR-1 的断点与现场再次压入堆栈，查 IVT[40] → 0x9200 跳转执行高优先级 ISR-2。',
+                ifVal: 1,
+                pcVal: '0x9200',
+                pcHighlight: true,
+                picVec: '40',
+                picStatus: '✓ 放行！向量号 = 40',
+                picHighlight: true,
+                ivtHitVec: 40,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' },
+                    { label: '主程序现场 AX / BX', color: '#7C3AED' },
+                    { label: 'ISR-1 断点(0x8050) + 现场', color: '#D97706' }
+                ],
+                nestState: 'nested'
+            },
+            {
+                pill: '对比 4 / 4',
+                color: '#4F46E5',
+                headline: '嵌套逐层返回：ISR-2 完成后先回 ISR-1，最后回主程序',
+                detail: '高优先级 ISR-2 执行 IRET 弹出 ISR-1 现场继续执行；等 ISR-1 全部结束后再弹出主程序断点返回，实现完整嵌套闭环。',
+                ifVal: 1,
+                pcVal: '0x8050',
+                pcHighlight: true,
+                picVec: '40',
+                picStatus: 'ISR-2 完成，回 ISR-1',
+                picHighlight: false,
+                ivtHitVec: null,
+                stack: [
+                    { label: '主程序 旧PC(0x2004)+旧PSW(IF=1)', color: '#2563EB' },
+                    { label: '主程序现场 AX / BX', color: '#7C3AED' }
+                ],
+                nestState: 'unwind'
+            }
+        ];
+
+        const sceneRoot = document.getElementById('scene-root');
+        const stepPill = document.getElementById('step-pill');
+        const stepHeadline = document.getElementById('step-headline');
+        const stepDetail = document.getElementById('step-detail');
+        const stepDots = document.getElementById('step-dots');
+        const btnNext = document.getElementById('btn-next');
+
+        function switchMode(newMode) {
+            stopAuto();
+            state.mode = newMode;
+            state.step = 0;
+
+            const tabLoop = document.getElementById('tab-loop');
+            const tabNest = document.getElementById('tab-nest');
+            if (newMode === 'loop') {
+                tabLoop.className = 'py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 bg-slate-900 text-white shadow-sm text-left sm:text-center';
+                tabNest.className = 'py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white text-left sm:text-center';
+            } else {
+                tabNest.className = 'py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 bg-slate-900 text-white shadow-sm text-left sm:text-center';
+                tabLoop.className = 'py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white text-left sm:text-center';
+            }
+            renderAll();
+        }
+
+        function nextStep() {
+            const list = state.mode === 'loop' ? LOOP_STEPS : NEST_STEPS;
+            state.step = (state.step + 1) % list.length;
+            renderAll();
+        }
+
+        function prevStep() {
+            stopAuto();
+            const list = state.mode === 'loop' ? LOOP_STEPS : NEST_STEPS;
+            state.step = (state.step - 1 + list.length) % list.length;
+            renderAll();
+        }
+
+        function jumpStep(idx) {
+            stopAuto();
+            state.step = idx;
+            renderAll();
+        }
+
+        function toggleAuto() {
+            if (state.timer) {
+                stopAuto();
+            } else {
+                const btn = document.getElementById('btn-auto');
+                btn.classList.add('border-slate-500', 'bg-slate-200', 'text-slate-900');
+                document.getElementById('auto-icon').textContent = '⏸';
+                document.getElementById('auto-label').textContent = '暂停演示';
+                state.timer = setInterval(nextStep, 2800);
+            }
+        }
+
+        function stopAuto() {
+            if (state.timer) {
+                clearInterval(state.timer);
+                state.timer = null;
+            }
+            const btn = document.getElementById('btn-auto');
+            btn.classList.remove('border-slate-500', 'bg-slate-200', 'text-slate-900');
+            document.getElementById('auto-icon').textContent = '▶';
+            document.getElementById('auto-label').textContent = '自动演示';
+        }
+
+        function renderAll() {
+            const list = state.mode === 'loop' ? LOOP_STEPS : NEST_STEPS;
+            const cur = list[state.step];
+
+            // 1. 更新解说文字
+            stepPill.textContent = cur.pill;
+            stepPill.style.backgroundColor = cur.color;
+            btnNext.style.backgroundColor = cur.color;
+            stepHeadline.textContent = cur.headline;
+            stepDetail.textContent = cur.detail;
+
+            // 2. 更新大号步骤圆点
+            let dotsHtml = '';
+            list.forEach((_, idx) => {
+                if (idx === state.step) {
+                    dotsHtml += `<button onclick="jumpStep(${idx})" aria-label="步骤${idx+1}" class="w-9 h-3.5 rounded-full transition-all duration-300" style="background-color:${cur.color}"></button>`;
+                } else {
+                    dotsHtml += `<button onclick="jumpStep(${idx})" aria-label="步骤${idx+1}" class="w-3.5 h-3.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all duration-300"></button>`;
+                }
+            });
+            stepDots.innerHTML = dotsHtml;
+
+            // 3. 绘制超大字号 SVG (viewBox="0 0 680 760")
+            renderGiantSvg(cur);
+        }
+
+        /* =====================================================================
+           绘制超大字号 SVG 架构图 (viewBox="0 0 680 760")
+           所有标题 20-22px，核心标签 17-22px，绝不使用小字！
+           ===================================================================== */
+        function renderGiantSvg(cur) {
+            const isOpen = (cur.ifVal === 1);
+            const ifColor = isOpen ? '#059669' : '#DC2626';
+            const ifBg = isOpen ? '#ECFDF5' : '#FEF2F2';
+            const ifLabel = isOpen ? 'IF = 1 · 开中断（绿灯放行）' : 'IF = 0 · 关中断（红灯屏蔽）';
+
+            // 1. 中断向量表 IVT 5行渲染 (x=14, y=236, w=346, h=280)
+            const ivtRows = [
+                { vec: 0,    text: '0 号 : 0x1000',   hit: false },
+                { vec: null, text: '...  (其他向量项)', hit: false },
+                { vec: 32,   text: '32 号 : 0x7A00',  hit: false },
+                { vec: 33,   text: '33 号 : 0x8040',  hit: cur.ivtHitVec === 33 },
+                { vec: 40,   text: '40 号 : 0x9200',  hit: cur.ivtHitVec === 40 }
+            ];
+
+            let ivtHtml = '';
+            ivtRows.forEach((r, idx) => {
+                const ry = 286 + idx * 44;
+                const hitColor = r.vec === 40 ? '#7C3AED' : '#2563EB';
+                ivtHtml += `
+                    <g>
+                        <rect x="28" y="${ry}" width="318" height="38" rx="10"
+                              fill="${r.hit ? hitColor : '#F8FAFC'}"
+                              stroke="${r.hit ? hitColor : '#CBD5E1'}" stroke-width="2"/>
+                        <text x="187" y="${ry + 25}" text-anchor="middle" font-size="18" font-weight="900"
+                              fill="${r.hit ? '#FFFFFF' : (r.vec === null ? '#94A3B8' : '#0F172A')}">
+                            ${r.text}
+                        </text>
+                    </g>
+                `;
+            });
+
+            // 2. 内核堆栈渲染 (x=376, y=236, w=290, h=280) — 自底向上生长
+            let stackHtml = '';
+            if (cur.stack.length === 0) {
+                stackHtml = `
+                    <rect x="392" y="310" width="258" height="186" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 5"/>
+                    <text x="521" y="408" text-anchor="middle" font-size="18" font-weight="800" fill="#94A3B8">
+                        堆栈空（等待压栈）
+                    </text>
+                `;
+            } else {
+                cur.stack.forEach((item, idx) => {
+                    const sy = 446 - idx * 66;
+                    const isTop = (idx === cur.stack.length - 1);
+                    stackHtml += `
+                        <g class="${isTop ? 'stack-push' : ''}">
+                            <rect x="390" y="${sy}" width="262" height="56" rx="12" fill="${item.color}"/>
+                            <text x="521" y="${sy + 34}" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFFFF">
+                                ${item.label}
+                            </text>
+                        </g>
+                    `;
+                });
+            }
+
+            // 3. 底部程序执行流舞台 (y=540 to y=746)
+            let bottomStageHtml = '';
+            if (state.mode === 'loop') {
+                const inMain = (cur.execZone === 'main');
+                const inIsr = (cur.execZone === 'isr');
+                bottomStageHtml = `
+                    <!-- 左侧：Main 主程序 -->
+                    <rect x="14" y="540" width="266" height="206" rx="20"
+                          fill="${inMain ? '#ECFDF5' : '#F8FAFC'}"
+                          stroke="${inMain ? '#059669' : '#CBD5E1'}" stroke-width="2.5"/>
+                    <rect x="14" y="540" width="266" height="42" rx="16" fill="${inMain ? '#059669' : '#475569'}"/>
+                    <text x="147" y="568" text-anchor="middle" font-size="19" font-weight="900" fill="#FFFFFF">
+                        Main 主程序
+                    </text>
+
+                    <rect x="30" y="598" width="234" height="54" rx="12"
+                          fill="${inMain ? '#059669' : '#FFFFFF'}" stroke="#059669" stroke-width="2"/>
+                    <text x="147" y="631" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${inMain ? '#FFFFFF' : '#065F46'}">
+                        ${inMain ? '▶ 正在执行 0x2004' : '⏸ 断点挂起 0x2004'}
+                    </text>
+
+                    <rect x="30" y="666" width="234" height="62" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+                    <text x="147" y="703" text-anchor="middle" font-size="17" font-weight="800" fill="#334155">
+                        通用寄存器: AX / BX
+                    </text>
+
+                    <!-- 右侧：ISR 中断服务程序 -->
+                    <rect x="296" y="540" width="370" height="206" rx="20"
+                          fill="${inIsr ? '#FAF5FF' : '#F8FAFC'}"
+                          stroke="${inIsr ? '#7C3AED' : '#CBD5E1'}" stroke-width="2.5"/>
+                    <rect x="296" y="540" width="370" height="42" rx="16" fill="${inIsr ? '#7C3AED' : '#475569'}"/>
+                    <text x="481" y="568" text-anchor="middle" font-size="19" font-weight="900" fill="#FFFFFF">
+                        ISR 中断服务程序 (0x8040)
+                    </text>
+
+                    <!-- ISR 内部三阶段大色块 -->
+                    <rect x="312" y="596" width="338" height="42" rx="10"
+                          fill="${cur.isrStep === 1 ? '#7C3AED' : '#FFFFFF'}" stroke="#C4B5FD" stroke-width="1.8"/>
+                    <text x="481" y="623" text-anchor="middle" font-size="17" font-weight="900"
+                          fill="${cur.isrStep === 1 ? '#FFFFFF' : '#5B21B6'}">
+                        ① 压栈保存现场 (IF=0 关中断)
+                    </text>
+
+                    <rect x="312" y="644" width="338" height="42" rx="10"
+                          fill="${cur.isrStep === 2 ? '#059669' : '#FFFFFF'}" stroke="#A7F3D0" stroke-width="1.8"/>
+                    <text x="481" y="671" text-anchor="middle" font-size="17" font-weight="900"
+                          fill="${cur.isrStep === 2 ? '#FFFFFF' : '#065F46'}">
+                        ② STI 开中断 (IF=1) → 执行服务
+                    </text>
+
+                    <rect x="312" y="692" width="338" height="42" rx="10"
+                          fill="${cur.isrStep === 3 ? '#DC2626' : '#FFFFFF'}" stroke="#FECACA" stroke-width="1.8"/>
+                    <text x="481" y="719" text-anchor="middle" font-size="17" font-weight="900"
+                          fill="${cur.isrStep === 3 ? '#FFFFFF' : '#991B1B'}">
+                        ③ CLI 关中断恢复 → IRET 返回
+                    </text>
+                `;
+            } else {
+                // 模式二底部：普通 ISR-1 vs 高优先级 ISR-2 嵌套对比
+                const isNested = (cur.nestState === 'nested');
+                const isUnwind = (cur.nestState === 'unwind');
+                bottomStageHtml = `
+                    <!-- 左侧：普通 ISR-1 -->
+                    <rect x="14" y="540" width="318" height="206" rx="20"
+                          fill="${!isNested ? '#EEF2FF' : '#F8FAFC'}"
+                          stroke="#4F46E5" stroke-width="2.5"/>
+                    <rect x="14" y="540" width="318" height="42" rx="16" fill="#4F46E5"/>
+                    <text x="173" y="568" text-anchor="middle" font-size="19" font-weight="900" fill="#FFFFFF">
+                        普通 ISR-1 (0x8040)
+                    </text>
+
+                    <rect x="30" y="602" width="286" height="122" rx="14"
+                          fill="${!isNested ? '#4F46E5' : '#FFFFFF'}" stroke="#4F46E5" stroke-width="2"/>
+                    <text x="173" y="652" text-anchor="middle" font-size="19" font-weight="900"
+                          fill="${!isNested ? '#FFFFFF' : '#312E81'}">
+                        ${isNested ? '⏸ 已压栈暂停，让出 CPU' : (isUnwind ? '▶ 弹出断点恢复执行' : '▶ 正在运行 ISR-1')}
+                    </text>
+                    <text x="173" y="688" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${!isNested ? '#E0E7FF' : '#64748B'}">
+                        ${cur.nestState === 'shield' ? 'IF=0 保护中，不被打断' : '地址: 0x8040 ~ 0x8060'}
+                    </text>
+
+                    <!-- 右侧：高优先级 ISR-2 -->
+                    <rect x="348" y="540" width="318" height="206" rx="20"
+                          fill="${isNested ? '#FAF5FF' : '#F8FAFC'}"
+                          stroke="${isNested ? '#7C3AED' : '#CBD5E1'}" stroke-width="2.5"/>
+                    <rect x="348" y="540" width="318" height="42" rx="16" fill="${isNested ? '#7C3AED' : '#64748B'}"/>
+                    <text x="507" y="568" text-anchor="middle" font-size="19" font-weight="900" fill="#FFFFFF">
+                        高优先级 ISR-2 (0x9200)
+                    </text>
+
+                    <rect x="364" y="602" width="286" height="122" rx="14"
+                          fill="${isNested ? '#7C3AED' : '#FFFFFF'}" stroke="${isNested ? '#7C3AED' : '#CBD5E1'}" stroke-width="2"/>
+                    <text x="507" y="652" text-anchor="middle" font-size="19" font-weight="900"
+                          fill="${isNested ? '#FFFFFF' : '#64748B'}">
+                        ${isNested ? '⚡ 嵌套抢占执行中！' : (cur.nestState === 'shield' ? '🛡️ 被红盾牌拦截排队' : '✓ 执行 IRET 退回 ISR-1')}
+                    </text>
+                    <text x="507" y="688" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${isNested ? '#EDE9FE' : '#94A3B8'}">
+                        向量号 = 40 → 0x9200
+                    </text>
+                `;
+            }
+
+            // 4. 动态流动连线与状态脉冲叠加层
+            let arrowsHtml = '';
+            if (state.mode === 'loop') {
+                if (cur.signal === 'irq') {
+                    arrowsHtml = `
+                        <path d="M 438 92 L 404 92" stroke="#D97706" stroke-width="5" class="flow-active" marker-end="url(#arr-amber)"/>
+                    `;
+                } else if (cur.signal === 'inta') {
+                    arrowsHtml = `
+                        <path d="M 404 140 L 438 140" stroke="#2563EB" stroke-width="5" class="flow-active" marker-end="url(#arr-blue)"/>
+                    `;
+                } else if (cur.signal === 'push_pc') {
+                    arrowsHtml = `
+                        <path d="M 380 214 L 460 440" stroke="#DC2626" stroke-width="4.5" class="flow-active" marker-end="url(#arr-red)"/>
+                    `;
+                } else if (cur.signal === 'ivt_lookup') {
+                    arrowsHtml = `
+                        <!-- PIC 向量号 33 指向 IVT[33] -->
+                        <path d="M 440 190 L 348 435" stroke="#4F46E5" stroke-width="4.5" class="flow-active" marker-end="url(#arr-indigo)"/>
+                        <!-- IVT[33] 入口 0x8040 向上装入 PC -->
+                        <path d="M 187 416 L 187 204" stroke="#2563EB" stroke-width="5" class="flow-active" marker-end="url(#arr-blue)"/>
+                    `;
+                } else if (cur.signal === 'push_reg') {
+                    arrowsHtml = `
+                        <path d="M 360 540 L 460 440" stroke="#7C3AED" stroke-width="4.5" class="flow-active" marker-end="url(#arr-purple)"/>
+                    `;
+                } else if (cur.signal === 'pop_reg') {
+                    arrowsHtml = `
+                        <path d="M 460 440 L 360 540" stroke="#DC2626" stroke-width="4.5" class="flow-active" marker-end="url(#arr-red)"/>
+                    `;
+                } else if (cur.signal === 'iret') {
+                    arrowsHtml = `
+                        <path d="M 460 440 L 350 204" stroke="#059669" stroke-width="5" class="flow-active" marker-end="url(#arr-emerald)"/>
+                    `;
+                }
+            } else {
+                // 模式二连线
+                if (cur.nestState === 'arrive') {
+                    arrowsHtml = `
+                        <path d="M 438 92 L 404 92" stroke="#D97706" stroke-width="5" class="flow-active" marker-end="url(#arr-amber)"/>
+                    `;
+                } else if (cur.nestState === 'shield') {
+                    arrowsHtml = `
+                        <g class="shield-bounce">
+                            <line x1="444" y1="92" x2="416" y2="92" stroke="#DC2626" stroke-width="5" marker-end="url(#arr-red)"/>
+                            <rect x="394" y="64" width="66" height="34" rx="10" fill="#DC2626"/>
+                            <text x="427" y="87" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">🛡️ 屏蔽</text>
+                        </g>
+                    `;
+                } else if (cur.nestState === 'nested') {
+                    arrowsHtml = `
+                        <path d="M 440 190 L 348 480" stroke="#7C3AED" stroke-width="4.5" class="flow-active" marker-end="url(#arr-purple)"/>
+                        <path d="M 187 460 L 187 204" stroke="#7C3AED" stroke-width="5" class="flow-active" marker-end="url(#arr-purple)"/>
+                    `;
+                } else if (cur.nestState === 'unwind') {
+                    arrowsHtml = `
+                        <path d="M 460 370 L 350 204" stroke="#4F46E5" stroke-width="5" class="flow-active" marker-end="url(#arr-indigo)"/>
+                    `;
+                }
+            }
+
+            sceneRoot.innerHTML = `
+                <!-- ==================== 顶部行 (y=12 ~ y=212) ==================== -->
+                <!-- 左上卡片：CPU 核心控制器 (x=14, y=12, w=410, h=200) -->
+                <rect x="14" y="12" width="410" height="200" rx="22" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+                <rect x="14" y="12" width="410" height="40" rx="18" fill="#0F172A"/>
+                <text x="219" y="39" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                    CPU 核心控制器
+                </text>
+
+                <!-- 超大拟物拨动开关：IF 中断允许标志位 -->
+                <g transform="translate(28, 62)" class="switch-pop">
+                    <rect x="0" y="0" width="382" height="72" rx="16" fill="${ifBg}" stroke="${ifColor}" stroke-width="3"/>
+                    <text x="16" y="43" font-size="18" font-weight="900" fill="${ifColor}">
+                        ${ifLabel}
+                    </text>
+
+                    <!-- 右侧大号拨动开关图标 -->
+                    <rect x="296" y="16" width="72" height="40" rx="20" fill="${ifColor}"/>
+                    <circle cx="${isOpen ? 348 : 316}" cy="36" r="15" fill="#FFFFFF"/>
+                </g>
+
+                <!-- 大号 PC 程序计数器框 -->
+                <g transform="translate(28, 144)">
+                    <rect x="0" y="0" width="382" height="54" rx="14"
+                          fill="${cur.pcHighlight ? '#EFF6FF' : '#F8FAFC'}"
+                          stroke="${cur.pcHighlight ? '#2563EB' : '#CBD5E1'}" stroke-width="2.2"/>
+                    <text x="191" y="34" text-anchor="middle" font-size="19" font-weight="900"
+                          fill="${cur.pcHighlight ? '#2563EB' : '#0F172A'}">
+                        PC 程序计数器 = ${cur.pcVal}
+                    </text>
+                </g>
+
+                <!-- 右上卡片：外设 & PIC 中断控制器 (x=440, y=12, w=226, h=200) -->
+                <rect x="440" y="12" width="226" height="200" rx="22"
+                      fill="${cur.picHighlight ? '#FFFBEB' : '#F8FAFC'}"
+                      stroke="${cur.picHighlight ? '#D97706' : '#64748B'}" stroke-width="2.5"/>
+                <rect x="440" y="12" width="226" height="40" rx="18" fill="#334155"/>
+                <text x="553" y="39" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                    外设 &amp; PIC
+                </text>
+
+                <rect x="454" y="64" width="198" height="56" rx="12"
+                      fill="${cur.picHighlight ? '#D97706' : '#FFFFFF'}" stroke="#D97706" stroke-width="2"/>
+                <text x="553" y="98" text-anchor="middle" font-size="17" font-weight="900"
+                      fill="${cur.picHighlight ? '#FFFFFF' : '#92400E'}">
+                    ${cur.picStatus}
+                </text>
+
+                <rect x="454" y="132" width="198" height="64" rx="12"
+                      fill="${cur.ivtHitVec ? '#4F46E5' : '#FFFFFF'}" stroke="#4F46E5" stroke-width="2"/>
+                <text x="553" y="171" text-anchor="middle" font-size="20" font-weight="900"
+                      fill="${cur.ivtHitVec ? '#FFFFFF' : '#312E81'}">
+                    向量号 = ${cur.picVec}
+                </text>
+
+                <!-- ==================== 中间行 (y=236 ~ y=516) ==================== -->
+                <!-- 左中卡片：内存 · 中断向量表 IVT (x=14, y=236, w=346, h=280) -->
+                <rect x="14" y="236" width="346" height="280" rx="22" fill="#FFFFFF" stroke="#4F46E5" stroke-width="2.5"/>
+                <rect x="14" y="236" width="346" height="40" rx="18" fill="#4F46E5"/>
+                <text x="187" y="263" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                    内存 · 中断向量表 (IVT)
+                </text>
+                ${ivtHtml}
+
+                <!-- 右中卡片：内核堆栈 Kernel Stack (x=376, y=236, w=290, h=280) -->
+                <rect x="376" y="236" width="290" height="280" rx="22" fill="#FFFFFF" stroke="#64748B" stroke-width="2.5"/>
+                <rect x="376" y="236" width="290" height="40" rx="18" fill="#334155"/>
+                <text x="521" y="263" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                    内核堆栈 (Stack)
+                </text>
+                ${stackHtml}
+
+                <!-- ==================== 底部行 (y=540 ~ y=746) ==================== -->
+                ${bottomStageHtml}
+
+                <!-- ==================== 动态信号流动叠加层 ==================== -->
+                ${arrowsHtml}
+            `;
+        }
+
+        window.onload = function () {
+            renderAll();
+        };
+    </script>
+</body>
+</html>

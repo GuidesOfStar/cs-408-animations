@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://imissyou7021.github.io/cs-408-animations/
 
-## 在线直达链接（共 71 个交互动画）
+## 在线直达链接（共 88 个交互动画）
 
 ### 数据结构 (`data-structures/` · 17 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://imissyou7021.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -25,7 +25,20 @@
 - [红黑树插入修复（叔红变色 vs 叔黑旋转）逐步动画](https://imissyou7021.github.io/cs-408-animations/data-structures/red-black-tree-insertion.html)
 - [Floyd 最短路径与并查集优化逐步动画](https://imissyou7021.github.io/cs-408-animations/data-structures/floyd-and-union-find.html)
 
-### 操作系统 (`operating-systems/` · 20 个)
+### 操作系统 (`operating-systems/` · 33 个)
+- [操作系统内核架构与组织结构全景对照](https://imissyou7021.github.io/cs-408-animations/operating-systems/os-kernel-architecture.html)
+- [操作系统三级调度与“中级调度”易错点](https://imissyou7021.github.io/cs-408-animations/operating-systems/three-level-scheduling.html)
+- [资源分配图（RAG）化简与死锁判定](https://imissyou7021.github.io/cs-408-animations/operating-systems/resource-allocation-graph-deadlock.html)
+- [C/C++/Java、汇编与编译链接装入图解](https://imissyou7021.github.io/cs-408-animations/operating-systems/compile-link-load-pipeline.html)
+- [绝对装入 vs 静态重定位 vs 动态重定位](https://imissyou7021.github.io/cs-408-animations/operating-systems/absolute-static-dynamic-loading.html)
+- [静态重定位 vs 动态重定位（同屏大图对比）](https://imissyou7021.github.io/cs-408-animations/operating-systems/static-vs-dynamic-relocation.html)
+- [内存管理动画演示：页式 · 段式 · 段页式](https://imissyou7021.github.io/cs-408-animations/operating-systems/paging-segmentation-segmented-paging.html)
+- [段页式内存管理详解：先查段表，再查页表](https://imissyou7021.github.io/cs-408-animations/operating-systems/segmented-paging-address-translation.html)
+- [文件系统在磁盘中的布局（MBR/超级块/Inode）](https://imissyou7021.github.io/cs-408-animations/operating-systems/filesystem-disk-layout.html)
+- [文件结构与流式文件优缺点双向联动](https://imissyou7021.github.io/cs-408-animations/operating-systems/file-structure-and-stream-files.html)
+- [索引分配家族与混合索引全解析](https://imissyou7021.github.io/cs-408-animations/operating-systems/index-allocation-family.html)
+- [多次磁盘 I/O 与多级索引寻址（大字版）](https://imissyou7021.github.io/cs-408-animations/operating-systems/disk-io-multilevel-index-addressing.html)
+- [I/O 软件层次结构与大白话演示](https://imissyou7021.github.io/cs-408-animations/operating-systems/io-software-layers.html)
 - [SPOOLing（假脱机技术）分步交互图解](https://imissyou7021.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
 - [SPOOLing 完整双向架构与三程序动态图解](https://imissyou7021.github.io/cs-408-animations/operating-systems/spooling-bidirectional-architecture.html)
 - [磁盘“扇区”与“簇”交互式动画演示](https://imissyou7021.github.io/cs-408-animations/operating-systems/disk-sector-and-cluster.html)
@@ -47,7 +60,11 @@
 - [磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）动画](https://imissyou7021.github.io/cs-408-animations/operating-systems/disk-scheduling-algorithms.html)
 - [二级页表省空间原理与工作集防抖动动画](https://imissyou7021.github.io/cs-408-animations/operating-systems/multilevel-pagetable-and-workingset.html)
 
-### 计算机组成原理 (`computer-organization/` · 21 个)
+### 计算机组成原理 (`computer-organization/` · 25 个)
+- [关中断、开中断与中断向量表（IVT）](https://imissyou7021.github.io/cs-408-animations/computer-organization/interrupt-enable-and-vector-table.html)
+- [U 盘 vs 固态硬盘（SSD）底层架构与性能拆解](https://imissyou7021.github.io/cs-408-animations/computer-organization/usb-vs-ssd-architecture.html)
+- [CPU 架构（x86/ARM/RISC-V）与 CISC/RISC 对照](https://imissyou7021.github.io/cs-408-animations/computer-organization/cpu-isa-cisc-vs-risc.html)
+- [64 位兼容 32 位 & 苹果 M 芯片运行 x86 原理](https://imissyou7021.github.io/cs-408-animations/computer-organization/x64-x86-and-apple-silicon-compat.html)
 - [整机数据全链路：硬盘 → 内存 → Cache → 寄存器 → ALU](https://imissyou7021.github.io/cs-408-animations/computer-organization/full-datapath-disk-to-alu.html)
 - [CPU 全寄存器接力：单总线微操作与中断压栈](https://imissyou7021.github.io/cs-408-animations/computer-organization/cpu-registers-micro-ops-cycle.html)
 - [系统总线三剑客：地址总线 / 数据总线 / 控制总线](https://imissyou7021.github.io/cs-408-animations/computer-organization/system-bus-address-data-control.html)

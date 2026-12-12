@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>4.3.1 文件系统在磁盘中的布局（交互式图解）</title>
+    <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.active\:scale-95:active{transform:scale(0.95);}
+.bg-amber-50{background-color:rgb(255,251,235);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-slate-200{background-color:rgb(226,232,240);}
+.bg-slate-300{background-color:rgb(203,213,225);}
+.bg-slate-50{background-color:rgb(248,250,252);}
+.bg-slate-900{background-color:rgb(15,23,42);}
+.bg-white{background-color:rgb(255,255,255);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-amber-300{border-color:rgb(252,211,77);}
+.border-blue-600{border-color:rgb(37,99,235);}
+.border-slate-200{border-color:rgb(226,232,240);}
+.border-slate-300{border-color:rgb(203,213,225);}
+.border-slate-500{border-color:rgb(100,116,139);}
+.border-t-2{border-top-width:2px;border-top-style:solid;}
+.duration-200{transition-duration:200ms;}
+.duration-300{transition-duration:300ms;}
+.flex{display:flex;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.font-black{font-weight:900;}
+.font-bold{font-weight:700;}
+.font-extrabold{font-weight:800;}
+.font-semibold{font-weight:600;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-3\.5{gap:0.875rem;}
+.gap-4{gap:1rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.h-3\.5{height:0.875rem;}
+.h-auto{height:auto;}
+.hidden{display:none;}
+.hover\:bg-slate-100:hover{background-color:rgb(241,245,249);}
+.hover\:bg-slate-400:hover{background-color:rgb(148,163,184);}
+.hover\:bg-white:hover{background-color:rgb(255,255,255);}
+.items-center{align-items:center;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.leading-relaxed{line-height:1.625;}
+.leading-snug{line-height:1.375;}
+.max-w-\[1040px\]{max-width:1040px;}
+.min-h-screen{min-height:100vh;}
+.mt-1\.5{margin-top:0.375rem;}
+.overflow-hidden{overflow:hidden;}
+.p-2{padding:0.5rem;}
+.p-3\.5{padding:0.875rem;}
+.p-4{padding:1rem;}
+.p-5{padding:1.25rem;}
+.px-1{padding-left:0.25rem;padding-right:0.25rem;}
+.px-2{padding-left:0.5rem;padding-right:0.5rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.px-5{padding-left:1.25rem;padding-right:1.25rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
+.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem;}
+.py-4{padding-top:1rem;padding-bottom:1rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-3xl{border-radius:1.5rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-lg{border-radius:0.5rem;}
+.rounded-xl{border-radius:0.75rem;}
+.select-none{user-select:none;}
+.shadow-\[0_8px_28px_-6px_rgba\(15\,23\,42\,0\.06\)\]{box-shadow:0 8px 28px -6px rgba(15,23,42,0.06);}
+.shadow-\[0_8px_32px_-8px_rgba\(15\,23\,42\,0\.06\)\]{box-shadow:0 8px 32px -8px rgba(15,23,42,0.06);}
+.shadow-md{box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.text-\[15px\]{font-size:15px;}
+.text-\[16px\]{font-size:16px;}
+.text-\[19px\]{font-size:19px;}
+.text-\[22px\]{font-size:22px;}
+.text-amber-950{color:rgb(69,26,3);}
+.text-left{text-align:left;}
+.text-slate-500{color:rgb(100,116,139);}
+.text-slate-600{color:rgb(71,85,105);}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-slate-900{color:rgb(15,23,42);}
+.text-white{color:rgb(255,255,255);}
+.tracking-tight{letter-spacing:-0.025em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.w-3\.5{width:0.875rem;}
+.w-8{width:2rem;}
+.w-full{width:100%;}
+@media (min-width:640px){.sm\:flex{display:flex;}.sm\:flex-row{flex-direction:row;}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}.sm\:p-4{padding:1rem;}.sm\:p-6{padding:1.5rem;}.sm\:px-4{padding-left:1rem;padding-right:1rem;}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:py-4{padding-top:1rem;padding-bottom:1rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-\[17px\]{font-size:17px;}.sm\:text-\[18px\]{font-size:18px;}.sm\:text-\[22px\]{font-size:22px;}.sm\:text-\[27px\]{font-size:27px;}.sm\:text-center{text-align:center;}.sm\:w-auto{width:auto;}}
+@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (min-width:1024px){.lg\:grid-cols-8{grid-template-columns:repeat(8,minmax(0,1fr));}}
+</style>
+  <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #FFFFFF;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* 向上读入内存的数据流动动画 */
+        @keyframes flowUpStream {
+            from { stroke-dashoffset: 32; }
+            to   { stroke-dashoffset: 0; }
+        }
+        .flow-up {
+            stroke-dasharray: 8 8;
+            animation: flowUpStream 0.55s linear infinite;
+        }
+
+        /* 向下写入磁盘的数据流动动画 */
+        @keyframes flowDownStream {
+            from { stroke-dashoffset: 0; }
+            to   { stroke-dashoffset: 32; }
+        }
+        .flow-down {
+            stroke-dasharray: 8 8;
+            animation: flowDownStream 0.55s linear infinite;
+        }
+
+        /* 区块高亮呼吸脉冲 */
+        @keyframes blockGlow {
+            0%, 100% { opacity: 1; }
+            50%      { opacity: 0.82; }
+        }
+        .block-pulse {
+            animation: blockGlow 1.35s infinite ease-in-out;
+        }
+
+        /* 卡片切换微弹动画 */
+        @keyframes cardPop {
+            0%   { transform: scale(0.985); opacity: 0.7; }
+            60%  { transform: scale(1.01); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .card-pop {
+            animation: cardPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .svg-clickable {
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+        .svg-clickable:hover {
+            filter: brightness(0.97);
+        }
+    </style>
+</head>
+<body class="bg-white min-h-screen flex flex-col items-center py-4 px-3 sm:py-6 sm:px-5">
+
+    <!-- 主容器：纯白极简背景，最大宽度 1040px -->
+    <div class="w-full max-w-[1040px] flex flex-col gap-4">
+
+        <!-- 顶部大标题 + 副标题 -->
+        <header class="flex flex-col gap-1.5 px-1">
+            <h1 class="text-[22px] sm:text-[27px] font-black text-slate-900 tracking-tight leading-snug">
+                4.3.1 文件系统在磁盘中的布局（交互式图解）
+            </h1>
+            <p class="text-[16px] sm:text-[18px] font-semibold text-slate-600">
+                点击任意分区区块或按步骤推进，看懂开机引导与文件查找全过程
+            </p>
+        </header>
+
+        <!-- 顶部 2 个大号切换模式按钮 -->
+        <nav class="grid grid-cols-1 md:grid-cols-2 gap-2.5 bg-slate-100 p-2 rounded-2xl border border-slate-200" role="tablist">
+            <button onclick="switchMode('loop')" id="tab-loop"
+                class="py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 bg-slate-900 text-white shadow-sm text-left sm:text-center">
+                模式一：8 步开机引导与读文件闭环演示
+            </button>
+            <button onclick="switchMode('explore')" id="tab-explore"
+                class="py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white text-left sm:text-center">
+                模式二：自由点击图 4.20 区块精讲（含 408 易错点）
+            </button>
+        </nav>
+
+        <!-- 核心超大 SVG 可视化结构图卡片 -->
+        <main class="w-full bg-white rounded-3xl border-2 border-slate-200 shadow-[0_8px_32px_-8px_rgba(15,23,42,0.06)] overflow-hidden flex flex-col">
+
+            <!-- 响应式超大 SVG 画布 (viewBox="0 0 880 610") -->
+            <div class="w-full bg-white select-none flex items-center justify-center p-2 sm:p-4">
+                <svg id="stage-svg" viewBox="0 0 880 610" class="w-full h-auto block">
+                    <defs>
+                        <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                        </marker>
+                        <marker id="arr-indigo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5" />
+                        </marker>
+                        <marker id="arr-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706" />
+                        </marker>
+                        <marker id="arr-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2" />
+                        </marker>
+                        <marker id="arr-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED" />
+                        </marker>
+                        <marker id="arr-emerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                        </marker>
+                        <marker id="arr-rose" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#E11D48" />
+                        </marker>
+                    </defs>
+
+                    <g id="scene-root"></g>
+                </svg>
+            </div>
+
+            <!-- 模式一专属：底部大尺寸步进控制栏 (高度 >= 54px, 16px+ 加粗) -->
+            <div id="loop-controls" class="px-4 py-4 sm:px-6 sm:py-4 border-t-2 border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <!-- 8 个大号步骤进度圆点 -->
+                <div class="flex items-center gap-2 flex-wrap justify-center" id="step-dots"></div>
+
+                <!-- 大号控制按钮组 -->
+                <div class="grid grid-cols-3 sm:flex items-center gap-2.5 w-full sm:w-auto">
+                    <button onclick="prevStep()"
+                        style="min-height: 54px;"
+                        class="px-4 sm:px-5 rounded-2xl text-[16px] sm:text-[17px] font-bold border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-100 active:scale-95 transition flex items-center justify-center">
+                        ← 上一步
+                    </button>
+                    <button onclick="nextStep()" id="btn-next"
+                        style="min-height: 54px; background-color:#2563EB;"
+                        class="px-5 sm:px-6 rounded-2xl text-[16px] sm:text-[17px] font-extrabold text-white active:scale-95 transition shadow-md flex items-center justify-center">
+                        下一步 →
+                    </button>
+                    <button onclick="toggleAuto()" id="btn-auto"
+                        style="min-height: 54px;"
+                        class="px-4 sm:px-5 rounded-2xl text-[16px] sm:text-[17px] font-bold border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-100 active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <span id="auto-icon">▶</span>
+                        <span id="auto-label">自动演示</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 模式二专属：快捷区块切换胶囊条（方便移动端单手点选 8 大区块） -->
+            <div id="explore-pills" class="hidden px-4 py-3.5 sm:px-6 border-t-2 border-slate-200 bg-slate-50 flex-col gap-2">
+                <span class="text-[15px] font-extrabold text-slate-500">👆 点击下方任意区块或直接点击上方图 4.20 查看精讲：</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2" id="block-pill-list"></div>
+            </div>
+        </main>
+
+        <!-- =====================================================================
+             底部双向联动大白话精讲卡片（含大白话比喻 + 408 考研高频易错点）
+             ===================================================================== -->
+        <section id="detail-card" class="bg-white rounded-3xl border-2 border-blue-600 p-5 sm:p-6 shadow-[0_8px_28px_-6px_rgba(15,23,42,0.06)] flex flex-col gap-3.5 transition-all duration-200">
+            <!-- 动态渲染详细内容 -->
+        </section>
+
+    </div>
+
+    <script>
+        // 全局状态
+        const state = {
+            mode: 'loop',       // 'loop' | 'explore'
+            step: 0,            // 0 ~ 7 (模式一的 8 个步骤)
+            selectedBlock: 'mbr', // 当前选中的区块 ID
+            timer: null
+        };
+
+        // 8 个核心区块的精讲百科（大白话比喻 + 作用 + 408 考研易错点）
+        const BLOCKS_INFO = {
+            mbr: {
+                id: 'mbr',
+                short: 'MBR 引导记录',
+                title: 'MBR（主引导记录 · Master Boot Record）',
+                location: '整个磁盘的 0 号扇区（最开头）',
+                color: '#2563EB',
+                bgLight: '#EFF6FF',
+                metaphor: '🚪 门卫指路牌：计算机刚通电时两眼一抹黑，BIOS 只认识 0 号扇区的 MBR，全靠它来指出操作系统装在哪个房间（分区）。',
+                detail: '位于整个磁盘的 0 号扇区（仅占 512 字节），包含一小段引导程序和紧随其后的分区表。开机加电自检后，BIOS 自动把 MBR 读入内存并执行。',
+                trap: '⚠️ 408 易错点：MBR 属于「整个磁盘」全局共有（整块硬盘只有 1 个 MBR），它不属于某一个具体的磁盘分区！'
+            },
+            ptable: {
+                id: 'ptable',
+                short: '分区表',
+                title: '分区表（Partition Table）',
+                location: '紧跟在 MBR 引导代码之后（0号扇区末尾）',
+                color: '#4F46E5',
+                bgLight: '#EEF2FF',
+                metaphor: '🗺️ 大楼楼层索引表：记录整栋大楼（整块磁盘）一共隔出了几个分区、每个分区从哪开始到哪结束，以及哪一层住着操作系统（活动分区）。',
+                detail: '记录每个磁盘分区的起始与结束物理地址、分区类型，并将安装了可启动操作系统的那个分区标记为「活动分区（Active Partition）」。',
+                trap: '⚠️ 408 易错点：MBR 执行时通过查分区表识别出唯一标记为「活动分区」的分区，然后把控制权交给该分区的第 1 个扇区（引导块）。'
+            },
+            boot: {
+                id: 'boot',
+                short: '① 引导块',
+                title: '① 引导块（Boot Block）',
+                location: '每个磁盘分区的第 1 个扇区',
+                color: '#D97706',
+                bgLight: '#FFFBEB',
+                metaphor: '🔑 发动机点火器：MBR 把接力棒交给它，由它负责把硬盘里庞大的操作系统内核一步步加载进内存点着火。',
+                detail: '存储引导加载该分区中操作系统的核心程序。MBR 识别活动分区后，读取其引导块并移交 CPU 控制权，从而正式启动操作系统。',
+                trap: '⚠️ 408 高频必考易错点：为什么没有安装操作系统的分区（如分区 2、分区 3）也必须以「引导块」开头？因为文件系统格式必须统一规范，且要预留该区域以便未来安装操作系统（如双系统）！'
+            },
+            super: {
+                id: 'super',
+                short: '② 超级块',
+                title: '② 超级块（Superblock）',
+                location: '紧跟在引导块之后',
+                color: '#0891B2',
+                bgLight: '#ECFEFF',
+                metaphor: '📒 分区全局总账本：掌管整个分区的家底——一共有多少个磁盘块、还剩多少空闲块、空闲空间用什么方法管理、i节点区有多大、根目录在哪。',
+                detail: '保存整个文件系统的全局控制与配置信息（如魔数、磁盘总块数、空闲块数量、空闲空间管理指针、i节点总数等）。',
+                trap: '⚠️ 408 易错点：系统挂载（Mount）该分区时，会将超级块读入「内存常驻」并定期回写磁盘，这样查询剩余空间或分配资源时就不用每次都去翻硬盘。'
+            },
+            free: {
+                id: 'free',
+                short: '③ 空闲空间管理',
+                title: '③ 空闲空间管理区（Free Space Management）',
+                location: '超级块之后',
+                color: '#059669',
+                bgLight: '#ECFDF5',
+                metaphor: '💺 电影院座位空缺表：记录这个分区里哪些磁盘块已经被占了、哪些块还空着（常用位示图 Bitmap 或空闲块链表实现）。',
+                detail: '专门跟踪记录当前分区中所有空闲物理块的分布状态。当用户新建文件或追加写入数据时，系统查此区域分配空闲块；删除文件时在此回收空间。',
+                trap: '⚠️ 408 易错点：新建或删除文件修改了空闲块分布后，除了更新空闲空间管理区（如位示图），还必须同步修改「超级块」中的空闲块总数！'
+            },
+            inode: {
+                id: 'inode',
+                short: '④ i节点区',
+                title: '④ i节点区（i-node Area / 索引节点区）',
+                location: '空闲空间管理区之后',
+                color: '#7C3AED',
+                bgLight: '#FAF5FF',
+                metaphor: '🪪 文件的身份证：每个文件都有一张唯一的身份证（按 i节点号编号），上面写着文件大小、读写权限、创建时间，以及最重要的「物理块指针（混合索引表）」。',
+                detail: '由固定大小的 i节点数组组成，每个 i节点唯一对应一个文件，保存除「文件名」以外的所有文件元数据（属性 + 数据块物理地址指针）。',
+                trap: '⚠️ 408 超级高频考点：「文件名」并不保存在 i节点里！文件名与 i节点号的对应关系保存在「目录文件」的目录项中。这样设计才能轻松实现硬链接（多个文件名指向同一个 i节点）。'
+            },
+            root: {
+                id: 'root',
+                short: '⑤ 根目录',
+                title: '⑤ 根目录（Root Directory / ）',
+                location: 'i节点区之后（或数据区开头）',
+                color: '#E11D48',
+                bgLight: '#FFF1F2',
+                metaphor: '📖 入口通讯录总目录：所有路径查找（如 /note.txt）的起点，里面是一张张「文件名 → i节点号」的对照小卡片（目录项）。',
+                detail: '存放根目录自身的目录项列表，记录根目录下各个文件及子目录的名称与对应的 i节点号，是按名存取路径解析的唯一入口。',
+                trap: '⚠️ 408 易错点：查找文件时，系统先在目录（如根目录）里通过「文件名」找到对应的「i节点号」，再去 i节点区查出物理块号——这就是文件控制块（FCB）的目录项分解法！'
+            },
+            data: {
+                id: 'data',
+                short: '⑥ 文件和目录',
+                title: '⑥ 文件和目录（数据区 · Data Blocks）',
+                location: '占据磁盘分区的绝大部分剩余空间',
+                color: '#334155',
+                bgLight: '#F8FAFC',
+                metaphor: '🏭 实际货物大仓库：前面 5 个区域都是“账本和目录”，只有这一片最大的区域才真正存放你的照片、视频、文档正文以及子目录内容。',
+                detail: '按固定大小（如 4KB）划分为成千上万个物理数据块，用于存储所有普通文件的实际二进制内容，以及各级子目录的目录文件数据。',
+                trap: '⚠️ 408 易错点：目录本身在 UNIX/Linux 中也是一种特殊文件，所以除了根目录有固定位置外，普通子目录的目录项也是存放在这个「文件和目录数据区」的物理块中的。'
+            }
+        };
+
+        // 模式一：8 步开机引导与读文件闭环演示
+        const LOOP_STEPS = [
+            {
+                num: 1,
+                blockId: 'mbr',
+                color: '#2563EB',
+                stepTitle: '第 1 步（加电读 MBR）：BIOS 读取 0 号扇区的 MBR 到内存',
+                memTitle: '🧠 BIOS / 内存状态：正在执行 MBR 引导程序',
+                memSub: '刚通电！BIOS 自动把整块硬盘 0 号扇区的 MBR 读入内存并移交控制权',
+                arrowFrom: { x: 75, y: 158 },
+                arrowTo:   { x: 260, y: 74 },
+                arrowLabel: '读入 0号扇区 MBR',
+                flowType: 'up',
+                showReserveTip: false
+            },
+            {
+                num: 2,
+                blockId: 'ptable',
+                color: '#4F46E5',
+                stepTitle: '第 2 步（查分区表）：识别分区起止地址，锁定「活动分区」',
+                memTitle: '🧠 MBR 执行中：扫描分区表，锁定「分区 1 (活动分区)」',
+                memSub: '分区表记录了 3 个分区的起止地址，发现只有分区 1 带有「★ 活动分区」标记',
+                arrowFrom: { x: 150, y: 158 },
+                arrowTo:   { x: 350, y: 74 },
+                arrowLabel: '读取分区表项',
+                flowType: 'up',
+                showReserveTip: false
+            },
+            {
+                num: 3,
+                blockId: 'boot',
+                color: '#D97706',
+                stepTitle: '第 3 步（移交控制权给 ① 引导块）：启动分区 1 中的操作系统',
+                memTitle: '🚀 引导块执行中：正在加载操作系统内核进入内存！',
+                memSub: 'MBR 读取活动分区第 1 扇区（① 引导块）并移交控制权（注：分区2、3也保留此区域）',
+                arrowFrom: { x: 95, y: 382 },
+                arrowTo:   { x: 310, y: 74 },
+                arrowLabel: '读入 ① 引导块启动 OS',
+                flowType: 'up',
+                showReserveTip: true
+            },
+            {
+                num: 4,
+                blockId: 'super',
+                color: '#0891B2',
+                stepTitle: '第 4 步（挂载分区 · 读 ② 超级块）：全局账本常驻内存',
+                memTitle: '📒 OS 内核（已常驻超级块）：掌握总块数、空闲块数等全局家底',
+                memSub: '挂载分区时把 ② 超级块读入内存常驻，后续管理空间无需反复读盘',
+                arrowFrom: { x: 222, y: 382 },
+                arrowTo:   { x: 390, y: 74 },
+                arrowLabel: '读入 ② 超级块常驻',
+                flowType: 'up',
+                showReserveTip: false
+            },
+            {
+                num: 5,
+                blockId: 'root',
+                color: '#E11D48',
+                stepTitle: '第 5 步（从 ⑤ 根目录查文件名）：查表得知 note.txt → inode #18',
+                memTitle: '🔍 OS 查目录中：打开 /note.txt → 查根目录命中 [inode #18]',
+                memSub: '文件名存在目录里！系统读取 ⑤ 根目录，把文件名翻译成 i节点编号 #18',
+                arrowFrom: { x: 612, y: 382 },
+                arrowTo:   { x: 520, y: 74 },
+                arrowLabel: '查得 note.txt → #18',
+                flowType: 'up',
+                showReserveTip: false
+            },
+            {
+                num: 6,
+                blockId: 'inode',
+                color: '#7C3AED',
+                stepTitle: '第 6 步（查 ④ i节点获取指针）：查出文件属性与数据块号 520',
+                memTitle: '🪪 OS 读身份证中：读取 inode #18 → 权限合法，指针指向 [块 520]',
+                memSub: '按编号 #18 到 ④ i节点区读取元数据，拿到物理块指针（→ 数据块 520）',
+                arrowFrom: { x: 482, y: 382 },
+                arrowTo:   { x: 470, y: 74 },
+                arrowLabel: '读 inode #18 → 块520',
+                flowType: 'up',
+                showReserveTip: false
+            },
+            {
+                num: 7,
+                blockId: 'data',
+                color: '#059669',
+                stepTitle: '第 7 步（到 ⑥ 文件和目录区读数据）：直达 520 号块读取正文',
+                memTitle: '🎉 读取成功！数据块 520 的文件内容已搬入内存缓冲区',
+                memSub: '顺着 i节点里的块指针直接定位到 ⑥ 数据区的 520 号块，完整读出文件正文',
+                arrowFrom: { x: 765, y: 382 },
+                arrowTo:   { x: 580, y: 74 },
+                arrowLabel: '读出数据块 520 正文',
+                flowType: 'up',
+                showReserveTip: false
+            },
+            {
+                num: 8,
+                blockId: 'free',
+                color: '#059669',
+                stepTitle: '第 8 步（新建保存文件）：查 ③ 空闲空间管理分配空闲块 521',
+                memTitle: '✍️ 新建文件写盘：查 ③ 空闲空间管理（位示图）→ 分配 [块 521]',
+                memSub: '新建文件时，查询位示图找到空闲块 521 分配给新 i节点，并同步更新超级块空闲数',
+                arrowFrom: { x: 440, y: 74 },
+                arrowTo:   { x: 352, y: 382 },
+                arrowLabel: '分配块 521 并更新位示图',
+                flowType: 'down',
+                showReserveTip: false
+            }
+        ];
+
+        const sceneRoot = document.getElementById('scene-root');
+        const stepDots = document.getElementById('step-dots');
+        const btnNext = document.getElementById('btn-next');
+        const loopControls = document.getElementById('loop-controls');
+        const explorePills = document.getElementById('explore-pills');
+        const blockPillList = document.getElementById('block-pill-list');
+        const detailCard = document.getElementById('detail-card');
+
+        // 切换顶部模式
+        function switchMode(newMode) {
+            stopAuto();
+            state.mode = newMode;
+
+            const tabLoop = document.getElementById('tab-loop');
+            const tabExplore = document.getElementById('tab-explore');
+
+            if (newMode === 'loop') {
+                tabLoop.className = 'py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 bg-slate-900 text-white shadow-sm text-left sm:text-center';
+                tabExplore.className = 'py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white text-left sm:text-center';
+                loopControls.classList.remove('hidden');
+                loopControls.classList.add('flex');
+                explorePills.classList.add('hidden');
+                explorePills.classList.remove('flex');
+                state.selectedBlock = LOOP_STEPS[state.step].blockId;
+            } else {
+                tabExplore.className = 'py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 bg-slate-900 text-white shadow-sm text-left sm:text-center';
+                tabLoop.className = 'py-3.5 px-4 rounded-xl text-[16px] sm:text-[17px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white text-left sm:text-center';
+                loopControls.classList.add('hidden');
+                loopControls.classList.remove('flex');
+                explorePills.classList.remove('hidden');
+                explorePills.classList.add('flex');
+            }
+            renderAll();
+        }
+
+        // 在 SVG 或胶囊条中直接点击任意区块
+        function selectBlock(blockId) {
+            stopAuto();
+            state.selectedBlock = blockId;
+
+            // 如果当前在模式一，自动同步到对应步骤（如果该区块在步骤列表中）
+            if (state.mode === 'loop') {
+                const matchIdx = LOOP_STEPS.findIndex(s => s.blockId === blockId);
+                if (matchIdx !== -1) {
+                    state.step = matchIdx;
+                }
+            }
+            renderAll();
+        }
+
+        function nextStep() {
+            state.step = (state.step + 1) % LOOP_STEPS.length;
+            state.selectedBlock = LOOP_STEPS[state.step].blockId;
+            renderAll();
+        }
+
+        function prevStep() {
+            stopAuto();
+            state.step = (state.step - 1 + LOOP_STEPS.length) % LOOP_STEPS.length;
+            state.selectedBlock = LOOP_STEPS[state.step].blockId;
+            renderAll();
+        }
+
+        function jumpStep(idx) {
+            stopAuto();
+            state.step = idx;
+            state.selectedBlock = LOOP_STEPS[state.step].blockId;
+            renderAll();
+        }
+
+        function toggleAuto() {
+            if (state.timer) {
+                stopAuto();
+            } else {
+                const btn = document.getElementById('btn-auto');
+                btn.classList.add('border-slate-500', 'bg-slate-200', 'text-slate-900');
+                document.getElementById('auto-icon').textContent = '⏸';
+                document.getElementById('auto-label').textContent = '暂停演示';
+                state.timer = setInterval(nextStep, 2800);
+            }
+        }
+
+        function stopAuto() {
+            if (state.timer) {
+                clearInterval(state.timer);
+                state.timer = null;
+            }
+            const btn = document.getElementById('btn-auto');
+            btn.classList.remove('border-slate-500', 'bg-slate-200', 'text-slate-900');
+            document.getElementById('auto-icon').textContent = '▶';
+            document.getElementById('auto-label').textContent = '自动演示';
+        }
+
+        // 统一刷新所有界面元素
+        function renderAll() {
+            const activeId = state.mode === 'loop' ? LOOP_STEPS[state.step].blockId : state.selectedBlock;
+            const info = BLOCKS_INFO[activeId] || BLOCKS_INFO.mbr;
+
+            // 1. 更新模式一步骤圆点与主按钮颜色
+            if (state.mode === 'loop') {
+                const curStep = LOOP_STEPS[state.step];
+                btnNext.style.backgroundColor = curStep.color;
+
+                let dotsHtml = '';
+                LOOP_STEPS.forEach((_, idx) => {
+                    if (idx === state.step) {
+                        dotsHtml += `<button onclick="jumpStep(${idx})" aria-label="第${idx+1}步" class="w-8 h-3.5 rounded-full transition-all duration-300" style="background-color:${curStep.color}"></button>`;
+                    } else {
+                        dotsHtml += `<button onclick="jumpStep(${idx})" aria-label="第${idx+1}步" class="w-3.5 h-3.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all duration-300"></button>`;
+                    }
+                });
+                stepDots.innerHTML = dotsHtml;
+            } else {
+                // 模式二：渲染 8 个快捷区块按钮
+                const order = ['mbr', 'ptable', 'boot', 'super', 'free', 'inode', 'root', 'data'];
+                blockPillList.innerHTML = order.map(k => {
+                    const b = BLOCKS_INFO[k];
+                    const isSel = (k === activeId);
+                    return `
+                        <button onclick="selectBlock('${k}')"
+                            style="${isSel ? `background-color:${b.color}; color:#FFFFFF; border-color:${b.color};` : ''}"
+                            class="py-2.5 px-2 rounded-xl text-[15px] font-extrabold border-2 transition-all ${isSel ? 'shadow-sm' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'}">
+                            ${b.short}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            // 2. 渲染底部双向联动大白话精讲卡片
+            renderDetailCard(info);
+
+            // 3. 渲染超大 SVG 教材图 4.20 可视化舞台
+            renderSvg(activeId);
+        }
+
+        function renderDetailCard(info) {
+            const isLoop = (state.mode === 'loop');
+            const curStep = LOOP_STEPS[state.step];
+
+            detailCard.style.borderColor = info.color;
+            detailCard.style.backgroundColor = '#FFFFFF';
+            detailCard.classList.remove('card-pop');
+            void detailCard.offsetWidth;
+            detailCard.classList.add('card-pop');
+
+            detailCard.innerHTML = `
+                <div class="flex flex-col gap-3">
+                    <!-- 头部徽章与大标题 -->
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            ${isLoop ? `
+                                <span class="px-3 py-1 rounded-xl text-[15px] font-black text-white" style="background-color:${info.color};">
+                                    第 ${curStep.num} 步 / 共 8 步
+                                </span>
+                            ` : `
+                                <span class="px-3 py-1 rounded-xl text-[15px] font-black text-white" style="background-color:${info.color};">
+                                    当前选中区块
+                                </span>
+                            `}
+                            <h2 class="text-[19px] sm:text-[22px] font-black text-slate-900">
+                                ${isLoop ? curStep.stepTitle : info.title}
+                            </h2>
+                        </div>
+                        <span class="px-3 py-1 rounded-lg bg-slate-100 border border-slate-200 text-[15px] font-bold text-slate-700">
+                            📍 位置：${info.location}
+                        </span>
+                    </div>
+
+                    <!-- 大白话比喻高亮框 -->
+                    <div class="rounded-2xl p-4 border-2" style="background-color:${info.bgLight}; border-color:${info.color}40;">
+                        <p class="text-[16px] sm:text-[18px] font-extrabold text-slate-900 leading-relaxed">
+                            ${info.metaphor}
+                        </p>
+                        <p class="text-[16px] sm:text-[17px] font-semibold text-slate-700 mt-1.5 leading-relaxed">
+                            ${info.detail}
+                        </p>
+                    </div>
+
+                    <!-- 408 考研高频易错点提示条 -->
+                    <div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-3.5 sm:px-4">
+                        <p class="text-[16px] sm:text-[17px] font-bold text-amber-950 leading-relaxed">
+                            ${info.trap}
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =====================================================================
+           渲染超大 SVG 可视化结构图 (viewBox="0 0 880 610")
+           严格还原图 4.20：上半部整个磁盘 + 放大展开线 + 下半部分区 6 大模块
+           ===================================================================== */
+        function renderSvg(activeId) {
+            const isLoop = (state.mode === 'loop');
+            const curStep = LOOP_STEPS[state.step];
+            const info = BLOCKS_INFO[activeId];
+
+            // 顶部内存/BIOS 状态条文字
+            const topMemMain = isLoop
+                ? curStep.memTitle
+                : `🧠 自由精讲模式：当前正在查看【${info.title}】`;
+            const topMemSub = isLoop
+                ? curStep.memSub
+                : `点击图中任意方块，即可查看它的位置、大白话比喻与 408 考研易错点`;
+
+            // 单个分区内部 6 大核心模块配置 (y=382, h=190, 总宽 840: x=20 ~ 860)
+            const subBlocks = [
+                { id: 'boot',   x: 20,  w: 132, title1: '① 引导块',     title2: 'Boot Block',  sub: '每个分区第1扇区', color: '#D97706', bg: '#FFFBEB' },
+                { id: 'super',  x: 156, w: 132, title1: '② 超级块',     title2: 'Superblock',  sub: '分区全局总账本',   color: '#0891B2', bg: '#ECFEFF' },
+                { id: 'free',   x: 292, w: 134, title1: '③ 空闲空间',   title2: '管理区',       sub: '位示图 / 空闲链表', color: '#059669', bg: '#ECFDF5' },
+                { id: 'inode',  x: 430, w: 132, title1: '④ i节点区',    title2: 'i-node',      sub: '文件属性 + 块指针', color: '#7C3AED', bg: '#FAF5FF' },
+                { id: 'root',   x: 566, w: 130, title1: '⑤ 根目录',     title2: 'Root ( / )',  sub: '文件名 → i节点号',  color: '#E11D48', bg: '#FFF1F2' },
+                { id: 'data',   x: 700, w: 160, title1: '⑥ 文件和目录', title2: '数据区',       sub: '存放实际数据块',   color: '#334155', bg: '#F8FAFC' }
+            ];
+
+            let subBlocksSvg = '';
+            subBlocks.forEach(b => {
+                const isActive = (activeId === b.id);
+                const fill = isActive ? b.color : b.bg;
+                const stroke = b.color;
+                const t1Color = isActive ? '#FFFFFF' : '#0F172A';
+                const t2Color = isActive ? '#F8FAFC' : b.color;
+                const subColor = isActive ? '#FFFFFF' : '#475569';
+
+                subBlocksSvg += `
+                    <g onclick="selectBlock('${b.id}')" class="svg-clickable ${isActive ? 'block-pulse' : ''}">
+                        <rect x="${b.x}" y="382" width="${b.w}" height="196" rx="14"
+                              fill="${fill}" stroke="${stroke}" stroke-width="${isActive ? '3.5' : '2.2'}"/>
+                        <!-- 顶部序号色条 -->
+                        <text x="${b.x + b.w / 2}" y="424" text-anchor="middle" font-size="18" font-weight="900" fill="${t1Color}">
+                            ${b.title1}
+                        </text>
+                        <text x="${b.x + b.w / 2}" y="452" text-anchor="middle" font-size="16" font-weight="800" fill="${t2Color}">
+                            ${b.title2}
+                        </text>
+                        <line x1="${b.x + 14}" y1="472" x2="${b.x + b.w - 14}" y2="472"
+                              stroke="${isActive ? 'rgba(255,255,255,0.4)' : '#CBD5E1'}" stroke-width="1.5"/>
+                        <text x="${b.x + b.w / 2}" y="506" text-anchor="middle" font-size="15" font-weight="800" fill="${subColor}">
+                            ${b.sub}
+                        </text>
+                        <text x="${b.x + b.w / 2}" y="556" text-anchor="middle" font-size="14" font-weight="700"
+                              fill="${isActive ? '#FFFFFF' : '#94A3B8'}">
+                            ${isActive ? '● 当前选中' : '点击查看'}
+                        </text>
+                    </g>
+                `;
+            });
+
+            // 动态流动虚线与标签（模式一专属）
+            let flowOverlay = '';
+            if (isLoop) {
+                const f = curStep.arrowFrom;
+                const t = curStep.arrowTo;
+                const midX = (f.x + t.x) / 2;
+                const midY = (f.y + t.y) / 2;
+                const isUp = (curStep.flowType === 'up');
+
+                flowOverlay = `
+                    <!-- 流动数据虚线 -->
+                    <path d="M ${f.x} ${f.y} Q ${midX} ${midY - 20} ${t.x} ${t.y}"
+                          fill="none" stroke="${curStep.color}" stroke-width="4.5"
+                          class="${isUp ? 'flow-up' : 'flow-down'}"
+                          marker-end="url(#arr-blue)" style="stroke:${curStep.color};"/>
+
+                    <!-- 流动标签胶囊 -->
+                    <g transform="translate(${midX}, ${midY - 8})">
+                        <rect x="-112" y="-18" width="224" height="36" rx="18" fill="${curStep.color}"/>
+                        <text x="0" y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFFFF">
+                            ${isUp ? '⬆' : '⬇'} ${curStep.arrowLabel}
+                        </text>
+                    </g>
+                `;
+            }
+
+            // 第 3 步专属提示：分区 2、分区 3 开头也保留引导块区域
+            let reserveTipSvg = '';
+            if (isLoop && curStep.showReserveTip) {
+                reserveTipSvg = `
+                    <g transform="translate(460, 268)">
+                        <rect x="0" y="0" width="398" height="44" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+                        <text x="199" y="28" text-anchor="middle" font-size="15" font-weight="900" fill="#B45309">
+                            💡 考点提示：分区2、分区3开头也必须保留引导块区域！
+                        </text>
+                    </g>
+                `;
+            }
+
+            const isMbrActive = (activeId === 'mbr');
+            const isPtableActive = (activeId === 'ptable');
+
+            sceneRoot.innerHTML = `
+                <!-- ==================== 顶部：内存 / BIOS 实时状态框 ==================== -->
+                <rect x="20" y="10" width="840" height="72" rx="18" fill="#F8FAFC" stroke="${info.color}" stroke-width="2.5"/>
+                <text x="40" y="40" font-size="18" font-weight="900" fill="${info.color}">
+                    ${topMemMain}
+                </text>
+                <text x="40" y="66" font-size="15" font-weight="700" fill="#475569">
+                    ${topMemSub}
+                </text>
+
+                <!-- ==================== 上半部分：整个磁盘（Whole Disk） ==================== -->
+                <!-- 双向箭头标尺：整个磁盘 -->
+                <line x1="24" y1="112" x2="856" y2="112" stroke="#475569" stroke-width="2"
+                      marker-start="url(#arr-blue)" marker-end="url(#arr-blue)"/>
+                <rect x="330" y="96" width="220" height="30" rx="8" fill="#FFFFFF"/>
+                <text x="440" y="118" text-anchor="middle" font-size="18" font-weight="900" fill="#0F172A">
+                    整个磁盘（Whole Disk）
+                </text>
+
+                <!-- 磁盘外框 -->
+                <rect x="20" y="136" width="840" height="106" rx="16" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+
+                <!-- 1) 最左侧：MBR（0号扇区） -->
+                <g onclick="selectBlock('mbr')" class="svg-clickable ${isMbrActive ? 'block-pulse' : ''}">
+                    <rect x="24" y="140" width="102" height="98" rx="12"
+                          fill="${isMbrActive ? '#2563EB' : '#EFF6FF'}" stroke="#2563EB" stroke-width="2.5"/>
+                    <text x="75" y="182" text-anchor="middle" font-size="19" font-weight="900"
+                          fill="${isMbrActive ? '#FFFFFF' : '#1E3A8A'}">MBR</text>
+                    <text x="75" y="208" text-anchor="middle" font-size="15" font-weight="800"
+                          fill="${isMbrActive ? '#DBEAFE' : '#2563EB'}">0号扇区</text>
+                </g>
+
+                <!-- 2) 紧随其后：分区表（多条竖线表项可视化） -->
+                <g onclick="selectBlock('ptable')" class="svg-clickable ${isPtableActive ? 'block-pulse' : ''}">
+                    <rect x="130" y="140" width="76" height="98" rx="10"
+                          fill="${isPtableActive ? '#4F46E5' : '#EEF2FF'}" stroke="#4F46E5" stroke-width="2.5"/>
+                    <!-- 竖线栅格还原教材图 4.20 分区表外观 -->
+                    <line x1="148" y1="144" x2="148" y2="234" stroke="${isPtableActive ? '#818CF8' : '#C7D2FE'}" stroke-width="1.5"/>
+                    <line x1="168" y1="144" x2="168" y2="234" stroke="${isPtableActive ? '#818CF8' : '#C7D2FE'}" stroke-width="1.5"/>
+                    <line x1="188" y1="144" x2="188" y2="234" stroke="${isPtableActive ? '#818CF8' : '#C7D2FE'}" stroke-width="1.5"/>
+                    <text x="168" y="184" text-anchor="middle" font-size="16" font-weight="900"
+                          fill="${isPtableActive ? '#FFFFFF' : '#312E81'}">分区表</text>
+                    <text x="168" y="208" text-anchor="middle" font-size="13" font-weight="800"
+                          fill="${isPtableActive ? '#E0E7FF' : '#4F46E5'}">起止地址</text>
+                </g>
+
+                <!-- 3) 分区 1（★ 活动分区 · 含操作系统） -->
+                <g>
+                    <rect x="212" y="140" width="246" height="98" rx="12"
+                          fill="#F0F9FF" stroke="#0284C7" stroke-width="3"/>
+                    <text x="335" y="180" text-anchor="middle" font-size="18" font-weight="900" fill="#0369A1">
+                        分区 1（★ 活动分区）
+                    </text>
+                    <text x="335" y="208" text-anchor="middle" font-size="15" font-weight="800" fill="#0284C7">
+                        安装有操作系统 · 下方展开
+                    </text>
+                </g>
+
+                <!-- 4) 分区 2（数据分区） -->
+                <g>
+                    <rect x="464" y="140" width="204" height="98" rx="12"
+                          fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+                    <text x="566" y="182" text-anchor="middle" font-size="18" font-weight="800" fill="#334155">
+                        分区 2（数据区）
+                    </text>
+                    <text x="566" y="208" text-anchor="middle" font-size="14" font-weight="700" fill="#64748B">
+                        开头同样保留引导块
+                    </text>
+                </g>
+
+                <!-- 5) 分区 3（备用分区） -->
+                <g>
+                    <rect x="674" y="140" width="182" height="98" rx="12"
+                          fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+                    <text x="765" y="182" text-anchor="middle" font-size="18" font-weight="800" fill="#334155">
+                        分区 3（备用区）
+                    </text>
+                    <text x="765" y="208" text-anchor="middle" font-size="14" font-weight="700" fill="#64748B">
+                        开头同样保留引导块
+                    </text>
+                </g>
+
+                <!-- ==================== 中间：分区 1 向下放大展开梯形指示线 ==================== -->
+                <polygon points="212,242 458,242 860,376 20,376" fill="#F1F5F9" opacity="0.55"/>
+                <line x1="212" y1="242" x2="20" y2="376" stroke="#0284C7" stroke-width="2.5" stroke-dasharray="7 5"/>
+                <line x1="458" y1="242" x2="860" y2="376" stroke="#0284C7" stroke-width="2.5" stroke-dasharray="7 5"/>
+
+                <rect x="235" y="324" width="410" height="34" rx="10" fill="#0F172A"/>
+                <text x="440" y="347" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFFFF">
+                    🔍 单个磁盘分区内部布局（教材图 4.20 · 点击任意块查看）
+                </text>
+
+                ${reserveTipSvg}
+
+                <!-- ==================== 下半部分：单个分区 6 大核心模块 ==================== -->
+                ${subBlocksSvg}
+
+                <!-- ==================== 动态数据流动连线叠加层 ==================== -->
+                ${flowOverlay}
+            `;
+        }
+
+        // 页面加载完成后初始化
+        window.onload = function () {
+            renderAll();
+        };
+    </script>
+</body>
+</html>

@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 71</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 88</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,10 +488,10 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (71)</button>
+        <button class="tab active" data-filter="all">全部 (88)</button>
         <button class="tab" data-filter="ds">数据结构 (17)</button>
-        <button class="tab" data-filter="os">操作系统 (20)</button>
-        <button class="tab" data-filter="co">计组 (21)</button>
+        <button class="tab" data-filter="os">操作系统 (33)</button>
+        <button class="tab" data-filter="co">计组 (25)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
         <button class="tab" data-filter="todo">📌 待复习</button>
@@ -546,9 +546,12 @@
       { id: "ds-noncmp", subject: "ds", chapter: "排序算法专题", title: "计数排序、桶排序与基数排序（LSD）", desc: "三大线性时间非比较排序：前缀和倒序回填、分桶与 0~9 队列分配收集。", href: "./data-structures/non-comparison-sorts.html", tags: ["基数排序", "桶/计数"], kw: "计数排序 桶排序 基数排序 lsd 线性排序 分配 收集" },
       { id: "ds-sortcmp", subject: "ds", chapter: "排序算法专题", title: "排序算法最好 / 最坏时间复杂度推导", desc: "用逐趟面积图与递归树推导 O(n)、O(n log n) 与 O(n²) 的来历。", href: "./data-structures/sorting-complexity-derivation.html", tags: ["复杂度推导", "递归树"], kw: "时间复杂度 最好 最坏 推导 递归树 排序 比较次数" },
 
-      // ==================== 操作系统 (17) ====================
+      // ==================== 操作系统 (33) ====================
+      { id: "os-kernel", subject: "os", chapter: "进程调度与死锁避免", title: "操作系统内核架构与组织结构全景对照", desc: "宏内核、微内核、分层结构与模块化的核心原理、优缺点与 408 考点全景对比。", href: "./operating-systems/os-kernel-architecture.html", tags: ["内核架构", "微内核"], kw: "内核 宏内核 微内核 分层 模块化 操作系统结构 内核态 用户态" },
+      { id: "os-3sched", subject: "os", chapter: "进程调度与死锁避免", title: "操作系统三级调度与“中级调度”易错点", desc: "高级（作业）/中级（内存挂起对换）/低级（进程）三级调度关系与高频易错辨析。", href: "./operating-systems/three-level-scheduling.html", tags: ["三级调度", "中级调度"], kw: "三级调度 高级调度 中级调度 低级调度 作业调度 挂起 对换 进程调度" },
       { id: "os-sched", subject: "os", chapter: "进程调度与死锁避免", title: "进程调度算法（FCFS / SJF / SRTF / RR）", desc: "动态甘特图与就绪队列，实时计算周转时间与带权周转时间。", href: "./operating-systems/cpu-scheduling-algorithms.html", tags: ["调度", "时间片RR"], kw: "进程调度 fcfs sjf srtf rr 时间片轮转 周转时间 甘特图 mlfq" },
       { id: "os-gantt", subject: "os", chapter: "进程调度与死锁避免", title: "甘特图在 408 解题中的实战用法", desc: "草稿纸画甘特图秒杀进程调度、CPU/IO 双行并发利用率与流水线周期题！", href: "./operating-systems/gantt-chart-exam-techniques.html", tags: ["甘特图", "解题技巧"], kw: "甘特图 gantt 解题 画法 进程调度 cpu io 利用率 并发 流水线 时空图" },
+      { id: "os-rag", subject: "os", chapter: "进程调度与死锁避免", title: "资源分配图（RAG）化简与死锁判定", desc: "逐步消去非阻塞进程边，直观看懂“有环不一定死锁，不可完全化简才死锁”。", href: "./operating-systems/resource-allocation-graph-deadlock.html", tags: ["资源分配图", "死锁定理"], kw: "资源分配图 rag 化简 死锁判定 死锁定理 环路 阻塞" },
       { id: "os-banker", subject: "os", chapter: "进程调度与死锁避免", title: "银行家算法与安全性检查", desc: "扫描 Max/Alloc/Need 与 Work 向量构造安全序列，支持请求试探。", href: "./operating-systems/bankers-algorithm-deadlock.html", tags: ["银行家", "安全序列"], kw: "银行家算法 死锁避免 安全序列 max allocation need available work" },
 
       { id: "os-pv", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 基础：生产者-消费者与 P 顺序写反致死锁", desc: "对比正确顺序与 P(mutex) 写反导致的死锁现场，支持手动触发死锁。", href: "./operating-systems/pv-synchronization-and-deadlock.html", tags: ["PV基础", "死锁原理"], kw: "pv 信号量 同步 互斥 死锁 生产者 消费者 mutex" },
@@ -559,20 +562,30 @@
       { id: "os-pv5", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 专题⑤：南北独木桥 & 博物馆参观问题", desc: "名校高频“同向并发异向互斥”独木桥模型与 408 真题同源博物馆出入口限流。", href: "./operating-systems/pv-bridge-and-museum.html", tags: ["独木桥", "博物馆"], kw: "pv 独木桥 过桥 同向并发 博物馆 出入口 500人 2013真题" },
       { id: "os-pv6", subject: "os", chapter: "PV 操作经典题型专题（点一下进一步）", title: "PV 专题⑥：408 真题前驱图（DAG）与车间流水线", desc: "有向边加 0 值信号量口诀 + 车架/车轮多物料组装同步（2019/2020 真题同源）。", href: "./operating-systems/pv-408-real-exam-precedence.html", tags: ["前驱图DAG", "真题流水线"], kw: "pv 前驱图 dag 流水线 车架 车轮 组装 408真题 2017 2019 2020 2022" },
 
+      { id: "os-compile", subject: "os", chapter: "虚拟内存管理", title: "C/C++/Java、汇编与编译链接装入图解", desc: "可视化拆解源码预处理、编译、汇编、链接到装入内存执行的全过程。", href: "./operating-systems/compile-link-load-pipeline.html", tags: ["编译链接", "装入过程"], kw: "编译 链接 装入 预处理 汇编 静态链接 动态链接 c c++ java" },
+      { id: "os-absload", subject: "os", chapter: "虚拟内存管理", title: "绝对装入 vs 静态重定位 vs 动态重定位", desc: "同屏对比三种装入方式的地址变换时机、重定位寄存器与内存移动支持。", href: "./operating-systems/absolute-static-dynamic-loading.html", tags: ["三种装入", "重定位"], kw: "绝对装入 静态重定位 动态重定位 重定位寄存器 逻辑地址 物理地址" },
+      { id: "os-reloc", subject: "os", chapter: "虚拟内存管理", title: "静态重定位 vs 动态重定位（同屏大图对比）", desc: "大字大图动态对比装入时一次性修改 vs 运行时硬件寄存器实时加基址。", href: "./operating-systems/static-vs-dynamic-relocation.html", tags: ["重定位对比", "大图版"], kw: "静态重定位 动态重定位 重定位寄存器 基址 内存紧凑" },
+      { id: "os-memdemo", subject: "os", chapter: "虚拟内存管理", title: "内存管理动画演示：页式 · 段式 · 段页式", desc: "同屏切换对比分页、分段与段页式的逻辑地址拆分、碎片特征与地址变换。", href: "./operating-systems/paging-segmentation-segmented-paging.html", tags: ["页式/段式", "段页式"], kw: "内存管理 分页 分段 段页式 内部碎片 外部碎片 逻辑地址" },
+      { id: "os-segpage", subject: "os", chapter: "虚拟内存管理", title: "段页式内存管理详解：先查段表，再查页表", desc: "逐步演示（段号S、页号P、页内偏移W）三次访存变换与越界保护。", href: "./operating-systems/segmented-paging-address-translation.html", tags: ["段页式详解", "三次访存"], kw: "段页式 段表 页表 三次访存 段号 页号 偏移 越界" },
       { id: "os-pagerep", subject: "os", chapter: "虚拟内存管理", title: "页面置换算法（OPT / FIFO / LRU / 改进型 CLOCK）", desc: "演示 Belady 异常与改进型 CLOCK (A, M) 四轮表盘旋转扫描。", href: "./operating-systems/page-replacement-algorithms.html", tags: ["页面置换", "CLOCK"], kw: "页面置换 opt fifo lru clock 时钟 belady 缺页 虚拟内存" },
       { id: "os-mlpt", subject: "os", chapter: "虚拟内存管理", title: "二级页表省空间原理与工作集防抖动", desc: "10+10+12 二级页表按需分配省内存 + 工作集窗口 Δ 与页面抖动实验。", href: "./operating-systems/multilevel-pagetable-and-workingset.html", tags: ["二级页表", "工作集抖动"], kw: "多级页表 二级页表 工作集 驻留集 抖动 thrashing 局部性" },
 
+      { id: "os-fsdisk", subject: "os", chapter: "文件系统与磁盘空间管理", title: "文件系统在磁盘中的布局（MBR/超级块/Inode）", desc: "交互式拆解主引导记录、分区引导块、超级块、位图、i节点区与数据区。", href: "./operating-systems/filesystem-disk-layout.html", tags: ["磁盘布局", "超级块"], kw: "文件系统 磁盘布局 mbr 引导块 超级块 superblock inode i节点 根目录" },
+      { id: "os-fstruct", subject: "os", chapter: "文件系统与磁盘空间管理", title: "文件结构与流式文件优缺点双向联动", desc: "对比无结构流式文件与顺序/索引/索引顺序文件结构及随机存取性能。", href: "./operating-systems/file-structure-and-stream-files.html", tags: ["文件结构", "流式文件"], kw: "文件结构 流式文件 顺序文件 索引文件 索引顺序文件 记录" },
+      { id: "os-idxfam", subject: "os", chapter: "文件系统与磁盘空间管理", title: "索引分配家族与混合索引全解析", desc: "单级索引、链接索引、多级索引与 UNIX 混合索引对比及最大文件容量推导。", href: "./operating-systems/index-allocation-family.html", tags: ["索引分配", "混合索引"], kw: "索引分配 链接索引 多级索引 混合索引 inode 磁盘块" },
+      { id: "os-diskio", subject: "os", chapter: "文件系统与磁盘空间管理", title: "多次磁盘 I/O 与多级索引寻址（大字版）", desc: "大字动画逐次高亮“到底读了几次磁盘”，彻底搞清索引块与数据块 I/O 次数。", href: "./operating-systems/disk-io-multilevel-index-addressing.html", tags: ["读盘次数", "多级索引"], kw: "磁盘io 读盘次数 多级索引 间接索引 寻址 大字版" },
       { id: "os-unixidx", subject: "os", chapter: "文件系统与磁盘空间管理", title: "UNIX 多级混合索引文件分配", desc: "直接与一/二/三级间址读盘次数追踪，带块大小与逻辑块寻址计算。", href: "./operating-systems/unix-indexed-file-allocation.html", tags: ["混合索引", "Inode"], kw: "unix 混合索引 inode 直接地址 间接索引 读盘 最大文件" },
       { id: "os-group", subject: "os", chapter: "文件系统与磁盘空间管理", title: "UNIX 空闲盘块成组链接法", desc: "演示超级块栈与分组链接的空闲盘块分配、载入下一组与回收。", href: "./operating-systems/unix-group-linking.html", tags: ["成组链接法"], kw: "unix 成组链接法 空闲盘块 超级块 分配 回收" },
       { id: "os-bitmap", subject: "os", chapter: "文件系统与磁盘空间管理", title: "位示图法空闲空间管理", desc: "直观演示二进制位图与磁盘物理块号的行列换算、分配与回收。", href: "./operating-systems/bitmap-free-space-management.html", tags: ["位示图"], kw: "位示图 bitmap 空闲空间 盘块 字节 位" },
       { id: "os-freelist", subject: "os", chapter: "文件系统与磁盘空间管理", title: "空闲盘块链管理", desc: "动态展示空闲盘块链表的链头分配、链尾回收与链式指针追踪。", href: "./operating-systems/free-block-linked-list.html", tags: ["空闲链"], kw: "空闲盘块链 链表 空闲空间 磁盘" },
       { id: "os-sector", subject: "os", chapter: "文件系统与磁盘空间管理", title: "磁盘“扇区”与“簇”交互演示", desc: "对比磁盘物理扇区与文件系统分配单元（簇）的映射与内部碎片。", href: "./operating-systems/disk-sector-and-cluster.html", tags: ["扇区与簇", "内部碎片"], kw: "磁盘 扇区 簇 sector cluster 内部碎片 文件系统" },
 
+      { id: "os-iolayer", subject: "os", chapter: "I/O 管理与假脱机", title: "I/O 软件层次结构与大白话演示", desc: "从用户层→设备独立性层→设备驱动程序→中断处理程序→硬件，大白话串通四层。", href: "./operating-systems/io-software-layers.html", tags: ["I/O四层", "设备独立性"], kw: "io软件层次 用户层 设备独立性 驱动程序 中断处理 硬件" },
       { id: "os-spool1", subject: "os", chapter: "I/O 管理与假脱机", title: "SPOOLing（假脱机技术）分步交互图解", desc: "演示输入井、输出井、缓冲池与把独占打印机虚拟成共享设备。", href: "./operating-systems/spooling-step-by-step.html", tags: ["SPOOLing", "输出井"], kw: "spooling 假脱机 输出井 打印机 虚拟设备 io" },
       { id: "os-spool2", subject: "os", chapter: "I/O 管理与假脱机", title: "SPOOLing 完整双向架构与三程序图解", desc: "完整还原预输入 SPi、井管理程序与缓输出 SPo 的双向数据通路。", href: "./operating-systems/spooling-bidirectional-architecture.html", tags: ["双向架构", "三程序"], kw: "spooling 双向 输入井 输出井 spi spo 井管理程序" },
       { id: "os-disksched", subject: "os", chapter: "I/O 管理与假脱机", title: "磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）", desc: "磁头折返折线图对比 SCAN 触边与 LOOK 折返，实时算总移动柱面数。", href: "./operating-systems/disk-scheduling-algorithms.html", tags: ["磁盘调度", "电梯SCAN"], kw: "磁盘调度 fcfs sstf scan 电梯 cscan look 磁头 柱面 寻道" },
 
-      // ==================== 计算机组成原理 (21) ====================
+      // ==================== 计算机组成原理 (25) ====================
       { id: "co-datapath", subject: "co", chapter: "整机数据全链路（计组总览）", title: "整机数据全链路：硬盘 → 内存 → Cache → 寄存器 → ALU", desc: "用 3+5=8 逐步演示 DMA 载入、64B 预取命中、ALU 计算、写回法脏位与断电实验。", href: "./computer-organization/full-datapath-disk-to-alu.html", tags: ["整机总览", "硬盘到CPU"], kw: "硬盘 内存 ram cache 寄存器 alu dma 写回法 写直达 脏位 dirty 断电 数据通路 总览" },
       { id: "co-microops", subject: "co", chapter: "整机数据全链路（计组总览）", title: "CPU 全寄存器接力：单总线微操作与中断压栈", desc: "PC/MAR/MDR/IR/CU/R1/Y/Z/ALU/PSW/SP 11 部件接力跑完 ADD R1,[100] 与 SP 压栈。", href: "./computer-organization/cpu-registers-micro-ops-cycle.html", tags: ["全寄存器", "单总线微操作"], kw: "寄存器 pc mar mdr ir cu r1 y z alu psw sp 堆栈指针 单总线 微操作 取指周期 中断隐指令 压栈" },
       { id: "co-bus", subject: "co", chapter: "整机数据全链路（计组总览）", title: "系统总线三剑客：地址总线 / 数据总线 / 控制总线", desc: "单向AB寻址 2ⁿ、双向DB窄总线分次搬运、AD分时复用省引脚与408带宽计算器。", href: "./computer-organization/system-bus-address-data-control.html", tags: ["地址/数据总线", "总线带宽"], kw: "总线 地址总线 数据总线 控制总线 ab db cb 单向 双向 寻址空间 带宽 分时复用 锁存器 引脚" },
@@ -591,12 +604,16 @@
       { id: "co-raid6", subject: "co", chapter: "存储系统与 RAID", title: "RAID 6 双重校验（P+Q）全动画", desc: "演示 P/Q 双重校验块分布及任意两块磁盘故障时的数据重建。", href: "./computer-organization/raid-6-dual-parity.html", tags: ["RAID 6", "P+Q校验"], kw: "raid6 双重校验 异或 重建 磁盘阵列" },
       { id: "co-memexp", subject: "co", chapter: "存储系统与 RAID", title: "主存扩展与低位多体交叉存储器", desc: "位扩展/字扩展片选译码，以及 4 体低位交叉流水线提速时空图。", href: "./computer-organization/memory-expansion-and-interleaving.html", tags: ["主存扩展", "低位交叉"], kw: "主存扩展 字扩展 位扩展 译码器 片选 低位交叉 多体交叉 存储器" },
       { id: "co-interleave", subject: "co", chapter: "存储系统与 RAID", title: "高位交叉编址 vs 低位交叉编址专项对比", desc: "同屏对比顺序编址(16τ)与低位取余流水(7τ)、步长4体冲突陷阱与步长实验台。", href: "./computer-organization/high-vs-low-order-interleaving.html", tags: ["高位vs低位", "体冲突"], kw: "高位交叉 低位交叉 交叉编址 多体并行 体号 体内地址 流水线 16τ 7τ 体冲突 步长" },
+      { id: "co-usbssd", subject: "co", chapter: "存储系统与 RAID", title: "U 盘 vs 固态硬盘（SSD）底层架构与性能拆解", desc: "拆解闪存颗粒、主控通道数、DRAM 缓存、磨损均衡与异地写/垃圾回收差异。", href: "./computer-organization/usb-vs-ssd-architecture.html", tags: ["SSD架构", "闪存/FTL"], kw: "u盘 ssd 固态硬盘 闪存 nand flash ftl 磨损均衡 垃圾回收 多通道" },
 
       { id: "co-addr", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "寻址方式与 PC 相对寻址逐步动画", desc: "破解相对寻址 EA=(PC)+A 指令长度陷阱，对比基址 BR 与变址 IX。", href: "./computer-organization/addressing-modes-and-pc.html", tags: ["寻址方式", "PC+A"], kw: "寻址方式 直接寻址 间接寻址 相对寻址 pc 基址 变址 访存次数" },
       { id: "co-regs", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "CPU 内部寄存器与“汇编程序员是否可见”", desc: "指令周期通路红绿分色标注可见与透明寄存器，带 408 真题自测台。", href: "./computer-organization/cpu-registers-visibility.html", tags: ["寄存器可见性", "真题测验"], kw: "寄存器 可见 不可见 透明 pc psw ir mar mdr 暂存器 通用寄存器" },
       { id: "co-micro", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "微程序控制器与字段直接编码计算", desc: "1 条机器指令拆解多条微指令流程 + 字段直接编码 +1 全 0 状态计算。", href: "./computer-organization/microprogram-vs-hardwired-cu.html", tags: ["微程序", "字段编码+1"], kw: "微程序 控制器 硬布线 cm cmar cmdr 字段直接编码 微指令" },
       { id: "co-pipe", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "CPU 五段流水线与三大冒险", desc: "IF/ID/EX/MEM/WB 时空图、RAW 气泡、旁路转发 Forwarding 与分支冲刷。", href: "./computer-organization/cpu-pipeline-and-hazards.html", tags: ["五段流水线", "旁路转发"], kw: "流水线 pipeline 数据冒险 结构冒险 控制冒险 转发 forwarding 气泡 stall load-use" },
+      { id: "co-isa", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "CPU 架构（x86/ARM/RISC-V）与 CISC/RISC 对照", desc: "速查对比 CISC 与 RISC 指令集特征、x86/ARM/RISC-V 生态与 408 常考区分点。", href: "./computer-organization/cpu-isa-cisc-vs-risc.html", tags: ["CISC/RISC", "指令集架构"], kw: "cisc risc x86 arm risc-v 指令集 isa 定长 变长 流水线" },
+      { id: "co-compat", subject: "co", chapter: "中央处理器 CPU 与流水线", title: "64 位兼容 32 位 & 苹果 M 芯片运行 x86 原理", desc: "动态演示 x86-64 硬件向下兼容模式与 Rosetta 2 二进制翻译跨架构运行机制。", href: "./computer-organization/x64-x86-and-apple-silicon-compat.html", tags: ["64位兼容", "跨架构翻译"], kw: "64位 32位 向下兼容 x86 arm 苹果m芯片 rosetta 二进制翻译" },
 
+      { id: "co-ivt", subject: "co", chapter: "I/O 系统与中断机制", title: "关中断、开中断与中断向量表（IVT）", desc: "超大字号分步演示 IF 标志位开关中断、中断隐指令保护现场与查中断向量表跳转。", href: "./computer-organization/interrupt-enable-and-vector-table.html", tags: ["开关中断", "中断向量表"], kw: "关中断 开中断 中断向量表 ivt 中断隐指令 中断服务程序 if 标志位" },
       { id: "co-dma", subject: "co", chapter: "I/O 系统与中断机制", title: "DMA 周期挪用与多重中断屏蔽字", desc: "对比 DMA 周期挪用与程序中断开销，动态演示屏蔽字改写中断嵌套顺序。", href: "./computer-organization/dma-and-interrupt-masking.html", tags: ["DMA", "中断屏蔽字"], kw: "dma 周期挪用 程序中断 多重中断 屏蔽字 响应优先级 处理优先级 io" },
 
       // ==================== 计算机网络 (10) ====================

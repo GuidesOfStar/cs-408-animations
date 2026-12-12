@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>操作系统文件结构与优缺点双向联动演示</title>
+    <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.active\:scale-95:active{transform:scale(0.95);}
+.bg-\[\#7C3AED\]{background-color:#7C3AED;}
+.bg-\[\#F8FAFC\]{background-color:#F8FAFC;}
+.bg-emerald-100{background-color:rgb(209,250,229);}
+.bg-emerald-50{background-color:rgb(236,253,245);}
+.bg-purple-100{background-color:rgb(243,232,255);}
+.bg-purple-50{background-color:rgb(250,245,255);}
+.bg-rose-100{background-color:rgb(255,228,230);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-slate-300{background-color:rgb(203,213,225);}
+.bg-white{background-color:rgb(255,255,255);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-\[\#E2E8F0\]{border-color:#E2E8F0;}
+.border-b{border-bottom-width:1px;border-bottom-style:solid;}
+.border-emerald-200{border-color:rgb(167,243,208);}
+.border-purple-200{border-color:rgb(233,213,255);}
+.border-rose-200{border-color:rgb(254,205,211);}
+.border-slate-400{border-color:rgb(148,163,184);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.cursor-pointer{cursor:pointer;}
+.duration-200{transition-duration:200ms;}
+.duration-300{transition-duration:300ms;}
+.flex{display:flex;}
+.flex-1{flex:1 1 0%;}
+.flex-col{flex-direction:column;}
+.font-bold{font-weight:700;}
+.font-medium{font-weight:500;}
+.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;}
+.font-semibold{font-weight:600;}
+.gap-1{gap:0.25rem;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-4{gap:1rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.h-2{height:0.5rem;}
+.h-5{height:1.25rem;}
+.h-auto{height:auto;}
+.hidden{display:none;}
+.hover\:bg-slate-400:hover{background-color:rgb(148,163,184);}
+.hover\:bg-slate-50:hover{background-color:rgb(248,250,252);}
+.hover\:bg-white:hover{background-color:rgb(255,255,255);}
+.items-center{align-items:center;}
+.items-stretch{align-items:stretch;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.leading-relaxed{line-height:1.625;}
+.max-h-\[330px\]{max-height:330px;}
+.max-w-\[960px\]{max-width:960px;}
+.mb-3{margin-bottom:0.75rem;}
+.mb-4{margin-bottom:1rem;}
+.min-h-screen{min-height:100vh;}
+.min-w-\[540px\]{min-width:540px;}
+.mr-1\.5{margin-right:0.375rem;}
+.mt-0\.5{margin-top:0.125rem;}
+.mt-1{margin-top:0.25rem;}
+.overflow-hidden{overflow:hidden;}
+.overflow-x-auto{overflow-x:auto;}
+.p-1{padding:0.25rem;}
+.p-1\.5{padding:0.375rem;}
+.p-2{padding:0.5rem;}
+.p-3{padding:0.75rem;}
+.p-3\.5{padding:0.875rem;}
+.p-4{padding:1rem;}
+.pl-1{padding-left:0.25rem;}
+.px-1{padding-left:0.25rem;padding-right:0.25rem;}
+.px-1\.5{padding-left:0.375rem;padding-right:0.375rem;}
+.px-2{padding-left:0.5rem;padding-right:0.5rem;}
+.px-2\.5{padding-left:0.625rem;padding-right:0.625rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-3\.5{padding-left:0.875rem;padding-right:0.875rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem;}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.rounded{border-radius:0.25rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-3xl{border-radius:1.5rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-lg{border-radius:0.5rem;}
+.rounded-md{border-radius:0.375rem;}
+.rounded-xl{border-radius:0.75rem;}
+.select-none{user-select:none;}
+.shadow-\[0_4px_20px_-4px_rgba\(15\,23\,42\,0\.03\)\]{box-shadow:0 4px 20px -4px rgba(15,23,42,0.03);}
+.shadow-\[0_4px_20px_-4px_rgba\(15\,23\,42\,0\.04\)\]{box-shadow:0 4px 20px -4px rgba(15,23,42,0.04);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.shrink-0{flex-shrink:0;}
+.text-\[11px\]{font-size:11px;}
+.text-emerald-700{color:rgb(4,120,87);}
+.text-emerald-800{color:rgb(6,95,70);}
+.text-lg{font-size:1.125rem;line-height:1.75rem;}
+.text-purple-700{color:rgb(126,34,206);}
+.text-purple-800{color:rgb(107,33,168);}
+.text-rose-700{color:rgb(190,18,60);}
+.text-slate-400{color:rgb(148,163,184);}
+.text-slate-500{color:rgb(100,116,139);}
+.text-slate-600{color:rgb(71,85,105);}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-slate-900{color:rgb(15,23,42);}
+.text-sm{font-size:0.875rem;line-height:1.25rem;}
+.text-white{color:rgb(255,255,255);}
+.text-xs{font-size:0.75rem;line-height:1rem;}
+.tracking-wide{letter-spacing:0.025em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-colors{transition-property:color,background-color,border-color;transition-duration:150ms;}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.w-2{width:0.5rem;}
+.w-2\.5{width:0.625rem;}
+.w-7{width:1.75rem;}
+.w-full{width:100%;}
+@media (min-width:640px){.sm\:flex-row{flex-direction:row;}.sm\:gap-2{gap:0.5rem;}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.sm\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr));}.sm\:items-center{align-items:center;}.sm\:p-4{padding:1rem;}.sm\:p-5{padding:1.25rem;}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}}
+@media (min-width:1024px){.lg\:col-span-5{grid-column:span 5 / span 5;}.lg\:col-span-7{grid-column:span 7 / span 7;}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr));}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}}
+</style>
+  <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #FFFFFF;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* 卡片点击与联动跳动动画 */
+        @keyframes cardPop {
+            0%   { transform: scale(1); }
+            35%  { transform: scale(1.028) translateY(-3px); }
+            70%  { transform: scale(0.992) translateY(0); }
+            100% { transform: scale(1); }
+        }
+        .card-bounce {
+            animation: cardPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* SVG 内部弹回震动动画 */
+        @keyframes rejectBounceY {
+            0%   { transform: translateY(0); }
+            35%  { transform: translateY(-15px) scale(1.03); }
+            55%  { transform: translateY(-4px); }
+            75%  { transform: translateY(-9px); }
+            100% { transform: translateY(0); }
+        }
+        .anim-reject-y {
+            animation: rejectBounceY 0.8s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+        }
+
+        @keyframes rejectBounceX {
+            0%   { transform: translateX(0); }
+            40%  { transform: translateX(46px); }
+            62%  { transform: translateX(28px); }
+            82%  { transform: translateX(38px); }
+            100% { transform: translateX(0); }
+        }
+        .anim-reject-x {
+            animation: rejectBounceX 0.85s ease-in-out forwards;
+        }
+
+        /* 虚线流动动画 */
+        @keyframes dashStream {
+            to { stroke-dashoffset: -24; }
+        }
+        .flow-dash {
+            stroke-dasharray: 6 6;
+            animation: dashStream 0.75s linear infinite;
+        }
+
+        /* 脉冲高亮 */
+        @keyframes pulseSoft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.82; transform: scale(1.03); }
+        }
+        .anim-pulse {
+            animation: pulseSoft 1.5s infinite ease-in-out;
+        }
+
+        /* 拆散淡出动画 */
+        @keyframes fadeScatter {
+            0%   { opacity: 0.95; transform: translateY(0) scale(1); }
+            100% { opacity: 0.2; transform: translateY(8px) scale(0.95); }
+        }
+        .anim-scatter {
+            animation: fadeScatter 1.1s ease-out forwards;
+        }
+
+        .smooth-svg {
+            transition: all 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 隐藏滚动条 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-white min-h-screen flex flex-col items-center py-3 px-3 sm:py-6 sm:px-5">
+
+    <!-- 主容器：桌面端宽屏左右双栏，手机端上下自适应 -->
+    <div class="w-full max-w-[960px] flex flex-col gap-4">
+
+        <!-- 顶部 6 个切换标签 -->
+        <nav class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 bg-[#F8FAFC] p-1.5 rounded-2xl border border-[#E2E8F0]" role="tablist">
+            <button onclick="switchTab('contiguous')" id="tab-contiguous"
+                class="tab-btn py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-white shadow-sm"
+                style="background-color:#2563EB;">
+                1. 连续文件
+            </button>
+            <button onclick="switchTab('implicit')" id="tab-implicit"
+                class="tab-btn py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white">
+                2. 隐式链接
+            </button>
+            <button onclick="switchTab('fat')" id="tab-fat"
+                class="tab-btn py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white">
+                3. 显式链接 FAT
+            </button>
+            <button onclick="switchTab('indexed')" id="tab-indexed"
+                class="tab-btn py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white">
+                4. 索引文件
+            </button>
+            <button onclick="switchTab('system')" id="tab-system"
+                class="tab-btn py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white">
+                5. 系统文件
+            </button>
+            <button onclick="switchTab('stream')" id="tab-stream"
+                class="tab-btn py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white">
+                6. 流式文件
+            </button>
+        </nav>
+
+        <!-- 主体联动舞台：桌面端左右两列 (lg:grid-cols-12)，手机端上下堆叠 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            <!-- 区域 A：动态原理可视化区 (占7列) -->
+            <section class="lg:col-span-7 bg-white rounded-3xl border border-[#E2E8F0] shadow-[0_4px_20px_-4px_rgba(15,23,42,0.04)] flex flex-col justify-between overflow-hidden">
+                
+                <!-- 顶部极简步骤标题栏 -->
+                <div class="px-4 py-3 border-b border-[#E2E8F0] bg-[#F8FAFC]/60 flex items-center justify-between gap-2">
+                    <span id="stage-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold text-white" style="background-color:#2563EB;">
+                        步骤 1 / 3
+                    </span>
+                    <h2 id="stage-caption" class="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                        目录项记录 [起始块:2, 长度:3]，磁头一步定位
+                    </h2>
+                </div>
+
+                <!-- 响应式 SVG 动画画布 -->
+                <div class="w-full flex-1 flex items-center justify-center p-2 sm:p-4 bg-white select-none">
+                    <svg id="stage-svg" viewBox="0 0 520 315" class="w-full h-auto max-h-[330px] block">
+                        <defs>
+                            <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                            </marker>
+                            <marker id="arr-green" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#16A34A" />
+                            </marker>
+                            <marker id="arr-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2" />
+                            </marker>
+                            <marker id="arr-indigo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5" />
+                            </marker>
+                            <marker id="arr-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706" />
+                            </marker>
+                            <marker id="arr-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED" />
+                            </marker>
+                            <marker id="arr-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#EF4444" />
+                            </marker>
+                        </defs>
+                        <g id="scene-root"></g>
+                    </svg>
+                </div>
+
+                <!-- 底部统一分步控制栏 -->
+                <div class="px-3 py-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2">
+                    <!-- 步骤指示圆点 -->
+                    <div class="flex items-center gap-2 pl-1" id="step-dots"></div>
+
+                    <!-- 控制按钮 -->
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <button onclick="prevStep()"
+                            class="py-2 px-3 rounded-xl text-xs font-semibold border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50 active:scale-95 transition flex items-center gap-1">
+                            <span>← 上一步</span>
+                        </button>
+                        <button onclick="nextStep()" id="btn-next"
+                            class="py-2 px-3.5 rounded-xl text-xs font-semibold text-white active:scale-95 transition flex items-center gap-1 shadow-sm"
+                            style="background-color:#2563EB;">
+                            <span>下一步 →</span>
+                        </button>
+                        <button onclick="toggleAuto()" id="btn-auto"
+                            class="py-2 px-3 rounded-xl text-xs font-semibold border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50 active:scale-95 transition flex items-center gap-1">
+                            <span id="auto-icon">▶</span>
+                            <span id="auto-label">自动演示</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 区域 B：对应优缺点双向联动卡片区 (占5列) -->
+            <section class="lg:col-span-5 flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold text-slate-500 tracking-wide">点击卡片可联动切换左侧动画</span>
+                    <span class="text-[11px] font-medium text-slate-400">双向同步</span>
+                </div>
+                <div id="cards-container" class="flex-1 flex flex-col justify-between gap-2.5">
+                    <!-- 动态渲染 3 张对应优缺点卡片 -->
+                </div>
+            </section>
+
+        </div>
+
+        <!-- =================================================================
+             流式文件专属扩充区（仅在切换到“流式文件”时展示，无需折叠）
+             ================================================================= -->
+        <section id="stream-extra-section" class="hidden flex-col gap-4 mt-1">
+
+            <!-- 模块 (a)：生活中的流式文件具体例子（4张精简卡片） -->
+            <div class="bg-white rounded-3xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="w-2 h-5 rounded-full bg-[#7C3AED]"></span>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-800">生活中的流式文件具体例子（平时 99% 的文件都是它）</h3>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 flex flex-col gap-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">📄</span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-800">记事本 .txt / 代码 .c</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            一串连续字符字节，靠 <code class="px-1 py-0.5 bg-purple-100 text-purple-800 rounded font-mono">\n</code> 字节实现换行。
+                        </p>
+                    </div>
+
+                    <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 flex flex-col gap-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🎵</span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-800">音乐 .mp3 / 视频 .mp4</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            连续音视频二进制字节流；拖动进度条 = <code class="px-1 py-0.5 bg-purple-100 text-purple-800 rounded font-mono">lseek</code> 拨动指针。
+                        </p>
+                    </div>
+
+                    <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 flex flex-col gap-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🖼️</span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-800">图片 .jpg / .png</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            像素二进制字节流，由看图软件读取开头几个文件头字节进行解码。
+                        </p>
+                    </div>
+
+                    <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 flex flex-col gap-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">⌨️</span>
+                            <span class="text-xs sm:text-sm font-bold text-slate-800">键盘输入 / 网络数据包</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            UNIX“一切皆文件”，键盘敲击与网卡收发全都是实时字节流。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模块 (b)：字节流（Byte Stream）vs 字符流（Character Stream）互动对比器 -->
+            <div class="bg-white rounded-3xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-5 rounded-full bg-[#7C3AED]"></span>
+                        <div>
+                            <h3 class="text-sm sm:text-base font-bold text-slate-800">字节流（Byte Stream）vs 字符流（Character Stream）互动对比</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">同一段内容 <strong class="text-slate-800">"Hi你好"</strong> 在底层存储为 8 个十六进制字节，切换模式看搬运方式差异：</p>
+                        </div>
+                    </div>
+
+                    <!-- 切换按钮组 -->
+                    <div class="grid grid-cols-2 gap-1.5 bg-[#F8FAFC] p-1 rounded-xl border border-[#E2E8F0] shrink-0">
+                        <button onclick="setStreamMode('byte')" id="btn-mode-byte"
+                            class="py-2 px-3 rounded-lg text-xs font-bold transition-all bg-[#7C3AED] text-white shadow-sm">
+                            字节流 (Byte Stream)
+                        </button>
+                        <button onclick="setStreamMode('char')" id="btn-mode-char"
+                            class="py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-white">
+                            字符流 (Character Stream)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 互动演示区 -->
+                <div class="bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0] p-3 sm:p-4 flex flex-col gap-3">
+                    <div class="w-full overflow-x-auto no-scrollbar">
+                        <svg id="byte-char-svg" viewBox="0 0 680 185" class="w-full min-w-[540px] h-auto block"></svg>
+                    </div>
+
+                    <!-- 底部对比结论条 -->
+                    <div id="byte-char-desc" class="bg-white rounded-xl border border-[#E2E8F0] p-3 text-xs sm:text-sm text-slate-700 leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <!-- 动态更新说明 -->
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </div>
+
+    <script>
+        // 全局状态
+        const state = {
+            tab: 'contiguous',
+            step: 0,
+            timer: null,
+            streamMode: 'byte' // 'byte' | 'char'
+        };
+
+        // 6 大文件结构的主题色、步骤与优缺点精准映射
+        const DATA = {
+            contiguous: {
+                color: '#2563EB',
+                steps: [
+                    {
+                        caption: '目录项 [起始块:2, 长度:3]，磁头一步算出块号定位',
+                        type: 'pro',
+                        badge: '优点 1',
+                        title: '支持高速随机访问',
+                        desc: '知道起始块号与偏移量，直接相加即可算出物理地址，一次寻道直达目标块。'
+                    },
+                    {
+                        caption: '磁头顺着连续的块 2 → 3 → 4 高速扫过',
+                        type: 'pro',
+                        badge: '优点 2',
+                        title: '顺序读写速度极快',
+                        desc: '物理块紧密相邻，磁头几乎无需额外寻道移动即可连续批量读入内存。'
+                    },
+                    {
+                        caption: '磁盘有4个零散空闲块但不连续，需4块的新文件被弹回',
+                        type: 'con',
+                        badge: '缺点',
+                        title: '易产生外部碎片，扩展困难',
+                        desc: '必须分配大片连续空间；零散小空隙无法利用，文件变大时也难以就地扩容。'
+                    }
+                ]
+            },
+            implicit: {
+                color: '#16A34A',
+                steps: [
+                    {
+                        caption: '零散空闲块 [1]、[4]、[6] 用块内指针串联成单链表',
+                        type: 'pro',
+                        badge: '优点',
+                        title: '消除外部碎片，空间利用率高',
+                        desc: '任意离散空闲块都能串起来使用；文件扩容时只需挂在链尾，无需移动原数据。'
+                    },
+                    {
+                        caption: '读第3块数据，磁头必须从块1读指针跳块4再跳块6',
+                        type: 'con',
+                        badge: '缺点 1',
+                        title: '不支持随机访问，查找慢',
+                        desc: '只能像单链表一样从头顺着指针逐块读盘追踪，访问第 k 块需 k 次磁盘 I/O。'
+                    },
+                    {
+                        caption: '中间块4发生坏道导致指针丢失，后续块6彻底失联',
+                        type: 'con',
+                        badge: '缺点 2',
+                        title: '可靠性差，单块损坏导致断链',
+                        desc: '指针分散存放在各数据块内部，任一块指针损坏都会导致后续所有数据丢失。'
+                    }
+                ]
+            },
+            fat: {
+                color: '#0891B2',
+                steps: [
+                    {
+                        caption: '开机把整张 FAT 表读入内存，CPU 瞬间跳查 (1→4→6)',
+                        type: 'pro',
+                        badge: '优点 1',
+                        title: '内存查表，随机访问明显提速',
+                        desc: '链式指针全部集中到内存 FAT 表中，顺链查找过程完全不消耗磁盘 I/O。'
+                    },
+                    {
+                        caption: '磁盘块不再存指针，100% 存纯数据，查表后1次直达',
+                        type: 'pro',
+                        badge: '优点 2',
+                        title: '无外部碎片，数据块利用率 100%',
+                        desc: '离散分配消除外部碎片，且磁盘块内部无需预留指针字节，全部用来存数据。'
+                    },
+                    {
+                        caption: '硬盘变大导致内存 FAT 表急剧膨胀，且全盘共用一张表',
+                        type: 'con',
+                        badge: '缺点',
+                        title: 'FAT表占用较多内存，有全局单点风险',
+                        desc: '大容量硬盘会使 FAT 表占据可观内存；且全盘共用一张表，损坏将波及整个分区。'
+                    }
+                ]
+            },
+            indexed: {
+                color: '#4F46E5',
+                steps: [
+                    {
+                        caption: '独立索引块 [0→块2, 1→块5, 2→块7]，下标直接定位块7',
+                        type: 'pro',
+                        badge: '优点 1',
+                        title: '支持 O(1) 高速随机访问',
+                        desc: '将逻辑块号作为数组下标查索引表，无需顺藤摸瓜即可直接定位任意物理块。'
+                    },
+                    {
+                        caption: '物理块5损坏，索引块与其他数据块 (块2、块7) 依然完好',
+                        type: 'pro',
+                        badge: '优点 2',
+                        title: '故障隔离，可靠性高',
+                        desc: '每个文件拥有独立索引块且数据块不存指针，单块损坏不会连累后续数据块。'
+                    },
+                    {
+                        caption: '仅 10 字节的极小文件，也必须占用整整一块 (4KB) 索引块',
+                        type: 'con',
+                        badge: '缺点',
+                        title: '索引块占额外空间，小文件浪费明显',
+                        desc: '无论文件多小都需额外分配索引块存储映射表，大量小文件场景开销较大。'
+                    }
+                ]
+            },
+            system: {
+                color: '#D97706',
+                steps: [
+                    {
+                        caption: '内核区隔离保护系统/设备文件，用户直接篡改被盾牌拦截',
+                        type: 'pro',
+                        badge: '优点 1',
+                        title: '防误删篡改，保障系统安全稳定',
+                        desc: '核心配置与硬件设备文件受内核特权级保护，阻止普通程序越权破坏系统。'
+                    },
+                    {
+                        caption: '用户程序通过“系统调用 (Syscall)”请求内核安全代管硬件',
+                        type: 'pro',
+                        badge: '优点 2',
+                        title: '统一底层接口，简化应用开发',
+                        desc: '屏蔽复杂硬件驱动细节，App 只需调用标准系统接口即可安全读写设备与服务。'
+                    },
+                    {
+                        caption: '跨越用户态与内核态有切换开销，普通用户无权直接修改',
+                        type: 'con',
+                        badge: '缺点',
+                        title: '系统调用有切换开销，普通用户受限多',
+                        desc: '频繁陷入内核态存在上下文切换成本，且普通账户无法直接调整底层系统配置。'
+                    }
+                ]
+            },
+            stream: {
+                color: '#7C3AED',
+                steps: [
+                    {
+                        caption: '拆掉老式“记录式文件”固定格子，变成无结构纯字节流水线',
+                        type: 'pro',
+                        badge: '优点 1',
+                        title: '极简通用（一切皆字节流），适配所有文件',
+                        desc: '内核不限制文件内部格式，文本、音视频、硬件设备统一抽象为连续字节序列。'
+                    },
+                    {
+                        caption: '读写指针滑动读取字节，lseek(6) 可直接拨动指针精确跳转',
+                        type: 'pro',
+                        badge: '优点 2',
+                        title: '读写灵活，支持字节级精确跳转 (lseek)',
+                        desc: '既可像水流一样顺序读写，也能随时用 lseek 将指针定位到任意字节位置。'
+                    },
+                    {
+                        caption: '操作系统不认识内部格式，必须靠记事本、播放器自己解析',
+                        type: 'con',
+                        badge: '缺点',
+                        title: '内核不感知数据结构，全靠上层软件解析',
+                        desc: '系统只看到一串原始字节，哪里换行、哪里是画面帧全依赖对应软件自行解码。'
+                    }
+                ]
+            }
+        };
+
+        const sceneRoot = document.getElementById('scene-root');
+        const cardsContainer = document.getElementById('cards-container');
+        const stageBadge = document.getElementById('stage-badge');
+        const stageCaption = document.getElementById('stage-caption');
+        const stepDots = document.getElementById('step-dots');
+        const btnNext = document.getElementById('btn-next');
+        const streamExtraSection = document.getElementById('stream-extra-section');
+
+        // 切换顶部文件类型标签
+        function switchTab(tabKey) {
+            stopAuto();
+            state.tab = tabKey;
+            state.step = 0;
+
+            const themeColor = DATA[tabKey].color;
+
+            // 更新标签按钮样式
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.style.backgroundColor = 'transparent';
+                btn.className = 'tab-btn py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white';
+            });
+            const activeBtn = document.getElementById(`tab-${tabKey}`);
+            activeBtn.style.backgroundColor = themeColor;
+            activeBtn.className = 'tab-btn py-2.5 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-white shadow-sm';
+
+            // 同步控制栏主按钮颜色
+            btnNext.style.backgroundColor = themeColor;
+            stageBadge.style.backgroundColor = themeColor;
+
+            // 控制流式文件专属模块显隐
+            if (tabKey === 'stream') {
+                streamExtraSection.classList.remove('hidden');
+                streamExtraSection.classList.add('flex');
+                renderByteCharComparator();
+            } else {
+                streamExtraSection.classList.add('hidden');
+                streamExtraSection.classList.remove('flex');
+            }
+
+            renderAll(true);
+        }
+
+        // 点击优缺点卡片 -> 联动跳转到对应动画步骤
+        function selectStepFromCard(stepIndex) {
+            stopAuto();
+            state.step = stepIndex;
+            renderAll(true);
+        }
+
+        function nextStep() {
+            state.step = (state.step + 1) % 3;
+            renderAll(true);
+        }
+
+        function prevStep() {
+            stopAuto();
+            state.step = (state.step - 1 + 3) % 3;
+            renderAll(true);
+        }
+
+        function toggleAuto() {
+            if (state.timer) {
+                stopAuto();
+            } else {
+                const autoBtn = document.getElementById('btn-auto');
+                autoBtn.classList.add('border-slate-400', 'bg-slate-100', 'text-slate-900');
+                document.getElementById('auto-icon').textContent = '⏸';
+                document.getElementById('auto-label').textContent = '暂停';
+                state.timer = setInterval(nextStep, 2800);
+            }
+        }
+
+        function stopAuto() {
+            if (state.timer) {
+                clearInterval(state.timer);
+                state.timer = null;
+            }
+            const autoBtn = document.getElementById('btn-auto');
+            autoBtn.classList.remove('border-slate-400', 'bg-slate-100', 'text-slate-900');
+            document.getElementById('auto-icon').textContent = '▶';
+            document.getElementById('auto-label').textContent = '自动演示';
+        }
+
+        // 统一刷新：顶部标题 + 圆点 + 右侧优缺点卡片高亮跳动 + 左侧 SVG 动画
+        function renderAll(triggerBounce = false) {
+            const cfg = DATA[state.tab];
+            const currentStepObj = cfg.steps[state.step];
+
+            // 1. 更新左侧顶部标题与步骤徽章
+            stageBadge.textContent = `步骤 ${state.step + 1} / 3`;
+            stageCaption.textContent = currentStepObj.caption;
+
+            // 2. 更新步骤指示圆点
+            let dotsHtml = '';
+            for (let i = 0; i < 3; i++) {
+                if (i === state.step) {
+                    dotsHtml += `<button onclick="selectStepFromCard(${i})" aria-label="步骤${i+1}" class="w-7 h-2 rounded-full transition-all duration-300" style="background-color:${cfg.color}"></button>`;
+                } else {
+                    dotsHtml += `<button onclick="selectStepFromCard(${i})" aria-label="步骤${i+1}" class="w-2.5 h-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all duration-300"></button>`;
+                }
+            }
+            stepDots.innerHTML = dotsHtml;
+
+            // 3. 渲染右侧/下方优缺点联动卡片
+            renderCards(cfg, triggerBounce);
+
+            // 4. 渲染左侧 SVG 原理动画
+            switch (state.tab) {
+                case 'contiguous': renderContiguous(state.step); break;
+                case 'implicit':   renderImplicit(state.step); break;
+                case 'fat':        renderFat(state.step); break;
+                case 'indexed':    renderIndexed(state.step); break;
+                case 'system':     renderSystem(state.step); break;
+                case 'stream':     renderStream(state.step); break;
+            }
+        }
+
+        // 渲染优缺点卡片并触发联动高亮 + 轻微跳动动画
+        function renderCards(cfg, triggerBounce) {
+            let html = '';
+            cfg.steps.forEach((item, idx) => {
+                const isActive = (idx === state.step);
+                const isPro = (item.type === 'pro');
+
+                const badgeBg = isPro ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-rose-100 text-rose-700 border-rose-200';
+                const activeStyle = isActive
+                    ? `border-color: ${cfg.color}; background-color: #FFFFFF; box-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.12);`
+                    : `border-color: #E2E8F0; background-color: #F8FAFC;`;
+
+                html += `
+                    <div onclick="selectStepFromCard(${idx})"
+                         id="procon-card-${idx}"
+                         style="${activeStyle}"
+                         class="cursor-pointer rounded-2xl border-2 p-3.5 sm:p-4 transition-all duration-200 hover:bg-white flex flex-col gap-1.5 select-none ${isActive && triggerBounce ? 'card-bounce' : ''}">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${badgeBg}">
+                                    ${item.badge}
+                                </span>
+                                <h3 class="text-xs sm:text-sm font-bold text-slate-900">
+                                    ${item.title}
+                                </h3>
+                            </div>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full transition-colors"
+                                  style="${isActive ? `background-color:${cfg.color}; color:#FFFFFF;` : 'background-color:#E2E8F0; color:#64748B;'}">
+                                步骤 ${idx + 1}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            ${item.desc}
+                        </p>
+                    </div>
+                `;
+            });
+            cardsContainer.innerHTML = html;
+        }
+
+        /* =====================================================================
+           1. 【连续文件】 (#2563EB)
+           - 步骤1：目录项 [起始块:2, 长度:3]，磁头直接算出块2一步定位 -> 优点1
+           - 步骤2：磁头顺着连续的块 2→3→4 高速扫过 -> 优点2
+           - 步骤3：新来需4块的大文件，虽有4个零散空闲块(0,1,5,7)但不连续，被弹回 -> 缺点
+           ===================================================================== */
+        function renderContiguous(step) {
+            // 8 个磁盘块 (0 ~ 7)
+            let blocksHtml = '';
+            for (let i = 0; i < 8; i++) {
+                const x = 34 + i * 57;
+                let fill = '#F8FAFC';
+                let stroke = '#CBD5E1';
+                let txtColor = '#64748B';
+                let tag = '空闲';
+
+                // 块 2, 3, 4 为当前文件A
+                if (i >= 2 && i <= 4) {
+                    fill = step === 1 ? '#2563EB' : '#DBEAFE';
+                    stroke = '#2563EB';
+                    txtColor = step === 1 ? '#FFFFFF' : '#1E40AF';
+                    tag = '文件A';
+                }
+
+                // 第3步：块 6 被其他文件占用，留下 0, 1, 5, 7 共 4 个零散空闲块（最大连续仅2块）
+                if (step === 2 && i === 6) {
+                    fill = '#E2E8F0';
+                    stroke = '#94A3B8';
+                    txtColor = '#475569';
+                    tag = '已占';
+                }
+
+                blocksHtml += `
+                    <g>
+                        <rect x="${x}" y="152" width="49" height="56" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="2" class="smooth-svg"/>
+                        <text x="${x + 24.5}" y="175" text-anchor="middle" font-size="12" font-weight="700" fill="${txtColor}">${i}</text>
+                        <text x="${x + 24.5}" y="196" text-anchor="middle" font-size="10" font-weight="600" fill="${txtColor}">${tag}</text>
+                    </g>
+                `;
+            }
+
+            const block2CenterX = 34 + 2 * 57 + 24.5;
+            const block4CenterX = 34 + 4 * 57 + 24.5;
+
+            sceneRoot.innerHTML = `
+                <!-- 顶部目录项 -->
+                <g transform="translate(135, 14)">
+                    <rect x="0" y="0" width="250" height="44" rx="12" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.8"/>
+                    <text x="125" y="17" text-anchor="middle" font-size="11" font-weight="600" fill="#2563EB">目录项 · 文件A</text>
+                    <text x="125" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#1E3A8A">起始块: 2   |   长度: 3</text>
+                </g>
+
+                <!-- 目录算地址直达块2 -->
+                <path d="M 215 58 L ${block2CenterX} 106" stroke="#2563EB" stroke-width="2.2" stroke-dasharray="4 4" marker-end="url(#arr-blue)"/>
+
+                <!-- 磁头指针 -->
+                <g id="contig-head" transform="translate(${step === 0 ? 40 : block2CenterX}, 110)" style="transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);">
+                    <rect x="-22" y="0" width="44" height="23" rx="8" fill="#2563EB"/>
+                    <text x="0" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">磁头</text>
+                    <polygon points="-6,23 6,23 0,33" fill="#2563EB"/>
+                </g>
+
+                <!-- 0~7 磁盘块 -->
+                ${blocksHtml}
+
+                <!-- 步骤1：一步算地址提示 -->
+                ${step === 0 ? `
+                    <g transform="translate(130, 240)">
+                        <rect x="0" y="0" width="260" height="42" rx="12" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+                        <text x="130" y="26" text-anchor="middle" font-size="12" font-weight="700" fill="#1D4ED8">🎯 地址 = 起始块(2) + 偏移量，一步直达</text>
+                    </g>
+                ` : ''}
+
+                <!-- 步骤2：磁头连续扫过 2→3→4 读入内存 -->
+                ${step === 1 ? `
+                    <g transform="translate(135, 240)">
+                        <rect x="0" y="0" width="250" height="44" rx="12" fill="#2563EB" class="anim-pulse"/>
+                        <text x="125" y="27" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">⚡ 磁头连续扫过 2→3→4 读入内存</text>
+                    </g>
+                    <path d="M 172 210 L 215 237" stroke="#2563EB" stroke-width="2.2" class="flow-dash" marker-end="url(#arr-blue)"/>
+                    <path d="M 229 210 L 260 237" stroke="#2563EB" stroke-width="2.2" class="flow-dash" marker-end="url(#arr-blue)"/>
+                    <path d="M 286 210 L 305 237" stroke="#2563EB" stroke-width="2.2" class="flow-dash" marker-end="url(#arr-blue)"/>
+                ` : ''}
+
+                <!-- 步骤3：零散4块空隙放不下长度=4的新文件 -->
+                ${step === 2 ? `
+                    <text x="86" y="224" text-anchor="middle" font-size="10" font-weight="700" fill="#16A34A">连续空2块</text>
+                    <text x="343" y="224" text-anchor="middle" font-size="10" font-weight="700" fill="#16A34A">空1</text>
+                    <text x="457" y="224" text-anchor="middle" font-size="10" font-weight="700" fill="#16A34A">空1</text>
+
+                    <g transform="translate(165, 242)" class="anim-reject-y">
+                        <rect x="0" y="0" width="190" height="48" rx="12" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+                        <text x="95" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626">新文件 (需4块连续空间)</text>
+                        <text x="95" y="38" text-anchor="middle" font-size="11" font-weight="600" fill="#EF4444">✕ 外部碎片分散，被弹回</text>
+                    </g>
+                ` : ''}
+            `;
+
+            if (step === 0) {
+                const head = document.getElementById('contig-head');
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        if (head) head.setAttribute('transform', `translate(${block2CenterX}, 110)`);
+                    }, 80);
+                });
+            } else if (step === 1) {
+                const head = document.getElementById('contig-head');
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        if (head) head.setAttribute('transform', `translate(${block4CenterX}, 110)`);
+                    }, 80);
+                });
+            }
+        }
+
+        /* =====================================================================
+           2. 【隐式链接】 (#16A34A)
+           - 步骤1：零散空闲块 [1]、[4]、[6] 用块内指针串联起来 -> 优点
+           - 步骤2：要读第3块数据，磁头必须从块1读指针跳块4再跳块6 -> 缺点1
+           - 步骤3：中间块4发生坏道导致指针丢失，后续块6彻底失联 -> 缺点2
+           ===================================================================== */
+        function renderImplicit(step) {
+            // 2行4列共8块 (0~7)
+            const activeBlocks = [1, 4, 6];
+            const ptrMap = { 1: '4', 4: '6', 6: 'End' };
+
+            const pos = {};
+            let blocksHtml = '';
+
+            for (let i = 0; i < 8; i++) {
+                const col = i % 4;
+                const row = Math.floor(i / 4);
+                const x = 32 + col * 118;
+                const y = 84 + row * 98;
+                pos[i] = { x, y, cx: x + 48, cy: y + 26 };
+
+                const isUsed = activeBlocks.includes(i);
+                const isBroken4 = (step === 2 && i === 4);
+                const isLost6 = (step === 2 && i === 6);
+
+                let fill = '#F8FAFC';
+                let stroke = '#CBD5E1';
+                let txtColor = '#64748B';
+                let status = '空闲';
+                let ptrBg = '#E2E8F0';
+                let ptrTxt = '#64748B';
+                let ptrVal = ptrMap[i] || '-';
+
+                if (isBroken4) {
+                    fill = '#FEF2F2';
+                    stroke = '#EF4444';
+                    txtColor = '#DC2626';
+                    status = '✕ 坏道损坏';
+                    ptrBg = '#EF4444';
+                    ptrTxt = '#FFFFFF';
+                    ptrVal = '丢失';
+                } else if (isLost6) {
+                    fill = '#F1F5F9';
+                    stroke = '#94A3B8';
+                    txtColor = '#94A3B8';
+                    status = '⚠️ 断链失联';
+                    ptrBg = '#94A3B8';
+                    ptrTxt = '#FFFFFF';
+                } else if (isUsed) {
+                    fill = '#DCFCE7';
+                    stroke = '#16A34A';
+                    txtColor = '#14532D';
+                    status = '数据块';
+                    ptrBg = '#16A34A';
+                    ptrTxt = '#FFFFFF';
+                }
+
+                blocksHtml += `
+                    <g>
+                        <rect x="${x}" y="${y}" width="66" height="52" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="2"
+                              stroke-dasharray="${isLost6 ? '4 3' : 'none'}" class="smooth-svg"/>
+                        <text x="${x + 33}" y="${y + 22}" text-anchor="middle" font-size="12" font-weight="700" fill="${txtColor}">块 ${i}</text>
+                        <text x="${x + 33}" y="${y + 40}" text-anchor="middle" font-size="10" font-weight="600" fill="${txtColor}">${status}</text>
+
+                        <!-- 右侧块内指针格 -->
+                        <rect x="${x + 66}" y="${y + 6}" width="30" height="40" rx="6" fill="${ptrBg}"/>
+                        <text x="${x + 81}" y="${y + 30}" text-anchor="middle" font-size="10" font-weight="700" fill="${ptrTxt}">${ptrVal}</text>
+                    </g>
+                `;
+            }
+
+            sceneRoot.innerHTML = `
+                <!-- 顶部目录项 -->
+                <g transform="translate(135, 12)">
+                    <rect x="0" y="0" width="250" height="42" rx="12" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.8"/>
+                    <text x="125" y="17" text-anchor="middle" font-size="11" font-weight="600" fill="#16A34A">目录项 (隐式单链表)</text>
+                    <text x="125" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#14532D">首块: 1   |   尾块: 6</text>
+                </g>
+
+                ${blocksHtml}
+
+                <!-- 指针连线 1 -> 4 -->
+                <path d="M ${pos[1].x + 96} ${pos[1].y + 26} C 275 148, 85 148, ${pos[4].x + 35} ${pos[4].y - 4}"
+                      fill="none" stroke="#16A34A" stroke-width="2.5" class="${step === 1 ? 'flow-dash' : ''}" marker-end="url(#arr-green)"/>
+
+                <!-- 指针连线 4 -> 6 (第3步断链) -->
+                ${step === 2 ? `
+                    <path d="M ${pos[4].x + 96} ${pos[4].y + 26} Q 195 256 ${pos[6].x - 6} ${pos[6].y + 26}"
+                          fill="none" stroke="#EF4444" stroke-width="2.2" stroke-dasharray="5 5"/>
+                    <g transform="translate(192, 226)">
+                        <circle cx="0" cy="0" r="13" fill="#EF4444"/>
+                        <text x="0" y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">✕</text>
+                    </g>
+                    <g transform="translate(135, 258)">
+                        <rect x="0" y="0" width="250" height="38" rx="10" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.6"/>
+                        <text x="125" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626">⚠️ 块4指针损坏，后续块6彻底失联</text>
+                    </g>
+                ` : `
+                    <path d="M ${pos[4].x + 96} ${pos[4].y + 26} Q 195 256 ${pos[6].x - 4} ${pos[6].y + 26}"
+                          fill="none" stroke="#16A34A" stroke-width="2.5" class="${step === 1 ? 'flow-dash' : ''}" marker-end="url(#arr-green)"/>
+                `}
+
+                <!-- 步骤1底部提示 -->
+                ${step === 0 ? `
+                    <g transform="translate(135, 258)">
+                        <rect x="0" y="0" width="250" height="38" rx="10" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.6"/>
+                        <text x="125" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#15803D">✓ 零散块 [1]→[4]→[6] 串联，无外部碎片</text>
+                    </g>
+                ` : ''}
+
+                <!-- 步骤2：磁头顺链爬行 1 -> 4 -> 6 -->
+                ${step === 1 ? `
+                    <g id="imp-head" transform="translate(${pos[1].cx}, ${pos[1].y - 10})" style="transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);">
+                        <rect x="-24" y="-22" width="48" height="22" rx="7" fill="#EF4444"/>
+                        <text x="0" y="-7" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">读盘磁头</text>
+                        <polygon points="-5,0 5,0 0,8" fill="#EF4444"/>
+                    </g>
+                    <g transform="translate(130, 258)">
+                        <rect x="0" y="0" width="260" height="38" rx="10" fill="#16A34A"/>
+                        <text x="130" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">顺链表逐块读盘：块1 → 块4 → 块6</text>
+                    </g>
+                ` : ''}
+            `;
+
+            if (step === 1) {
+                const head = document.getElementById('imp-head');
+                setTimeout(() => {
+                    if (head) head.setAttribute('transform', `translate(${pos[4].cx}, ${pos[4].y - 10})`);
+                }, 420);
+                setTimeout(() => {
+                    if (head) head.setAttribute('transform', `translate(${pos[6].cx}, ${pos[6].y - 10})`);
+                }, 1150);
+            }
+        }
+
+        /* =====================================================================
+           3. 【显式链接 FAT】 (#0891B2)
+           - 步骤1：开机把整张 FAT 表读入内存，CPU 瞬间跳查 (1→4→6) -> 优点1
+           - 步骤2：磁盘数据块不再存指针，100% 存纯数据，查表后1次读盘直达 -> 优点2
+           - 步骤3：硬盘容量变大导致内存 FAT 表急剧膨胀，且全盘共用一张表 -> 缺点
+           ===================================================================== */
+        function renderFat(step) {
+            const fatEntries = [
+                { idx: 0, val: '空闲' },
+                { idx: 1, val: '4', active: true },
+                { idx: 2, val: '空闲' },
+                { idx: 3, val: '空闲' },
+                { idx: 4, val: '6', active: true },
+                { idx: 5, val: '空闲' },
+                { idx: 6, val: 'End', active: true },
+                { idx: 7, val: '空闲' }
+            ];
+
+            let fatRows = '';
+            fatEntries.forEach((item) => {
+                const y = 60 + item.idx * 27;
+                const isHighlight = item.active;
+                const isTarget6 = (step <= 1 && item.idx === 6);
+
+                fatRows += `
+                    <g>
+                        <rect x="26" y="${y}" width="152" height="23" rx="6"
+                              fill="${isTarget6 ? '#0891B2' : (isHighlight ? '#CFFAFE' : '#FFFFFF')}"
+                              stroke="${isHighlight ? '#0891B2' : '#E2E8F0'}" stroke-width="1.5"/>
+                        <text x="58" y="${y + 16}" text-anchor="middle" font-size="11" font-weight="700"
+                              fill="${isTarget6 ? '#FFFFFF' : '#0F172A'}">${item.idx}</text>
+                        <line x1="90" y1="${y + 3}" x2="90" y2="${y + 20}" stroke="${isTarget6 ? '#67E8F9' : '#CBD5E1'}" stroke-width="1"/>
+                        <text x="134" y="${y + 16}" text-anchor="middle" font-size="11" font-weight="700"
+                              fill="${isTarget6 ? '#FFFFFF' : (item.active ? '#0E7490' : '#94A3B8')}">${item.val}</text>
+                    </g>
+                `;
+            });
+
+            // 右侧磁盘块 (2列4行, 0~7)
+            const diskPos = {};
+            let diskBlocks = '';
+            for (let i = 0; i < 8; i++) {
+                const col = i % 2;
+                const row = Math.floor(i / 2);
+                const x = 258 + col * 118;
+                const y = 62 + row * 56;
+                diskPos[i] = { x, y, cx: x + 52, cy: y + 23 };
+
+                const isFileBlock = [1, 4, 6].includes(i);
+                const isTarget6 = (step === 1 && i === 6);
+
+                diskBlocks += `
+                    <g>
+                        <rect x="${x}" y="${y}" width="104" height="46" rx="10"
+                              fill="${isTarget6 ? '#0891B2' : (isFileBlock ? '#ECFEFF' : '#F8FAFC')}"
+                              stroke="${isFileBlock ? '#0891B2' : '#CBD5E1'}" stroke-width="2" class="smooth-svg"/>
+                        <text x="${x + 52}" y="${y + 19}" text-anchor="middle" font-size="12" font-weight="700"
+                              fill="${isTarget6 ? '#FFFFFF' : (isFileBlock ? '#155E75' : '#64748B')}">物理块 ${i}</text>
+                        <text x="${x + 52}" y="${y + 36}" text-anchor="middle" font-size="10" font-weight="600"
+                              fill="${isTarget6 ? '#CFFAFE' : (isFileBlock ? '#0891B2' : '#94A3B8')}">${isFileBlock ? '100% 纯数据' : '空闲'}</text>
+                    </g>
+                `;
+            }
+
+            sceneRoot.innerHTML = `
+                <!-- 左侧内存 FAT 区域 (第3步膨胀告警) -->
+                <rect x="16" y="14" width="${step === 2 ? 196 : 172}" height="288" rx="16"
+                      fill="${step === 2 ? '#FEF2F2' : '#F0F9FF'}"
+                      stroke="${step === 2 ? '#EF4444' : '#7DD3FC'}" stroke-width="2" class="smooth-svg"/>
+                <text x="${step === 2 ? 114 : 102}" y="35" text-anchor="middle" font-size="12" font-weight="700"
+                      fill="${step === 2 ? '#DC2626' : '#0369A1'}">${step === 2 ? '⚠️ 内存 FAT 表急剧膨胀' : '内存 FAT 表'}</text>
+                <text x="58" y="52" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">块号</text>
+                <text x="134" y="52" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">下一块</text>
+                ${fatRows}
+
+                <!-- 步骤1 & 步骤2：内存内部极速跳查 1 -> 4 -> 6 -->
+                ${step <= 1 ? `
+                    <path d="M 178 98 C 202 125, 202 152, 178 179" fill="none" stroke="#0891B2" stroke-width="2.4" class="flow-dash" marker-end="url(#arr-cyan)"/>
+                    <path d="M 178 179 C 202 198, 202 215, 178 233" fill="none" stroke="#0891B2" stroke-width="2.4" class="flow-dash" marker-end="url(#arr-cyan)"/>
+                    <rect x="26" y="276" width="152" height="20" rx="6" fill="#0891B2"/>
+                    <text x="102" y="290" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">⚡ 内存跳查 1→4→6 (≈0ms)</text>
+                ` : ''}
+
+                <!-- 右侧磁盘区域 -->
+                <rect x="234" y="14" width="270" height="288" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+                <text x="369" y="37" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">磁盘存储区 (无指针开销)</text>
+                ${diskBlocks}
+
+                <!-- 步骤2：查表后1次直达物理块6读取 -->
+                ${step === 1 ? `
+                    <path d="M 178 233 C 225 233, 240 245, ${diskPos[6].x - 4} ${diskPos[6].cy}"
+                          fill="none" stroke="#0891B2" stroke-width="3" class="flow-dash" marker-end="url(#arr-cyan)"/>
+                    <rect x="262" y="274" width="214" height="22" rx="7" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.4"/>
+                    <text x="369" y="289" text-anchor="middle" font-size="11" font-weight="700" fill="#0E7490">🎯 查表后仅需 1 次读盘直达块6</text>
+                ` : ''}
+
+                <!-- 步骤3：单点损坏告警覆盖 -->
+                ${step === 2 ? `
+                    <g transform="translate(26, 266)">
+                        <rect x="0" y="0" width="176" height="28" rx="8" fill="#EF4444"/>
+                        <text x="88" y="18" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">✕ 占大量内存 + 单表损坏波及全盘</text>
+                    </g>
+                ` : ''}
+            `;
+        }
+
+        /* =====================================================================
+           4. 【索引文件】 (#4F46E5)
+           - 步骤1：独立索引块 (0→块2, 1→块5, 2→块7)，下标直接定位物理块7 -> 优点1
+           - 步骤2：物理块5损坏，索引块与其他数据块 (块2、块7) 依然完好 -> 优点2
+           - 步骤3：仅 10 字节的极小文件，也必须占用整整一块 (4KB) 索引块 -> 缺点
+           ===================================================================== */
+        function renderIndexed(step) {
+            const indexMap = [
+                { sub: 0, blk: 2 },
+                { sub: 1, blk: 5 },
+                { sub: 2, blk: 7 }
+            ];
+
+            let indexRows = '';
+            indexMap.forEach((row) => {
+                const y = 94 + row.sub * 50;
+                const isTarget2 = (step === 0 && row.sub === 2);
+                const isBroken1 = (step === 1 && row.sub === 1);
+                const isWasted = (step === 2 && row.sub > 0);
+
+                indexRows += `
+                    <g>
+                        <rect x="34" y="${y}" width="144" height="38" rx="9"
+                              fill="${isTarget2 ? '#4F46E5' : (isBroken1 ? '#FEF2F2' : (isWasted ? '#F1F5F9' : '#EEF2FF'))}"
+                              stroke="${isTarget2 ? '#4F46E5' : (isBroken1 ? '#EF4444' : (isWasted ? '#CBD5E1' : '#A5B4FC'))}"
+                              stroke-dasharray="${isWasted ? '4 3' : 'none'}" stroke-width="2"/>
+                        <text x="68" y="${y + 24}" text-anchor="middle" font-size="12" font-weight="700"
+                              fill="${isTarget2 ? '#FFFFFF' : (isWasted ? '#94A3B8' : '#312E81')}">[${row.sub}]</text>
+                        <text x="102" y="${y + 24}" text-anchor="middle" font-size="12" font-weight="700"
+                              fill="${isTarget2 ? '#C7D2FE' : '#6366F1'}">→</text>
+                        <text x="142" y="${y + 24}" text-anchor="middle" font-size="12" font-weight="700"
+                              fill="${isTarget2 ? '#FFFFFF' : (isBroken1 ? '#DC2626' : (isWasted ? '#94A3B8' : '#1E1B4B'))}">
+                              ${isWasted ? '空置浪费' : `块 ${row.blk}`}
+                        </text>
+                    </g>
+                `;
+            });
+
+            // 右侧 2x4 磁盘块 (0~7)
+            const blkPos = {};
+            let diskHtml = '';
+            for (let i = 0; i < 8; i++) {
+                const col = i % 2;
+                const row = Math.floor(i / 2);
+                const x = 266 + col * 114;
+                const y = 46 + row * 62;
+                blkPos[i] = { x, y, cx: x + 50, cy: y + 25 };
+
+                const isMapped = step === 2 ? (i === 2) : [2, 5, 7].includes(i);
+                const isTarget7 = (step === 0 && i === 7);
+                const isBroken5 = (step === 1 && i === 5);
+
+                let fill = '#F8FAFC';
+                let stroke = '#CBD5E1';
+                let txtColor = '#64748B';
+                let status = '空闲';
+
+                if (isBroken5) {
+                    fill = '#FEF2F2';
+                    stroke = '#EF4444';
+                    txtColor = '#DC2626';
+                    status = '✕ 物理损坏';
+                } else if (isTarget7) {
+                    fill = '#4F46E5';
+                    stroke = '#4F46E5';
+                    txtColor = '#FFFFFF';
+                    status = '⚡ 下标[2]直达';
+                } else if (isMapped) {
+                    fill = '#EEF2FF';
+                    stroke = '#6366F1';
+                    txtColor = '#312E81';
+                    status = step === 2 ? '仅存 10 字节' : `逻辑块 [${i === 2 ? 0 : (i === 5 ? 1 : 2)}]`;
+                }
+
+                diskHtml += `
+                    <g>
+                        <rect x="${x}" y="${y}" width="100" height="50" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="2" class="smooth-svg"/>
+                        <text x="${x + 50}" y="${y + 21}" text-anchor="middle" font-size="12" font-weight="700" fill="${txtColor}">物理块 ${i}</text>
+                        <text x="${x + 50}" y="${y + 39}" text-anchor="middle" font-size="10" font-weight="600" fill="${txtColor}">${status}</text>
+                    </g>
+                `;
+            }
+
+            sceneRoot.innerHTML = `
+                <!-- 左侧专属索引块 -->
+                <rect x="20" y="28" width="172" height="236" rx="16" fill="#FFFFFF" stroke="${step === 2 ? '#EF4444' : '#818CF8'}" stroke-width="2"/>
+                <rect x="20" y="28" width="172" height="42" rx="14" fill="${step === 2 ? '#EF4444' : '#4F46E5'}"/>
+                <text x="106" y="54" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">
+                    ${step === 2 ? '📑 索引块 (占满4KB)' : '📑 专属索引块'}
+                </text>
+                ${indexRows}
+
+                <!-- 右侧物理块网格 -->
+                ${diskHtml}
+
+                <!-- 映射连线：[0] -> 块2 -->
+                <path d="M 178 113 C 218 113, 226 133, ${blkPos[2].x - 4} ${blkPos[2].cy}"
+                      fill="none" stroke="#818CF8" stroke-width="2" marker-end="url(#arr-indigo)"/>
+
+                <!-- 映射连线：[1] -> 块5 (第3步小文件不显示) -->
+                ${step !== 2 ? `
+                    <path d="M 178 163 C 235 163, 310 195, ${blkPos[5].x - 4} ${blkPos[5].cy}"
+                          fill="none" stroke="${step === 1 ? '#EF4444' : '#818CF8'}" stroke-width="2" stroke-dasharray="4 4"
+                          marker-end="url(#${step === 1 ? 'arr-red' : 'arr-indigo'})"/>
+                ` : ''}
+
+                <!-- 映射连线：[2] -> 块7 (第1步高亮直达，第3步小文件不显示) -->
+                ${step !== 2 ? `
+                    <path d="M 178 213 C 245 213, 310 257, ${blkPos[7].x - 4} ${blkPos[7].cy}"
+                          fill="none" stroke="${step === 0 ? '#4F46E5' : '#818CF8'}" stroke-width="${step === 0 ? '3.2' : '2'}"
+                          class="${step === 0 ? 'flow-dash' : ''}" marker-end="url(#arr-indigo)"/>
+                ` : ''}
+
+                <!-- 底部状态提示 -->
+                ${step === 1 ? `
+                    <rect x="20" y="274" width="210" height="28" rx="8" fill="#ECFDF5" stroke="#16A34A" stroke-width="1.4"/>
+                    <text x="125" y="292" text-anchor="middle" font-size="11" font-weight="700" fill="#15803D">✓ 块2与块7完全不受块5坏道影响</text>
+                ` : ''}
+
+                ${step === 2 ? `
+                    <rect x="20" y="274" width="230" height="28" rx="8" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.4"/>
+                    <text x="135" y="292" text-anchor="middle" font-size="11" font-weight="700" fill="#DC2626">⚠️ 10B小文件配4KB索引块，空间浪费</text>
+                ` : ''}
+            `;
+        }
+
+        /* =====================================================================
+           5. 【系统文件】 (#D97706)
+           - 步骤1：内核区隔离保护系统/设备文件，用户直接篡改被盾牌拦截 -> 优点1
+           - 步骤2：用户程序通过“系统调用 (Syscall)”请求内核安全代管硬件 -> 优点2
+           - 步骤3：跨越用户态与内核态有切换开销，普通用户受限多 -> 缺点
+           ===================================================================== */
+        function renderSystem(step) {
+            const isSyscall = (step >= 1);
+
+            sceneRoot.innerHTML = `
+                <!-- 左侧用户空间 -->
+                <rect x="18" y="20" width="168" height="276" rx="18" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+                <text x="102" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">用户空间 (User Mode)</text>
+
+                <g transform="translate(34, 92)">
+                    <rect x="0" y="0" width="136" height="78" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+                    <text x="68" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">普通应用程序</text>
+                    <text x="68" y="54" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">低权限进程</text>
+                </g>
+
+                <!-- 中间内核隔离边界 -->
+                <line x1="216" y1="16" x2="216" y2="300" stroke="#94A3B8" stroke-width="2" stroke-dasharray="6 6"/>
+
+                <!-- 右侧内核空间 -->
+                <rect x="244" y="20" width="258" height="276" rx="18" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>
+                <text x="373" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#B45309">内核空间 (Kernel Mode)</text>
+
+                <!-- 系统/设备文件 -->
+                <g transform="translate(266, 68)">
+                    <rect x="0" y="0" width="214" height="82" rx="14" fill="#FFFFFF" stroke="${step === 0 ? '#EF4444' : '#D97706'}" stroke-width="2"/>
+                    <g transform="translate(18, 20)">
+                        <path d="M16 2 L30 7 V18 C30 27 24 34 16 38 C8 34 2 27 2 18 V7 L16 2 Z"
+                              fill="${step === 0 ? '#FEE2E2' : '#DCFCE7'}" stroke="${step === 0 ? '#EF4444' : '#16A34A'}" stroke-width="2"/>
+                        <text x="16" y="25" text-anchor="middle" font-size="14">${step === 0 ? '🛡️' : '🔓'}</text>
+                    </g>
+                    <text x="128" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">系统 / 设备文件</text>
+                    <text x="128" y="55" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">/etc/passwd · /dev</text>
+                </g>
+
+                <!-- 底层硬件与核心服务 -->
+                <g transform="translate(266, 190)">
+                    <rect x="0" y="0" width="214" height="72" rx="14" fill="${step === 1 ? '#D97706' : '#FEF3C7'}" stroke="#D97706" stroke-width="1.8"/>
+                    <text x="107" y="31" text-anchor="middle" font-size="13" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#92400E'}">⚙️ 硬件与内核服务</text>
+                    <text x="107" y="51" text-anchor="middle" font-size="10" font-weight="600" fill="${step === 1 ? '#FEF3C7' : '#B45309'}">磁盘驱动 · 网卡 · 权限校验</text>
+                </g>
+
+                <!-- 步骤1：直接修改被红盾牌弹回 -->
+                ${step === 0 ? `
+                    <g class="anim-reject-x">
+                        <line x1="172" y1="118" x2="246" y2="118" stroke="#EF4444" stroke-width="3" stroke-dasharray="5 4" marker-end="url(#arr-red)"/>
+                        <rect x="172" y="88" width="84" height="22" rx="7" fill="#EF4444"/>
+                        <text x="214" y="103" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">✕ 越权拦截</text>
+                    </g>
+                ` : ''}
+
+                <!-- 步骤2：通过系统调用安全代管硬件 -->
+                ${step === 1 ? `
+                    <g>
+                        <rect x="162" y="194" width="106" height="32" rx="16" fill="#16A34A" class="anim-pulse"/>
+                        <text x="215" y="214" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">系统调用 Syscall</text>
+
+                        <path d="M 102 174 L 102 210 L 158 210" fill="none" stroke="#16A34A" stroke-width="2.6" class="flow-dash" marker-end="url(#arr-green)"/>
+                        <path d="M 268 210 L 295 210 L 295 154" fill="none" stroke="#16A34A" stroke-width="2.6" class="flow-dash" marker-end="url(#arr-green)"/>
+                        <line x1="373" y1="154" x2="373" y2="186" stroke="#16A34A" stroke-width="2.6" class="flow-dash" marker-end="url(#arr-green)"/>
+                    </g>
+                ` : ''}
+
+                <!-- 步骤3：上下文切换开销与权限限制 -->
+                ${step === 2 ? `
+                    <g>
+                        <rect x="152" y="122" width="128" height="36" rx="10" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.8"/>
+                        <text x="216" y="138" text-anchor="middle" font-size="10" font-weight="700" fill="#DC2626">⏱️ 用户态 ⇄ 内核态</text>
+                        <text x="216" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#EF4444">频繁切换有性能开销</text>
+
+                        <path d="M 172 132 L 150 132" stroke="#EF4444" stroke-width="2" marker-end="url(#arr-red)"/>
+                        <path d="M 280 148 L 302 148" stroke="#EF4444" stroke-width="2" marker-end="url(#arr-red)"/>
+
+                        <rect x="30" y="236" width="144" height="36" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.4"/>
+                        <text x="102" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#B45309">🔒 普通用户受限多</text>
+                    </g>
+                ` : ''}
+            `;
+        }
+
+        /* =====================================================================
+           6. 【流式文件】 (#7C3AED)
+           - 步骤1：拆掉老式“记录式文件”固定格子，变成无结构纯字节流水线 -> 优点1
+           - 步骤2：读写指针滑动读取字节，lseek(6) 可直接拨动指针精确跳转 -> 优点2
+           - 步骤3：操作系统不认识内部格式，必须靠记事本、播放器自己解析 -> 缺点
+           ===================================================================== */
+        function renderStream(step) {
+            const chars = ['H', 'e', 'l', 'l', 'o', '\\n', 'W', 'o', 'r', 'l', 'd'];
+            const boxW = 41;
+            const totalW = chars.length * boxW;
+            const startX = (520 - totalW) / 2;
+
+            let cellsHtml = '';
+            chars.forEach((ch, idx) => {
+                const x = startX + idx * boxW;
+                const isNewline = (ch === '\\n');
+                const isSeek6 = (step === 1 && idx === 6);
+                const isReadHighlight = (step === 2 && idx <= 7);
+
+                let fill = '#FAF5FF';
+                let txtColor = isNewline ? '#DB2777' : '#5B21B6';
+
+                if (isSeek6) {
+                    fill = '#7C3AED';
+                    txtColor = '#FFFFFF';
+                } else if (isReadHighlight) {
+                    fill = '#EDE9FE';
+                    txtColor = isNewline ? '#BE185D' : '#4C1D95';
+                }
+
+                cellsHtml += `
+                    <g>
+                        <rect x="${x}" y="110" width="${boxW}" height="50" fill="${fill}" class="smooth-svg"/>
+                        ${idx > 0 ? `<line x1="${x}" y1="116" x2="${x}" y2="154" stroke="#E9D5FF" stroke-width="1" stroke-dasharray="3 3"/>` : ''}
+                        <text x="${x + boxW / 2}" y="138" text-anchor="middle" font-size="13" font-weight="700" fill="${txtColor}">${ch}</text>
+                        <text x="${x + boxW / 2}" y="154" text-anchor="middle" font-size="9" font-weight="500" fill="#94A3B8">${idx}</text>
+                    </g>
+                `;
+            });
+
+            const ptrTargetX = step === 1
+                ? (startX + 6 * boxW + boxW / 2)
+                : (step === 2 ? (startX + 7 * boxW + boxW / 2) : (startX + boxW / 2));
+
+            sceneRoot.innerHTML = `
+                <!-- 步骤1：上方旧式“记录式文件”固定格子拆散淡出 -->
+                ${step === 0 ? `
+                    <g transform="translate(110, 12)" class="anim-scatter">
+                        <rect x="0" y="0" width="300" height="32" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 3"/>
+                        <line x1="100" y1="0" x2="100" y2="32" stroke="#94A3B8" stroke-width="1.5"/>
+                        <line x1="200" y1="0" x2="200" y2="32" stroke="#94A3B8" stroke-width="1.5"/>
+                        <text x="50" y="20" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">旧式固定格1</text>
+                        <text x="150" y="20" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">旧式固定格2</text>
+                        <text x="250" y="20" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">旧式固定格3</text>
+                    </g>
+                ` : ''}
+
+                <!-- 读写指针 -->
+                <g id="stream-ptr" transform="translate(${startX + boxW / 2}, 52)" style="transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);">
+                    <rect x="-36" y="0" width="72" height="25" rx="8" fill="#7C3AED"/>
+                    <text x="0" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">${step === 1 ? 'lseek(6)' : '读写指针'}</text>
+                    <line x1="0" y1="25" x2="0" y2="50" stroke="#7C3AED" stroke-width="2.5"/>
+                    <polygon points="-5,44 5,44 0,53" fill="#7C3AED"/>
+                </g>
+
+                <!-- 连续字节流管道 -->
+                <g>
+                    ${cellsHtml}
+                    <rect x="${startX}" y="110" width="${totalW}" height="50" rx="12" fill="none" stroke="#7C3AED" stroke-width="2.4"/>
+                    <text x="260" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#7C3AED">demo.txt · 连续无结构字节流 (Byte Stream)</text>
+                </g>
+
+                <!-- 底部动态卡片：步骤1通用性 / 步骤2精确跳转 / 步骤3上层软件解析 -->
+                ${step === 0 ? `
+                    <g transform="translate(115, 202)">
+                        <rect x="0" y="0" width="290" height="84" rx="14" fill="#FAF5FF" stroke="#C4B5FD" stroke-width="1.8"/>
+                        <text x="145" y="28" text-anchor="middle" font-size="13" font-weight="700" fill="#5B21B6">🌊 一切皆连续字节流</text>
+                        <text x="145" y="50" text-anchor="middle" font-size="11" font-weight="600" fill="#6B21A8">.txt 文本 · .mp3 音乐 · .jpg 图片 · 键盘输入</text>
+                        <text x="145" y="69" text-anchor="middle" font-size="11" font-weight="500" fill="#7C3AED">统一用 read() / write() 即可读写</text>
+                    </g>
+                ` : ''}
+
+                ${step === 1 ? `
+                    <g transform="translate(115, 202)">
+                        <rect x="0" y="0" width="290" height="84" rx="14" fill="#7C3AED" class="anim-pulse"/>
+                        <text x="145" y="32" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">🎯 lseek(6) 精确跳到第 6 字节 'W'</text>
+                        <text x="145" y="56" text-anchor="middle" font-size="11" font-weight="500" fill="#EDE9FE">像拖动播放器进度条一样，按字节精准定位</text>
+                    </g>
+                ` : ''}
+
+                ${step === 2 ? `
+                    <g transform="translate(110, 198)">
+                        <rect x="0" y="0" width="300" height="90" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+                        <text x="150" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">📝 记事本软件自行解码结果（内核不管格式）</text>
+                        <line x1="20" y1="29" x2="280" y2="29" stroke="#E2E8F0" stroke-width="1"/>
+                        <text x="150" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#0F172A">Hello <tspan font-size="10" fill="#DB2777">(软件识别 \\n 换行)</tspan></text>
+                        <text x="150" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#7C3AED">Wo...</text>
+                    </g>
+                ` : ''}
+            `;
+
+            const ptr = document.getElementById('stream-ptr');
+            if (ptr && step >= 1) {
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        if (ptr) ptr.setAttribute('transform', `translate(${ptrTargetX}, 52)`);
+                    }, 80);
+                });
+            }
+        }
+
+        /* =====================================================================
+           流式文件专属模块 (b)：字节流 vs 字符流互动对比器
+           ===================================================================== */
+        function setStreamMode(mode) {
+            state.streamMode = mode;
+            const btnByte = document.getElementById('btn-mode-byte');
+            const btnChar = document.getElementById('btn-mode-char');
+
+            if (mode === 'byte') {
+                btnByte.className = 'py-2 px-3 rounded-lg text-xs font-bold transition-all bg-[#7C3AED] text-white shadow-sm';
+                btnChar.className = 'py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-white';
+            } else {
+                btnChar.className = 'py-2 px-3 rounded-lg text-xs font-bold transition-all bg-[#7C3AED] text-white shadow-sm';
+                btnByte.className = 'py-2 px-3 rounded-lg text-xs font-bold transition-all text-slate-600 hover:bg-white';
+            }
+
+            renderByteCharComparator();
+        }
+
+        function renderByteCharComparator() {
+            const svg = document.getElementById('byte-char-svg');
+            const descBox = document.getElementById('byte-char-desc');
+            if (!svg || !descBox) return;
+
+            const hexBytes = ['48', '69', 'E4', 'BD', 'A0', 'E5', 'A5', 'BD'];
+            const startX = 68;
+            const cellW = 68;
+
+            // 顶部 8 个底层十六进制字节
+            let topBytesHtml = '';
+            hexBytes.forEach((hex, i) => {
+                const x = startX + i * cellW;
+                const isAscii = (i <= 1);
+                const isNi = (i >= 2 && i <= 4);
+
+                let fill = isAscii ? '#EFF6FF' : (isNi ? '#F3E8FF' : '#FEF3C7');
+                let stroke = isAscii ? '#93C5FD' : (isNi ? '#C084FC' : '#FCD34D');
+                let txt = isAscii ? '#1E40AF' : (isNi ? '#6B21A8' : '#92400E');
+
+                topBytesHtml += `
+                    <g>
+                        <rect x="${x + 4}" y="14" width="${cellW - 8}" height="44" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+                        <text x="${x + cellW / 2}" y="35" text-anchor="middle" font-size="13" font-weight="700" fill="${txt}">[${hex}]</text>
+                        <text x="${x + cellW / 2}" y="50" text-anchor="middle" font-size="9" font-weight="600" fill="#64748B">字节 ${i}</text>
+                    </g>
+                `;
+            });
+
+            if (state.streamMode === 'byte') {
+                // 字节流模式：每次逐一搬运 1 个字节 (8 bit)
+                let arrowsAndBoxes = '';
+                hexBytes.forEach((hex, i) => {
+                    const cx = startX + i * cellW + cellW / 2;
+                    const isHalfChar = (i >= 2);
+                    arrowsAndBoxes += `
+                        <line x1="${cx}" y1="62" x2="${cx}" y2="112" stroke="#7C3AED" stroke-width="2.2" class="flow-dash" marker-end="url(#arr-purple)"/>
+                        <rect x="${cx - 26}" y="118" width="52" height="48" rx="10"
+                              fill="${isHalfChar ? '#FEF2F2' : '#FFFFFF'}"
+                              stroke="${isHalfChar ? '#FCA5A5' : '#7C3AED'}" stroke-width="1.8"/>
+                        <text x="${cx}" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="${isHalfChar ? '#DC2626' : '#5B21B6'}">1 Byte</text>
+                        <text x="${cx}" y="156" text-anchor="middle" font-size="10" font-weight="600" fill="${isHalfChar ? '#EF4444' : '#64748B'}">
+                            ${i === 0 ? "'H'" : (i === 1 ? "'i'" : '半个乱码')}
+                        </text>
+                    `;
+                });
+
+                svg.innerHTML = `
+                    <text x="34" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">底层存储</text>
+                    ${topBytesHtml}
+                    <text x="34" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="#7C3AED">每次1字节</text>
+                    ${arrowsAndBoxes}
+                `;
+
+                descBox.innerHTML = `
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-xs mr-1.5">字节流规则</span>
+                        每次只搬运 <strong>1 个字节（8 bit）</strong>，原封不动传输原始二进制；若强行按单字节拆分 3 字节的 UTF-8 汉字，就会出现半个乱码字节。
+                    </div>
+                    <span class="shrink-0 text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200">
+                        适用：图片 / 音视频 / 压缩包等所有文件
+                    </span>
+                `;
+            } else {
+                // 字符流模式：字节流 + UTF-8 编码表 自动打包合并成完整字符
+                const groups = [
+                    { startIdx: 0, span: 1, char: "'H'", note: '1字节 ASCII', fill: '#EFF6FF', stroke: '#2563EB', txt: '#1E3A8A' },
+                    { startIdx: 1, span: 1, char: "'i'", note: '1字节 ASCII', fill: '#EFF6FF', stroke: '#2563EB', txt: '#1E3A8A' },
+                    { startIdx: 2, span: 3, char: "'你'", note: '3字节 UTF-8 合并', fill: '#F3E8FF', stroke: '#7C3AED', txt: '#5B21B6' },
+                    { startIdx: 5, span: 3, char: "'好'", note: '3字节 UTF-8 合并', fill: '#FEF3C7', stroke: '#D97706', txt: '#92400E' }
+                ];
+
+                let mergedHtml = '';
+                groups.forEach(g => {
+                    const gx = startX + g.startIdx * cellW + 4;
+                    const gw = g.span * cellW - 8;
+                    const gcx = gx + gw / 2;
+
+                    // 从每个字节画汇聚线到合并字符框
+                    for (let k = 0; k < g.span; k++) {
+                        const bx = startX + (g.startIdx + k) * cellW + cellW / 2;
+                        mergedHtml += `<line x1="${bx}" y1="62" x2="${gcx}" y2="112" stroke="${g.stroke}" stroke-width="2" class="flow-dash"/>`;
+                    }
+
+                    mergedHtml += `
+                        <rect x="${gx}" y="116" width="${gw}" height="52" rx="12" fill="${g.fill}" stroke="${g.stroke}" stroke-width="2.2"/>
+                        <text x="${gcx}" y="140" text-anchor="middle" font-size="16" font-weight="700" fill="${g.txt}">${g.char}</text>
+                        <text x="${gcx}" y="158" text-anchor="middle" font-size="9" font-weight="600" fill="${g.txt}">${g.note}</text>
+                    `;
+                });
+
+                svg.innerHTML = `
+                    <text x="34" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#475569">底层字节</text>
+                    ${topBytesHtml}
+                    <rect x="6" y="75" width="668" height="24" rx="8" fill="#EDE9FE" stroke="#C4B5FD" stroke-width="1.2"/>
+                    <text x="340" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">⚙️ 字符流 = 字节流 + 字符编码表（UTF-8 自动查表合并字节）</text>
+                    <text x="34" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="#7C3AED">完整字符</text>
+                    ${mergedHtml}
+                `;
+
+                descBox.innerHTML = `
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-xs mr-1.5">字符流规则</span>
+                        本质是<strong>“字节流 + 编码表”</strong>；读取时自动按 UTF-8 等编码把 3 个字节打包还原成一个完整汉字，彻底防止中文乱码。
+                    </div>
+                    <span class="shrink-0 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">
+                        适用：.txt / 代码 / JSON 等纯文本
+                    </span>
+                `;
+            }
+        }
+
+        // 页面初始化
+        window.onload = function () {
+            renderAll(false);
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>多次磁盘 I/O 发生在哪里？（超大字号动画演示）</title>
+    <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.active\:scale-95:active{transform:scale(0.95);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-slate-200{background-color:rgb(226,232,240);}
+.bg-slate-300{background-color:rgb(203,213,225);}
+.bg-slate-50{background-color:rgb(248,250,252);}
+.bg-white{background-color:rgb(255,255,255);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-slate-200{border-color:rgb(226,232,240);}
+.border-slate-300{border-color:rgb(203,213,225);}
+.border-slate-500{border-color:rgb(100,116,139);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.border-t-2{border-top-width:2px;border-top-style:solid;}
+.duration-200{transition-duration:200ms;}
+.duration-300{transition-duration:300ms;}
+.flex{display:flex;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.font-black{font-weight:900;}
+.font-bold{font-weight:700;}
+.font-extrabold{font-weight:800;}
+.font-medium{font-weight:500;}
+.font-semibold{font-weight:600;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-4{gap:1rem;}
+.gap-5{gap:1.25rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.h-3{height:0.75rem;}
+.h-auto{height:auto;}
+.hover\:bg-slate-100:hover{background-color:rgb(241,245,249);}
+.hover\:bg-slate-400:hover{background-color:rgb(148,163,184);}
+.hover\:bg-slate-50:hover{background-color:rgb(248,250,252);}
+.hover\:bg-white:hover{background-color:rgb(255,255,255);}
+.items-center{align-items:center;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.leading-none{line-height:1;}
+.leading-relaxed{line-height:1.625;}
+.leading-snug{line-height:1.375;}
+.max-w-\[1040px\]{max-width:1040px;}
+.min-h-screen{min-height:100vh;}
+.mt-1{margin-top:0.25rem;}
+.overflow-hidden{overflow:hidden;}
+.p-2{padding:0.5rem;}
+.px-1{padding-left:0.25rem;padding-right:0.25rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.px-5{padding-left:1.25rem;padding-right:1.25rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem;}
+.py-4{padding-top:1rem;padding-bottom:1rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-3xl{border-radius:1.5rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-xl{border-radius:0.75rem;}
+.select-none{user-select:none;}
+.self-start{align-self:flex-start;}
+.shadow-\[0_8px_30px_-8px_rgba\(15\,23\,42\,0\.07\)\]{box-shadow:0 8px 30px -8px rgba(15,23,42,0.07);}
+.shadow-md{box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.shadow-xs{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.shrink-0{flex-shrink:0;}
+.text-\[15px\]{font-size:15px;}
+.text-\[16px\]{font-size:16px;}
+.text-\[18px\]{font-size:18px;}
+.text-\[21px\]{font-size:21px;}
+.text-\[24px\]{font-size:24px;}
+.text-emerald-600{color:rgb(5,150,105);}
+.text-slate-400{color:rgb(148,163,184);}
+.text-slate-600{color:rgb(71,85,105);}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-slate-900{color:rgb(15,23,42);}
+.text-white{color:rgb(255,255,255);}
+.tracking-tight{letter-spacing:-0.025em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-colors{transition-property:color,background-color,border-color;transition-duration:150ms;}
+.w-3{width:0.75rem;}
+.w-9{width:2.25rem;}
+.w-full{width:100%;}
+@media (min-width:640px){.sm\:flex{display:flex;}.sm\:flex-row{flex-direction:row;}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.sm\:p-5{padding:1.25rem;}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:px-7{padding-left:1.75rem;padding-right:1.75rem;}.sm\:py-4{padding-top:1rem;padding-bottom:1rem;}.sm\:py-5{padding-top:1.25rem;padding-bottom:1.25rem;}.sm\:py-7{padding-top:1.75rem;padding-bottom:1.75rem;}.sm\:text-\[16px\]{font-size:16px;}.sm\:text-\[17px\]{font-size:17px;}.sm\:text-\[18px\]{font-size:18px;}.sm\:text-\[20px\]{font-size:20px;}.sm\:text-\[26px\]{font-size:26px;}.sm\:text-\[28px\]{font-size:28px;}.sm\:w-auto{width:auto;}}
+@media (min-width:768px){.md\:flex-row{flex-direction:row;}.md\:items-center{align-items:center;}}
+@media (min-width:1024px){.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}}
+</style>
+  <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #FFFFFF;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* 垂直 I/O 总线流动效果（从下往上搬运进内存） */
+        @keyframes busUpFlow {
+            from { stroke-dashoffset: 32; }
+            to   { stroke-dashoffset: 0; }
+        }
+        .bus-up-active {
+            stroke-dasharray: 8 8;
+            animation: busUpFlow 0.6s linear infinite;
+        }
+
+        /* 数据块从硬盘上浮进入内存的平滑动画 */
+        @keyframes floatUpIntoRam {
+            0%   { opacity: 0; transform: translateY(150px) scale(0.9); }
+            65%  { opacity: 1; transform: translateY(-6px) scale(1.03); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .float-up-ram {
+            animation: floatUpIntoRam 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 右上角 I/O 计数器大号跳动提示 */
+        @keyframes counterPop {
+            0%   { transform: scale(1); }
+            35%  { transform: scale(1.18); }
+            70%  { transform: scale(0.96); }
+            100% { transform: scale(1); }
+        }
+        .counter-pop {
+            animation: counterPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 呼吸光晕 */
+        @keyframes softPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.78; }
+        }
+        .soft-pulse {
+            animation: softPulse 1.4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-white min-h-screen flex flex-col items-center py-4 px-3 sm:py-7 sm:px-6">
+
+    <!-- 主容器：宽松大气，最大宽度 1040px -->
+    <div class="w-full max-w-[1040px] flex flex-col gap-5">
+
+        <!-- 顶部大标题 + 右上角醒目累计 I/O 计数器 -->
+        <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1">
+            <div>
+                <h1 class="text-[21px] sm:text-[26px] font-black text-slate-900 tracking-tight leading-snug">
+                    「多次磁盘 I/O」究竟发生在哪里？
+                </h1>
+                <p class="text-[15px] sm:text-[17px] font-medium text-slate-600 mt-1">
+                    CPU 只能看内存里的数据：每把 1 个硬盘块搬进内存 = 消耗 1 次磁盘 I/O
+                </p>
+            </div>
+
+            <!-- 超醒目累计磁盘 I/O 计数器徽章 -->
+            <div id="io-badge-box"
+                class="self-start md:self-auto shrink-0 flex items-center gap-3 px-5 py-3 rounded-2xl bg-slate-50 border-2 border-slate-300 shadow-xs transition-colors">
+                <span class="text-[16px] sm:text-[18px] font-bold text-slate-700">累计磁盘 I/O：</span>
+                <span id="io-count-text" class="text-[24px] sm:text-[28px] font-black text-emerald-600 leading-none">
+                    0 次
+                </span>
+                <span id="io-max-text" class="text-[15px] sm:text-[16px] font-bold text-slate-400">
+                    （共 1 次）
+                </span>
+            </div>
+        </header>
+
+        <!-- 顶部 4 个大号模式切换标签页 -->
+        <nav class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-100 p-2 rounded-2xl border border-slate-200" role="tablist">
+            <button onclick="switchMode('direct')" id="tab-direct"
+                class="mode-tab py-3.5 px-3 rounded-xl text-[15px] sm:text-[16px] font-extrabold transition-all duration-200 text-white shadow-sm"
+                style="background-color:#059669;">
+                1. 直接指针（共 1 次 I/O）
+            </button>
+            <button onclick="switchMode('single')" id="tab-single"
+                class="mode-tab py-3.5 px-3 rounded-xl text-[15px] sm:text-[16px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white">
+                2. 单级索引（共 2 次 I/O）
+            </button>
+            <button onclick="switchMode('double')" id="tab-double"
+                class="mode-tab py-3.5 px-3 rounded-xl text-[15px] sm:text-[16px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white">
+                3. 二级索引（共 3 次 I/O）
+            </button>
+            <button onclick="switchMode('triple')" id="tab-triple"
+                class="mode-tab py-3.5 px-3 rounded-xl text-[15px] sm:text-[16px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white">
+                4. 三级索引（共 4 次 I/O）
+            </button>
+        </nav>
+
+        <!-- 核心可视化大舞台卡片（取消任何高度限制，完整清晰展开） -->
+        <main class="w-full bg-white rounded-3xl border-2 border-slate-200 shadow-[0_8px_30px_-8px_rgba(15,23,42,0.07)] overflow-hidden flex flex-col">
+
+            <!-- 响应式 SVG 架构画布：上下分区（上半部内存区 / 中间 I/O 边界线 / 下半部硬盘区） -->
+            <div class="w-full bg-white select-none flex items-center justify-center p-2 sm:p-5">
+                <svg id="stage-svg" viewBox="0 0 760 560" class="w-full h-auto block">
+                    <defs>
+                        <marker id="arr-emerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                        </marker>
+                        <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                        </marker>
+                        <marker id="arr-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2" />
+                        </marker>
+                        <marker id="arr-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED" />
+                        </marker>
+                    </defs>
+
+                    <g id="scene-root"></g>
+                </svg>
+            </div>
+
+            <!-- 下方两行大字白话解说区 -->
+            <div class="px-5 py-4 sm:px-7 sm:py-5 border-t-2 border-slate-200 bg-slate-50 flex flex-col gap-2">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span id="step-pill" class="px-3 py-1 rounded-xl text-[15px] font-extrabold text-white" style="background-color:#059669;">
+                        前提准备
+                    </span>
+                    <h2 id="step-headline" class="text-[18px] sm:text-[20px] font-black text-slate-900">
+                        文件 inode 已在内存，直接记录数据在硬盘 888 号块
+                    </h2>
+                </div>
+                <p id="step-detail" class="text-[16px] sm:text-[18px] font-semibold text-slate-700 leading-relaxed">
+                    CPU 已经知道目标数据就在硬盘 [888号块]，点击下方「下一步 →」开始第 1 次读盘搬运。
+                </p>
+            </div>
+
+            <!-- 底部超大拇指友好控制栏 -->
+            <div class="px-4 py-4 sm:px-6 sm:py-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row items-center justify-between gap-4">
+                
+                <!-- 大号步骤圆点指示器 -->
+                <div class="flex items-center gap-3" id="step-dots"></div>
+
+                <!-- 超大操作按钮组 -->
+                <div class="grid grid-cols-3 sm:flex items-center gap-2.5 w-full sm:w-auto">
+                    <button onclick="prevStep()"
+                        class="py-3.5 px-4 sm:px-5 rounded-2xl text-[15px] sm:text-[16px] font-bold border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 active:scale-95 transition flex items-center justify-center">
+                        ← 上一步
+                    </button>
+                    <button onclick="nextStep()" id="btn-next"
+                        class="py-3.5 px-5 sm:px-6 rounded-2xl text-[15px] sm:text-[16px] font-extrabold text-white active:scale-95 transition shadow-md flex items-center justify-center"
+                        style="background-color:#059669;">
+                        下一步 →
+                    </button>
+                    <button onclick="toggleAuto()" id="btn-auto"
+                        class="py-3.5 px-4 sm:px-5 rounded-2xl text-[15px] sm:text-[16px] font-bold border-2 border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100 active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <span id="auto-icon">▶</span>
+                        <span id="auto-label">自动演示</span>
+                    </button>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        // 全局状态
+        const state = {
+            mode: 'direct', // 'direct' | 'single' | 'double' | 'triple'
+            step: 0,
+            timer: null
+        };
+
+        // 四种模式完整分步配置
+        const CONFIG = {
+            direct: {
+                color: '#059669',
+                arrId: 'arr-emerald',
+                totalIO: 1,
+                inodeText: '直接指针 → 硬盘 888 号块',
+                // 硬盘区展示的盘块（横向宽松排布）
+                diskBlocks: [
+                    { id: 888, type: 'data', title: '数据块 888', sub: '目标文件正文', x: 250, w: 260 }
+                ],
+                steps: [
+                    {
+                        ioCount: 0,
+                        pill: '初始状态 · 0 次 I/O',
+                        headline: '文件 inode 已在内存，直接记录数据在硬盘 888 号块',
+                        detail: 'CPU 看一眼内存里的 inode 就知道数据在 [888号块]，但正文还在下半部的硬盘里，准备发起第 1 次读盘。',
+                        ramSlots: [],
+                        movingBlockId: null,
+                        busLabel: ''
+                    },
+                    {
+                        ioCount: 1,
+                        pill: '第 1 次磁盘 I/O',
+                        headline: '硬盘 888 号数据块跨界搬入内存 → 拿到全部数据！',
+                        detail: '第 1 次读盘把 [数据块 888] 跨过 I/O 边界线搬进内存缓冲区，CPU 直接读取正文，总计仅需 1 次磁盘 I/O！',
+                        ramSlots: [
+                            { id: 888, type: 'data', label: '数据块 888', sub: '✓ 已拿到文件正文' }
+                        ],
+                        movingBlockId: 888,
+                        busLabel: '第 1 次 I/O：搬运数据块 888'
+                    }
+                ]
+            },
+            single: {
+                color: '#2563EB',
+                arrId: 'arr-blue',
+                totalIO: 2,
+                inodeText: '一级间址 → 硬盘 10 号块',
+                diskBlocks: [
+                    { id: 10,  type: 'index', title: '一级索引块 10', sub: '记录地址: → 888号块', x: 110, w: 240 },
+                    { id: 888, type: 'data',  title: '数据块 888',     sub: '目标文件正文',       x: 410, w: 240 }
+                ],
+                steps: [
+                    {
+                        ioCount: 0,
+                        pill: '初始状态 · 0 次 I/O',
+                        headline: 'inode 在内存，只记录「一级索引在硬盘 10 号块」',
+                        detail: 'CPU 还不知道文件正文在哪，必须先花 1 次磁盘 I/O 把硬盘上的 [10号索引块] 搬进内存查表。',
+                        ramSlots: [],
+                        movingBlockId: null,
+                        busLabel: ''
+                    },
+                    {
+                        ioCount: 1,
+                        pill: '第 1 次磁盘 I/O',
+                        headline: '10 号索引块搬入内存 → CPU 查表得知数据在 888 号块',
+                        detail: '第 1 次读盘把 [索引块 10] 搬上内存。CPU 在内存瞬间查表（耗时≈0），发现真正的正文在 [888号块]！',
+                        ramSlots: [
+                            { id: 10, type: 'index', label: '索引块 10', sub: '查表得知 → 888号块' }
+                        ],
+                        movingBlockId: 10,
+                        busLabel: '第 1 次 I/O：搬运索引块 10'
+                    },
+                    {
+                        ioCount: 2,
+                        pill: '第 2 次磁盘 I/O',
+                        headline: '888 号数据块搬入内存 → CPU 读到最终文件正文！',
+                        detail: '发起第 2 次读盘，把真正的 [数据块 888] 跨界搬进内存。1 次搬索引 + 1 次搬数据 = 共 2 次磁盘 I/O。',
+                        ramSlots: [
+                            { id: 10,  type: 'index', label: '索引块 10',  sub: '已查完 → 888' },
+                            { id: 888, type: 'data',  label: '数据块 888', sub: '✓ 拿到最终正文' }
+                        ],
+                        movingBlockId: 888,
+                        busLabel: '第 2 次 I/O：搬运数据块 888'
+                    }
+                ]
+            },
+            double: {
+                color: '#0891B2',
+                arrId: 'arr-cyan',
+                totalIO: 3,
+                inodeText: '二级间址 → 硬盘 10 号块',
+                diskBlocks: [
+                    { id: 10,  type: 'index', title: '顶级索引 10', sub: '指向 → 55号块',  x: 42,  w: 210 },
+                    { id: 55,  type: 'index', title: '二级索引 55', sub: '指向 → 888号块', x: 275, w: 210 },
+                    { id: 888, type: 'data',  title: '数据块 888',  sub: '目标文件正文',   x: 508, w: 210 }
+                ],
+                steps: [
+                    {
+                        ioCount: 0,
+                        pill: '初始状态 · 0 次 I/O',
+                        headline: 'inode 在内存，只记录「顶级索引在硬盘 10 号块」',
+                        detail: '二级索引有两层套娃目录都在硬盘上，CPU 必须把它们逐个搬进内存才能找到最终的数据块。',
+                        ramSlots: [],
+                        movingBlockId: null,
+                        busLabel: ''
+                    },
+                    {
+                        ioCount: 1,
+                        pill: '第 1 次磁盘 I/O',
+                        headline: '10 号顶级索引块搬入内存 → 查出二级索引在 55 号块',
+                        detail: '第 1 次读盘搬入 [顶级索引 10]，CPU 在内存查表发现下一层索引在硬盘的 [55号块]。',
+                        ramSlots: [
+                            { id: 10, type: 'index', label: '顶级索引 10', sub: '查表 → 55号块' }
+                        ],
+                        movingBlockId: 10,
+                        busLabel: '第 1 次 I/O：搬运顶级索引 10'
+                    },
+                    {
+                        ioCount: 2,
+                        pill: '第 2 次磁盘 I/O',
+                        headline: '55 号二级索引块搬入内存 → 查出数据在 888 号块',
+                        detail: '第 2 次读盘搬入 [二级索引 55]，CPU 在内存查表终于知道文件正文就在硬盘的 [888号块]！',
+                        ramSlots: [
+                            { id: 10, type: 'index', label: '顶级索引 10', sub: '→ 55号块' },
+                            { id: 55, type: 'index', label: '二级索引 55', sub: '查表 → 888号块' }
+                        ],
+                        movingBlockId: 55,
+                        busLabel: '第 2 次 I/O：搬运二级索引 55'
+                    },
+                    {
+                        ioCount: 3,
+                        pill: '第 3 次磁盘 I/O',
+                        headline: '888 号最终数据块搬入内存 → 拿到文件数据！',
+                        detail: '第 3 次读盘搬入 [数据块 888]。2 次搬索引块 + 1 次搬数据块 = 整整消耗 3 次磁盘 I/O。',
+                        ramSlots: [
+                            { id: 10,  type: 'index', label: '顶级索引 10', sub: '→ 55' },
+                            { id: 55,  type: 'index', label: '二级索引 55', sub: '→ 888' },
+                            { id: 888, type: 'data',  label: '数据块 888',  sub: '✓ 拿到文件数据' }
+                        ],
+                        movingBlockId: 888,
+                        busLabel: '第 3 次 I/O：搬运数据块 888'
+                    }
+                ]
+            },
+            triple: {
+                color: '#7C3AED',
+                arrId: 'arr-purple',
+                totalIO: 4,
+                inodeText: '三级间址 → 硬盘 10 号块',
+                diskBlocks: [
+                    { id: 10,  type: 'index', title: '顶级索引 10',  sub: '→ 55号块',  x: 24,  w: 168 },
+                    { id: 55,  type: 'index', title: '二级索引 55',  sub: '→ 102号块', x: 205, w: 168 },
+                    { id: 102, type: 'index', title: '三级索引 102', sub: '→ 888号块', x: 386, w: 168 },
+                    { id: 888, type: 'data',  title: '数据块 888',   sub: '文件正文',  x: 567, w: 168 }
+                ],
+                steps: [
+                    {
+                        ioCount: 0,
+                        pill: '初始状态 · 0 次 I/O',
+                        headline: 'inode 在内存，只记录「顶级索引在硬盘 10 号块」',
+                        detail: '三级索引连套三层目录，每次爬下一层都要从硬盘搬一块进内存，一共需要 4 次磁盘 I/O。',
+                        ramSlots: [],
+                        movingBlockId: null,
+                        busLabel: ''
+                    },
+                    {
+                        ioCount: 1,
+                        pill: '第 1 次磁盘 I/O',
+                        headline: '10 号顶级索引块读入内存 → 查出 55 号块',
+                        detail: '第 1 次读盘搬入 [顶级索引 10]，内存查表得知下一层二级索引在 [55号块]。',
+                        ramSlots: [
+                            { id: 10, type: 'index', label: '顶级索引 10', sub: '→ 55号块' }
+                        ],
+                        movingBlockId: 10,
+                        busLabel: '第 1 次 I/O：搬运索引 10'
+                    },
+                    {
+                        ioCount: 2,
+                        pill: '第 2 次磁盘 I/O',
+                        headline: '55 号二级索引块读入内存 → 查出 102 号块',
+                        detail: '第 2 次读盘搬入 [二级索引 55]，内存查表得知下一层三级索引在 [102号块]。',
+                        ramSlots: [
+                            { id: 10, type: 'index', label: '顶级索引 10', sub: '→ 55' },
+                            { id: 55, type: 'index', label: '二级索引 55', sub: '→ 102号块' }
+                        ],
+                        movingBlockId: 55,
+                        busLabel: '第 2 次 I/O：搬运索引 55'
+                    },
+                    {
+                        ioCount: 3,
+                        pill: '第 3 次磁盘 I/O',
+                        headline: '102 号三级索引块读入内存 → 查出 888 号块',
+                        detail: '第 3 次读盘搬入 [三级索引 102]，内存查表终于拿到最终数据块地址：[888号块]！',
+                        ramSlots: [
+                            { id: 10,  type: 'index', label: '顶级索引 10',  sub: '→ 55' },
+                            { id: 55,  type: 'index', label: '二级索引 55',  sub: '→ 102' },
+                            { id: 102, type: 'index', label: '三级索引 102', sub: '→ 888号块' }
+                        ],
+                        movingBlockId: 102,
+                        busLabel: '第 3 次 I/O：搬运索引 102'
+                    },
+                    {
+                        ioCount: 4,
+                        pill: '第 4 次磁盘 I/O',
+                        headline: '888 号最终数据块读入内存 → 拿到文件数据！',
+                        detail: '第 4 次读盘搬入 [数据块 888]。3 次搬索引块 + 1 次搬数据块 = 累计消耗 4 次磁盘 I/O！',
+                        ramSlots: [
+                            { id: 10,  type: 'index', label: '顶级索引 10',  sub: '→ 55' },
+                            { id: 55,  type: 'index', label: '二级索引 55',  sub: '→ 102' },
+                            { id: 102, type: 'index', label: '三级索引 102', sub: '→ 888' },
+                            { id: 888, type: 'data',  label: '数据块 888',   sub: '✓ 拿到数据' }
+                        ],
+                        movingBlockId: 888,
+                        busLabel: '第 4 次 I/O：搬运数据块 888'
+                    }
+                ]
+            }
+        };
+
+        const sceneRoot = document.getElementById('scene-root');
+        const ioBadgeBox = document.getElementById('io-badge-box');
+        const ioCountText = document.getElementById('io-count-text');
+        const ioMaxText = document.getElementById('io-max-text');
+        const stepPill = document.getElementById('step-pill');
+        const stepHeadline = document.getElementById('step-headline');
+        const stepDetail = document.getElementById('step-detail');
+        const stepDots = document.getElementById('step-dots');
+        const btnNext = document.getElementById('btn-next');
+
+        // 切换顶部标签
+        function switchMode(modeKey) {
+            stopAuto();
+            state.mode = modeKey;
+            state.step = 0;
+
+            const cfg = CONFIG[modeKey];
+
+            document.querySelectorAll('.mode-tab').forEach(btn => {
+                btn.style.backgroundColor = 'transparent';
+                btn.className = 'mode-tab py-3.5 px-3 rounded-xl text-[15px] sm:text-[16px] font-extrabold transition-all duration-200 text-slate-700 hover:bg-white';
+            });
+
+            const activeBtn = document.getElementById(`tab-${modeKey}`);
+            activeBtn.style.backgroundColor = cfg.color;
+            activeBtn.className = 'mode-tab py-3.5 px-3 rounded-xl text-[15px] sm:text-[16px] font-extrabold transition-all duration-200 text-white shadow-sm';
+
+            btnNext.style.backgroundColor = cfg.color;
+            stepPill.style.backgroundColor = cfg.color;
+
+            renderAll(false);
+        }
+
+        function nextStep() {
+            const totalSteps = CONFIG[state.mode].steps.length;
+            state.step = (state.step + 1) % totalSteps;
+            renderAll(true);
+        }
+
+        function prevStep() {
+            stopAuto();
+            const totalSteps = CONFIG[state.mode].steps.length;
+            state.step = (state.step - 1 + totalSteps) % totalSteps;
+            renderAll(true);
+        }
+
+        function jumpStep(idx) {
+            stopAuto();
+            state.step = idx;
+            renderAll(true);
+        }
+
+        function toggleAuto() {
+            if (state.timer) {
+                stopAuto();
+            } else {
+                const btn = document.getElementById('btn-auto');
+                btn.classList.add('border-slate-500', 'bg-slate-200', 'text-slate-900');
+                document.getElementById('auto-icon').textContent = '⏸';
+                document.getElementById('auto-label').textContent = '暂停演示';
+                state.timer = setInterval(nextStep, 2600);
+            }
+        }
+
+        function stopAuto() {
+            if (state.timer) {
+                clearInterval(state.timer);
+                state.timer = null;
+            }
+            const btn = document.getElementById('btn-auto');
+            btn.classList.remove('border-slate-500', 'bg-slate-200', 'text-slate-900');
+            document.getElementById('auto-icon').textContent = '▶';
+            document.getElementById('auto-label').textContent = '自动演示';
+        }
+
+        // 主渲染分发
+        function renderAll(triggerPop) {
+            const cfg = CONFIG[state.mode];
+            const cur = cfg.steps[state.step];
+
+            // 1. 更新右上角大号累计 I/O 计数器
+            ioCountText.textContent = `${cur.ioCount} 次`;
+            ioMaxText.textContent = `（共 ${cfg.totalIO} 次）`;
+
+            if (cur.ioCount > 0) {
+                ioBadgeBox.style.borderColor = cfg.color;
+                ioBadgeBox.style.backgroundColor = '#FFFFFF';
+                ioCountText.style.color = cfg.color;
+            } else {
+                ioBadgeBox.style.borderColor = '#CBD5E1';
+                ioBadgeBox.style.backgroundColor = '#F8FAFC';
+                ioCountText.style.color = '#475569';
+            }
+
+            if (triggerPop) {
+                ioBadgeBox.classList.remove('counter-pop');
+                void ioBadgeBox.offsetWidth;
+                ioBadgeBox.classList.add('counter-pop');
+            }
+
+            // 2. 更新底部大字白话解说
+            stepPill.textContent = cur.pill;
+            stepHeadline.textContent = cur.headline;
+            stepDetail.textContent = cur.detail;
+
+            // 3. 更新底部大号步骤圆点
+            let dotsHtml = '';
+            cfg.steps.forEach((_, idx) => {
+                if (idx === state.step) {
+                    dotsHtml += `<button onclick="jumpStep(${idx})" aria-label="步骤${idx}" class="w-9 h-3 rounded-full transition-all duration-300" style="background-color:${cfg.color}"></button>`;
+                } else {
+                    dotsHtml += `<button onclick="jumpStep(${idx})" aria-label="步骤${idx}" class="w-3 h-3 rounded-full bg-slate-300 hover:bg-slate-400 transition-all duration-300"></button>`;
+                }
+            });
+            stepDots.innerHTML = dotsHtml;
+
+            // 4. 绘制上下分区 SVG 舞台
+            renderVerticalSvg(cfg, cur);
+        }
+
+        // 绘制上下分区架构图（上半部：内存区 / 中间：I/O 边界线 / 下半部：硬盘区）
+        function renderVerticalSvg(cfg, cur) {
+            // 1. 内存右侧缓冲区槽位渲染（横向 2x2 网格大卡片，字号 >= 15px）
+            let ramBufferHtml = '';
+            if (cur.ramSlots.length === 0) {
+                ramBufferHtml = `
+                    <rect x="292" y="70" width="432" height="148" rx="16" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2" stroke-dasharray="6 5"/>
+                    <text x="508" y="136" text-anchor="middle" font-size="18" font-weight="800" fill="#64748B">
+                        内存数据缓冲区（当前为空）
+                    </text>
+                    <text x="508" y="168" text-anchor="middle" font-size="15" font-weight="600" fill="#94A3B8">
+                        点击「下一步 →」把硬盘块搬上来
+                    </text>
+                `;
+            } else {
+                cur.ramSlots.forEach((slot, idx) => {
+                    const col = idx % 2;
+                    const row = Math.floor(idx / 2);
+                    const sx = 292 + col * 220;
+                    const sy = 70 + row * 78;
+                    const sw = 212;
+                    const sh = 68;
+
+                    const isNewest = (idx === cur.ramSlots.length - 1);
+                    const isData = (slot.type === 'data');
+
+                    const fill = isData ? '#059669' : (isNewest ? cfg.color : '#EFF6FF');
+                    const stroke = isData ? '#059669' : cfg.color;
+                    const titleFill = (isData || isNewest) ? '#FFFFFF' : '#0F172A';
+                    const subFill = (isData || isNewest) ? '#F8FAFC' : '#334155';
+
+                    ramBufferHtml += `
+                        <g class="${isNewest ? 'float-up-ram' : ''}">
+                            <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="2.5"/>
+                            <text x="${sx + 16}" y="${sy + 29}" font-size="17" font-weight="800" fill="${titleFill}">
+                                ${isData ? '📦' : '📑'} ${slot.label}
+                            </text>
+                            <text x="${sx + 16}" y="${sy + 53}" font-size="15" font-weight="700" fill="${subFill}">
+                                ${slot.sub}
+                            </text>
+                        </g>
+                    `;
+                });
+            }
+
+            // 2. 下半部硬盘区盘块渲染（超大尺寸卡片，字号 >= 15px）
+            let diskBlocksHtml = '';
+            let movingBlockCenterX = 380;
+
+            cfg.diskBlocks.forEach(blk => {
+                const isMoving = (cur.movingBlockId === blk.id);
+                const isInRam = cur.ramSlots.some(s => s.id === blk.id);
+                if (isMoving) movingBlockCenterX = blk.x + blk.w / 2;
+
+                const isData = (blk.type === 'data');
+                let fill = isData ? '#ECFDF5' : '#F8FAFC';
+                let stroke = isData ? '#10B981' : '#94A3B8';
+                let titleColor = isData ? '#065F46' : '#0F172A';
+                let subColor = isData ? '#059669' : '#475569';
+
+                if (isMoving) {
+                    fill = isData ? '#059669' : cfg.color;
+                    stroke = fill;
+                    titleColor = '#FFFFFF';
+                    subColor = '#F8FAFC';
+                }
+
+                diskBlocksHtml += `
+                    <g>
+                        <rect x="${blk.x}" y="394" width="${blk.w}" height="126" rx="18"
+                              fill="${fill}" stroke="${stroke}" stroke-width="2.5"
+                              opacity="${isInRam && !isMoving ? '0.55' : '1'}"/>
+                        <text x="${blk.x + blk.w / 2}" y="434" text-anchor="middle" font-size="18" font-weight="900" fill="${titleColor}">
+                            ${isData ? '📦' : '📑'} ${blk.title}
+                        </text>
+                        <text x="${blk.x + blk.w / 2}" y="464" text-anchor="middle" font-size="15" font-weight="700" fill="${subColor}">
+                            ${blk.sub}
+                        </text>
+                        ${isMoving ? `
+                            <rect x="${blk.x + blk.w / 2 - 58}" y="480" width="116" height="28" rx="8" fill="#FFFFFF"/>
+                            <text x="${blk.x + blk.w / 2}" y="499" text-anchor="middle" font-size="15" font-weight="900" fill="${fill}">
+                                ⬆ 正在读盘
+                            </text>
+                        ` : (isInRam ? `
+                            <text x="${blk.x + blk.w / 2}" y="498" text-anchor="middle" font-size="15" font-weight="800" fill="#64748B">
+                                ✓ 已搬入内存
+                            </text>
+                        ` : `
+                            <text x="${blk.x + blk.w / 2}" y="498" text-anchor="middle" font-size="15" font-weight="600" fill="#94A3B8">
+                                躺在硬盘中
+                            </text>
+                        `)}
+                    </g>
+                `;
+            });
+
+            // 3. 中间跨界 I/O 搬运动画（从下半部硬盘向上穿过虚线隔离带进入上半部内存）
+            let boundaryTransferHtml = '';
+            if (cur.movingBlockId !== null) {
+                const newestIdx = cur.ramSlots.length - 1;
+                const col = newestIdx % 2;
+                const row = Math.floor(newestIdx / 2);
+                const targetX = 292 + col * 220 + 106;
+                const targetY = 70 + row * 78 + 68;
+
+                boundaryTransferHtml = `
+                    <!-- 粗壮向上的 I/O 搬运流动箭头 -->
+                    <path d="M ${movingBlockCenterX} 390 C ${movingBlockCenterX} 310, ${targetX} 290, ${targetX} ${targetY + 8}"
+                          fill="none" stroke="${cfg.color}" stroke-width="4.5" class="bus-up-active"
+                          marker-end="url(#${cfg.arrId})"/>
+                    <!-- 跨界高亮大胶囊提示 -->
+                    <g transform="translate(380, 282)" class="soft-pulse">
+                        <rect x="-155" y="-22" width="310" height="44" rx="22" fill="${cfg.color}"/>
+                        <text x="0" y="6" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFFFF">
+                            ⬆ ${cur.busLabel}
+                        </text>
+                    </g>
+                `;
+            } else {
+                boundaryTransferHtml = `
+                    <g transform="translate(380, 282)">
+                        <rect x="-235" y="-20" width="470" height="40" rx="20" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="2"/>
+                        <text x="0" y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#E11D48">
+                            ⚠️ 内存 ↔ 硬盘 I/O 边界线（跨线搬 1 块 = 1 次 I/O）
+                        </text>
+                    </g>
+                `;
+            }
+
+            sceneRoot.innerHTML = `
+                <!-- ==================== 上半部分：内存区（高速区） ==================== -->
+                <rect x="14" y="12" width="732" height="224" rx="24" fill="#F8FAFC" stroke="#93C5FD" stroke-width="2.5"/>
+                <rect x="14" y="12" width="732" height="44" rx="20" fill="#1E3A8A"/>
+                <text x="380" y="40" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">
+                    ⚡ 内存区 RAM（CPU 可直接读取 · 纳秒级极速 · 查表不计 I/O）
+                </text>
+
+                <!-- 内存左侧：CPU 控制器 + 常驻 inode -->
+                <g transform="translate(34, 70)">
+                    <rect x="0" y="0" width="240" height="148" rx="16" fill="#FFFFFF" stroke="${cfg.color}" stroke-width="2.5"/>
+                    <rect x="0" y="0" width="240" height="38" rx="14" fill="${cfg.color}"/>
+                    <text x="120" y="25" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFFFF">
+                        🧠 CPU + 常驻 inode
+                    </text>
+                    <text x="120" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#475569">
+                        已在内存中，随时读取：
+                    </text>
+                    <rect x="14" y="84" width="212" height="46" rx="10" fill="#F1F5F9"/>
+                    <text x="120" y="113" text-anchor="middle" font-size="16" font-weight="900" fill="${cfg.color}">
+                        ${cfg.inodeText}
+                    </text>
+                </g>
+
+                <!-- 内存右侧：缓冲区槽位 -->
+                ${ramBufferHtml}
+
+                <!-- ==================== 中间：内存 ↔ 硬盘 I/O 虚线隔离带 ==================== -->
+                <line x1="14" y1="282" x2="746" y2="282" stroke="#F43F5E" stroke-width="3" stroke-dasharray="10 8"/>
+                ${boundaryTransferHtml}
+
+                <!-- ==================== 下半部分：硬盘区（慢速外存） ==================== -->
+                <rect x="14" y="328" width="732" height="214" rx="24" fill="#FFFFFF" stroke="#475569" stroke-width="2.5"/>
+                <rect x="14" y="328" width="732" height="44" rx="20" fill="#334155"/>
+                <text x="380" y="356" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">
+                    💾 硬盘区 Disk（外存盘块 · 毫秒级慢速 · CPU 无法直接读取）
+                </text>
+
+                <!-- 硬盘上的索引块与数据块 -->
+                ${diskBlocksHtml}
+            `;
+        }
+
+        // 页面初始化
+        window.onload = function () {
+            renderAll(false);
+        };
+    </script>
+</body>
+</html>

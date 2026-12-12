@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>I/O 软件层次结构及功能分析（大白话版交互动画）</title>
+    <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.active\:scale-95:active{transform:scale(0.95);}
+.bg-blue-50{background-color:rgb(239,246,255);}
+.bg-slate-200{background-color:rgb(226,232,240);}
+.bg-slate-300{background-color:rgb(203,213,225);}
+.bg-slate-50{background-color:rgb(248,250,252);}
+.bg-slate-900{background-color:rgb(15,23,42);}
+.bg-white{background-color:rgb(255,255,255);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-blue-600{border-color:rgb(37,99,235);}
+.border-slate-200{border-color:rgb(226,232,240);}
+.border-slate-200\/90{border-color:rgba(226,232,240,0.9);}
+.border-slate-300{border-color:rgb(203,213,225);}
+.border-slate-500{border-color:rgb(100,116,139);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.border-t-2{border-top-width:2px;border-top-style:solid;}
+.cursor-pointer{cursor:pointer;}
+.duration-200{transition-duration:200ms;}
+.duration-300{transition-duration:300ms;}
+.flex{display:flex;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.font-black{font-weight:900;}
+.font-bold{font-weight:700;}
+.font-extrabold{font-weight:800;}
+.font-medium{font-weight:500;}
+.font-semibold{font-weight:600;}
+.gap-1{gap:0.25rem;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-3\.5{gap:0.875rem;}
+.gap-4{gap:1rem;}
+.gap-5{gap:1.25rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.h-3\.5{height:0.875rem;}
+.h-auto{height:auto;}
+.hover\:bg-slate-100:hover{background-color:rgb(241,245,249);}
+.hover\:bg-slate-400:hover{background-color:rgb(148,163,184);}
+.hover\:bg-slate-50:hover{background-color:rgb(248,250,252);}
+.hover\:scale-\[1\.01\]:hover{transform:scale(1.01);}
+.items-center{align-items:center;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.leading-relaxed{line-height:1.625;}
+.leading-snug{line-height:1.375;}
+.leading-tight{line-height:1.25;}
+.max-w-\[980px\]{max-width:980px;}
+.min-h-screen{min-height:100vh;}
+.mt-0\.5{margin-top:0.125rem;}
+.mt-1{margin-top:0.25rem;}
+.mt-1\.5{margin-top:0.375rem;}
+.overflow-hidden{overflow:hidden;}
+.p-2{padding:0.5rem;}
+.p-3{padding:0.75rem;}
+.p-3\.5{padding:0.875rem;}
+.p-4{padding:1rem;}
+.p-5{padding:1.25rem;}
+.pt-1{padding-top:0.25rem;}
+.px-1{padding-left:0.25rem;padding-right:0.25rem;}
+.px-2{padding-left:0.5rem;padding-right:0.5rem;}
+.px-2\.5{padding-left:0.625rem;padding-right:0.625rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-3\.5{padding-left:0.875rem;padding-right:0.875rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.px-5{padding-left:1.25rem;padding-right:1.25rem;}
+.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem;}
+.py-4{padding-top:1rem;padding-bottom:1rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-3xl{border-radius:1.5rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-md{border-radius:0.375rem;}
+.rounded-xl{border-radius:0.75rem;}
+.select-none{user-select:none;}
+.shadow-2xs{box-shadow:0 1px 1px 0 rgba(0,0,0,0.04);}
+.shadow-\[0_6px_24px_-6px_rgba\(15\,23\,42\,0\.04\)\]{box-shadow:0 6px 24px -6px rgba(15,23,42,0.04);}
+.shadow-\[0_8px_32px_-8px_rgba\(15\,23\,42\,0\.06\)\]{box-shadow:0 8px 32px -8px rgba(15,23,42,0.06);}
+.shadow-md{box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1);}
+.shadow-xs{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.shrink-0{flex-shrink:0;}
+.text-\[14px\]{font-size:14px;}
+.text-\[15px\]{font-size:15px;}
+.text-\[16px\]{font-size:16px;}
+.text-\[17px\]{font-size:17px;}
+.text-\[18px\]{font-size:18px;}
+.text-\[19px\]{font-size:19px;}
+.text-\[20px\]{font-size:20px;}
+.text-\[22px\]{font-size:22px;}
+.text-blue-700{color:rgb(29,78,216);}
+.text-left{text-align:left;}
+.text-slate-500{color:rgb(100,116,139);}
+.text-slate-600{color:rgb(71,85,105);}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-slate-900{color:rgb(15,23,42);}
+.text-white{color:rgb(255,255,255);}
+.tracking-tight{letter-spacing:-0.025em;}
+.tracking-wide{letter-spacing:0.025em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.w-3\.5{width:0.875rem;}
+.w-8{width:2rem;}
+.w-full{width:100%;}
+@media (min-width:640px){.sm\:flex{display:flex;}.sm\:flex-row{flex-direction:row;}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.sm\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr));}.sm\:items-center{align-items:center;}.sm\:p-4{padding:1rem;}.sm\:p-5{padding:1.25rem;}.sm\:p-6{padding:1.5rem;}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:px-7{padding-left:1.75rem;padding-right:1.75rem;}.sm\:py-4{padding-top:1rem;padding-bottom:1rem;}.sm\:py-5{padding-top:1.25rem;padding-bottom:1.25rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-\[17px\]{font-size:17px;}.sm\:text-\[18px\]{font-size:18px;}.sm\:text-\[19px\]{font-size:19px;}.sm\:text-\[20px\]{font-size:20px;}.sm\:text-\[21px\]{font-size:21px;}.sm\:text-\[22px\]{font-size:22px;}.sm\:text-\[26px\]{font-size:26px;}.sm\:w-auto{width:auto;}}
+@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media (min-width:1024px){.lg\:flex-row{flex-direction:row;}.lg\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr));}.lg\:items-center{align-items:center;}}
+</style>
+  <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #FFFFFF;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* 向下流动动画 */
+        @keyframes flowDownAnim {
+            from { stroke-dashoffset: 32; }
+            to   { stroke-dashoffset: 0; }
+        }
+        .flow-down {
+            stroke-dasharray: 8 8;
+            animation: flowDownAnim 0.55s linear infinite;
+        }
+
+        /* 向上流动动画 */
+        @keyframes flowUpAnim {
+            from { stroke-dashoffset: 0; }
+            to   { stroke-dashoffset: 32; }
+        }
+        .flow-up {
+            stroke-dasharray: 8 8;
+            animation: flowUpAnim 0.55s linear infinite;
+        }
+
+        /* 磁盘旋转动画 */
+        @keyframes spinPlatter {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+        .disk-spin {
+            transform-origin: 536px 760px;
+            animation: spinPlatter 1.25s linear infinite;
+        }
+
+        /* 磁头寻道摆动 */
+        @keyframes seekArm {
+            0%, 100% { transform: rotate(0deg); }
+            50%      { transform: rotate(13deg); }
+        }
+        .arm-seek {
+            transform-origin: 454px 714px;
+            animation: seekArm 0.8s ease-in-out infinite;
+        }
+
+        /* 状态徽章弹出动画 */
+        @keyframes badgePop {
+            0%   { transform: scale(0.92); opacity: 0.5; }
+            60%  { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .badge-pop {
+            animation: badgePop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .smooth-svg {
+            transition: all 0.25s ease;
+        }
+    </style>
+</head>
+<body class="bg-white min-h-screen flex flex-col items-center py-4 px-3 sm:py-6 sm:px-5">
+
+    <!-- 主容器：纯白极简背景，最大宽度 980px -->
+    <div class="w-full max-w-[980px] flex flex-col gap-5">
+
+        <!-- 顶部大标题 + 醒目的「CPU 实时状态监视器」 -->
+        <header class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-1">
+            <div>
+                <h1 class="text-[22px] sm:text-[26px] font-black text-slate-900 tracking-tight leading-snug">
+                    I/O 软件层次结构及功能分析（大白话图解）
+                </h1>
+                <p class="text-[16px] sm:text-[17px] font-semibold text-slate-600 mt-1">
+                    用大白话看懂：你的软件读一次硬盘，操作系统 5 层是怎么接力配合的
+                </p>
+            </div>
+
+            <!-- CPU 实时状态监视器大卡片 -->
+            <div id="cpu-monitor-card"
+                class="shrink-0 flex items-center gap-3.5 px-5 py-3.5 rounded-2xl bg-blue-50 border-2 border-blue-600 shadow-xs transition-all duration-300">
+                <div class="flex flex-col">
+                    <span class="text-[14px] font-extrabold text-slate-500 tracking-wide">
+                        🖥️ CPU 正在干什么？
+                    </span>
+                    <span id="cpu-status-main" class="text-[18px] sm:text-[20px] font-black text-blue-700 leading-tight mt-0.5">
+                        CPU 正在运行：你的软件（进程 A）
+                    </span>
+                    <span id="cpu-status-sub" class="text-[15px] font-bold text-slate-600 mt-0.5">
+                        刚刚开口喊了一声 read() 要读文件
+                    </span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 一句话看懂：就像餐厅点餐与后厨分工（5角色映射条） -->
+        <section class="bg-slate-50 rounded-3xl border-2 border-slate-200 p-4 sm:p-5 flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-xl bg-slate-900 text-white text-[15px] font-extrabold">
+                    💡 一句话看懂
+                </span>
+                <h2 class="text-[17px] sm:text-[19px] font-black text-slate-900">
+                    就像餐厅点餐与后厨分工（点击任意角色高亮对应层）
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5" id="role-strip">
+                <!-- 动态渲染 5 个角色徽章 -->
+            </div>
+        </section>
+
+        <!-- 核心超大 SVG 动画舞台卡片 -->
+        <main class="w-full bg-white rounded-3xl border-2 border-slate-200 shadow-[0_8px_32px_-8px_rgba(15,23,42,0.06)] overflow-hidden flex flex-col">
+
+            <!-- 响应式超大 SVG 五层架构图 (viewBox="0 0 720 840") -->
+            <div class="w-full bg-white select-none flex items-center justify-center p-2 sm:p-4">
+                <svg id="stage-svg" viewBox="0 0 720 840" class="w-full h-auto block">
+                    <defs>
+                        <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                        </marker>
+                        <marker id="arr-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2" />
+                        </marker>
+                        <marker id="arr-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED" />
+                        </marker>
+                        <marker id="arr-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706" />
+                        </marker>
+                        <marker id="arr-emerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                        </marker>
+                        <marker id="arr-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626" />
+                        </marker>
+                    </defs>
+
+                    <g id="scene-root"></g>
+                </svg>
+            </div>
+
+            <!-- 下方超大字号大白话解说框 -->
+            <div class="px-5 py-4 sm:px-7 sm:py-5 border-t-2 border-slate-200 bg-slate-50 flex flex-col gap-2.5">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span id="step-pill" class="px-3.5 py-1 rounded-xl text-[16px] font-black text-white" style="background-color:#2563EB;">
+                        第 1 步 / 共 9 步
+                    </span>
+                    <h2 id="step-headline" class="text-[19px] sm:text-[22px] font-black text-slate-900">
+                        第 1 步：顾客下单（软件调用 read() 请求读文件）
+                    </h2>
+                </div>
+                <p id="step-detail" class="text-[16px] sm:text-[18px] font-semibold text-slate-700 leading-relaxed">
+                    你的软件想读硬盘里的文件，喊了一声 read()（系统调用），请求穿过虚线进入操作系统内核。
+                </p>
+            </div>
+
+            <!-- 底部超大拇指友好控制栏 (按钮 min-height: 54px, 字体 17px 加粗) -->
+            <div class="px-4 py-4 sm:px-6 sm:py-4 border-t border-slate-200 bg-white flex flex-col sm:flex-row items-center justify-between gap-4">
+                
+                <!-- 9 个大号步骤圆点 -->
+                <div class="flex items-center gap-2 flex-wrap justify-center" id="step-dots"></div>
+
+                <!-- 3 个超大操作按钮 -->
+                <div class="grid grid-cols-3 sm:flex items-center gap-2.5 w-full sm:w-auto">
+                    <button onclick="prevStep()"
+                        style="min-height: 54px;"
+                        class="px-4 sm:px-5 rounded-2xl text-[16px] sm:text-[17px] font-bold border-2 border-slate-300 bg-white text-slate-800 hover:bg-slate-50 active:scale-95 transition flex items-center justify-center">
+                        ← 上一步
+                    </button>
+                    <button onclick="nextStep()" id="btn-next"
+                        style="min-height: 54px; background-color:#2563EB;"
+                        class="px-5 sm:px-6 rounded-2xl text-[16px] sm:text-[17px] font-extrabold text-white active:scale-95 transition shadow-md flex items-center justify-center">
+                        下一步 →
+                    </button>
+                    <button onclick="toggleAuto()" id="btn-auto"
+                        style="min-height: 54px;"
+                        class="px-4 sm:px-5 rounded-2xl text-[16px] sm:text-[17px] font-bold border-2 border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100 active:scale-95 transition flex items-center justify-center gap-1.5">
+                        <span id="auto-icon">▶</span>
+                        <span id="auto-label">自动演示</span>
+                    </button>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- =====================================================================
+             底部「每一层具体干了哪 4 件事？（大白话 + 考试关键词）」互动卡片
+             ===================================================================== -->
+        <section class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-[0_6px_24px_-6px_rgba(15,23,42,0.04)] flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h3 class="text-[20px] sm:text-[22px] font-black text-slate-900">
+                    📖 每一层具体干了哪 4 件事？（大白话 + 考试加粗关键词）
+                </h3>
+                <span class="text-[15px] font-bold text-slate-500">点击按钮或上方层级可切换</span>
+            </div>
+
+            <!-- 5 个大号层级切换按钮 -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="layer-tabs"></div>
+
+            <!-- 当前选中层级的详细大白话卡片 -->
+            <div id="layer-detail-card" class="rounded-2xl border-2 p-5 transition-all duration-200"></div>
+        </section>
+
+    </div>
+
+    <script>
+        // 全局状态
+        const state = {
+            step: 0,          // 0 ~ 8 (完整 9 步闭环)
+            selectedLayer: 1, // 1 ~ 5
+            timer: null
+        };
+
+        // 5 层角色映射与大白话功能配置
+        const LAYERS_DATA = [
+            {
+                id: 1,
+                short: '1. 用户层',
+                roleName: '顾客',
+                roleShort: '只管开口要数据',
+                fullTitle: '第 1 层：用户层软件（顾客 · 发起请求与最终收货）',
+                color: '#2563EB',
+                bgLight: '#EFF6FF',
+                roleDesc: '大白话角色定位：就像坐在餐厅里的顾客，不需要知道后厨怎么炒菜，只管按菜单喊一声“我要读文件”（调用库函数）即可。',
+                points: [
+                    '① <strong>提供标准库函数</strong>：把底层复杂的操作系统指令，包装成程序员顺手的 <strong>read() / write() / printf()</strong> 等函数。',
+                    '② <strong>格式化输入输出</strong>：帮你把数字、文字排版成人类看得懂的格式（比如把二进制数变成十进制字符串显示）。',
+                    '③ <strong>假脱机技术（SPOOLing）</strong>：用硬盘空间当“排队叫号机”，让多人可以同时共享一台独占打印机而不会打架。',
+                    '④ <strong>用户缓冲区管理</strong>：在你的软件自己的地盘（<strong>用户缓冲区</strong>）里准备好收货箱，减少频繁跑去烦内核的次数。'
+                ]
+            },
+            {
+                id: 2,
+                short: '2. 设备独立性层',
+                roleName: '大堂经理',
+                roleShort: '统一接单 · 换硬件不改接口',
+                fullTitle: '第 2 层：设备独立性软件（大堂经理 · 统一管事）',
+                color: '#0891B2',
+                bgLight: '#ECFEFF',
+                roleDesc: '大白话角色定位：就像大堂经理，不管后厨换了哪家品牌的硬盘，顾客永远用同一套菜单点菜（设备无关性：一切皆文件）。',
+                points: [
+                    '① <strong>统一系统调用接口</strong>：不管是读机械硬盘、固态硬盘还是 U 盘，对外全部统一提供 <strong>open / read / write / close</strong> 接口。',
+                    '② <strong>查“设备通讯录”（LUT 映射）</strong>：维护<strong>逻辑设备表（LUT）</strong>，把软件写的虚拟设备名（如 /dev/sda）翻译成真实的物理设备与对应驱动。',
+                    '③ <strong>设备保护（安全门卫）</strong>：检查当前用户有没有权限读写这个文件，防止普通软件偷看或删改系统核心文件。',
+                    '④ <strong>内核中转缓冲区管理</strong>：在内核里开辟<strong>内核缓冲区</strong>当临时仓库，缓和极快的 CPU 与极慢的硬盘之间的速度差。'
+                ]
+            },
+            {
+                id: 3,
+                short: '3. 设备驱动层',
+                roleName: '专属翻译官',
+                roleShort: '翻译成硬盘听懂的方言',
+                fullTitle: '第 3 层：设备驱动程序（专属翻译官 · 翻译指令与睡觉等待）',
+                color: '#7C3AED',
+                bgLight: '#FAF5FF',
+                roleDesc: '大白话角色定位：不同厂家的硬盘听得懂不同的“机器方言”。驱动程序由硬件厂商编写，专门把经理的通用要求翻译成某款硬盘能懂的命令。',
+                points: [
+                    '① <strong>指令翻译官</strong>：把大堂经理传下来的抽象“读数据”要求，翻译成这款硬盘控制器专用的<strong>机器指令与磁道参数</strong>。',
+                    '② <strong>把命令放进指令箱（写 CR）</strong>：往硬盘控制器的<strong>控制寄存器（CR）</strong>里写入启动命令，正式通知硬件开工。',
+                    '③ <strong>发完令主动睡觉（阻塞挂起）</strong>：硬盘找数据太慢了，驱动发完令后立刻和请求软件一起<strong>阻塞挂起</strong>，把 CPU 让给别的程序用。',
+                    '④ <strong>醒来搬运货物</strong>：被接线员拍醒后，立刻从硬盘的<strong>数据寄存器（DR）</strong>取出数据，向上交给大堂经理的中转仓库。'
+                ]
+            },
+            {
+                id: 4,
+                short: '4. 中断处理层',
+                roleName: '前台接线员',
+                roleShort: '接听按铃 · 拍醒翻译官',
+                fullTitle: '第 4 层：中断处理程序（前台接线员 · 接铃唤醒）',
+                color: '#D97706',
+                bgLight: '#FFFBEB',
+                roleDesc: '大白话角色定位：专门守在电话机旁的前台接线员。一旦后厨干完活按下完成铃（IRQ 中断），接线员第一时间接听并拍醒睡着的翻译官。',
+                points: [
+                    '① <strong>保存现场（先记书签）</strong>：铃响时 CPU 正在跑别的软件，接线员先快速把当前软件的进度（<strong>PC / PSW / 寄存器</strong>）压栈存好。',
+                    '② <strong>查看状态灯（核对 SR）</strong>：看一眼硬盘控制器的<strong>状态寄存器（SR）</strong>，确认本次干活是圆满完成（DONE）还是出了故障。',
+                    '③ <strong>拍醒翻译官（唤醒驱动）</strong>：确认数据已就绪后，向正在睡觉的设备驱动程序发送<strong>唤醒信号（Wakeup）</strong>，让它起来取货。',
+                    '④ <strong>恢复现场继续干活</strong>：处理完中断信号后恢复刚才软件的进度，向上层软件屏蔽掉繁琐的硬件电信号细节。'
+                ]
+            },
+            {
+                id: 5,
+                short: '5. 硬件层',
+                roleName: '后厨工人',
+                roleShort: '动手挖数据 · 放进交接箱',
+                fullTitle: '第 5 层：硬件层 · I/O 控制器与物理硬盘（后厨工人）',
+                color: '#334155',
+                bgLight: '#F8FAFC',
+                roleDesc: '大白话角色定位：真正撸起袖子在硬盘盘片上找数据的后厨工人，门口摆着三个交接箱（CR 指令箱、SR 状态灯、DR 货物箱）与软件沟通。',
+                points: [
+                    '① <strong>CR 指令箱（控制寄存器）</strong>：专门接收驱动程序送来的干活命令（比如：读取第几磁道、第几扇区）。',
+                    '② <strong>SR 状态灯（状态寄存器）</strong>：向 CPU 亮灯汇报当前进度（<strong>BUSY</strong> 表示正在忙，<strong>DONE</strong> 表示已完工）。',
+                    '③ <strong>DR 货物箱（数据寄存器）</strong>：临时存放从盘片上挖出来的字节数据，等着驱动程序过来取走。',
+                    '④ <strong>物理读写与按铃上报（IRQ）</strong>：磁头转动读取扇区放进 DR 后，沿右侧红色专线按下完成铃（发出 <strong>IRQ 中断请求</strong>）。'
+                ]
+            }
+        ];
+
+        // 完整 9 步闭环演示配置（全部采用大白话 + 括号内专业术语）
+        const STEPS = [
+            {
+                num: 1,
+                layer: 1,
+                color: '#2563EB',
+                headline: '第 1 步：顾客下单（软件调用 read() 请求读文件）',
+                detail: '你的软件想读硬盘里的文件，喊了一声 read()（系统调用），请求穿过虚线进入操作系统内核。',
+                cpuBg: '#EFF6FF', cpuBorder: '#2563EB', cpuColor: '#1D4ED8',
+                cpuMain: 'CPU 正在运行：你的软件（进程 A）',
+                cpuSub: '刚刚喊了一声 read() 请求读文件',
+                appState: 'running', drvState: 'ready',
+                crText: '空闲', srDone: false, drFull: false,
+                kbufFull: false, ubufFull: false, diskSpin: false
+            },
+            {
+                num: 2,
+                layer: 2,
+                color: '#0891B2',
+                headline: '第 2 步：大堂经理登记（设备独立性层统一接待）',
+                detail: '先检查你有没有权限读文件，再查“设备通讯录”（逻辑设备表 LUT）找到对应哪块硬盘，并准备好“内核中转缓冲区”。',
+                cpuBg: '#ECFEFF', cpuBorder: '#0891B2', cpuColor: '#0E7490',
+                cpuMain: 'CPU 代表你的软件：进入内核',
+                cpuSub: '大堂经理查设备通讯录 (LUT) + 备好中转仓',
+                appState: 'running', drvState: 'ready',
+                crText: '空闲', srDone: false, drFull: false,
+                kbufFull: false, ubufFull: false, diskSpin: false
+            },
+            {
+                num: 3,
+                layer: 3,
+                color: '#7C3AED',
+                headline: '第 3 步：翻译官写指令（驱动程序发令给硬件）',
+                detail: '只有驱动懂这款硬盘的“机器方言”。它把读数据要求翻译成硬件指令，放进硬盘控制器的指令箱（CR 寄存器）。',
+                cpuBg: '#FAF5FF', cpuBorder: '#7C3AED', cpuColor: '#5B21B6',
+                cpuMain: 'CPU 正在运行：专属翻译官（驱动）',
+                cpuSub: '把 READ 指令写进硬盘指令箱 (CR)',
+                appState: 'running', drvState: 'ready',
+                crText: 'READ 指令', srDone: false, drFull: false,
+                kbufFull: false, ubufFull: false, diskSpin: false
+            },
+            {
+                num: 4,
+                layer: 3,
+                color: '#DC2626',
+                headline: '第 4 步：太慢了，先去睡觉让出 CPU！（进程与驱动阻塞挂起）',
+                detail: '硬盘转动找数据需要好几毫秒，对 CPU 来说像等了一个世纪！于是请求软件（进程 A）和驱动程序主动睡觉挂起（阻塞），CPU 立刻切换去跑别的软件（进程 B），绝不干等。',
+                cpuBg: '#FFF1F2', cpuBorder: '#DC2626', cpuColor: '#B91C1C',
+                cpuMain: '🔀 CPU 切换去跑别的软件（进程 B，绝不干等！）',
+                cpuSub: '进程 A 和驱动都去睡觉等消息了',
+                appState: 'blocked', drvState: 'blocked',
+                crText: '正在执行', srDone: false, drFull: false,
+                kbufFull: false, ubufFull: false, diskSpin: true
+            },
+            {
+                num: 5,
+                layer: 5,
+                color: '#334155',
+                headline: '第 5 步：后厨工人动手干活（硬件把数据放进货物箱）',
+                detail: '硬盘转动磁头找到数据，搬进控制器的货物箱（DR 寄存器），并把状态灯（SR 寄存器）亮成 DONE（已完工）。',
+                cpuBg: '#F8FAFC', cpuBorder: '#475569', cpuColor: '#1E293B',
+                cpuMain: 'CPU 仍在跑别的软件（进程 B）',
+                cpuSub: '后厨硬盘独立转动，把数据放进货物箱 (DR)',
+                appState: 'blocked', drvState: 'blocked',
+                crText: '已完工', srDone: true, drFull: true,
+                kbufFull: false, ubufFull: false, diskSpin: true
+            },
+            {
+                num: 6,
+                layer: 4,
+                color: '#DC2626',
+                headline: '第 6 步：干完活按铃通知（硬件沿 IRQ 专线发中断）',
+                detail: '硬盘工人干完活，沿着右侧红色专线向 CPU 按下“完成铃”（发出 IRQ 中断请求）。',
+                cpuBg: '#FEF2F2', cpuBorder: '#DC2626', cpuColor: '#B91C1C',
+                cpuMain: '⚡ CPU 接听硬盘按铃（处理 IRQ 中断）',
+                cpuSub: '暂停手头的进程 B，转去接听完成铃',
+                appState: 'blocked', drvState: 'blocked',
+                crText: '已完工', srDone: true, drFull: true,
+                kbufFull: false, ubufFull: false, diskSpin: false
+            },
+            {
+                num: 7,
+                layer: 4,
+                color: '#D97706',
+                headline: '第 7 步：前台接线员接铃并叫醒翻译官（中断处理程序响应）',
+                detail: 'CPU 暂停手头的进程 B，进入中断处理程序：先记下当前进度（保存现场），看一眼状态灯确认没出错，然后拍醒睡着的驱动程序。',
+                cpuBg: '#FFFBEB', cpuBorder: '#D97706', cpuColor: '#B45309',
+                cpuMain: 'CPU 正在运行：前台接线员（中断处理）',
+                cpuSub: '看一眼状态灯 DONE → 拍醒翻译官',
+                appState: 'blocked', drvState: 'woken',
+                crText: '已完工', srDone: true, drFull: true,
+                kbufFull: false, ubufFull: false, diskSpin: false
+            },
+            {
+                num: 8,
+                layer: 2,
+                color: '#0891B2',
+                headline: '第 8 步：翻译官取货放进中转仓库（驱动读取 DR 存入内核缓冲区）',
+                detail: '醒来的驱动程序立刻从硬盘货物箱（DR）里取出数据，放进第 2 层的内核中转缓冲区里暂存。',
+                cpuBg: '#ECFEFF', cpuBorder: '#0891B2', cpuColor: '#0E7490',
+                cpuMain: 'CPU 正在运行：醒来的翻译官（驱动）',
+                cpuSub: '从货物箱 (DR) 取货放进中转仓库',
+                appState: 'blocked', drvState: 'woken',
+                crText: '空闲', srDone: true, drFull: false,
+                kbufFull: true, ubufFull: false, diskSpin: false
+            },
+            {
+                num: 9,
+                layer: 1,
+                color: '#059669',
+                headline: '第 9 步：送货到桌，大功告成！（拷贝到用户缓冲区并返回）',
+                detail: '大堂经理把中转仓库的数据复制一份放进第 1 层软件自己的用户缓冲区，唤醒你的软件继续运行，读取圆满完成！',
+                cpuBg: '#ECFDF5', cpuBorder: '#059669', cpuColor: '#047857',
+                cpuMain: '✓ CPU 恢复运行：你的软件（进程 A）',
+                cpuSub: '数据已送到最终收货区，圆满完工！',
+                appState: 'done', drvState: 'ready',
+                crText: '空闲', srDone: true, drFull: false,
+                kbufFull: true, ubufFull: true, diskSpin: false
+            }
+        ];
+
+        const sceneRoot = document.getElementById('scene-root');
+        const cpuMonitorCard = document.getElementById('cpu-monitor-card');
+        const cpuStatusMain = document.getElementById('cpu-status-main');
+        const cpuStatusSub = document.getElementById('cpu-status-sub');
+        const roleStrip = document.getElementById('role-strip');
+        const stepPill = document.getElementById('step-pill');
+        const stepHeadline = document.getElementById('step-headline');
+        const stepDetail = document.getElementById('step-detail');
+        const stepDots = document.getElementById('step-dots');
+        const btnNext = document.getElementById('btn-next');
+        const layerTabs = document.getElementById('layer-tabs');
+        const layerDetailCard = document.getElementById('layer-detail-card');
+
+        function nextStep() {
+            state.step = (state.step + 1) % STEPS.length;
+            state.selectedLayer = STEPS[state.step].layer;
+            renderAll(true);
+        }
+
+        function prevStep() {
+            stopAuto();
+            state.step = (state.step - 1 + STEPS.length) % STEPS.length;
+            state.selectedLayer = STEPS[state.step].layer;
+            renderAll(true);
+        }
+
+        function jumpStep(idx) {
+            stopAuto();
+            state.step = idx;
+            state.selectedLayer = STEPS[state.step].layer;
+            renderAll(true);
+        }
+
+        function selectLayer(layerId) {
+            state.selectedLayer = layerId;
+            renderRoleStrip();
+            renderLayerAnalysis();
+            renderSvg();
+        }
+
+        function toggleAuto() {
+            if (state.timer) {
+                stopAuto();
+            } else {
+                const btn = document.getElementById('btn-auto');
+                btn.classList.add('border-slate-500', 'bg-slate-200', 'text-slate-900');
+                document.getElementById('auto-icon').textContent = '⏸';
+                document.getElementById('auto-label').textContent = '暂停演示';
+                state.timer = setInterval(nextStep, 2800);
+            }
+        }
+
+        function stopAuto() {
+            if (state.timer) {
+                clearInterval(state.timer);
+                state.timer = null;
+            }
+            const btn = document.getElementById('btn-auto');
+            btn.classList.remove('border-slate-500', 'bg-slate-200', 'text-slate-900');
+            document.getElementById('auto-icon').textContent = '▶';
+            document.getElementById('auto-label').textContent = '自动演示';
+        }
+
+        function renderAll(animateCpu) {
+            const cur = STEPS[state.step];
+
+            // 1. 更新顶部 CPU 实时状态监视器
+            cpuMonitorCard.style.backgroundColor = cur.cpuBg;
+            cpuMonitorCard.style.borderColor = cur.cpuBorder;
+            cpuStatusMain.style.color = cur.cpuColor;
+            cpuStatusMain.textContent = cur.cpuMain;
+            cpuStatusSub.textContent = cur.cpuSub;
+
+            if (animateCpu) {
+                cpuMonitorCard.classList.remove('badge-pop');
+                void cpuMonitorCard.offsetWidth;
+                cpuMonitorCard.classList.add('badge-pop');
+            }
+
+            // 2. 更新底部大白话解说区与按钮颜色
+            stepPill.textContent = `第 ${cur.num} 步 / 共 9 步`;
+            stepPill.style.backgroundColor = cur.color;
+            btnNext.style.backgroundColor = cur.color;
+            stepHeadline.textContent = cur.headline;
+            stepDetail.textContent = cur.detail;
+
+            // 3. 更新大号步骤圆点
+            let dotsHtml = '';
+            STEPS.forEach((_, idx) => {
+                if (idx === state.step) {
+                    dotsHtml += `<button onclick="jumpStep(${idx})" aria-label="第${idx+1}步" class="w-8 h-3.5 rounded-full transition-all duration-300" style="background-color:${cur.color}"></button>`;
+                } else {
+                    dotsHtml += `<button onclick="jumpStep(${idx})" aria-label="第${idx+1}步" class="w-3.5 h-3.5 rounded-full bg-slate-300 hover:bg-slate-400 transition-all duration-300"></button>`;
+                }
+            });
+            stepDots.innerHTML = dotsHtml;
+
+            // 4. 渲染角色映射条、底层功能卡片与超大 SVG
+            renderRoleStrip();
+            renderLayerAnalysis();
+            renderSvg();
+        }
+
+        // 渲染顶部 5 角色餐厅比喻条
+        function renderRoleStrip() {
+            let html = '';
+            LAYERS_DATA.forEach(item => {
+                const isSel = (state.selectedLayer === item.id);
+                html += `
+                    <button onclick="selectLayer(${item.id})"
+                        style="${isSel ? `border-color:${item.color}; background-color:#FFFFFF; box-shadow:0 4px 12px -2px rgba(15,23,42,0.08);` : 'border-color:#E2E8F0; background-color:#FFFFFF;'}"
+                        class="text-left rounded-2xl border-2 p-3 transition-all hover:scale-[1.01] flex flex-col gap-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[14px] font-bold text-slate-500">${item.short}</span>
+                            <span class="px-2 py-0.5 rounded-md text-[14px] font-black text-white" style="background-color:${item.color};">
+                                ${item.roleName}
+                            </span>
+                        </div>
+                        <span class="text-[15px] font-extrabold text-slate-800 leading-snug">
+                            ${item.roleShort}
+                        </span>
+                    </button>
+                `;
+            });
+            roleStrip.innerHTML = html;
+        }
+
+        // 渲染底部「每一层具体干了哪 4 件事？」卡片
+        function renderLayerAnalysis() {
+            let tabsHtml = '';
+            LAYERS_DATA.forEach(item => {
+                const isSel = (state.selectedLayer === item.id);
+                tabsHtml += `
+                    <button onclick="selectLayer(${item.id})"
+                        style="${isSel ? `background-color:${item.color}; color:#FFFFFF; border-color:${item.color};` : ''}"
+                        class="py-3 px-2.5 rounded-xl text-[16px] font-extrabold border-2 transition-all ${isSel ? 'shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'}">
+                        ${item.short}（${item.roleName}）
+                    </button>
+                `;
+            });
+            layerTabs.innerHTML = tabsHtml;
+
+            const info = LAYERS_DATA.find(l => l.id === state.selectedLayer) || LAYERS_DATA[0];
+            layerDetailCard.style.borderColor = info.color;
+            layerDetailCard.style.backgroundColor = info.bgLight;
+
+            layerDetailCard.innerHTML = `
+                <div class="flex flex-col gap-3">
+                    <div>
+                        <h4 class="text-[19px] sm:text-[21px] font-black" style="color:${info.color};">
+                            ${info.fullTitle}
+                        </h4>
+                        <p class="text-[16px] sm:text-[17px] font-bold text-slate-800 mt-1.5 leading-relaxed">
+                            ${info.roleDesc}
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+                        ${info.points.map(pt => `
+                            <div class="bg-white rounded-xl border border-slate-200/90 p-3.5 text-[16px] font-medium text-slate-800 leading-relaxed shadow-2xs">
+                                ${pt}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =====================================================================
+           渲染超大 SVG 五层架构图 (viewBox="0 0 720 840")
+           所有层级标题 20px 黑体加粗，所有内部模块与寄存器文字 17px-18px 加粗！
+           ===================================================================== */
+        function renderSvg() {
+            const cur = STEPS[state.step];
+            const s = state.step; // 0 ~ 8
+            const isHL = (id) => (cur.layer === id || state.selectedLayer === id);
+
+            // 1. 进程 A 状态视觉
+            let appFill = '#FFFFFF', appStroke = '#2563EB', appTxt = '#1E3A8A', appLabel = '▶ 你的软件 (进程 A)';
+            if (cur.appState === 'blocked') {
+                appFill = '#FFE4E6'; appStroke = '#DC2626'; appTxt = '#B91C1C'; appLabel = '💤 进程 A 睡觉挂起';
+            } else if (cur.appState === 'done') {
+                appFill = '#059669'; appStroke = '#059669'; appTxt = '#FFFFFF'; appLabel = '✓ 进程 A 恢复运行';
+            }
+
+            // 2. 驱动程序状态视觉
+            let drvBg = '#FFFFFF', drvStroke = '#7C3AED', drvTxt = '#4C1D95', drvLabel = '待命 / 翻译中';
+            if (cur.drvState === 'blocked') {
+                drvBg = '#FFE4E6'; drvStroke = '#DC2626'; drvTxt = '#B91C1C'; drvLabel = '💤 睡觉等唤醒';
+            } else if (cur.drvState === 'woken') {
+                drvBg = '#DCFCE7'; drvStroke = '#059669'; drvTxt = '#047857'; drvLabel = '🔔 已醒来取货';
+            }
+
+            // 3. 动态步骤流向叠加动画（全采用大白话 + 17px-18px 加粗字体）
+            let overlayHtml = '';
+            if (s === 0) {
+                // 第 1 步：顾客下单 read() 穿过虚线进入内核
+                overlayHtml = `
+                    <path d="M 192 88 L 212 88" stroke="#2563EB" stroke-width="4.5" class="flow-down" marker-end="url(#arr-blue)"/>
+                    <path d="M 304 122 L 304 196" stroke="#2563EB" stroke-width="4.5" class="flow-down" marker-end="url(#arr-blue)"/>
+                    <g transform="translate(318, 146)" class="badge-pop">
+                        <rect x="0" y="0" width="248" height="34" rx="9" fill="#2563EB"/>
+                        <text x="124" y="23" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">⬇ 喊一声 read() 进内核</text>
+                    </g>
+                `;
+            } else if (s === 1) {
+                // 第 2 步：大堂经理查设备通讯录 LUT + 备好中转仓
+                overlayHtml = `
+                    <path d="M 192 282 L 212 282" stroke="#0891B2" stroke-width="4.5" class="flow-down" marker-end="url(#arr-cyan)"/>
+                    <path d="M 382 282 L 404 282" stroke="#0891B2" stroke-width="4.5" class="flow-down" marker-end="url(#arr-cyan)"/>
+                    <g transform="translate(150, 326)" class="badge-pop">
+                        <rect x="0" y="0" width="316" height="34" rx="9" fill="#0891B2"/>
+                        <text x="158" y="23" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">⬇ 查设备通讯录 + 备好中转仓</text>
+                    </g>
+                `;
+            } else if (s === 2) {
+                // 第 3 步：翻译官把命令放进指令箱 CR
+                overlayHtml = `
+                    <path d="M 164 446 L 164 708" stroke="#7C3AED" stroke-width="4.5" class="flow-down" marker-end="url(#arr-purple)"/>
+                    <g transform="translate(178, 566)" class="badge-pop">
+                        <rect x="0" y="0" width="280" height="36" rx="10" fill="#7C3AED"/>
+                        <text x="140" y="24" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">⬇ 把命令放进指令箱 (CR)</text>
+                    </g>
+                `;
+            } else if (s === 3) {
+                // 第 4 步：太慢了，先去睡觉让出 CPU
+                overlayHtml = `
+                    <g transform="translate(110, 340)" class="badge-pop">
+                        <rect x="0" y="0" width="400" height="40" rx="12" fill="#DC2626"/>
+                        <text x="200" y="26" text-anchor="middle" font-size="18" font-weight="900" fill="#FFFFFF">
+                            💤 太慢了先睡觉！CPU 切跑进程 B
+                        </text>
+                    </g>
+                `;
+            } else if (s === 4) {
+                // 第 5 步：后厨把数据放进货物箱 DR，状态灯亮 DONE
+                overlayHtml = `
+                    <path d="M 464 762 L 418 762" stroke="#D97706" stroke-width="4.5" class="flow-up" marker-end="url(#arr-amber)"/>
+                    <g transform="translate(340, 668)" class="badge-pop">
+                        <rect x="0" y="0" width="256" height="34" rx="9" fill="#D97706"/>
+                        <text x="128" y="23" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">放进货物箱(DR) · 亮 DONE</text>
+                    </g>
+                `;
+            } else if (s === 5) {
+                // 第 6 步：干完活按铃通知（沿 IRQ 专线发中断）
+                overlayHtml = `
+                    <line x1="654" y1="756" x2="654" y2="34" stroke="#DC2626" stroke-width="5" class="flow-up" marker-end="url(#arr-red)"/>
+                    <path d="M 654 550 L 602 550" stroke="#DC2626" stroke-width="4.5" class="flow-up" marker-end="url(#arr-red)"/>
+                    <g transform="translate(332, 586)" class="badge-pop">
+                        <rect x="0" y="0" width="274" height="36" rx="10" fill="#DC2626"/>
+                        <text x="137" y="24" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">⚡ 干完活按完成铃 (发 IRQ)</text>
+                    </g>
+                `;
+            } else if (s === 6) {
+                // 第 7 步：前台接线员接铃并拍醒翻译官
+                overlayHtml = `
+                    <path d="M 226 588 L 226 708" stroke="#D97706" stroke-width="4" class="flow-down" marker-end="url(#arr-amber)"/>
+                    <path d="M 490 508 L 490 454" stroke="#059669" stroke-width="4.5" class="flow-up" marker-end="url(#arr-emerald)"/>
+                    <g transform="translate(358, 464)" class="badge-pop">
+                        <rect x="0" y="0" width="236" height="34" rx="9" fill="#059669"/>
+                        <text x="118" y="23" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">⬆ 拍醒睡着的翻译官</text>
+                    </g>
+                `;
+            } else if (s === 7) {
+                // 第 8 步：翻译官从货物箱 DR 取货放进中转仓库
+                overlayHtml = `
+                    <path d="M 352 708 L 352 454" stroke="#0891B2" stroke-width="4.5" class="flow-up" marker-end="url(#arr-cyan)"/>
+                    <path d="M 496 380 L 496 324" stroke="#0891B2" stroke-width="4.5" class="flow-up" marker-end="url(#arr-cyan)"/>
+                    <g transform="translate(354, 566)" class="badge-pop">
+                        <rect x="0" y="0" width="248" height="36" rx="10" fill="#0891B2"/>
+                        <text x="124" y="24" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">⬆ 取货物箱放进中转仓</text>
+                    </g>
+                `;
+            } else if (s === 8) {
+                // 第 9 步：送货到桌，唤醒你的软件
+                overlayHtml = `
+                    <path d="M 496 244 L 496 126" stroke="#059669" stroke-width="4.5" class="flow-up" marker-end="url(#arr-emerald)"/>
+                    <path d="M 404 88 L 194 88" stroke="#059669" stroke-width="4.5" class="flow-up" marker-end="url(#arr-emerald)"/>
+                    <g transform="translate(248, 146)" class="badge-pop">
+                        <rect x="0" y="0" width="306" height="34" rx="9" fill="#059669"/>
+                        <text x="153" y="23" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">⬆ 送货到桌 · 唤醒你的软件</text>
+                    </g>
+                `;
+            }
+
+            sceneRoot.innerHTML = `
+                <!-- ==================== 第 1 层：用户层软件（顾客） ==================== -->
+                <g onclick="selectLayer(1)" class="cursor-pointer">
+                    <rect x="12" y="10" width="594" height="126" rx="18"
+                          fill="${isHL(1) ? '#EFF6FF' : '#F8FAFC'}"
+                          stroke="#2563EB" stroke-width="${isHL(1) ? '3' : '2'}" class="smooth-svg"/>
+                    <rect x="12" y="10" width="356" height="34" rx="12" fill="#2563EB"/>
+                    <text x="190" y="33" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                        第 1 层：用户层软件（顾客）
+                    </text>
+
+                    <!-- 你的软件 (进程 A) -->
+                    <rect x="24" y="54" width="168" height="68" rx="12"
+                          fill="${appFill}" stroke="${appStroke}" stroke-width="2.2"/>
+                    <text x="108" y="94" text-anchor="middle" font-size="17" font-weight="900" fill="${appTxt}">
+                        ${appLabel}
+                    </text>
+
+                    <!-- 喊一声 read() 下单 -->
+                    <rect x="214" y="54" width="180" height="68" rx="12"
+                          fill="${s === 0 ? '#2563EB' : '#FFFFFF'}" stroke="#2563EB" stroke-width="2"/>
+                    <text x="304" y="83" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${s === 0 ? '#FFFFFF' : '#1E3A8A'}">调用 read()</text>
+                    <text x="304" y="109" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${s === 0 ? '#DBEAFE' : '#2563EB'}">SPOOLing 排队机</text>
+
+                    <!-- 用户缓冲区 (最终收货区) -->
+                    <rect x="406" y="54" width="188" height="68" rx="12"
+                          fill="${cur.ubufFull ? '#059669' : '#FFFFFF'}" stroke="${cur.ubufFull ? '#059669' : '#93C5FD'}" stroke-width="2.2"/>
+                    <text x="500" y="84" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${cur.ubufFull ? '#FFFFFF' : '#0F172A'}">用户缓冲区</text>
+                    <text x="500" y="109" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${cur.ubufFull ? '#D1FAE5' : '#64748B'}">
+                        ${cur.ubufFull ? '📦 最终收货区(满)' : '最终收货区'}
+                    </text>
+                </g>
+
+                <!-- ==================== 用户态 ⇄ 操作系统内核态 边界线 ==================== -->
+                <line x1="12" y1="163" x2="606" y2="163" stroke="#E11D48" stroke-width="3" stroke-dasharray="8 6"/>
+                <rect x="22" y="147" width="286" height="32" rx="8" fill="#FFF1F2" stroke="#FDA4AF" stroke-width="1.8"/>
+                <text x="165" y="169" text-anchor="middle" font-size="17" font-weight="900" fill="#BE123C">
+                    用户态 ⇄ 操作系统内核态 边界线
+                </text>
+
+                <!-- ==================== 第 2 层：设备独立性软件（大堂经理） ==================== -->
+                <g onclick="selectLayer(2)" class="cursor-pointer">
+                    <rect x="12" y="192" width="594" height="142" rx="18"
+                          fill="${isHL(2) ? '#ECFEFF' : '#F8FAFC'}"
+                          stroke="#0891B2" stroke-width="${isHL(2) ? '3' : '2'}" class="smooth-svg"/>
+                    <rect x="12" y="192" width="406" height="34" rx="12" fill="#0891B2"/>
+                    <text x="215" y="215" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                        第 2 层：设备独立性软件（大堂经理）
+                    </text>
+
+                    <!-- 设备通讯录 (LUT 映射) -->
+                    <rect x="24" y="238" width="168" height="82" rx="12"
+                          fill="${s === 1 ? '#0891B2' : '#FFFFFF'}" stroke="#0891B2" stroke-width="2"/>
+                    <text x="108" y="271" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${s === 1 ? '#FFFFFF' : '#155E75'}">设备通讯录</text>
+                    <text x="108" y="301" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${s === 1 ? '#CFFAFE' : '#0891B2'}">LUT 映射表</text>
+
+                    <!-- 统一接单与门卫 -->
+                    <rect x="214" y="238" width="168" height="82" rx="12"
+                          fill="${s === 1 ? '#0891B2' : '#FFFFFF'}" stroke="#0891B2" stroke-width="2"/>
+                    <text x="298" y="271" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${s === 1 ? '#FFFFFF' : '#155E75'}">统一接单口</text>
+                    <text x="298" y="301" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${s === 1 ? '#CFFAFE' : '#0891B2'}">权限安全门卫</text>
+
+                    <!-- 内核中转缓冲区 (临时仓库) -->
+                    <rect x="406" y="238" width="188" height="82" rx="12"
+                          fill="${cur.kbufFull ? '#0891B2' : '#FFFFFF'}" stroke="${cur.kbufFull ? '#0891B2' : '#67E8F9'}" stroke-width="2.2"/>
+                    <text x="500" y="271" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${cur.kbufFull ? '#FFFFFF' : '#0F172A'}">内核中转缓冲</text>
+                    <text x="500" y="301" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${cur.kbufFull ? '#CFFAFE' : '#64748B'}">
+                        ${cur.kbufFull ? '📦 临时仓库(已存)' : '临时仓库'}
+                    </text>
+                </g>
+
+                <!-- ==================== 第 3 层：设备驱动程序（专属翻译官） ==================== -->
+                <g onclick="selectLayer(3)" class="cursor-pointer">
+                    <rect x="12" y="352" width="594" height="114" rx="18"
+                          fill="${isHL(3) ? '#FAF5FF' : '#F8FAFC'}"
+                          stroke="#7C3AED" stroke-width="${isHL(3) ? '3' : '2'}" class="smooth-svg"/>
+                    <rect x="12" y="352" width="396" height="34" rx="12" fill="#7C3AED"/>
+                    <text x="210" y="375" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                        第 3 层：设备驱动程序（专属翻译官）
+                    </text>
+
+                    <!-- 指令翻译器 -->
+                    <rect x="24" y="394" width="332" height="58" rx="12"
+                          fill="${s === 2 ? '#7C3AED' : '#FFFFFF'}" stroke="#7C3AED" stroke-width="2"/>
+                    <text x="190" y="429" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${s === 2 ? '#FFFFFF' : '#4C1D95'}">指令翻译器（翻译硬盘方言）</text>
+
+                    <!-- 驱动状态指示 -->
+                    <rect x="372" y="394" width="222" height="58" rx="12"
+                          fill="${drvBg}" stroke="${drvStroke}" stroke-width="2.2"/>
+                    <text x="483" y="429" text-anchor="middle" font-size="18" font-weight="900" fill="${drvTxt}">
+                        ${drvLabel}
+                    </text>
+                </g>
+
+                <!-- ==================== 第 4 层：中断处理程序（前台接线员） ==================== -->
+                <g onclick="selectLayer(4)" class="cursor-pointer">
+                    <rect x="12" y="484" width="594" height="114" rx="18"
+                          fill="${isHL(4) ? '#FFFBEB' : '#F8FAFC'}"
+                          stroke="#D97706" stroke-width="${isHL(4) ? '3' : '2'}" class="smooth-svg"/>
+                    <rect x="12" y="484" width="396" height="34" rx="12" fill="#D97706"/>
+                    <text x="210" y="507" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                        第 4 层：中断处理程序（前台接线员）
+                    </text>
+
+                    <rect x="24" y="526" width="182" height="58" rx="12"
+                          fill="${(s === 5 || s === 6) ? '#D97706' : '#FFFFFF'}" stroke="#D97706" stroke-width="2"/>
+                    <text x="115" y="561" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${(s === 5 || s === 6) ? '#FFFFFF' : '#92400E'}">记进度(存现场)</text>
+
+                    <rect x="218" y="526" width="180" height="58" rx="12"
+                          fill="${s === 6 ? '#D97706' : '#FFFFFF'}" stroke="#D97706" stroke-width="2"/>
+                    <text x="308" y="561" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${s === 6 ? '#FFFFFF' : '#92400E'}">看状态灯(SR)</text>
+
+                    <rect x="410" y="526" width="184" height="58" rx="12"
+                          fill="${s === 6 ? '#059669' : '#FFFFFF'}" stroke="${s === 6 ? '#059669' : '#FCD34D'}" stroke-width="2"/>
+                    <text x="502" y="561" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${s === 6 ? '#FFFFFF' : '#92400E'}">叫醒翻译官</text>
+                </g>
+
+                <!-- ==================== 第 5 层：硬件层（后厨工人） ==================== -->
+                <g onclick="selectLayer(5)" class="cursor-pointer">
+                    <rect x="12" y="616" width="594" height="212" rx="20"
+                          fill="${isHL(5) ? '#F1F5F9' : '#F8FAFC'}"
+                          stroke="#334155" stroke-width="${isHL(5) ? '3' : '2'}" class="smooth-svg"/>
+                    <rect x="12" y="616" width="426" height="36" rx="12" fill="#334155"/>
+                    <text x="225" y="641" text-anchor="middle" font-size="20" font-weight="900" fill="#FFFFFF">
+                        第 5 层：硬件层 · 控制器与硬盘（后厨工人）
+                    </text>
+
+                    <!-- 设备控制器大框 -->
+                    <rect x="24" y="660" width="398" height="154" rx="14" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+                    <text x="40" y="688" font-size="18" font-weight="900" fill="#0F172A">
+                        硬盘控制器（门口三个交接箱）
+                    </text>
+
+                    <!-- CR 指令箱 -->
+                    <rect x="36" y="702" width="116" height="98" rx="12"
+                          fill="${s === 2 ? '#7C3AED' : '#F1F5F9'}" stroke="${s === 2 ? '#7C3AED' : '#94A3B8'}" stroke-width="2"/>
+                    <text x="94" y="736" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${s === 2 ? '#FFFFFF' : '#0F172A'}">CR 指令箱</text>
+                    <text x="94" y="772" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${s === 2 ? '#EDE9FE' : '#475569'}">${cur.crText}</text>
+
+                    <!-- SR 状态灯 -->
+                    <rect x="165" y="702" width="116" height="98" rx="12"
+                          fill="${cur.srDone ? '#059669' : '#F1F5F9'}" stroke="${cur.srDone ? '#059669' : '#94A3B8'}" stroke-width="2"/>
+                    <text x="223" y="736" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${cur.srDone ? '#FFFFFF' : '#0F172A'}">SR 状态灯</text>
+                    <text x="223" y="772" text-anchor="middle" font-size="17" font-weight="900"
+                          fill="${cur.srDone ? '#DCFCE7' : '#475569'}">${cur.srDone ? 'DONE ✓' : '空闲'}</text>
+
+                    <!-- DR 货物箱 -->
+                    <rect x="294" y="702" width="116" height="98" rx="12"
+                          fill="${cur.drFull ? '#D97706' : '#F1F5F9'}" stroke="${cur.drFull ? '#D97706' : '#94A3B8'}" stroke-width="2"/>
+                    <text x="352" y="736" text-anchor="middle" font-size="18" font-weight="900"
+                          fill="${cur.drFull ? '#FFFFFF' : '#0F172A'}">DR 货物箱</text>
+                    <text x="352" y="772" text-anchor="middle" font-size="17" font-weight="800"
+                          fill="${cur.drFull ? '#FEF3C7' : '#475569'}">${cur.drFull ? '📦 装满数据' : '空箱'}</text>
+
+                    <!-- 物理硬盘设备 -->
+                    <rect x="434" y="660" width="160" height="154" rx="14" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+                    <g class="${cur.diskSpin ? 'disk-spin' : ''}">
+                        <circle cx="536" cy="760" r="36" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/>
+                        <circle cx="536" cy="760" r="10" fill="#D97706"/>
+                        <line x1="536" y1="724" x2="536" y2="750" stroke="#D97706" stroke-width="2.5"/>
+                        <line x1="536" y1="770" x2="536" y2="796" stroke="#D97706" stroke-width="2.5"/>
+                    </g>
+                    <!-- 磁头臂 -->
+                    <g class="${cur.diskSpin ? 'arm-seek' : ''}">
+                        <path d="M 454 714 L 518 750" stroke="#0F172A" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle cx="454" cy="714" r="5" fill="#0F172A"/>
+                    </g>
+                    <text x="514" y="690" text-anchor="middle" font-size="18" font-weight="900" fill="#0F172A">
+                        ${cur.diskSpin ? '动手挖数据...' : '物理硬盘'}
+                    </text>
+                </g>
+
+                <!-- ==================== 右侧贯通垂直的「IRQ 按铃专线」 ==================== -->
+                <g>
+                    <rect x="618" y="10" width="90" height="818" rx="18"
+                          fill="${s === 5 ? '#FEF2F2' : '#F8FAFC'}"
+                          stroke="${s === 5 ? '#DC2626' : '#CBD5E1'}" stroke-width="2"/>
+
+                    <!-- 垂直连线 -->
+                    <line x1="654" y1="766" x2="654" y2="34" stroke="#94A3B8" stroke-width="3" stroke-dasharray="8 6"/>
+                    <line x1="606" y1="766" x2="654" y2="766" stroke="#94A3B8" stroke-width="3"/>
+
+                    <!-- 大字竖排标识 -->
+                    <text x="663" y="250" text-anchor="middle" font-size="19" font-weight="900" fill="#DC2626" writing-mode="tb">
+                        IRQ 按铃专线 (中断请求)
+                    </text>
+                    <text x="663" y="570" text-anchor="middle" font-size="17" font-weight="800" fill="#475569" writing-mode="tb">
+                        后厨干完直按铃通知 CPU
+                    </text>
+                </g>
+
+                <!-- ==================== 动态信号流动叠加层 ==================== -->
+                ${overlayHtml}
+            `;
+        }
+
+        window.onload = function () {
+            renderAll(false);
+        };
+    </script>
+</body>
+</html>

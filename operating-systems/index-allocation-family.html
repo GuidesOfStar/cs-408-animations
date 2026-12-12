@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>操作系统索引分配家族全解析</title>
+    <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.active\:scale-95:active{transform:scale(0.95);}
+.bg-\[\#F8FAFC\]{background-color:#F8FAFC;}
+.bg-emerald-100{background-color:rgb(209,250,229);}
+.bg-purple-600{background-color:rgb(147,51,234);}
+.bg-rose-100{background-color:rgb(255,228,230);}
+.bg-rose-600{background-color:rgb(225,29,72);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-slate-200{background-color:rgb(226,232,240);}
+.bg-slate-300{background-color:rgb(203,213,225);}
+.bg-slate-900{background-color:rgb(15,23,42);}
+.bg-white{background-color:rgb(255,255,255);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-\[\#E2E8F0\]{border-color:#E2E8F0;}
+.border-b{border-bottom-width:1px;border-bottom-style:solid;}
+.border-collapse{border-collapse:collapse;}
+.border-emerald-200{border-color:rgb(167,243,208);}
+.border-rose-200{border-color:rgb(254,205,211);}
+.border-slate-400{border-color:rgb(148,163,184);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.cursor-pointer{cursor:pointer;}
+.divide-\[\#E2E8F0\] > :not([hidden]) ~ :not([hidden]){border-color:#E2E8F0;}
+.divide-y > :not([hidden]) ~ :not([hidden]){border-top-width:1px;border-top-style:solid;}
+.duration-200{transition-duration:200ms;}
+.duration-300{transition-duration:300ms;}
+.flex{display:flex;}
+.flex-1{flex:1 1 0%;}
+.flex-col{flex-direction:column;}
+.font-bold{font-weight:700;}
+.font-medium{font-weight:500;}
+.font-semibold{font-weight:600;}
+.gap-1{gap:0.25rem;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-4{gap:1rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.h-2{height:0.5rem;}
+.h-5{height:1.25rem;}
+.h-auto{height:auto;}
+.hover\:bg-slate-400:hover{background-color:rgb(148,163,184);}
+.hover\:bg-slate-50:hover{background-color:rgb(248,250,252);}
+.hover\:bg-white:hover{background-color:rgb(255,255,255);}
+.items-center{align-items:center;}
+.items-stretch{align-items:stretch;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.leading-relaxed{line-height:1.625;}
+.max-h-\[335px\]{max-height:335px;}
+.max-w-\[960px\]{max-width:960px;}
+.mb-3{margin-bottom:0.75rem;}
+.min-h-screen{min-height:100vh;}
+.min-w-\[620px\]{min-width:620px;}
+.mt-0\.5{margin-top:0.125rem;}
+.overflow-hidden{overflow:hidden;}
+.overflow-x-auto{overflow-x:auto;}
+.p-1\.5{padding:0.375rem;}
+.p-2{padding:0.5rem;}
+.p-3\.5{padding:0.875rem;}
+.p-4{padding:1rem;}
+.pl-1{padding-left:0.25rem;}
+.px-1{padding-left:0.25rem;padding-right:0.25rem;}
+.px-2{padding-left:0.5rem;padding-right:0.5rem;}
+.px-2\.5{padding-left:0.625rem;padding-right:0.625rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-3\.5{padding-left:0.875rem;padding-right:0.875rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem;}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-3xl{border-radius:1.5rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-lg{border-radius:0.5rem;}
+.rounded-md{border-radius:0.375rem;}
+.rounded-xl{border-radius:0.75rem;}
+.select-none{user-select:none;}
+.shadow-\[0_4px_20px_-4px_rgba\(15\,23\,42\,0\.03\)\]{box-shadow:0 4px 20px -4px rgba(15,23,42,0.03);}
+.shadow-\[0_4px_20px_-4px_rgba\(15\,23\,42\,0\.04\)\]{box-shadow:0 4px 20px -4px rgba(15,23,42,0.04);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.shrink-0{flex-shrink:0;}
+.text-\[10px\]{font-size:10px;}
+.text-\[11px\]{font-size:11px;}
+.text-base{font-size:1rem;line-height:1.5rem;}
+.text-emerald-700{color:rgb(4,120,87);}
+.text-left{text-align:left;}
+.text-rose-700{color:rgb(190,18,60);}
+.text-slate-400{color:rgb(148,163,184);}
+.text-slate-500{color:rgb(100,116,139);}
+.text-slate-600{color:rgb(71,85,105);}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-slate-900{color:rgb(15,23,42);}
+.text-sm{font-size:0.875rem;line-height:1.25rem;}
+.text-white{color:rgb(255,255,255);}
+.text-xs{font-size:0.75rem;line-height:1rem;}
+.tracking-tight{letter-spacing:-0.025em;}
+.tracking-wide{letter-spacing:0.025em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-colors{transition-property:color,background-color,border-color;transition-duration:150ms;}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.w-2{width:0.5rem;}
+.w-2\.5{width:0.625rem;}
+.w-7{width:1.75rem;}
+.w-full{width:100%;}
+.whitespace-nowrap{white-space:nowrap;}
+@media (min-width:640px){.sm\:flex-row{flex-direction:row;}.sm\:gap-2{gap:0.5rem;}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}.sm\:items-center{align-items:center;}.sm\:p-4{padding:1rem;}.sm\:p-5{padding:1.25rem;}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-\[13px\]{font-size:13px;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}}
+@media (min-width:1024px){.lg\:col-span-5{grid-column:span 5 / span 5;}.lg\:col-span-7{grid-column:span 7 / span 7;}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr));}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}}
+</style>
+  <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #FFFFFF;
+            color: #0F172A;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* 卡片点击与联动跳动 */
+        @keyframes cardPop {
+            0%   { transform: scale(1); }
+            35%  { transform: scale(1.024) translateY(-2px); }
+            70%  { transform: scale(0.994) translateY(0); }
+            100% { transform: scale(1); }
+        }
+        .card-bounce {
+            animation: cardPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 溢出弹回震动动画 */
+        @keyframes rejectBounce {
+            0%   { transform: translateY(0); }
+            35%  { transform: translateY(-13px) scale(1.03); }
+            55%  { transform: translateY(-3px); }
+            75%  { transform: translateY(-8px); }
+            100% { transform: translateY(0); }
+        }
+        .anim-reject {
+            animation: rejectBounce 0.8s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+        }
+
+        /* 虚线流动动画 */
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -24; }
+        }
+        .flow-dash {
+            stroke-dasharray: 6 6;
+            animation: dashFlow 0.75s linear infinite;
+        }
+
+        /* 呼吸高亮 */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.84; transform: scale(1.03); }
+        }
+        .anim-pulse {
+            animation: pulseGlow 1.5s infinite ease-in-out;
+        }
+
+        .smooth-svg {
+            transition: all 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-white min-h-screen flex flex-col items-center py-3 px-3 sm:py-6 sm:px-5">
+
+    <!-- 主容器 -->
+    <div class="w-full max-w-[960px] flex flex-col gap-4">
+
+        <!-- 顶部标题与总览提示 -->
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 px-1">
+            <div>
+                <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                    索引分配（Indexed Allocation）家族全解析
+                </h1>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    总称叫「索引分配」，按索引块套娃层数演进为以下 4 种具体形态（假设盘块 4KB，每项指针 4B，单块可存 1024 个指针）
+                </p>
+            </div>
+        </header>
+
+        <!-- 顶部 4 个核心形态标签页 -->
+        <nav class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#F8FAFC] p-1.5 rounded-2xl border border-[#E2E8F0]" role="tablist">
+            <button onclick="switchTab('single')" id="tab-single"
+                class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-white shadow-sm"
+                style="background-color:#2563EB;">
+                1. 单级索引
+            </button>
+            <button onclick="switchTab('double')" id="tab-double"
+                class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white">
+                2. 二级索引
+            </button>
+            <button onclick="switchTab('multi')" id="tab-multi"
+                class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white">
+                3. 多级索引 (N级)
+            </button>
+            <button onclick="switchTab('hybrid')" id="tab-hybrid"
+                class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white">
+                4. 混合索引 (inode)
+            </button>
+        </nav>
+
+        <!-- 主体联动舞台：左侧 SVG 动画 (7列) + 右侧优缺点卡片 (5列) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            <!-- 左侧：动态原理可视化区 -->
+            <section class="lg:col-span-7 bg-white rounded-3xl border border-[#E2E8F0] shadow-[0_4px_20px_-4px_rgba(15,23,42,0.04)] flex flex-col justify-between overflow-hidden">
+                
+                <!-- 顶部步骤状态栏 -->
+                <div class="px-4 py-3 border-b border-[#E2E8F0] bg-[#F8FAFC]/70 flex items-center justify-between gap-2">
+                    <span id="stage-badge" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold text-white" style="background-color:#2563EB;">
+                        步骤 1 / 3
+                    </span>
+                    <h2 id="stage-caption" class="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                        1 张索引块当数组，下标 [0..1023] 直接指向分散数据块
+                    </h2>
+                </div>
+
+                <!-- 响应式 SVG 动画画布 -->
+                <div class="w-full flex-1 flex items-center justify-center p-2 sm:p-4 bg-white select-none">
+                    <svg id="stage-svg" viewBox="0 0 520 320" class="w-full h-auto max-h-[335px] block">
+                        <defs>
+                            <marker id="arr-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB" />
+                            </marker>
+                            <marker id="arr-cyan" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0891B2" />
+                            </marker>
+                            <marker id="arr-indigo" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F46E5" />
+                            </marker>
+                            <marker id="arr-purple" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7C3AED" />
+                            </marker>
+                            <marker id="arr-emerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                            </marker>
+                            <marker id="arr-red" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#EF4444" />
+                            </marker>
+                        </defs>
+                        <g id="scene-root"></g>
+                    </svg>
+                </div>
+
+                <!-- 底部统一分步控制栏 -->
+                <div class="px-3 py-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 pl-1" id="step-dots"></div>
+
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <button onclick="prevStep()"
+                            class="py-2 px-3 rounded-xl text-xs font-semibold border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+                            ← 上一步
+                        </button>
+                        <button onclick="nextStep()" id="btn-next"
+                            class="py-2 px-3.5 rounded-xl text-xs font-semibold text-white active:scale-95 transition shadow-sm"
+                            style="background-color:#2563EB;">
+                            下一步 →
+                        </button>
+                        <button onclick="toggleAuto()" id="btn-auto"
+                            class="py-2 px-3 rounded-xl text-xs font-semibold border border-[#E2E8F0] bg-white text-slate-700 hover:bg-slate-50 active:scale-95 transition flex items-center gap-1">
+                            <span id="auto-icon">▶</span>
+                            <span id="auto-label">自动演示</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右侧：3 张特性/步骤双向联动卡片 -->
+            <section class="lg:col-span-5 flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <span class="text-xs font-bold text-slate-500 tracking-wide">点击卡片联动切换对应演示步骤</span>
+                    <span class="text-[11px] font-medium text-slate-400">双向同步</span>
+                </div>
+                <div id="cards-container" class="flex-1 flex flex-col justify-between gap-2.5">
+                    <!-- 动态生成 3 张卡片 -->
+                </div>
+            </section>
+
+        </div>
+
+        <!-- =================================================================
+             底部实战模块 1：文件大小实战模拟器（动态对比 4 种索引在真实文件下的表现）
+             ================================================================= -->
+        <section class="bg-white rounded-3xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)] flex flex-col gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-5 rounded-full bg-slate-900"></span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900">文件大小实战模拟器（一秒看懂为什么需要混合索引）</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">点击不同大小的文件，对比 4 种索引读取末尾数据块所需的 <strong>磁盘 I/O 次数</strong>（假设 inode 已在内存，外存索引块需读盘）：</p>
+                    </div>
+                </div>
+
+                <!-- 4 个文件大小切换胶囊 -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#F8FAFC] p-1.5 rounded-2xl border border-[#E2E8F0] shrink-0">
+                    <button onclick="selectFileSize('10kb')" id="size-10kb"
+                        class="size-btn py-2 px-2.5 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white shadow-sm">
+                        📄 10 KB 小文本
+                    </button>
+                    <button onclick="selectFileSize('2mb')" id="size-2mb"
+                        class="size-btn py-2 px-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-white">
+                        🎵 2 MB 歌曲
+                    </button>
+                    <button onclick="selectFileSize('500mb')" id="size-500mb"
+                        class="size-btn py-2 px-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-white">
+                        📦 500 MB 安装包
+                    </button>
+                    <button onclick="selectFileSize('20gb')" id="size-20gb"
+                        class="size-btn py-2 px-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-white">
+                        🎬 20 GB 电影
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4张实时对比指标卡 -->
+            <div id="simulator-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <!-- 动态渲染 -->
+            </div>
+        </section>
+
+        <!-- =================================================================
+             底部实战模块 2：4 种索引分配方式速查对比表
+             ================================================================= -->
+        <section class="bg-white rounded-3xl border border-[#E2E8F0] p-4 sm:p-5 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.03)]">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-2">
+                    <span id="table-bar" class="w-2 h-5 rounded-full transition-colors duration-300" style="background-color:#2563EB;"></span>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-800">4 种索引结构对比速查表（点击行切换上方动画）</h3>
+                </div>
+                <span class="text-[11px] text-slate-400">前提：盘块 4KB，指针 4B</span>
+            </div>
+
+            <div class="w-full overflow-x-auto no-scrollbar rounded-2xl border border-[#E2E8F0]">
+                <table class="w-full min-w-[620px] text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold text-slate-600">
+                            <th class="py-3 px-3.5">索引类型</th>
+                            <th class="py-3 px-3">套娃结构</th>
+                            <th class="py-3 px-3">最大支持文件容量</th>
+                            <th class="py-3 px-3">读数据块 I/O 次数</th>
+                            <th class="py-3 px-3.5">核心痛点 / 优势</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-tbody" class="divide-y divide-[#E2E8F0] text-xs sm:text-[13px]">
+                        <!-- 动态渲染 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // 全局状态
+        const state = {
+            tab: 'single',
+            step: 0,
+            timer: null,
+            fileSize: '10kb'
+        };
+
+        // 4 种索引分配详细配置
+        const TABS = {
+            single: {
+                name: '1. 单级索引',
+                color: '#2563EB',
+                table: {
+                    label: '1. 单级索引',
+                    levels: '1 层索引块',
+                    maxCap: '1024 × 4KB = 4 MB',
+                    io: '固定 2 次（1索引 + 1数据）',
+                    note: '简单快，但装不下超过 4MB 的大文件'
+                },
+                steps: [
+                    {
+                        caption: '1 张索引块当数组，下标 [0..1023] 直接指向分散数据块',
+                        type: 'pro',
+                        badge: '原理 · O(1)定位',
+                        title: '单层映射，消除外部碎片',
+                        desc: '为文件分配 1 个索引块存放物理块号数组，离散数据块可按逻辑下标 O(1) 直接定位。'
+                    },
+                    {
+                        caption: '读目标块只需：读 1 次索引块 + 读 1 次数据块 = 2 次磁盘 I/O',
+                        type: 'pro',
+                        badge: '优点 · 速度极快',
+                        title: '仅需 2 次磁盘 I/O 即可读到数据',
+                        desc: '结构扁平，先读入索引块查出物理块号，再直接读取目标数据块，随机访问效率很高。'
+                    },
+                    {
+                        caption: '1 块最多放 1024 个指针（上限 4MB），超出后无法继续扩展',
+                        type: 'con',
+                        badge: '缺点 · 容量天花板',
+                        title: '单块表项有限，装不下大文件',
+                        desc: '4KB 索引块最多容纳 1024 个 4B 指针，最大仅支持 4MB 文件，稍大的歌曲或视频就会溢出。'
+                    }
+                ]
+            },
+            double: {
+                name: '2. 二级索引',
+                color: '#0891B2',
+                table: {
+                    label: '2. 二级索引',
+                    levels: '顶级索引 → 二级索引 (2层)',
+                    maxCap: '1024² × 4KB = 4 GB',
+                    io: '固定 3 次（2索引 + 1数据）',
+                    note: '容量暴增至 4GB，但小文件也要走两层太浪费'
+                },
+                steps: [
+                    {
+                        caption: '顶级索引指向 1024 个二级索引块，最大容量暴增至 4 GB',
+                        type: 'pro',
+                        badge: '原理 · 两层套娃',
+                        title: '指针数量平方级增长（1024 × 1024）',
+                        desc: '把索引块再套一层目录，1 个顶级索引块可管理 1024 个二级索引块，容量从 4MB 跃升至 4GB。'
+                    },
+                    {
+                        caption: '读取任意块固定走 3 步：顶级索引 → 二级索引 → 数据块（3次I/O）',
+                        type: 'pro',
+                        badge: '优点 · 容纳中型文件',
+                        title: '支持 GB 级文件与随机访问',
+                        desc: '无论读取开头还是第 3GB 处的数据，统一只需 2 次索引读盘 + 1 次数据读盘（共 3 次 I/O）。'
+                    },
+                    {
+                        caption: '哪怕只有 1KB 的极小文本，也硬性走完 2 层索引块（浪费空间与I/O）',
+                        type: 'con',
+                        badge: '缺点 · 杀鸡用牛刀',
+                        title: '小文件也被迫爬两层，开销过高',
+                        desc: '哪怕文件只有几字节，也必须分配 1 个顶级索引块 + 1 个二级索引块，且每次读取都要 3 次 I/O。'
+                    }
+                ]
+            },
+            multi: {
+                name: '3. 多级索引 (N级)',
+                color: '#4F46E5',
+                table: {
+                    label: '3. 多级索引 (三级为例)',
+                    levels: '顶级 → 二级 → 三级 (N层树)',
+                    maxCap: '1024³ × 4KB = 4 TB',
+                    io: '固定 N+1 次（三级需 4 次）',
+                    note: '支持 TB 级海量存储，但层数越深读盘延迟越高'
+                },
+                steps: [
+                    {
+                        caption: '三级索引树：顶级 → 二级 → 三级 → 数据块，容量高达 4 TB',
+                        type: 'pro',
+                        badge: '原理 · N层索引树',
+                        title: '指数级扩容，支撑 TB 级海量文件',
+                        desc: '在二级索引之上继续套娃第三层，指针总数达到 1024³（超 10 亿个），轻松容纳超大型数据库。'
+                    },
+                    {
+                        caption: '三级索引定位 1 个数据块，需要连续 3 次索引读盘 + 1 次数据读盘',
+                        type: 'con',
+                        badge: '缺点 1 · I/O 次数增多',
+                        title: '层数越深，每次读盘延迟越高',
+                        desc: '每次寻址都必须顺着树枝从顶层逐级向下读盘，三级索引每次访问都要消耗 4 次磁盘 I/O。'
+                    },
+                    {
+                        caption: '各级索引块本身占据海量元数据空间，且小文件完全用不上',
+                        type: 'con',
+                        badge: '缺点 2 · 元数据膨胀',
+                        title: '大小文件“一刀切”，严重不均衡',
+                        desc: '操作系统中 80% 以上都是几 KB 的小文件，纯多级索引让所有小文件都背负沉重的多层树开销。'
+                    }
+                ]
+            },
+            hybrid: {
+                name: '4. 混合索引 (inode)',
+                color: '#7C3AED',
+                table: {
+                    label: '4. 混合索引 (UNIX inode)',
+                    levels: '直接 + 一级 + 二级 + 三级间址',
+                    maxCap: '48KB + 4MB + 4GB + 4TB',
+                    io: '动态：小文件 1次，大文件 2~4次',
+                    note: '现代系统终极方案：小文件极快，大文件无限扩'
+                },
+                steps: [
+                    {
+                        caption: '小文件（≤48KB）走 inode「直接地址」，无需索引块，1 次直达',
+                        type: 'pro',
+                        badge: '第1档 · 小文件极速',
+                        title: '直接指针（Direct）：仅需 1 次读盘',
+                        desc: 'inode 自带 12 个直接指针直接指向数据块；绝大部分日常小文件零额外索引开销，1 次 I/O 直达。'
+                    },
+                    {
+                        caption: '中型文件（≤4MB）自动启用「一级间接索引（单级）」，2 次读盘',
+                        type: 'pro',
+                        badge: '第2档 · 中文件扩展',
+                        title: '一级间址（Single Indirect）：动态挂载',
+                        desc: '超过 48KB 后才启用第 13 个指针挂载 1 张索引块，顺滑扩展 4MB 容量，兼顾速度与空间。'
+                    },
+                    {
+                        caption: '超大文件按需激活「二级/三级间接索引」，TB 级高清电影轻松存',
+                        type: 'pro',
+                        badge: '第3档 · 大文件海量',
+                        title: '二/三级间址（Double/Triple）：按需套娃',
+                        desc: '只有遇到几百 MB 或几十 GB 的大文件时，才逐级激活二级、三级索引树，真正做到大小通吃。'
+                    }
+                ]
+            }
+        };
+
+        // 底部文件大小实战模拟器数据（假设 4KB 盘块，4B 指针，inode 已常驻内存，外存索引块需读盘）
+        const SIMULATOR_DATA = {
+            '10kb': {
+                label: '10 KB 小文本（仅占 3 个数据块）',
+                cards: [
+                    {
+                        type: '单级索引',
+                        color: '#2563EB',
+                        fit: true,
+                        ioText: '2 次磁盘 I/O',
+                        detail: '1 次读索引块 + 1 次读数据块（索引块仅用 3/1024 项，略浪费）',
+                        tag: '可用 · 较快'
+                    },
+                    {
+                        type: '二级索引',
+                        color: '#0891B2',
+                        fit: true,
+                        ioText: '3 次磁盘 I/O',
+                        detail: '被迫读 2 层索引块 + 1 次数据块，白白浪费 2 个 4KB 索引块',
+                        tag: '杀鸡用牛刀'
+                    },
+                    {
+                        type: '三级索引',
+                        color: '#4F46E5',
+                        fit: true,
+                        ioText: '4 次磁盘 I/O',
+                        detail: '被迫读 3 层索引块 + 1 次数据块，延迟翻 4 倍',
+                        tag: '严重浪费'
+                    },
+                    {
+                        type: '混合索引 (inode)',
+                        color: '#7C3AED',
+                        fit: true,
+                        ioText: '仅 1 次磁盘 I/O ⚡',
+                        detail: '直接命中 inode 前 3 个直接指针，0 索引块开销，一步直达！',
+                        tag: '最优解 ★'
+                    }
+                ]
+            },
+            '2mb': {
+                label: '2 MB 歌曲（需 512 个数据块）',
+                cards: [
+                    {
+                        type: '单级索引',
+                        color: '#2563EB',
+                        fit: true,
+                        ioText: '2 次磁盘 I/O',
+                        detail: '512 < 1024，1 张索引块刚好装下，1 次查表 + 1 次读盘',
+                        tag: '刚好装下'
+                    },
+                    {
+                        type: '二级索引',
+                        color: '#0891B2',
+                        fit: true,
+                        ioText: '3 次磁盘 I/O',
+                        detail: '2 次索引读盘 + 1 次数据读盘，容量绰绰有余但多 1 次 I/O',
+                        tag: '可用'
+                    },
+                    {
+                        type: '三级索引',
+                        color: '#4F46E5',
+                        fit: true,
+                        ioText: '4 次磁盘 I/O',
+                        detail: '3 次索引读盘 + 1 次数据读盘，层级过深',
+                        tag: '延迟偏高'
+                    },
+                    {
+                        type: '混合索引 (inode)',
+                        color: '#7C3AED',
+                        fit: true,
+                        ioText: '2 次磁盘 I/O ⚡',
+                        detail: '自动启用「一级间接索引」，1 次读索引块 + 1 次读数据块！',
+                        tag: '最优解 ★'
+                    }
+                ]
+            },
+            '500mb': {
+                label: '500 MB 安装包（需 128,000 个数据块）',
+                cards: [
+                    {
+                        type: '单级索引',
+                        color: '#EF4444',
+                        fit: false,
+                        ioText: '✕ 无法存储',
+                        detail: '单级索引上限仅 4 MB（1024 块），500 MB 直接溢出报错！',
+                        tag: '容量溢出'
+                    },
+                    {
+                        type: '二级索引',
+                        color: '#0891B2',
+                        fit: true,
+                        ioText: '3 次磁盘 I/O',
+                        detail: '128,000 < 1,048,576（4GB上限），2 层索引顺利容纳',
+                        tag: '顺利容纳'
+                    },
+                    {
+                        type: '三级索引',
+                        color: '#4F46E5',
+                        fit: true,
+                        ioText: '4 次磁盘 I/O',
+                        detail: '3 次索引读盘 + 1 次数据读盘，比二级索引多 1 次 I/O',
+                        tag: '可用'
+                    },
+                    {
+                        type: '混合索引 (inode)',
+                        color: '#7C3AED',
+                        fit: true,
+                        ioText: '3 次磁盘 I/O ⚡',
+                        detail: '自动启用「二级间接索引（4GB上限）」，仅需 3 次 I/O 定位！',
+                        tag: '最优解 ★'
+                    }
+                ]
+            },
+            '20gb': {
+                label: '20 GB 4K 电影（需 5,242,880 个数据块）',
+                cards: [
+                    {
+                        type: '单级索引',
+                        color: '#EF4444',
+                        fit: false,
+                        ioText: '✕ 无法存储',
+                        detail: '上限仅 4 MB，差了 5000 倍，完全无法存储',
+                        tag: '容量溢出'
+                    },
+                    {
+                        type: '二级索引',
+                        color: '#EF4444',
+                        fit: false,
+                        ioText: '✕ 无法存储',
+                        detail: '二级索引上限仅 4 GB，20 GB 超清电影依然装不下！',
+                        tag: '容量溢出'
+                    },
+                    {
+                        type: '三级索引',
+                        color: '#4F46E5',
+                        fit: true,
+                        ioText: '4 次磁盘 I/O',
+                        detail: '上限高达 4 TB，3 层索引顺利定位任意电影帧',
+                        tag: '顺利容纳'
+                    },
+                    {
+                        type: '混合索引 (inode)',
+                        color: '#7C3AED',
+                        fit: true,
+                        ioText: '4 次磁盘 I/O ⚡',
+                        detail: '自动激活「三级间接索引（4TB上限）」，海量视频轻松装下！',
+                        tag: '最优解 ★'
+                    }
+                ]
+            }
+        };
+
+        const sceneRoot = document.getElementById('scene-root');
+        const cardsContainer = document.getElementById('cards-container');
+        const stageBadge = document.getElementById('stage-badge');
+        const stageCaption = document.getElementById('stage-caption');
+        const stepDots = document.getElementById('step-dots');
+        const btnNext = document.getElementById('btn-next');
+        const summaryTbody = document.getElementById('summary-tbody');
+        const tableBar = document.getElementById('table-bar');
+
+        function switchTab(tabKey) {
+            stopAuto();
+            state.tab = tabKey;
+            state.step = 0;
+
+            const themeColor = TABS[tabKey].color;
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.style.backgroundColor = 'transparent';
+                btn.className = 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-600 hover:bg-white';
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabKey}`);
+            activeBtn.style.backgroundColor = themeColor;
+            activeBtn.className = 'tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 text-white shadow-sm';
+
+            btnNext.style.backgroundColor = themeColor;
+            stageBadge.style.backgroundColor = themeColor;
+            tableBar.style.backgroundColor = themeColor;
+
+            renderAll(true);
+        }
+
+        function selectStepFromCard(idx) {
+            stopAuto();
+            state.step = idx;
+            renderAll(true);
+        }
+
+        function nextStep() {
+            state.step = (state.step + 1) % 3;
+            renderAll(true);
+        }
+
+        function prevStep() {
+            stopAuto();
+            state.step = (state.step - 1 + 3) % 3;
+            renderAll(true);
+        }
+
+        function toggleAuto() {
+            if (state.timer) {
+                stopAuto();
+            } else {
+                const autoBtn = document.getElementById('btn-auto');
+                autoBtn.classList.add('border-slate-400', 'bg-slate-100', 'text-slate-900');
+                document.getElementById('auto-icon').textContent = '⏸';
+                document.getElementById('auto-label').textContent = '暂停';
+                state.timer = setInterval(nextStep, 2800);
+            }
+        }
+
+        function stopAuto() {
+            if (state.timer) {
+                clearInterval(state.timer);
+                state.timer = null;
+            }
+            const autoBtn = document.getElementById('btn-auto');
+            autoBtn.classList.remove('border-slate-400', 'bg-slate-100', 'text-slate-900');
+            document.getElementById('auto-icon').textContent = '▶';
+            document.getElementById('auto-label').textContent = '自动演示';
+        }
+
+        function renderAll(triggerBounce = false) {
+            const cfg = TABS[state.tab];
+            const cur = cfg.steps[state.step];
+
+            stageBadge.textContent = `步骤 ${state.step + 1} / 3`;
+            stageCaption.textContent = cur.caption;
+
+            // 圆点
+            let dotsHtml = '';
+            for (let i = 0; i < 3; i++) {
+                if (i === state.step) {
+                    dotsHtml += `<button onclick="selectStepFromCard(${i})" aria-label="步骤${i+1}" class="w-7 h-2 rounded-full transition-all duration-300" style="background-color:${cfg.color}"></button>`;
+                } else {
+                    dotsHtml += `<button onclick="selectStepFromCard(${i})" aria-label="步骤${i+1}" class="w-2.5 h-2 rounded-full bg-slate-300 hover:bg-slate-400 transition-all duration-300"></button>`;
+                }
+            }
+            stepDots.innerHTML = dotsHtml;
+
+            // 右侧卡片
+            renderCards(cfg, triggerBounce);
+
+            // 底部对比速查表
+            renderSummaryTable();
+
+            // 左侧 SVG 动画
+            switch (state.tab) {
+                case 'single': renderSingle(state.step); break;
+                case 'double': renderDouble(state.step); break;
+                case 'multi':  renderMulti(state.step); break;
+                case 'hybrid': renderHybrid(state.step); break;
+            }
+        }
+
+        function renderCards(cfg, triggerBounce) {
+            let html = '';
+            cfg.steps.forEach((item, idx) => {
+                const isActive = (idx === state.step);
+                const isPro = (item.type === 'pro');
+                const badgeClass = isPro
+                    ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                    : 'bg-rose-100 text-rose-700 border-rose-200';
+
+                const activeStyle = isActive
+                    ? `border-color: ${cfg.color}; background-color: #FFFFFF; box-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.12);`
+                    : `border-color: #E2E8F0; background-color: #F8FAFC;`;
+
+                html += `
+                    <div onclick="selectStepFromCard(${idx})"
+                         style="${activeStyle}"
+                         class="cursor-pointer rounded-2xl border-2 p-3.5 sm:p-4 transition-all duration-200 hover:bg-white flex flex-col gap-1.5 select-none ${isActive && triggerBounce ? 'card-bounce' : ''}">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${badgeClass}">
+                                    ${item.badge}
+                                </span>
+                                <h3 class="text-xs sm:text-sm font-bold text-slate-900">
+                                    ${item.title}
+                                </h3>
+                            </div>
+                            <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full transition-colors"
+                                  style="${isActive ? `background-color:${cfg.color}; color:#FFFFFF;` : 'background-color:#E2E8F0; color:#64748B;'}">
+                                步骤 ${idx + 1}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            ${item.desc}
+                        </p>
+                    </div>
+                `;
+            });
+            cardsContainer.innerHTML = html;
+        }
+
+        /* =====================================================================
+           1. 【单级索引】 (#2563EB)
+           - Step 1: 1张索引块映射 [0..1023] 到分散物理块
+           - Step 2: 读目标块 = 1次读索引块 + 1次读数据块 = 2次 I/O
+           - Step 3: 超出 1024 项（>4MB）时索引块溢出弹回
+           ===================================================================== */
+        function renderSingle(step) {
+            const entries = [
+                { sub: '0', blk: '物理块 3' },
+                { sub: '1', blk: '物理块 9' },
+                { sub: '...', blk: '...' },
+                { sub: '1023', blk: '物理块 42' }
+            ];
+
+            let rowsHtml = '';
+            entries.forEach((row, i) => {
+                const y = 78 + i * 42;
+                const isTarget = (step === 1 && i === 1);
+                rowsHtml += `
+                    <g>
+                        <rect x="32" y="${y}" width="152" height="34" rx="8"
+                              fill="${isTarget ? '#2563EB' : '#EFF6FF'}"
+                              stroke="${isTarget ? '#2563EB' : '#93C5FD'}" stroke-width="1.6"/>
+                        <text x="64" y="${y + 21}" text-anchor="middle" font-size="11" font-weight="700"
+                              fill="${isTarget ? '#FFFFFF' : '#1E3A8A'}">[${row.sub}]</text>
+                        <text x="96" y="${y + 21}" text-anchor="middle" font-size="11" font-weight="700"
+                              fill="${isTarget ? '#BFDBFE' : '#3B82F6'}">→</text>
+                        <text x="142" y="${y + 21}" text-anchor="middle" font-size="11" font-weight="700"
+                              fill="${isTarget ? '#FFFFFF' : '#1E40AF'}">${row.blk}</text>
+                    </g>
+                `;
+            });
+
+            sceneRoot.innerHTML = `
+                <!-- 左侧单级索引块 -->
+                <rect x="20" y="24" width="176" height="236" rx="16" fill="#FFFFFF" stroke="${step === 2 ? '#EF4444' : '#60A5FA'}" stroke-width="2"/>
+                <rect x="20" y="24" width="176" height="40" rx="14" fill="${step === 2 ? '#EF4444' : '#2563EB'}"/>
+                <text x="108" y="49" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">📑 单级索引块 (1024项)</text>
+                ${rowsHtml}
+
+                <!-- 右侧分散数据块 -->
+                <g transform="translate(335, 42)">
+                    <rect x="0" y="0" width="156" height="48" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+                    <text x="78" y="21" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">📦 物理块 3</text>
+                    <text x="78" y="38" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">第 0 块数据 (4KB)</text>
+                </g>
+
+                <g transform="translate(335, 112)">
+                    <rect x="0" y="0" width="156" height="52" rx="12" fill="${step === 1 ? '#2563EB' : '#EFF6FF'}" stroke="#2563EB" stroke-width="2" class="smooth-svg"/>
+                    <text x="78" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#1E3A8A'}">📦 物理块 9</text>
+                    <text x="78" y="40" text-anchor="middle" font-size="10" font-weight="600" fill="${step === 1 ? '#DBEAFE' : '#2563EB'}">
+                        ${step === 1 ? '⚡ 第2次I/O直达数据' : '第 1 块数据 (4KB)'}
+                    </text>
+                </g>
+
+                <g transform="translate(335, 190)">
+                    <rect x="0" y="0" width="156" height="48" rx="12" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+                    <text x="78" y="21" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">📦 物理块 42</text>
+                    <text x="78" y="38" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">第 1023 块数据 (上限)</text>
+                </g>
+
+                <!-- 指针连线 -->
+                <path d="M 184 95 C 245 95, 275 66, 330 66" fill="none" stroke="#93C5FD" stroke-width="2" marker-end="url(#arr-blue)"/>
+                <path d="M 184 137 L 330 137" fill="none" stroke="#2563EB" stroke-width="${step === 1 ? '3.2' : '2'}"
+                      class="${step === 1 ? 'flow-dash' : ''}" marker-end="url(#arr-blue)"/>
+                <path d="M 184 221 C 245 221, 275 214, 330 214" fill="none" stroke="#93C5FD" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+                <!-- Step 2 徽章：总计 2 次 I/O -->
+                ${step === 1 ? `
+                    <g transform="translate(115, 272)">
+                        <rect x="0" y="0" width="290" height="34" rx="10" fill="#2563EB" class="anim-pulse"/>
+                        <text x="145" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">⚡ 1次读索引块 + 1次读数据块 = 2次 I/O</text>
+                    </g>
+                ` : ''}
+
+                <!-- Step 3 溢出弹回 -->
+                ${step === 2 ? `
+                    <g transform="translate(20, 268)" class="anim-reject">
+                        <rect x="0" y="0" width="472" height="40" rx="12" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+                        <text x="236" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626">
+                            ✕ 第 1024 块（> 4MB）：索引块已写满，无空位存放新指针！
+                        </text>
+                    </g>
+                ` : ''}
+            `;
+        }
+
+        /* =====================================================================
+           2. 【二级索引】 (#0891B2)
+           - Step 1: 顶级索引指向多个二级索引块，上限 1024×1024×4KB = 4GB
+           - Step 2: 2次索引跳查 + 1次读数据 = 3次 I/O
+           - Step 3: 1KB极小文件也要配2层索引块，造成空间与I/O浪费
+           ===================================================================== */
+        function renderDouble(step) {
+            sceneRoot.innerHTML = `
+                <!-- 第1层：顶级索引块 -->
+                <g transform="translate(18, 56)">
+                    <rect x="0" y="0" width="132" height="190" rx="14" fill="#FFFFFF" stroke="#0891B2" stroke-width="2"/>
+                    <rect x="0" y="0" width="132" height="36" rx="12" fill="#0891B2"/>
+                    <text x="66" y="23" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">1️⃣ 顶级索引块</text>
+
+                    <rect x="12" y="48" width="108" height="34" rx="8" fill="${step === 1 ? '#0891B2' : '#ECFEFF'}" stroke="#0891B2" stroke-width="1.5"/>
+                    <text x="66" y="69" text-anchor="middle" font-size="11" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#155E75'}">[0] → 二级块A</text>
+
+                    <rect x="12" y="92" width="108" height="34" rx="8"
+                          fill="${step === 2 ? '#F1F5F9' : '#F8FAFC'}"
+                          stroke="${step === 2 ? '#CBD5E1' : '#94A3B8'}" stroke-dasharray="${step === 2 ? '4 3' : 'none'}" stroke-width="1.4"/>
+                    <text x="66" y="113" text-anchor="middle" font-size="11" font-weight="600" fill="${step === 2 ? '#94A3B8' : '#475569'}">
+                        ${step === 2 ? '[1] 空置浪费' : '[1] → 二级块B'}
+                    </text>
+
+                    <text x="66" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#0891B2">共 1024 项</text>
+                    <text x="66" y="172" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">上限: 4 GB</text>
+                </g>
+
+                <!-- 连线 1 -> 2 -->
+                <path d="M 150 121 L 196 105" stroke="#0891B2" stroke-width="${step === 1 ? '3' : '2.2'}" class="${step === 1 ? 'flow-dash' : ''}" marker-end="url(#arr-cyan)"/>
+                ${step !== 2 ? `
+                    <path d="M 150 165 L 196 205" stroke="#67E8F9" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-cyan)"/>
+                ` : ''}
+
+                <!-- 第2层：二级索引块 A -->
+                <g transform="translate(202, 42)">
+                    <rect x="0" y="0" width="136" height="118" rx="14" fill="#FFFFFF" stroke="#0891B2" stroke-width="2"/>
+                    <rect x="0" y="0" width="136" height="32" rx="12" fill="#0E7490"/>
+                    <text x="68" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">2️⃣ 二级索引块 A</text>
+
+                    <rect x="12" y="42" width="112" height="30" rx="7" fill="${step === 1 ? '#0891B2' : '#ECFEFF'}" stroke="#0891B2" stroke-width="1.5"/>
+                    <text x="68" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#155E75'}">[0] → 物理块 15</text>
+
+                    <text x="68" y="96" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">
+                        ${step === 2 ? '其余 1023 项全空置' : '[1..1023] → 1023块'}
+                    </text>
+                </g>
+
+                <!-- 第2层：二级索引块 B (Step 3 小文件时显示不需要) -->
+                ${step !== 2 ? `
+                    <g transform="translate(202, 174)">
+                        <rect x="0" y="0" width="136" height="82" rx="14" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.6"/>
+                        <text x="68" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">2️⃣ 二级索引块 B</text>
+                        <text x="68" y="50" text-anchor="middle" font-size="10" font-weight="600" fill="#64748B">再管 1024 个数据块</text>
+                        <text x="68" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="#0891B2">1024×1024 = 104万块</text>
+                    </g>
+                ` : ''}
+
+                <!-- 连线 2 -> 3 -->
+                <path d="M 338 99 L 382 99" stroke="#0891B2" stroke-width="${step === 1 ? '3' : '2.2'}" class="${step === 1 ? 'flow-dash' : ''}" marker-end="url(#arr-cyan)"/>
+
+                <!-- 第3层：物理数据块 -->
+                <g transform="translate(388, 62)">
+                    <rect x="0" y="0" width="116" height="76" rx="14"
+                          fill="${step === 1 ? '#0891B2' : '#ECFEFF'}" stroke="#0891B2" stroke-width="2.2"/>
+                    <text x="58" y="32" text-anchor="middle" font-size="12" font-weight="700"
+                          fill="${step === 1 ? '#FFFFFF' : '#155E75'}">📦 物理块 15</text>
+                    <text x="58" y="53" text-anchor="middle" font-size="10" font-weight="600"
+                          fill="${step === 1 ? '#CFFAFE' : '#0891B2'}">
+                          ${step === 2 ? '仅存 1KB 小文本' : '第3次I/O读数据'}
+                    </text>
+                </g>
+
+                <!-- 底部状态提示栏 -->
+                ${step === 1 ? `
+                    <g transform="translate(95, 272)">
+                        <rect x="0" y="0" width="330" height="34" rx="10" fill="#0891B2" class="anim-pulse"/>
+                        <text x="165" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">
+                            ⚡ 读顶级索引 + 读二级索引 + 读数据块 = 3次 I/O
+                        </text>
+                    </g>
+                ` : ''}
+
+                ${step === 2 ? `
+                    <g transform="translate(65, 224)">
+                        <rect x="0" y="0" width="390" height="68" rx="14" fill="#FEF2F2" stroke="#EF4444" stroke-width="2"/>
+                        <text x="195" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626">
+                            ⚠️ 小文件痛点：1KB 数据却占用了 2 个 4KB 索引块（8KB元数据）
+                        </text>
+                        <text x="195" y="49" text-anchor="middle" font-size="11" font-weight="600" fill="#EF4444">
+                            且读取这 1KB 依然要跑满 3 次磁盘 I/O，效率极低！
+                        </text>
+                    </g>
+                ` : ''}
+            `;
+        }
+
+        /* =====================================================================
+           3. 【多级索引 (三级为例)】 (#4F46E5)
+           - Step 1: 顶级 → 二级 → 三级 → 数据块，容量高达 4 TB
+           - Step 2: 逐层顺藤摸瓜需要 4 次磁盘 I/O
+           - Step 3: 元数据树庞大，小文件背负沉重负担
+           ===================================================================== */
+        function renderMulti(step) {
+            sceneRoot.innerHTML = `
+                <!-- 第1层：顶级索引 -->
+                <g transform="translate(14, 88)">
+                    <rect x="0" y="0" width="96" height="106" rx="12" fill="${step === 1 ? '#4F46E5' : '#EEF2FF'}" stroke="#4F46E5" stroke-width="2"/>
+                    <text x="48" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#312E81'}">1️⃣ 顶级索引</text>
+                    <text x="48" y="54" text-anchor="middle" font-size="10" font-weight="600" fill="${step === 1 ? '#E0E7FF' : '#4F46E5'}">第 1 次 I/O</text>
+                    <text x="48" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#1E1B4B'}">1024 项</text>
+                </g>
+
+                <path d="M 110 141 L 138 141" stroke="#4F46E5" stroke-width="2.6" class="${step === 1 ? 'flow-dash' : ''}" marker-end="url(#arr-indigo)"/>
+
+                <!-- 第2层：二级索引 -->
+                <g transform="translate(144, 88)">
+                    <rect x="0" y="0" width="96" height="106" rx="12" fill="${step === 1 ? '#4F46E5' : '#EEF2FF'}" stroke="#4F46E5" stroke-width="2"/>
+                    <text x="48" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#312E81'}">2️⃣ 二级索引</text>
+                    <text x="48" y="54" text-anchor="middle" font-size="10" font-weight="600" fill="${step === 1 ? '#E0E7FF' : '#4F46E5'}">第 2 次 I/O</text>
+                    <text x="48" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#1E1B4B'}">× 1024 项</text>
+                </g>
+
+                <path d="M 240 141 L 268 141" stroke="#4F46E5" stroke-width="2.6" class="${step === 1 ? 'flow-dash' : ''}" marker-end="url(#arr-indigo)"/>
+
+                <!-- 第3层：三级索引 -->
+                <g transform="translate(274, 88)">
+                    <rect x="0" y="0" width="96" height="106" rx="12" fill="${step === 1 ? '#4F46E5' : '#EEF2FF'}" stroke="#4F46E5" stroke-width="2"/>
+                    <text x="48" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#312E81'}">3️⃣ 三级索引</text>
+                    <text x="48" y="54" text-anchor="middle" font-size="10" font-weight="600" fill="${step === 1 ? '#E0E7FF' : '#4F46E5'}">第 3 次 I/O</text>
+                    <text x="48" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#1E1B4B'}">× 1024 项</text>
+                </g>
+
+                <path d="M 370 141 L 398 141" stroke="#4F46E5" stroke-width="2.6" class="${step === 1 ? 'flow-dash' : ''}" marker-end="url(#arr-indigo)"/>
+
+                <!-- 第4层：最终数据块 -->
+                <g transform="translate(404, 88)">
+                    <rect x="0" y="0" width="102" height="106" rx="12" fill="${step === 1 ? '#059669' : '#ECFDF5'}" stroke="#059669" stroke-width="2.2"/>
+                    <text x="51" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#065F46'}">📦 数据块</text>
+                    <text x="51" y="54" text-anchor="middle" font-size="10" font-weight="700" fill="${step === 1 ? '#D1FAE5' : '#059669'}">第 4 次 I/O</text>
+                    <text x="51" y="82" text-anchor="middle" font-size="10" font-weight="700" fill="${step === 1 ? '#FFFFFF' : '#064E3B'}">容量: 4 TB</text>
+                </g>
+
+                <!-- 顶部树状扩展说明 -->
+                <g transform="translate(80, 22)">
+                    <rect x="0" y="0" width="360" height="36" rx="10" fill="#EEF2FF" stroke="#A5B4FC" stroke-width="1.5"/>
+                    <text x="180" y="23" text-anchor="middle" font-size="12" font-weight="700" fill="#3730A3">
+                        🌲 1024 × 1024 × 1024 × 4KB = 4 TB（支撑超大型文件）
+                    </text>
+                </g>
+
+                <!-- 底部动态提示 -->
+                ${step === 1 ? `
+                    <g transform="translate(75, 232)">
+                        <rect x="0" y="0" width="370" height="54" rx="12" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.8"/>
+                        <text x="185" y="23" text-anchor="middle" font-size="12" font-weight="700" fill="#DC2626">
+                            ⏱️ 延迟叠加：每次读取 1 个数据块都要连续读 4 次磁盘！
+                        </text>
+                        <text x="185" y="42" text-anchor="middle" font-size="11" font-weight="600" fill="#EF4444">
+                            层数每增加 1 级，随机访问的磁盘 I/O 次数就 +1
+                        </text>
+                    </g>
+                ` : ''}
+
+                ${step === 2 ? `
+                    <g transform="translate(65, 232)">
+                        <rect x="0" y="0" width="390" height="54" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
+                        <text x="195" y="23" text-anchor="middle" font-size="12" font-weight="700" fill="#B45309">
+                            ⚖️ 痛点：操作系统中 80% 都是几 KB 的小文件
+                        </text>
+                        <text x="195" y="42" text-anchor="middle" font-size="11" font-weight="600" fill="#D97706">
+                            纯多级索引对大小文件“一刀切”，引出了终极方案：混合索引！
+                        </text>
+                    </g>
+                ` : ''}
+            `;
+        }
+
+        /* =====================================================================
+           4. 【混合索引 (UNIX inode)】 (#7C3AED)
+           - Step 1: 小文件（≤48KB）走 inode「直接地址指针」，1次读盘直达
+           - Step 2: 中型文件（≤4MB）自动启用「一级间接索引」，2次读盘
+           - Step 3: 超大文件按需激活「二级/三级间接索引」，大小通吃
+           ===================================================================== */
+        function renderHybrid(step) {
+            sceneRoot.innerHTML = `
+                <!-- 左侧 UNIX inode 混合索引表 -->
+                <rect x="14" y="16" width="166" height="286" rx="16" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="2"/>
+                <rect x="14" y="16" width="166" height="38" rx="14" fill="#7C3AED"/>
+                <text x="97" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">🧬 UNIX inode 混合表</text>
+
+                <!-- 槽位1：直接地址 [0..11] -->
+                <g>
+                    <rect x="24" y="64" width="146" height="52" rx="10"
+                          fill="${step === 0 ? '#7C3AED' : '#FAF5FF'}"
+                          stroke="${step === 0 ? '#7C3AED' : '#C4B5FD'}" stroke-width="1.8"/>
+                    <text x="97" y="85" text-anchor="middle" font-size="11" font-weight="700"
+                          fill="${step === 0 ? '#FFFFFF' : '#5B21B6'}">直接指针 [0..11]</text>
+                    <text x="97" y="103" text-anchor="middle" font-size="10" font-weight="600"
+                          fill="${step === 0 ? '#EDE9FE' : '#7C3AED'}">≤ 48KB · 1次I/O直达</text>
+                </g>
+
+                <!-- 槽位2：一级间接 [12] -->
+                <g>
+                    <rect x="24" y="124" width="146" height="52" rx="10"
+                          fill="${step === 1 ? '#7C3AED' : '#FAF5FF'}"
+                          stroke="${step === 1 ? '#7C3AED' : '#C4B5FD'}" stroke-width="1.8"/>
+                    <text x="97" y="145" text-anchor="middle" font-size="11" font-weight="700"
+                          fill="${step === 1 ? '#FFFFFF' : '#5B21B6'}">一级间址 [12] (单级)</text>
+                    <text x="97" y="163" text-anchor="middle" font-size="10" font-weight="600"
+                          fill="${step === 1 ? '#EDE9FE' : '#7C3AED'}">≤ 4MB · 2次I/O</text>
+                </g>
+
+                <!-- 槽位3：二级间接 [13] -->
+                <g>
+                    <rect x="24" y="184" width="146" height="50" rx="10"
+                          fill="${step === 2 ? '#7C3AED' : '#FAF5FF'}"
+                          stroke="${step === 2 ? '#7C3AED' : '#C4B5FD'}" stroke-width="1.8"/>
+                    <text x="97" y="204" text-anchor="middle" font-size="11" font-weight="700"
+                          fill="${step === 2 ? '#FFFFFF' : '#5B21B6'}">二级间址 [13] (二级)</text>
+                    <text x="97" y="222" text-anchor="middle" font-size="10" font-weight="600"
+                          fill="${step === 2 ? '#EDE9FE' : '#7C3AED'}">≤ 4GB · 3次I/O</text>
+                </g>
+
+                <!-- 槽位4：三级间接 [14] -->
+                <g>
+                    <rect x="24" y="242" width="146" height="48" rx="10"
+                          fill="${step === 2 ? '#5B21B6' : '#FAF5FF'}"
+                          stroke="${step === 2 ? '#5B21B6' : '#C4B5FD'}" stroke-width="1.8"/>
+                    <text x="97" y="262" text-anchor="middle" font-size="11" font-weight="700"
+                          fill="${step === 2 ? '#FFFFFF' : '#5B21B6'}">三级间址 [14] (三级)</text>
+                    <text x="97" y="279" text-anchor="middle" font-size="10" font-weight="600"
+                          fill="${step === 2 ? '#EDE9FE' : '#7C3AED'}">≤ 4TB · 4次I/O</text>
+                </g>
+
+                <!-- Step 1：小文件直达 -->
+                ${step === 0 ? `
+                    <path d="M 170 90 L 344 90" stroke="#7C3AED" stroke-width="3.2" class="flow-dash" marker-end="url(#arr-purple)"/>
+                    <g transform="translate(352, 54)">
+                        <rect x="0" y="0" width="150" height="72" rx="14" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2.2"/>
+                        <text x="75" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#4C1D95">📦 物理数据块</text>
+                        <text x="75" y="52" text-anchor="middle" font-size="11" font-weight="600" fill="#6D28D9">直接存入文件内容</text>
+                    </g>
+                    <g transform="translate(212, 162)">
+                        <rect x="0" y="0" width="286" height="62" rx="14" fill="#7C3AED" class="anim-pulse"/>
+                        <text x="143" y="27" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">⚡ 小文件 0 索引块开销！</text>
+                        <text x="143" y="47" text-anchor="middle" font-size="11" font-weight="500" fill="#EDE9FE">inode 已在内存，仅需 1 次读盘直达数据</text>
+                    </g>
+                ` : ''}
+
+                <!-- Step 2：中型文件一级间接索引 -->
+                ${step === 1 ? `
+                    <path d="M 170 150 L 214 150" stroke="#7C3AED" stroke-width="2.8" class="flow-dash" marker-end="url(#arr-purple)"/>
+                    <g transform="translate(222, 102)">
+                        <rect x="0" y="0" width="118" height="96" rx="12" fill="#F3E8FF" stroke="#7C3AED" stroke-width="2"/>
+                        <text x="59" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#5B21B6">📑 1张索引块</text>
+                        <line x1="12" y1="32" x2="106" y2="32" stroke="#D8B4FE" stroke-width="1"/>
+                        <text x="59" y="51" text-anchor="middle" font-size="10" font-weight="600" fill="#6B21A8">[12] → 块 31</text>
+                        <text x="59" y="69" text-anchor="middle" font-size="10" font-weight="700" fill="#7C3AED">[13] → 块 88</text>
+                        <text x="59" y="86" text-anchor="middle" font-size="10" font-weight="600" fill="#6B21A8">共 1024 项</text>
+                    </g>
+                    <path d="M 340 150 L 380 150" stroke="#7C3AED" stroke-width="2.8" class="flow-dash" marker-end="url(#arr-purple)"/>
+                    <g transform="translate(388, 114)">
+                        <rect x="0" y="0" width="118" height="72" rx="14" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2.2"/>
+                        <text x="59" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#4C1D95">📦 物理块 88</text>
+                        <text x="59" y="51" text-anchor="middle" font-size="10" font-weight="600" fill="#6D28D9">2 次 I/O 定位</text>
+                    </g>
+                ` : ''}
+
+                <!-- Step 3：超大文件按需激活二/三级索引 -->
+                ${step === 2 ? `
+                    <!-- 二级索引链 -->
+                    <path d="M 170 209 L 204 209" stroke="#7C3AED" stroke-width="2.4" class="flow-dash" marker-end="url(#arr-purple)"/>
+                    <g transform="translate(210, 184)">
+                        <rect x="0" y="0" width="84" height="48" rx="9" fill="#F3E8FF" stroke="#7C3AED" stroke-width="1.6"/>
+                        <text x="42" y="21" text-anchor="middle" font-size="10" font-weight="700" fill="#5B21B6">二级索引树</text>
+                        <text x="42" y="38" text-anchor="middle" font-size="9" font-weight="600" fill="#7C3AED">管理 4 GB</text>
+                    </g>
+                    <path d="M 294 209 L 322 209" stroke="#7C3AED" stroke-width="2.2" class="flow-dash" marker-end="url(#arr-purple)"/>
+                    <g transform="translate(328, 184)">
+                        <rect x="0" y="0" width="76" height="48" rx="9" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.6"/>
+                        <text x="38" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#4C1D95">📦 数据块</text>
+                    </g>
+
+                    <!-- 三级索引链 -->
+                    <path d="M 170 266 L 204 266" stroke="#5B21B6" stroke-width="2.4" class="flow-dash" marker-end="url(#arr-purple)"/>
+                    <g transform="translate(210, 242)">
+                        <rect x="0" y="0" width="84" height="48" rx="9" fill="#EDE9FE" stroke="#5B21B6" stroke-width="1.6"/>
+                        <text x="42" y="21" text-anchor="middle" font-size="10" font-weight="700" fill="#4C1D95">三级索引树</text>
+                        <text x="42" y="38" text-anchor="middle" font-size="9" font-weight="600" fill="#5B21B6">管理 4 TB</text>
+                    </g>
+                    <path d="M 294 266 L 322 266" stroke="#5B21B6" stroke-width="2.2" class="flow-dash" marker-end="url(#arr-purple)"/>
+                    <g transform="translate(328, 242)">
+                        <rect x="0" y="0" width="76" height="48" rx="9" fill="#5B21B6"/>
+                        <text x="38" y="29" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">🎬 电影数据</text>
+                    </g>
+
+                    <!-- 右上角总结徽章 -->
+                    <g transform="translate(210, 56)">
+                        <rect x="0" y="0" width="292" height="96" rx="14" fill="#FAF5FF" stroke="#C4B5FD" stroke-width="1.8"/>
+                        <text x="146" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="#5B21B6">🏆 混合索引 = 把前面三种拼在一起！</text>
+                        <text x="146" y="51" text-anchor="middle" font-size="11" font-weight="600" fill="#6B21A8">• 小文件走直接指针（不浪费索引块）</text>
+                        <text x="146" y="72" text-anchor="middle" font-size="11" font-weight="600" fill="#6B21A8">• 大文件按需套娃 1/2/3 级索引（容量无限扩）</text>
+                    </g>
+                ` : ''}
+            `;
+        }
+
+        /* =====================================================================
+           底部实战模块 1：文件大小实战模拟器
+           ===================================================================== */
+        function selectFileSize(sizeKey) {
+            state.fileSize = sizeKey;
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.className = 'size-btn py-2 px-2.5 rounded-xl text-xs font-bold transition-all text-slate-600 hover:bg-white';
+            });
+            const active = document.getElementById(`size-${sizeKey}`);
+            active.className = 'size-btn py-2 px-2.5 rounded-xl text-xs font-bold transition-all bg-slate-900 text-white shadow-sm';
+            renderSimulator();
+        }
+
+        function renderSimulator() {
+            const grid = document.getElementById('simulator-grid');
+            const sim = SIMULATOR_DATA[state.fileSize];
+            if (!grid || !sim) return;
+
+            let html = '';
+            sim.cards.forEach(c => {
+                const isBest = c.tag.includes('最优解');
+                const borderStyle = isBest
+                    ? 'border-color: #7C3AED; background-color: #FAF5FF;'
+                    : (c.fit ? 'border-color: #E2E8F0; background-color: #F8FAFC;' : 'border-color: #FECACA; background-color: #FEF2F2;');
+
+                const tagBadge = isBest
+                    ? 'bg-purple-600 text-white'
+                    : (c.fit ? 'bg-slate-200 text-slate-700' : 'bg-rose-600 text-white');
+
+                html += `
+                    <div style="${borderStyle}" class="rounded-2xl border-2 p-3.5 flex flex-col justify-between gap-2 transition-all">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-bold text-slate-800">${c.type}</span>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${tagBadge}">${c.tag}</span>
+                        </div>
+                        <div class="text-base font-bold" style="color:${c.color};">
+                            ${c.ioText}
+                        </div>
+                        <p class="text-[11px] text-slate-600 leading-relaxed">
+                            ${c.detail}
+                        </p>
+                    </div>
+                `;
+            });
+            grid.innerHTML = html;
+        }
+
+        /* =====================================================================
+           底部实战模块 2：4 种索引速查对比表
+           ===================================================================== */
+        function renderSummaryTable() {
+            const keys = ['single', 'double', 'multi', 'hybrid'];
+            let html = '';
+            keys.forEach(k => {
+                const item = TABS[k];
+                const r = item.table;
+                const isSel = (state.tab === k);
+                html += `
+                    <tr onclick="switchTab('${k}')"
+                        style="${isSel ? `background-color:#F8FAFC; border-left:4px solid ${item.color};` : 'border-left:4px solid transparent;'}"
+                        class="cursor-pointer transition-colors hover:bg-slate-50">
+                        <td class="py-3 px-3.5 font-bold whitespace-nowrap" style="color:${isSel ? item.color : '#0F172A'};">
+                            ${r.label}
+                        </td>
+                        <td class="py-3 px-3 font-medium text-slate-700 whitespace-nowrap">${r.levels}</td>
+                        <td class="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">${r.maxCap}</td>
+                        <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${r.io}</td>
+                        <td class="py-3 px-3.5 text-slate-600">${r.note}</td>
+                    </tr>
+                `;
+            });
+            summaryTbody.innerHTML = html;
+        }
+
+        window.onload = function () {
+            renderAll(false);
+            renderSimulator();
+        };
+    </script>
+</body>
+</html>

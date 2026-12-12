@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>操作系统三级调度与“中级调度”易错点动画演示（考研 408 专用）</title>
+  <style>
+    /* ==========================================================================
+       1. 极简纯白设计系统 (零外部依赖，一屏清晰，适配 iPhone 与桌面端)
+       ========================================================================== */
+    :root {
+      --bg-page: #ffffff;
+      --bg-panel: #F8FAFC;
+      --bg-subtle: #F1F5F9;
+      --border-light: #E2E8F0;
+      --border-medium: #CBD5E1;
+
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+
+      /* 语义色 */
+      --blue: #2563EB;
+      --blue-bg: #EFF6FF;
+      --blue-border: #BFDBFE;
+
+      --green: #16A34A;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --red-border: #FECACA;
+
+      --amber: #D97706;
+      --amber-bg: #FFFBEB;
+      --amber-border: #FDE68A;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
+      --shadow-float: 0 6px 16px rgba(37, 99, 235, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.55;
+      padding-bottom: 36px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 22px 24px;
+      }
+    }
+
+    /* ==========================================================================
+       2. 顶部标题与一句话纠偏卡片
+       ========================================================================== */
+    .header {
+      margin-bottom: 14px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    @media (min-width: 768px) {
+      h1 {
+        font-size: 26px;
+      }
+    }
+
+    .exam-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .correction-card {
+      background: var(--blue-bg);
+      border: 1px solid var(--blue-border);
+      border-left: 4px solid var(--blue);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 14px;
+      color: #1E3A8A;
+    }
+
+    .correction-card strong {
+      font-weight: 800;
+      color: #1D4ED8;
+    }
+
+    /* ==========================================================================
+       3. 核心交互式动画舞台
+       ========================================================================== */
+    .stage-card {
+      background: var(--bg-page);
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .stage-card {
+        padding: 18px;
+      }
+    }
+
+    /* 顶部控制栏：步骤指示器 + 按钮组 */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-pill {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .step-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-medium);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #1D4ED8;
+    }
+
+    /* 三大硬件区域舞台网格 */
+    .hardware-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      min-height: 270px;
+    }
+
+    @media (min-width: 768px) {
+      .hardware-stage {
+        grid-template-columns: 1.05fr 1.25fr 0.75fr;
+        gap: 16px;
+        min-height: 295px;
+      }
+    }
+
+    .hw-zone {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+    }
+
+    .hw-zone.ram-full {
+      background: #FFF7ED;
+      border-color: #FDBA74;
+    }
+
+    .hw-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 6px;
+    }
+
+    .hw-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .hw-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      padding: 1px 7px;
+      border-radius: 4px;
+    }
+
+    /* 子队列槽位 */
+    .queue-slot {
+      background: #FFFFFF;
+      border: 1px dashed var(--border-medium);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-height: 78px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.25s ease;
+    }
+
+    .queue-slot.highlight-slot {
+      border-style: solid;
+      border-color: var(--blue);
+      background: var(--blue-bg);
+    }
+
+    .queue-slot.danger-slot {
+      border-style: solid;
+      border-color: var(--red);
+      background: var(--red-bg);
+    }
+
+    .slot-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .slot-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .slot-body {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    /* 内存占用指示条（第4步爆满效果） */
+    .ram-meter {
+      display: none;
+      background: #FFEDD5;
+      border: 1px solid #FDBA74;
+      color: #9A3412;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .ram-meter.visible {
+      display: block;
+    }
+
+    /* ==========================================================================
+       4. 进程/作业可移动方块（支持分离与合体动画）
+       ========================================================================== */
+    .token {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 800;
+      box-shadow: var(--shadow-float);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.82) translateY(6px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    /* 作业 A（未建进程） */
+    .token-job {
+      background: #E2E8F0;
+      border: 1.5px solid #94A3B8;
+      color: #1E293B;
+    }
+
+    /* PCB 控制块（永远驻留内存） */
+    .token-pcb {
+      background: var(--red-bg);
+      border: 2px solid var(--red);
+      color: var(--red);
+    }
+
+    /* 程序 + 数据块（可在内存与外存对换区之间移动） */
+    .token-data {
+      background: var(--blue);
+      border: 2px solid #1D4ED8;
+      color: #FFFFFF;
+    }
+
+    /* 合体包裹框 */
+    .process-bundle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--blue);
+      border-radius: 9px;
+      animation: popIn 0.35s ease;
+    }
+
+    .process-bundle.running {
+      border-color: var(--green);
+      background: var(--green-bg);
+    }
+
+    /* 第 6 步：三级调度路径总结条 */
+    .summary-arrows {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 768px) {
+      .summary-arrows {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .summary-arrows.visible {
+      display: grid;
+      animation: popIn 0.3s ease;
+    }
+
+    .arrow-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .arrow-card.focus {
+      border: 2px solid var(--red);
+      background: var(--red-bg);
+    }
+
+    .arrow-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .arrow-card.focus .arrow-title {
+      color: var(--red);
+    }
+
+    .arrow-path {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-top: 2px;
+    }
+
+    .arrow-card.focus .arrow-path {
+      color: #991B1B;
+    }
+
+    /* ==========================================================================
+       5. 舞台下方大白话讲解与红框易错警示区
+       ========================================================================== */
+    .explanation-box {
+      margin-top: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .state-badge-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .state-tag {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: var(--green);
+    }
+
+    .explain-text {
+      font-size: 14.5px;
+      color: var(--text-primary);
+      line-height: 1.65;
+    }
+
+    /* 第 4 步专属红色醒目易错提示 */
+    .red-alert {
+      display: none;
+      margin-top: 10px;
+      background: var(--red-bg);
+      border: 1.5px solid var(--red);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: #991B1B;
+      font-size: 13.5px;
+      font-weight: 800;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .red-alert.visible {
+      display: flex;
+      animation: popIn 0.25s ease;
+    }
+
+    /* ==========================================================================
+       6. 底部“考研 408 三大易错坑”极简卡片
+       ========================================================================== */
+    .pitfalls-section {
+      margin-top: 18px;
+    }
+
+    .pitfalls-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pitfalls-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .pitfalls-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+    }
+
+    .pitfall-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .pitfall-head {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--red);
+      margin-bottom: 4px;
+    }
+
+    .pitfall-body {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .pitfall-body strong {
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <!-- 顶部标题与一句话纠偏卡片 -->
+    <header class="header">
+      <div class="title-row">
+        <h1>操作系统三级调度与“中级调度”易错点动画演示</h1>
+        <span class="exam-badge">考研 408 专用</span>
+      </div>
+
+      <div class="correction-card">
+        💡 <strong>名称纠偏：</strong>不是“终极调度”，而是<strong>“中级调度”（又称内存调度）</strong>——它是夹在“高级调度（外存→内存）”和“低级调度（内存→CPU）”正中间的桥梁，本质就是<strong>内存与外存之间的“对换（挂起 / 激活）”</strong>。
+      </div>
+    </header>
+
+    <!-- 核心分步交互动画舞台 -->
+    <section class="stage-card" aria-label="三级调度动画演示舞台">
+      <!-- 控制栏 -->
+      <div class="controls-bar">
+        <div class="step-indicator">
+          <span class="step-pill" id="stepCounter">1 / 6</span>
+          <span class="step-name" id="stepTitle">初始状态（作业等待）</span>
+        </div>
+
+        <div class="btn-group">
+          <button type="button" class="btn" id="prevBtn" disabled>← 上一步</button>
+          <button type="button" class="btn btn-primary" id="nextBtn">下一步 →</button>
+          <button type="button" class="btn" id="resetBtn">重置</button>
+        </div>
+      </div>
+
+      <!-- 三大硬件区域 -->
+      <div class="hardware-stage">
+        <!-- 左侧：外存（硬盘） -->
+        <div class="hw-zone" id="zoneDisk">
+          <div class="hw-header">
+            <span class="hw-title">左侧：外存（硬盘）</span>
+            <span class="hw-tag">容量大 · 速度慢</span>
+          </div>
+
+          <div class="queue-slot" id="slotBackup">
+            <div class="slot-label">
+              <span>后备队列</span>
+              <span class="slot-sub">未建 PCB</span>
+            </div>
+            <div class="slot-body" id="bodyBackup"></div>
+          </div>
+
+          <div class="queue-slot" id="slotSwap">
+            <div class="slot-label">
+              <span>对换区（外存）</span>
+              <span class="slot-sub">挂起进程的程序+数据</span>
+            </div>
+            <div class="slot-body" id="bodySwap"></div>
+          </div>
+        </div>
+
+        <!-- 中间：内存（RAM） -->
+        <div class="hw-zone" id="zoneRam">
+          <div class="hw-header">
+            <span class="hw-title">中间：内存（RAM）</span>
+            <span class="hw-tag">空间有限 · 必存 PCB</span>
+          </div>
+
+          <div class="ram-meter" id="ramMeter">
+            ⚠️ 内存告急！其他进程已占满内存空间，急需腾地方！
+          </div>
+
+          <div class="queue-slot" id="slotReady">
+            <div class="slot-label">
+              <span>就绪队列</span>
+              <span class="slot-sub">PCB + 程序+数据</span>
+            </div>
+            <div class="slot-body" id="bodyReady"></div>
+          </div>
+
+          <div class="queue-slot" id="slotSuspend">
+            <div class="slot-label">
+              <span>挂起队列</span>
+              <span class="slot-sub" style="color: #DC2626;">仅存 PCB！</span>
+            </div>
+            <div class="slot-body" id="bodySuspend"></div>
+          </div>
+        </div>
+
+        <!-- 右侧：CPU -->
+        <div class="hw-zone" id="zoneCpu">
+          <div class="hw-header">
+            <span class="hw-title">右侧：CPU</span>
+            <span class="hw-tag">核心运算</span>
+          </div>
+
+          <div class="queue-slot" id="slotCpu" style="flex: 1;">
+            <div class="slot-label">
+              <span>正在执行</span>
+              <span class="slot-sub">运行态</span>
+            </div>
+            <div class="slot-body" id="bodyCpu"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第 6 步三级调度串烧路径图 -->
+      <div class="summary-arrows" id="summaryArrows">
+        <div class="arrow-card">
+          <div class="arrow-title">1. 高级调度（长程/作业）</div>
+          <div class="arrow-path">外存后备队列 ➔ 内存就绪队列</div>
+        </div>
+        <div class="arrow-card focus">
+          <div class="arrow-title">2. 中级调度（中程/内存）</div>
+          <div class="arrow-path">内存 ⇄ 外存对换区（PCB留内存）</div>
+        </div>
+        <div class="arrow-card">
+          <div class="arrow-title">3. 低级调度（短程/进程）</div>
+          <div class="arrow-path">内存就绪队列 ➔ CPU 执行</div>
+        </div>
+      </div>
+
+      <!-- 大白话讲解区 -->
+      <div class="explanation-box">
+        <div class="state-badge-row">
+          <span class="state-tag" id="processStateTag">当前状态：外存后备中（尚无进程）</span>
+        </div>
+        <p class="explain-text" id="explainText"></p>
+
+        <!-- 第 4 步专属红色警示 -->
+        <div class="red-alert" id="redAlert">
+          <span>🚨</span>
+          <span>易错点：挂起时 PCB 依然留在内存，绝不跟去外存！</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部“考研 408 三大易错坑”极简卡片 -->
+    <section class="pitfalls-section" aria-label="考研 408 三大易错坑">
+      <h2 class="pitfalls-title">📌 考研 408 三大易错坑速记</h2>
+
+      <div class="pitfalls-grid">
+        <article class="pitfall-card">
+          <div class="pitfall-head">坑 1：名字与定位（为什么叫“中级”？）</div>
+          <p class="pitfall-body">
+            标准名称是<strong>中级调度</strong>（Medium-term Scheduling），不是“终极”。因为它在<strong>空间位置</strong>（外存与 CPU 之间）和<strong>执行频率</strong>（秒级）上都刚好卡在正中间。
+          </p>
+        </article>
+
+        <article class="pitfall-card">
+          <div class="pitfall-head">坑 2：挂起时 PCB 到底去不去外存？</div>
+          <p class="pitfall-body">
+            进程被中级调度“挂起”到外存时，<strong>只有“程序和数据”去外存对换区，PCB 永远留在内存的挂起队列中！</strong>如果连 PCB 都扔去外存，操作系统就彻底找不到这个进程了。
+          </p>
+        </article>
+
+        <article class="pitfall-card">
+          <div class="pitfall-head">坑 3：三级调度频率高低对比</div>
+          <p class="pitfall-body">
+            <strong>低级调度（毫秒级） &gt; 中级调度（秒级） &gt; 高级调度（分钟级）</strong>。频率越高的调度执行次数越多，因此单次调度的开销必须设计得越小。
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      /* ======================================================================
+         6 步分步状态数据定义
+         ====================================================================== */
+      var STEPS = [
+        {
+          title: "初始状态（作业等待）",
+          stateTag: "当前状态：外存后备中（尚未创建进程）",
+          explain:
+            "作业 A 静静躺在【外存 · 后备队列】中排队等待。注意：此时系统还没有为它分配内存，也没有创建进程，因此完全不存在 PCB（进程控制块）。",
+          ramFull: false,
+          showRedAlert: false,
+          showSummary: false,
+          highlights: ["slotBackup"],
+          dangerSlots: [],
+          slots: {
+            backup: '<div class="token token-job">作业 A（程序+数据）</div>',
+            swap: "",
+            ready: "",
+            suspend: "",
+            cpu: ""
+          }
+        },
+        {
+          title: "高级调度 · 管“出生”",
+          stateTag: "状态变化：创建态 ➔ 就绪态（进入内存）",
+          explain:
+            "触发【高级调度】（外存 → 内存）：系统决定接纳作业 A，将它的“程序+数据”调入内存，同时在内存中为它创建专属的【PCB】。两者合体成为真正的“进程 A”，进入【内存 · 就绪队列】。",
+          ramFull: false,
+          showRedAlert: false,
+          showSummary: false,
+          highlights: ["slotReady"],
+          dangerSlots: [],
+          slots: {
+            backup: "",
+            swap: "",
+            ready:
+              '<div class="process-bundle">' +
+              '<span class="token token-pcb">PCB (A)</span>' +
+              '<span class="token token-data">程序+数据 (A)</span>' +
+              "</div>",
+            suspend: "",
+            cpu: ""
+          }
+        },
+        {
+          title: "低级调度 · 管“上机”",
+          stateTag: "状态变化：就绪态 ➔ 运行态（占用 CPU）",
+          explain:
+            "触发【低级调度】（内存 → CPU）：这是最频繁的调度（毫秒级）。进程调度程序从内存就绪队列中选中进程 A，把 CPU 分配给它，进程 A 开始运行。",
+          ramFull: false,
+          showRedAlert: false,
+          showSummary: false,
+          highlights: ["slotCpu"],
+          dangerSlots: [],
+          slots: {
+            backup: "",
+            swap: "",
+            ready: "",
+            suspend: "",
+            cpu:
+              '<div class="process-bundle running">' +
+              '<span class="token token-pcb">PCB (A)</span>' +
+              '<span class="token token-data">程序+数据 (A)</span>' +
+              "</div>"
+          }
+        },
+        {
+          title: "内存告急！中级调度 · 挂起/换出",
+          stateTag: "状态变化：运行/就绪/阻塞 ➔ 挂起态（程序换出外存）",
+          explain:
+            "此时其他进程占满了内存，内存空间严重不足！【中级调度】立刻启动：把占地方的【程序+数据 (A)】换出到【外存 · 对换区】，但【PCB (A)】被拆出来死死留在【内存 · 挂起队列】里记录它的状态！",
+          ramFull: true,
+          showRedAlert: true,
+          showSummary: false,
+          highlights: ["slotSwap"],
+          dangerSlots: ["slotSuspend"],
+          slots: {
+            backup: "",
+            swap: '<div class="token token-data">程序+数据 (A)</div>',
+            ready: "",
+            suspend: '<div class="token token-pcb">PCB (A)</div>',
+            cpu: ""
+          }
+        },
+        {
+          title: "内存空闲！中级调度 · 激活/换入",
+          stateTag: "状态变化：挂起态 ➔ 就绪态（重新合体）",
+          explain:
+            "过了一会儿，其他进程运行结束，内存腾出了足够空间。【中级调度】再次出手：把【外存 · 对换区】里的【程序+数据 (A)】重新调回内存，与一直留在内存的【PCB (A)】重新合体，回到【内存 · 就绪队列】等待上机！",
+          ramFull: false,
+          showRedAlert: false,
+          showSummary: false,
+          highlights: ["slotReady"],
+          dangerSlots: [],
+          slots: {
+            backup: "",
+            swap: "",
+            ready:
+              '<div class="process-bundle">' +
+              '<span class="token token-pcb">PCB (A)</span>' +
+              '<span class="token token-data">程序+数据 (A)</span>' +
+              "</div>",
+            suspend: "",
+            cpu: ""
+          }
+        },
+        {
+          title: "三级调度全流程串烧总结",
+          stateTag: "考点闭环：高级(外→内) · 中级(内⇄外) · 低级(内→CPU)",
+          explain:
+            "看清三条路线：高级调度负责把作业从外存后备队列捞进内存；中级调度负责内存不够时把程序暂存外存对换区、空闲时再换回（PCB 全程留内存）；低级调度负责从内存挑进程送进 CPU 执行。",
+          ramFull: false,
+          showRedAlert: false,
+          showSummary: true,
+          highlights: ["slotBackup", "slotSwap", "slotReady", "slotCpu"],
+          dangerSlots: ["slotSuspend"],
+          slots: {
+            backup: '<div class="token token-job" style="opacity:0.65;">新作业 B</div>',
+            swap: '<div class="token token-data" style="opacity:0.75;">挂起程序 C</div>',
+            ready:
+              '<div class="process-bundle">' +
+              '<span class="token token-pcb">PCB (A)</span>' +
+              '<span class="token token-data">程序+数据 (A)</span>' +
+              "</div>",
+            suspend: '<div class="token token-pcb" style="opacity:0.85;">PCB (C)</div>',
+            cpu: '<div class="process-bundle running"><span class="token token-data">运行中进程 D</span></div>'
+          }
+        }
+      ];
+
+      var currentStep = 0;
+
+      // DOM 引用
+      var stepCounterEl = document.getElementById("stepCounter");
+      var stepTitleEl = document.getElementById("stepTitle");
+      var prevBtn = document.getElementById("prevBtn");
+      var nextBtn = document.getElementById("nextBtn");
+      var resetBtn = document.getElementById("resetBtn");
+
+      var zoneRamEl = document.getElementById("zoneRam");
+      var ramMeterEl = document.getElementById("ramMeter");
+      var summaryArrowsEl = document.getElementById("summaryArrows");
+      var stateTagEl = document.getElementById("processStateTag");
+      var explainTextEl = document.getElementById("explainText");
+      var redAlertEl = document.getElementById("redAlert");
+
+      var slotEls = {
+        slotBackup: document.getElementById("slotBackup"),
+        slotSwap: document.getElementById("slotSwap"),
+        slotReady: document.getElementById("slotReady"),
+        slotSuspend: document.getElementById("slotSuspend"),
+        slotCpu: document.getElementById("slotCpu")
+      };
+
+      var bodyEls = {
+        backup: document.getElementById("bodyBackup"),
+        swap: document.getElementById("bodySwap"),
+        ready: document.getElementById("bodyReady"),
+        suspend: document.getElementById("bodySuspend"),
+        cpu: document.getElementById("bodyCpu")
+      };
+
+      function renderStep(index) {
+        currentStep = index;
+        var data = STEPS[index];
+
+        // 顶部进度与标题
+        stepCounterEl.textContent = index + 1 + " / " + STEPS.length;
+        stepTitleEl.textContent = data.title;
+
+        // 按钮状态
+        prevBtn.disabled = index === 0;
+        nextBtn.disabled = index === STEPS.length - 1;
+        nextBtn.textContent = index === STEPS.length - 1 ? "演示完成 ✓" : "下一步 →";
+
+        // 内存告急提示
+        zoneRamEl.classList.toggle("ram-full", data.ramFull);
+        ramMeterEl.classList.toggle("visible", data.ramFull);
+
+        // 重置所有槽位高亮
+        Object.keys(slotEls).forEach(function (key) {
+          slotEls[key].classList.remove("highlight-slot", "danger-slot");
+        });
+
+        data.highlights.forEach(function (id) {
+          if (slotEls[id]) slotEls[id].classList.add("highlight-slot");
+        });
+
+        data.dangerSlots.forEach(function (id) {
+          if (slotEls[id]) slotEls[id].classList.add("danger-slot");
+        });
+
+        // 填充进程方块
+        bodyEls.backup.innerHTML = data.slots.backup;
+        bodyEls.swap.innerHTML = data.slots.swap;
+        bodyEls.ready.innerHTML = data.slots.ready;
+        bodyEls.suspend.innerHTML = data.slots.suspend;
+        bodyEls.cpu.innerHTML = data.slots.cpu;
+
+        // 大白话解释与红框警示
+        stateTagEl.textContent = data.stateTag;
+        explainTextEl.textContent = data.explain;
+        redAlertEl.classList.toggle("visible", data.showRedAlert);
+        summaryArrowsEl.classList.toggle("visible", data.showSummary);
+      }
+
+      prevBtn.addEventListener("click", function () {
+        if (currentStep > 0) {
+          renderStep(currentStep - 1);
+        }
+      });
+
+      nextBtn.addEventListener("click", function () {
+        if (currentStep < STEPS.length - 1) {
+          renderStep(currentStep + 1);
+        }
+      });
+
+      resetBtn.addEventListener("click", function () {
+        renderStep(0);
+      });
+
+      // 支持键盘左右方向键切换步骤
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowLeft" && currentStep > 0) {
+          renderStep(currentStep - 1);
+        } else if (e.key === "ArrowRight" && currentStep < STEPS.length - 1) {
+          renderStep(currentStep + 1);
+        }
+      });
+
+      // 初始化第一步
+      renderStep(0);
+    })();
+  </script>
+</body>
+</html>

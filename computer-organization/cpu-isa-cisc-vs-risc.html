@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU 架构 (x86/ARM/RISC-V)、CISC/RISC 与 32/64位系统速记图解</title>
+    <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.active\:scale-95:active{transform:scale(0.95);}
+.backdrop-blur-sm{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+.bg-\[\#F8FAFC\]{background-color:#F8FAFC;}
+.bg-\[\#FFFFFF\]{background-color:#FFFFFF;}
+.bg-amber-50{background-color:rgb(255,251,235);}
+.bg-amber-500{background-color:rgb(245,158,11);}
+.bg-amber-600{background-color:rgb(217,119,6);}
+.bg-blue-50{background-color:rgb(239,246,255);}
+.bg-blue-600{background-color:rgb(37,99,235);}
+.bg-emerald-50{background-color:rgb(236,253,245);}
+.bg-emerald-500{background-color:rgb(16,185,129);}
+.bg-emerald-600{background-color:rgb(5,150,105);}
+.bg-purple-50{background-color:rgb(250,245,255);}
+.bg-purple-600{background-color:rgb(147,51,234);}
+.bg-rose-100{background-color:rgb(255,228,230);}
+.bg-rose-50{background-color:rgb(255,241,242);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-white{background-color:rgb(255,255,255);}
+.bg-white\/95{background-color:rgba(255,255,255,0.95);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-\[\#E2E8F0\]{border-color:#E2E8F0;}
+.border-amber-200{border-color:rgb(253,230,138);}
+.border-amber-300{border-color:rgb(252,211,77);}
+.border-amber-400{border-color:rgb(251,191,36);}
+.border-b{border-bottom-width:1px;border-bottom-style:solid;}
+.border-blue-200{border-color:rgb(191,219,254);}
+.border-blue-500{border-color:rgb(59,130,246);}
+.border-blue-600{border-color:rgb(37,99,235);}
+.border-collapse{border-collapse:collapse;}
+.border-dashed{border-style:dashed;}
+.border-emerald-200{border-color:rgb(167,243,208);}
+.border-emerald-300{border-color:rgb(110,231,183);}
+.border-emerald-500{border-color:rgb(16,185,129);}
+.border-emerald-600{border-color:rgb(5,150,105);}
+.border-purple-200{border-color:rgb(233,213,255);}
+.border-purple-600{border-color:rgb(147,51,234);}
+.border-rose-200{border-color:rgb(254,205,211);}
+.border-rose-400{border-color:rgb(251,113,133);}
+.border-rose-500{border-color:rgb(244,63,94);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.border-transparent{border-color:transparent;}
+.cursor-pointer{cursor:pointer;}
+.divide-\[\#E2E8F0\] > :not([hidden]) ~ :not([hidden]){border-color:#E2E8F0;}
+.divide-y > :not([hidden]) ~ :not([hidden]){border-top-width:1px;border-top-style:solid;}
+.flex{display:flex;}
+.flex-1{flex:1 1 0%;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.font-black{font-weight:900;}
+.font-bold{font-weight:700;}
+.font-extrabold{font-weight:800;}
+.font-medium{font-weight:500;}
+.gap-1{gap:0.25rem;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-3\.5{gap:0.875rem;}
+.gap-4{gap:1rem;}
+.gap-5{gap:1.25rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.h-2\.5{height:0.625rem;}
+.h-9{height:2.25rem;}
+.h-full{height:100%;}
+.hidden{display:none;}
+.hover\:bg-\[\#F1F5F9\]:hover{background-color:#F1F5F9;}
+.hover\:bg-blue-700:hover{background-color:rgb(29,78,216);}
+.hover\:bg-emerald-700:hover{background-color:rgb(4,120,87);}
+.hover\:border-blue-300:hover{border-color:rgb(147,197,253);}
+.hover\:border-emerald-400:hover{border-color:rgb(52,211,153);}
+.hover\:border-purple-400:hover{border-color:rgb(192,132,252);}
+.hover\:opacity-100:hover{opacity:1;}
+.hover\:text-\[\#0F172A\]:hover{font-size:#0F172A;}
+.inline-block{display:inline-block;}
+.items-center{align-items:center;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.leading-relaxed{line-height:1.625;}
+.max-w-6xl{max-width:72rem;}
+.max-w-md{max-width:28rem;}
+.mb-1{margin-bottom:0.25rem;}
+.mb-1\.5{margin-bottom:0.375rem;}
+.mb-2{margin-bottom:0.5rem;}
+.mb-2\.5{margin-bottom:0.625rem;}
+.mb-3{margin-bottom:0.75rem;}
+.mb-3\.5{margin-bottom:0.875rem;}
+.min-h-\[64px\]{min-height:64px;}
+.min-h-screen{min-height:100vh;}
+.ml-1\.5{margin-left:0.375rem;}
+.mr-1\.5{margin-right:0.375rem;}
+.mt-0\.5{margin-top:0.125rem;}
+.mx-auto{margin-left:auto;margin-right:auto;}
+.opacity-80{opacity:0.8;}
+.overflow-hidden{overflow:hidden;}
+.overflow-x-auto{overflow-x:auto;}
+.p-1{padding:0.25rem;}
+.p-2\.5{padding:0.625rem;}
+.p-3{padding:0.75rem;}
+.p-3\.5{padding:0.875rem;}
+.p-4{padding:1rem;}
+.pb-2\.5{padding-bottom:0.625rem;}
+.pb-3{padding-bottom:0.75rem;}
+.pt-1{padding-top:0.25rem;}
+.pt-2{padding-top:0.5rem;}
+.px-2{padding-left:0.5rem;padding-right:0.5rem;}
+.px-2\.5{padding-left:0.625rem;padding-right:0.625rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem;}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem;}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.py-4{padding-top:1rem;padding-bottom:1rem;}
+.rounded{border-radius:0.25rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-lg{border-radius:0.5rem;}
+.rounded-md{border-radius:0.375rem;}
+.rounded-xl{border-radius:0.75rem;}
+.shrink-0{flex-shrink:0;}
+.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){margin-top:0.625rem;}
+.space-y-4 > :not([hidden]) ~ :not([hidden]){margin-top:1rem;}
+.sticky{position:sticky;}
+.text-\[\#0F172A\]{font-size:#0F172A;}
+.text-\[\#334155\]{font-size:#334155;}
+.text-\[10px\]{font-size:10px;}
+.text-\[11px\]{font-size:11px;}
+.text-amber-600{color:rgb(217,119,6);}
+.text-amber-700{color:rgb(180,83,9);}
+.text-amber-800{color:rgb(146,64,14);}
+.text-base{font-size:1rem;line-height:1.5rem;}
+.text-blue-600{color:rgb(37,99,235);}
+.text-blue-700{color:rgb(29,78,216);}
+.text-blue-800{color:rgb(30,64,175);}
+.text-center{text-align:center;}
+.text-emerald-100{color:rgb(209,250,229);}
+.text-emerald-500{color:rgb(16,185,129);}
+.text-emerald-600{color:rgb(5,150,105);}
+.text-emerald-700{color:rgb(4,120,87);}
+.text-emerald-800{color:rgb(6,95,70);}
+.text-left{text-align:left;}
+.text-lg{font-size:1.125rem;line-height:1.75rem;}
+.text-purple-600{color:rgb(147,51,234);}
+.text-purple-700{color:rgb(126,34,206);}
+.text-rose-600{color:rgb(225,29,72);}
+.text-rose-700{color:rgb(190,18,60);}
+.text-slate-400{color:rgb(148,163,184);}
+.text-sm{font-size:0.875rem;line-height:1.25rem;}
+.text-white{color:rgb(255,255,255);}
+.text-xl{font-size:1.25rem;line-height:1.75rem;}
+.text-xs{font-size:0.75rem;line-height:1rem;}
+.top-0{top:0px;}
+.tracking-tight{letter-spacing:-0.025em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.w-1\/4{width:25.0000%;}
+.w-2\.5{width:0.625rem;}
+.w-3\/8{width:37.5000%;}
+.w-full{width:100%;}
+.z-30{z-index:30;}
+@media (min-width:640px){.sm\:flex-row{flex-direction:row;}.sm\:items-center{align-items:center;}.sm\:p-4{padding:1rem;}.sm\:p-5{padding:1.25rem;}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem;}}
+@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}.md\:text-lg{font-size:1.125rem;line-height:1.75rem;}}
+@media (min-width:1024px){.lg\:flex-row{flex-direction:row;}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.lg\:w-auto{width:auto;}}
+</style>
+  <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #FFFFFF;
+            color: #0F172A;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* 轻盈入场动画 */
+        @keyframes fadeUp {
+            0% { opacity: 0; transform: translateY(6px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .anim-enter {
+            animation: fadeUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 浅红呼吸警报（用于超出 4GB 内存浪费提示） */
+        @keyframes pulseRed {
+            0%, 100% { border-color: #F43F5E; background-color: #FFF1F2; }
+            50% { border-color: #FDA4AF; background-color: #FFE4E6; }
+        }
+        .anim-alert-red {
+            animation: pulseRed 1.4s infinite;
+        }
+
+        /* 流水线方块推进动画 */
+        @keyframes slideCar {
+            0% { transform: translateX(-16px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+        .anim-car {
+            animation: slideCar 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 平滑进度条 */
+        .smooth-bar {
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* 背诵遮罩样式 */
+        .mask-hidden {
+            background-color: #EFF6FF !important;
+            color: transparent !important;
+            border: 1px dashed #93C5FD !important;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            display: inline-block;
+            padding: 1px 8px;
+            transition: all 0.2s ease;
+        }
+        .mask-hidden::after {
+            content: "点击揭晓";
+            color: #2563EB;
+            font-size: 11px;
+            font-weight: 700;
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mask-hidden:hover {
+            background-color: #DBEAFE !important;
+        }
+        .mask-revealed {
+            background-color: #ECFDF5;
+            color: #059669;
+            border: 1px solid #A7F3D0;
+            border-radius: 6px;
+            padding: 1px 8px;
+            display: inline-block;
+            font-weight: 800;
+        }
+
+        /* 隐藏横向滚动条 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#FFFFFF] text-[#0F172A]">
+
+    <!-- 顶部导航栏 -->
+    <header class="w-full bg-white/95 border-b border-[#E2E8F0] sticky top-0 z-30 backdrop-blur-sm">
+        <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 flex flex-col lg:flex-row items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                <h1 class="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-[#0F172A]">
+                    CPU 架构 (x86/ARM/RISC-V)、CISC/RISC 与 32/64位系统速记图解
+                </h1>
+            </div>
+
+            <!-- 4 个顶部切换标签 -->
+            <nav class="flex items-center overflow-x-auto no-scrollbar w-full lg:w-auto bg-[#F8FAFC] p-1 rounded-xl border border-[#E2E8F0] gap-1">
+                <button onclick="switchTab('cisc')" id="tab-cisc" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-blue-600 border border-[#E2E8F0]">
+                    1. CISC vs RISC 精简与复杂
+                </button>
+                <button onclick="switchTab('arch')" id="tab-arch" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[#334155] hover:text-[#0F172A] border border-transparent">
+                    2. x86 / ARM / RISC-V 三巨头
+                </button>
+                <button onclick="switchTab('bit')" id="tab-bit" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[#334155] hover:text-[#0F172A] border border-transparent">
+                    3. 32位 vs 64位系统
+                </button>
+                <button onclick="switchTab('summary')" id="tab-summary" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[#334155] hover:text-[#0F172A] border border-transparent">
+                    4. 一屏速记总表（带背诵遮罩）
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-6 flex flex-col">
+
+        <!-- ==================== 标签 1：CISC vs RISC 精简与复杂 ==================== -->
+        <section id="view-cisc" class="flex-1 flex flex-col gap-5 anim-enter">
+            <!-- 上方双栏对比卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- CISC 卡片 -->
+                <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5 mb-3">
+                            <div>
+                                <span class="text-lg font-extrabold text-amber-600">CISC</span>
+                                <span class="text-xs font-bold text-[#334155] ml-1.5">复杂指令集 (Complex)</span>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-extrabold">
+                                类比：瑞士军刀 / 满汉全席
+                            </span>
+                        </div>
+                        <p class="text-sm font-bold text-[#0F172A] leading-relaxed bg-white p-3 rounded-xl border border-[#E2E8F0]">
+                            单条指令功能多、长短不一，可直接读写内存运算，硬件解码复杂、功耗较高。
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+                            <span class="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#334155]">指令长短不一</span>
+                            <span class="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#334155]">直连内存运算</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold">
+                            代表架构：x86
+                        </span>
+                    </div>
+                </div>
+
+                <!-- RISC 卡片 -->
+                <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5 mb-3">
+                            <div>
+                                <span class="text-lg font-extrabold text-emerald-600">RISC</span>
+                                <span class="text-xs font-bold text-[#334155] ml-1.5">精简指令集 (Reduced)</span>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">
+                                类比：乐高积木 / 标准化流水线
+                            </span>
+                        </div>
+                        <p class="text-sm font-bold text-[#0F172A] leading-relaxed bg-white p-3 rounded-xl border border-[#E2E8F0]">
+                            指令精简、长度统一，只有 Load/Store 能碰内存，其余全在寄存器高速算，硬件简单省电、流水线极顺畅。
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+                            <span class="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#334155]">等长整齐积木</span>
+                            <span class="px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#334155]">纯寄存器高速算</span>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">
+                            代表架构：ARM、RISC-V
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 下方：互动流水线对比演示 -->
+            <div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-[#0F172A]">互动流水线对比演示</h2>
+                        <p class="text-xs text-[#334155] mt-0.5">任务：把内存地址 [A] 和 [B] 的两个数相加，再存回内存</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="runPipelineDemo()" id="btn-pipe-run" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 hover:bg-blue-700 text-white transition active:scale-95">
+                            ▶ 运行对比（任务：把内存里两个数相加）
+                        </button>
+                        <button onclick="resetPipelineDemo()" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#334155] border border-[#E2E8F0]">
+                            重置
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 双轨道对比 -->
+                <div class="space-y-4">
+                    <!-- 上轨道：CISC -->
+                    <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 sm:p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="text-xs sm:text-sm font-extrabold text-amber-700">上方轨道：CISC 复杂指令（1 条重型长指令直接包办）</span>
+                            <span id="cisc-pipe-status" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[#334155]">待命</span>
+                        </div>
+                        <div id="cisc-pipe-track" class="min-h-[64px] bg-white border border-[#E2E8F0] rounded-xl p-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                            <span class="text-xs text-slate-400 font-medium">点击上方按钮，查看重型长指令解码与执行过程…</span>
+                        </div>
+                    </div>
+
+                    <!-- 下轨道：RISC -->
+                    <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 sm:p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="text-xs sm:text-sm font-extrabold text-emerald-700">下方轨道：RISC 精简指令（拆成 4 节等长标准车厢）</span>
+                            <span id="risc-pipe-status" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[#334155]">待命</span>
+                        </div>
+                        <div id="risc-pipe-track" class="min-h-[64px] bg-white border border-[#E2E8F0] rounded-xl p-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                            <span class="text-xs text-slate-400 font-medium">点击上方按钮，查看 4 节等长车厢高速流水推进…</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 标签 2：x86 / ARM / RISC-V 三巨头 ==================== -->
+        <section id="view-arch" class="hidden flex-1 flex flex-col gap-5 anim-enter">
+            <!-- 顶部一句话记忆口诀横幅 -->
+            <div class="bg-[#F8FAFC] border border-blue-200 rounded-2xl p-4 text-center">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-blue-50 text-blue-600 border border-blue-200 mb-1.5">
+                    一句话记忆口诀
+                </span>
+                <h2 class="text-base sm:text-xl font-extrabold text-[#0F172A] tracking-tight">
+                    「PC性能霸主 <span class="text-blue-600">x86</span> 力大砖飞；移动王者 <span class="text-emerald-600">ARM</span> 省电要交费；开源新星 <span class="text-purple-600">RISC-V</span> 免费随便拼」
+                </h2>
+            </div>
+
+            <!-- 三张架构详情卡片（支持点击高亮选中） -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="arch-cards-grid">
+                <!-- 1) x86 -->
+                <div onclick="selectArchCard('x86')" id="arch-card-x86" class="cursor-pointer bg-white border-2 border-blue-600 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xl font-extrabold text-blue-600">x86 <span class="text-xs font-bold text-[#334155]">(含 x86-64)</span></h3>
+                            <span id="arch-badge-x86" class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-bold">当前选中</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-3.5">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">CISC 复杂指令集</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-[#334155] border border-[#E2E8F0] text-xs font-bold">商用闭源</span>
+                        </div>
+                        <div class="space-y-2.5 text-xs sm:text-sm">
+                            <div class="bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0]">
+                                <span class="font-extrabold text-[#0F172A]">代表芯片：</span>
+                                <span class="text-[#334155] font-medium">Intel 酷睿、AMD 锐龙</span>
+                            </div>
+                            <div class="bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0]">
+                                <span class="font-extrabold text-[#0F172A]">核心特点：</span>
+                                <span class="text-[#334155] font-medium">单核性能猛、生态最庞大、功耗发热较高</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-[#E2E8F0]">
+                        <span class="block text-[11px] font-bold text-[#334155] mb-1">主战场：</span>
+                        <div class="px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs font-extrabold text-blue-700">
+                            Windows 台式机、笔记本、传统服务器
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2) ARM -->
+                <div onclick="selectArchCard('arm')" id="arch-card-arm" class="cursor-pointer bg-white border border-[#E2E8F0] hover:border-emerald-400 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xl font-extrabold text-emerald-600">ARM</h3>
+                            <span id="arch-badge-arm" class="px-2 py-0.5 rounded-md bg-[#F8FAFC] text-[#334155] border border-[#E2E8F0] text-[11px] font-bold">点击高亮</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-3.5">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">RISC 精简指令集</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">付费授权</span>
+                        </div>
+                        <div class="space-y-2.5 text-xs sm:text-sm">
+                            <div class="bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0]">
+                                <span class="font-extrabold text-[#0F172A]">代表芯片：</span>
+                                <span class="text-[#334155] font-medium">苹果 A/M 系列、高通骁龙、联发科</span>
+                            </div>
+                            <div class="bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0]">
+                                <span class="font-extrabold text-[#0F172A]">核心特点：</span>
+                                <span class="text-[#334155] font-medium">极度省电（能效比高）、芯片厂需向 ARM 公司交授权费</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-[#E2E8F0]">
+                        <span class="block text-[11px] font-bold text-[#334155] mb-1">主战场：</span>
+                        <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-700">
+                            智能手机、平板、苹果 Mac 电脑
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3) RISC-V -->
+                <div onclick="selectArchCard('riscv')" id="arch-card-riscv" class="cursor-pointer bg-white border border-[#E2E8F0] hover:border-purple-400 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xl font-extrabold text-purple-600">RISC-V</h3>
+                            <span id="arch-badge-riscv" class="px-2 py-0.5 rounded-md bg-[#F8FAFC] text-[#334155] border border-[#E2E8F0] text-[11px] font-bold">点击高亮</span>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-3.5">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">RISC 精简指令集</span>
+                            <span class="px-2.5 py-0.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold">完全开源免费</span>
+                        </div>
+                        <div class="space-y-2.5 text-xs sm:text-sm">
+                            <div class="bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0]">
+                                <span class="font-extrabold text-[#0F172A]">代表芯片：</span>
+                                <span class="text-[#334155] font-medium">阿里平头哥、芯来及全球开源芯片</span>
+                            </div>
+                            <div class="bg-[#F8FAFC] p-2.5 rounded-xl border border-[#E2E8F0]">
+                                <span class="font-extrabold text-[#0F172A]">核心特点：</span>
+                                <span class="text-[#334155] font-medium">0 授权费（硬件界 Linux）、模块化像积木按需增减</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-[#E2E8F0]">
+                        <span class="block text-[11px] font-bold text-[#334155] mb-1">主战场：</span>
+                        <div class="px-3 py-2 rounded-xl bg-purple-50 border border-purple-200 text-xs font-extrabold text-purple-700">
+                            物联网/智能家电、自主可控芯片，正迈向 PC 与服务器
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部选中卡片速记提示条 -->
+            <div id="arch-focus-tip" class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 text-center text-xs sm:text-sm font-bold text-[#0F172A]">
+                当前聚焦 <span class="text-blue-600 font-extrabold">x86</span>：买 Windows 笔记本或组装游戏台式机，认准 Intel 酷睿或 AMD 锐龙，全属于 x86 家族。
+            </div>
+        </section>
+
+        <!-- ==================== 标签 3：32位 vs 64位系统 ==================== -->
+        <section id="view-bit" class="hidden flex-1 flex flex-col gap-5 anim-enter">
+            <!-- 核心概念一句话 -->
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 sm:p-4 text-center">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-600 border border-blue-200 mr-1.5">核心本质</span>
+                <span class="text-sm sm:text-base font-extrabold text-[#0F172A]">
+                    代表 CPU 一次能处理的数据宽度（32车道 vs 64车道）与最大内存寻址空间。
+                </span>
+            </div>
+
+            <!-- 互动：内存条插槽模拟器 -->
+            <div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-[#0F172A]">互动：内存条插槽模拟器</h2>
+                        <p class="text-xs text-[#334155] mt-0.5">点击下方不同容量的内存条，观察 32 位与 64 位系统的真实识别情况</p>
+                    </div>
+                    <!-- 四个容量按钮 -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="setRamSize(2)" id="ram-btn-2" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-[#334155] border-[#E2E8F0] hover:border-blue-300">插 2 GB</button>
+                        <button onclick="setRamSize(4)" id="ram-btn-4" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-[#334155] border-[#E2E8F0] hover:border-blue-300">插 4 GB</button>
+                        <button onclick="setRamSize(16)" id="ram-btn-16" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition bg-blue-600 text-white border-blue-600">插 16 GB</button>
+                        <button onclick="setRamSize(64)" id="ram-btn-64" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-[#334155] border-[#E2E8F0] hover:border-blue-300">插 64 GB</button>
+                    </div>
+                </div>
+
+                <!-- 双系统实时对比 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- 32位系统槽 -->
+                    <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 flex flex-col justify-between gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-extrabold text-[#0F172A]">32 位系统 <span class="text-xs font-mono-code text-[#334155]">(寻址上限 2³² = 4 GB)</span></span>
+                            <span id="ram32-tag" class="px-2 py-0.5 rounded-md text-xs font-extrabold bg-rose-50 text-rose-700 border border-rose-200">可用 4 GB</span>
+                        </div>
+                        <!-- 内存条可视化槽 -->
+                        <div class="w-full h-9 bg-white rounded-xl border border-[#E2E8F0] p-1 flex items-center overflow-hidden">
+                            <div id="ram32-used-bar" class="smooth-bar h-full bg-emerald-500 rounded-l-lg flex items-center justify-center text-[11px] font-extrabold text-white" style="width: 25%;">
+                                4 GB 可用
+                            </div>
+                            <div id="ram32-waste-bar" class="smooth-bar h-full bg-rose-100 border-l-2 border-dashed border-rose-500 rounded-r-lg flex items-center justify-center text-[11px] font-extrabold text-rose-700" style="width: 75%;">
+                                12 GB 闲置浪费
+                            </div>
+                        </div>
+                        <div id="ram32-alert" class="anim-alert-red p-2.5 rounded-xl border border-rose-400 text-xs font-extrabold text-rose-700 text-center">
+                            超出 4GB 上限，多插的内存全浪费！
+                        </div>
+                    </div>
+
+                    <!-- 64位系统槽 -->
+                    <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 flex flex-col justify-between gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-extrabold text-[#0F172A]">64 位系统 <span class="text-xs font-mono-code text-[#334155]">(理论上限 2⁶⁴ = 16 EB)</span></span>
+                            <span id="ram64-tag" class="px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">满血 16 GB</span>
+                        </div>
+                        <!-- 内存条可视化槽 -->
+                        <div class="w-full h-9 bg-white rounded-xl border border-[#E2E8F0] p-1 flex items-center overflow-hidden">
+                            <div id="ram64-used-bar" class="smooth-bar h-full bg-emerald-500 rounded-lg flex items-center justify-center text-xs font-extrabold text-white" style="width: 100%;">
+                                16 GB 100% 满血识别
+                            </div>
+                        </div>
+                        <div id="ram64-status" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-700 text-center">
+                            ✓ 绿灯通行：插多少识别多少，大内存全部利用
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 三项核心差异卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 flex flex-col gap-2">
+                    <span class="text-xs font-extrabold text-blue-600">差异 1 · 内存上限</span>
+                    <div class="text-base font-extrabold text-[#0F172A]">4 GB vs 亿级 GB</div>
+                    <p class="text-xs font-medium text-[#334155] leading-relaxed">
+                        32 位最多给 4GB 内存编门牌号；64 位门牌号多到用不完，轻松支持几十上百 GB 内存。
+                    </p>
+                </div>
+
+                <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 flex flex-col gap-2">
+                    <span class="text-xs font-extrabold text-emerald-600">差异 2 · 单次吞吐</span>
+                    <div class="text-base font-extrabold text-[#0F172A]">一次搬 4 字节 vs 8 字节</div>
+                    <p class="text-xs font-medium text-[#334155] leading-relaxed">
+                        64 位寄存器宽度翻倍，单趟运货量翻倍，处理高清视频、大型游戏与科学计算更快。
+                    </p>
+                </div>
+
+                <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-4 flex flex-col gap-2">
+                    <span class="text-xs font-extrabold text-purple-600">差异 3 · 软件兼容</span>
+                    <div class="text-base font-extrabold text-[#0F172A]">向下兼容（单向通行）</div>
+                    <p class="text-xs font-medium text-[#334155] leading-relaxed">
+                        64 位系统兼容 32 位软件（C盘常见的 <span class="font-mono-code font-bold text-[#0F172A]">Program Files (x86)</span>）；32 位系统无法运行 64 位软件。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 标签 4：一屏速记总表（带背诵遮罩） ==================== -->
+        <section id="view-summary" class="hidden flex-1 flex flex-col gap-4 anim-enter">
+            <!-- 顶部控制条 -->
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                <div class="text-xs sm:text-sm font-bold text-[#334155]">
+                    一屏汇总核心考点 · <span id="mask-hint-text" class="text-blue-600 font-extrabold">当前为全明文浏览模式</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="toggleSelfTestMask()" id="btn-toggle-mask" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 hover:bg-blue-700 text-white transition active:scale-95">
+                        👁 开启/关闭自测遮罩
+                    </button>
+                </div>
+            </div>
+
+            <!-- 表一：CISC vs RISC -->
+            <div class="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+                <div class="bg-[#F8FAFC] px-4 py-2.5 border-b border-[#E2E8F0] flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-extrabold text-[#0F172A]">表一：CISC vs RISC 指令集对比</span>
+                    <span class="text-[11px] font-bold text-[#334155]">核心思想差异</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b border-[#E2E8F0] text-[#334155] bg-white">
+                                <th class="py-2.5 px-4 font-extrabold w-1/4">对比维度</th>
+                                <th class="py-2.5 px-4 font-extrabold text-amber-700 w-3/8">CISC（复杂指令集）</th>
+                                <th class="py-2.5 px-4 font-extrabold text-emerald-700 w-3/8">RISC（精简指令集）</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#E2E8F0]">
+                            <tr>
+                                <td class="py-2.5 px-4 font-bold text-[#0F172A]">通俗类比</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">瑞士军刀 / 满汉全席</span></td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">乐高积木 / 标准化流水线</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-bold text-[#0F172A]">指令长度与内存访问</td>
+                                <td class="py-2.5 px-4">长短不一，<span class="quiz-item">可直接读写内存运算</span></td>
+                                <td class="py-2.5 px-4">长度统一，<span class="quiz-item">仅 Load/Store 碰内存</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-bold text-[#0F172A]">硬件与功耗特点</td>
+                                <td class="py-2.5 px-4">解码复杂、单核性能强、<span class="quiz-item">功耗较高</span></td>
+                                <td class="py-2.5 px-4">硬件简单、流水线顺畅、<span class="quiz-item">极度省电</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-bold text-[#0F172A]">代表架构</td>
+                                <td class="py-2.5 px-4 font-extrabold text-blue-600"><span class="quiz-item">x86 (x86-64)</span></td>
+                                <td class="py-2.5 px-4 font-extrabold text-emerald-600"><span class="quiz-item">ARM、RISC-V</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 表二：x86 vs ARM vs RISC-V -->
+            <div class="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+                <div class="bg-[#F8FAFC] px-4 py-2.5 border-b border-[#E2E8F0] flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-extrabold text-[#0F172A]">表二：x86 vs ARM vs RISC-V 三大架构</span>
+                    <span class="text-[11px] font-bold text-[#334155]">生态与商业模式</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b border-[#E2E8F0] text-[#334155] bg-white">
+                                <th class="py-2.5 px-4 font-extrabold">架构</th>
+                                <th class="py-2.5 px-4 font-extrabold">指令流派</th>
+                                <th class="py-2.5 px-4 font-extrabold">授权模式</th>
+                                <th class="py-2.5 px-4 font-extrabold">代表芯片</th>
+                                <th class="py-2.5 px-4 font-extrabold">主战场</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#E2E8F0]">
+                            <tr>
+                                <td class="py-2.5 px-4 font-extrabold text-blue-600">x86</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">CISC</span></td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">商用闭源</span></td>
+                                <td class="py-2.5 px-4">Intel 酷睿、AMD 锐龙</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">Windows 电脑、传统服务器</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-extrabold text-emerald-600">ARM</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">RISC</span></td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">付费授权</span></td>
+                                <td class="py-2.5 px-4">苹果 A/M、高通骁龙、联发科</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">智能手机、平板、苹果 Mac</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-extrabold text-purple-600">RISC-V</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">RISC</span></td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">完全开源免费</span></td>
+                                <td class="py-2.5 px-4">阿里平头哥、芯来开源芯片</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">物联网/家电、自主可控芯片</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 表三：32位 vs 64位 -->
+            <div class="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+                <div class="bg-[#F8FAFC] px-4 py-2.5 border-b border-[#E2E8F0] flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-extrabold text-[#0F172A]">表三：32位 vs 64位系统核心差异</span>
+                    <span class="text-[11px] font-bold text-[#334155]">寻址与兼容性</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b border-[#E2E8F0] text-[#334155] bg-white">
+                                <th class="py-2.5 px-4 font-extrabold w-1/4">对比项目</th>
+                                <th class="py-2.5 px-4 font-extrabold w-3/8">32 位系统</th>
+                                <th class="py-2.5 px-4 font-extrabold text-blue-600 w-3/8">64 位系统</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#E2E8F0]">
+                            <tr>
+                                <td class="py-2.5 px-4 font-bold text-[#0F172A]">最大支持内存</td>
+                                <td class="py-2.5 px-4 font-bold text-rose-600"><span class="quiz-item">2³² = 4 GB（超出浪费）</span></td>
+                                <td class="py-2.5 px-4 font-bold text-emerald-600"><span class="quiz-item">2⁶⁴ = 16 EB（亿级 GB）</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-bold text-[#0F172A]">单次数据吞吐</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">一次搬 4 字节（32位）</span></td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">一次搬 8 字节（64位）</span></td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 px-4 font-bold text-[#0F172A]">软件兼容方向</td>
+                                <td class="py-2.5 px-4">只能跑 32 位软件</td>
+                                <td class="py-2.5 px-4"><span class="quiz-item">向下兼容 32 位软件（x86 目录）</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        let pipeTimer = null;
+        let maskActive = false;
+
+        // ==================== 顶部标签切换 ====================
+        function switchTab(tab) {
+            const tabs = ['cisc', 'arch', 'bit', 'summary'];
+            const activeColors = {
+                cisc: 'text-blue-600',
+                arch: 'text-blue-600',
+                bit: 'text-blue-600',
+                summary: 'text-emerald-600'
+            };
+
+            tabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tab) {
+                    view.classList.remove('hidden');
+                    btn.className = `shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white ${activeColors[t]} border border-[#E2E8F0]`;
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = `shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[#334155] hover:text-[#0F172A] border border-transparent`;
+                }
+            });
+        }
+
+        // ==================== 标签 1：CISC vs RISC 流水线演示 ====================
+        function resetPipelineDemo() {
+            if (pipeTimer) {
+                clearTimeout(pipeTimer);
+                pipeTimer = null;
+            }
+            document.getElementById('cisc-pipe-status').textContent = '待命';
+            document.getElementById('cisc-pipe-status').className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[#334155]';
+            document.getElementById('risc-pipe-status').textContent = '待命';
+            document.getElementById('risc-pipe-status').className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-white border border-[#E2E8F0] text-[#334155]';
+
+            document.getElementById('cisc-pipe-track').innerHTML = `<span class="text-xs text-slate-400 font-medium">点击上方按钮，查看重型长指令解码与执行过程…</span>`;
+            document.getElementById('risc-pipe-track').innerHTML = `<span class="text-xs text-slate-400 font-medium">点击上方按钮，查看 4 节等长车厢高速流水推进…</span>`;
+        }
+
+        function runPipelineDemo() {
+            resetPipelineDemo();
+            const ciscTrack = document.getElementById('cisc-pipe-track');
+            const riscTrack = document.getElementById('risc-pipe-track');
+            const ciscStatus = document.getElementById('cisc-pipe-status');
+            const riscStatus = document.getElementById('risc-pipe-status');
+
+            // 第 1 步：指令进入轨道
+            ciscStatus.textContent = '解码复杂指令中…';
+            ciscStatus.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-700';
+            ciscTrack.innerHTML = `
+                <div class="anim-car flex-1 max-w-md px-4 py-2.5 rounded-xl bg-amber-50 border-2 border-amber-400 flex items-center justify-between gap-2">
+                    <span class="font-mono-code text-xs sm:text-sm font-extrabold text-amber-800">ADD [内存A], [内存B]</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-white text-amber-700 border border-amber-200">变长重型指令 · 解码慢</span>
+                </div>
+            `;
+
+            riscStatus.textContent = '节拍 1/4：取数 A';
+            riscStatus.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-700';
+            riscTrack.innerHTML = `
+                <div class="anim-car px-3 py-2 rounded-xl bg-emerald-50 border-2 border-emerald-500 text-center shrink-0">
+                    <div class="font-mono-code text-xs font-extrabold text-emerald-800">1. LOAD R1, [A]</div>
+                    <div class="text-[10px] font-bold text-emerald-600">读内存→寄存器</div>
+                </div>
+            `;
+
+            // 第 2 步
+            pipeTimer = setTimeout(() => {
+                riscStatus.textContent = '节拍 2/4：取数 B';
+                riscTrack.innerHTML += `
+                    <span class="text-emerald-500 font-black">→</span>
+                    <div class="anim-car px-3 py-2 rounded-xl bg-emerald-50 border-2 border-emerald-500 text-center shrink-0">
+                        <div class="font-mono-code text-xs font-extrabold text-emerald-800">2. LOAD R2, [B]</div>
+                        <div class="text-[10px] font-bold text-emerald-600">读内存→寄存器</div>
+                    </div>
+                `;
+
+                // 第 3 步
+                pipeTimer = setTimeout(() => {
+                    riscStatus.textContent = '节拍 3/4：高速相加';
+                    riscTrack.innerHTML += `
+                        <span class="text-emerald-500 font-black">→</span>
+                        <div class="anim-car px-3 py-2 rounded-xl bg-blue-50 border-2 border-blue-500 text-center shrink-0">
+                            <div class="font-mono-code text-xs font-extrabold text-blue-800">3. ADD R3, R1, R2</div>
+                            <div class="text-[10px] font-bold text-blue-600">寄存器内极速算</div>
+                        </div>
+                    `;
+
+                    // 第 4 步：完成收尾
+                    pipeTimer = setTimeout(() => {
+                        riscStatus.textContent = '✓ 完成！4节等长流水极顺畅';
+                        riscTrack.innerHTML += `
+                            <span class="text-emerald-500 font-black">→</span>
+                            <div class="anim-car px-3 py-2 rounded-xl bg-emerald-600 text-white text-center shrink-0">
+                                <div class="font-mono-code text-xs font-extrabold">4. STORE [A], R3</div>
+                                <div class="text-[10px] font-bold text-emerald-100">写回内存</div>
+                            </div>
+                        `;
+
+                        ciscStatus.textContent = '✓ 完成（解码电路复杂功耗高）';
+                        ciscTrack.innerHTML = `
+                            <div class="flex-1 max-w-md px-4 py-2.5 rounded-xl bg-amber-500 text-white flex items-center justify-between gap-2">
+                                <span class="font-mono-code text-xs sm:text-sm font-extrabold">ADD [内存A], [内存B]</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-600 text-white">1条顶4条，但硬件复杂</span>
+                            </div>
+                        `;
+                    }, 420);
+                }, 420);
+            }, 420);
+        }
+
+        // ==================== 标签 2：三巨头卡片选中高亮 ====================
+        const archTips = {
+            x86: '当前聚焦 <span class="text-blue-600 font-extrabold">x86</span>：买 Windows 笔记本或组装游戏台式机，认准 Intel 酷睿或 AMD 锐龙，全属于 x86 家族。',
+            arm: '当前聚焦 <span class="text-emerald-600 font-extrabold">ARM</span>：手机续航这么强全靠 ARM 省电架构；苹果放弃 Intel 改用自研 M 芯片后 Mac 续航也暴涨。',
+            riscv: '当前聚焦 <span class="text-purple-600 font-extrabold">RISC-V</span>：不用向欧美公司交一分钱专利授权费，像搭积木一样自由定制，是国产芯片破局的核心路线。'
+        };
+
+        function selectArchCard(arch) {
+            const theme = {
+                x86: { border: 'border-2 border-blue-600', badgeBg: 'bg-blue-600 text-white' },
+                arm: { border: 'border-2 border-emerald-600', badgeBg: 'bg-emerald-600 text-white' },
+                riscv: { border: 'border-2 border-purple-600', badgeBg: 'bg-purple-600 text-white' }
+            };
+
+            ['x86', 'arm', 'riscv'].forEach(k => {
+                const card = document.getElementById(`arch-card-${k}`);
+                const badge = document.getElementById(`arch-badge-${k}`);
+                if (k === arch) {
+                    card.className = `cursor-pointer bg-white ${theme[k].border} rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all`;
+                    badge.className = `px-2 py-0.5 rounded-md ${theme[k].badgeBg} text-[11px] font-bold`;
+                    badge.textContent = '当前选中';
+                } else {
+                    card.className = `cursor-pointer bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all opacity-80 hover:opacity-100`;
+                    badge.className = `px-2 py-0.5 rounded-md bg-[#F8FAFC] text-[#334155] border border-[#E2E8F0] text-[11px] font-bold`;
+                    badge.textContent = '点击高亮';
+                }
+            });
+
+            document.getElementById('arch-focus-tip').innerHTML = archTips[arch];
+        }
+
+        // ==================== 标签 3：32位 vs 64位 内存模拟器 ====================
+        function setRamSize(gb) {
+            [2, 4, 16, 64].forEach(size => {
+                const btn = document.getElementById(`ram-btn-${size}`);
+                if (size === gb) {
+                    btn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold border transition bg-blue-600 text-white border-blue-600';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-[#334155] border-[#E2E8F0] hover:border-blue-300';
+                }
+            });
+
+            const used32Bar = document.getElementById('ram32-used-bar');
+            const waste32Bar = document.getElementById('ram32-waste-bar');
+            const tag32 = document.getElementById('ram32-tag');
+            const alert32 = document.getElementById('ram32-alert');
+
+            const used64Bar = document.getElementById('ram64-used-bar');
+            const tag64 = document.getElementById('ram64-tag');
+
+            // 64 位系统永远 100% 识别
+            tag64.textContent = `满血 ${gb} GB`;
+            used64Bar.textContent = `${gb} GB 100% 满血识别`;
+
+            // 32 位系统判断
+            if (gb <= 4) {
+                tag32.textContent = `可用 ${gb} GB`;
+                tag32.className = 'px-2 py-0.5 rounded-md text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+                used32Bar.style.width = '100%';
+                used32Bar.className = 'smooth-bar h-full bg-emerald-500 rounded-lg flex items-center justify-center text-xs font-extrabold text-white';
+                used32Bar.textContent = `${gb} GB 全部可用`;
+
+                waste32Bar.style.width = '0%';
+                waste32Bar.textContent = '';
+
+                alert32.className = 'p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-emerald-700 text-center';
+                alert32.textContent = `✓ 未超过 4GB 上限，32 位系统可正常使用`;
+            } else {
+                const usedPct = Math.max(12, Math.round((4 / gb) * 100));
+                const wastePct = 100 - usedPct;
+                const wasteGb = gb - 4;
+
+                tag32.textContent = `仅用 4 GB (浪${wasteGb}G)`;
+                tag32.className = 'px-2 py-0.5 rounded-md text-xs font-extrabold bg-rose-50 text-rose-700 border border-rose-200';
+
+                used32Bar.style.width = `${usedPct}%`;
+                used32Bar.className = 'smooth-bar h-full bg-emerald-500 rounded-l-lg flex items-center justify-center text-[11px] font-extrabold text-white';
+                used32Bar.textContent = gb === 16 ? '4 GB 可用' : '4G';
+
+                waste32Bar.style.width = `${wastePct}%`;
+                waste32Bar.textContent = `${wasteGb} GB 闲置浪费`;
+
+                alert32.className = 'anim-alert-red p-2.5 rounded-xl border border-rose-400 text-xs font-extrabold text-rose-700 text-center';
+                alert32.textContent = `超出 4GB 上限，多插的 ${wasteGb} GB 内存全浪费！`;
+            }
+        }
+
+        // ==================== 标签 4：背诵自测遮罩 ====================
+        function toggleSelfTestMask() {
+            maskActive = !maskActive;
+            const items = document.querySelectorAll('.quiz-item');
+            const hint = document.getElementById('mask-hint-text');
+            const btn = document.getElementById('btn-toggle-mask');
+
+            if (maskActive) {
+                hint.textContent = '自测模式已开启：点击浅蓝卡片揭晓答案';
+                btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition active:scale-95';
+                items.forEach(el => {
+                    el.className = 'quiz-item mask-hidden';
+                    el.onclick = function () {
+                        if (this.classList.contains('mask-hidden')) {
+                            this.className = 'quiz-item mask-revealed anim-enter';
+                        } else {
+                            this.className = 'quiz-item mask-hidden';
+                        }
+                    };
+                });
+            } else {
+                hint.textContent = '当前为全明文浏览模式';
+                btn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 hover:bg-blue-700 text-white transition active:scale-95';
+                items.forEach(el => {
+                    el.className = 'quiz-item';
+                    el.onclick = null;
+                });
+            }
+        }
+
+        // 初始化
+        window.onload = function () {
+            switchTab('cisc');
+            setRamSize(16);
+        };
+    </script>
+</body>
+</html>

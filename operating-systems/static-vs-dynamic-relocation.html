@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes" />
+  <title>静态重定位 vs 动态重定位（同屏大图对比）</title>
+  <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.backdrop-blur{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+.bg-amber-100{background-color:rgb(254,243,199);}
+.bg-amber-50{background-color:rgb(255,251,235);}
+.bg-amber-600{background-color:rgb(217,119,6);}
+.bg-blue-100{background-color:rgb(219,234,254);}
+.bg-blue-50{background-color:rgb(239,246,255);}
+.bg-blue-600{background-color:rgb(37,99,235);}
+.bg-emerald-50{background-color:rgb(236,253,245);}
+.bg-emerald-600{background-color:rgb(5,150,105);}
+.bg-rose-100{background-color:rgb(255,228,230);}
+.bg-rose-50{background-color:rgb(255,241,242);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-slate-50{background-color:rgb(248,250,252);}
+.bg-slate-50\/50{background-color:rgba(248,250,252,0.5);}
+.bg-white{background-color:rgb(255,255,255);}
+.bg-white\/95{background-color:rgba(255,255,255,0.95);}
+.block{display:block;}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-amber-200{border-color:rgb(253,230,138);}
+.border-amber-300{border-color:rgb(252,211,77);}
+.border-b{border-bottom-width:1px;border-bottom-style:solid;}
+.border-blue-200{border-color:rgb(191,219,254);}
+.border-blue-300{border-color:rgb(147,197,253);}
+.border-blue-600{border-color:rgb(37,99,235);}
+.border-collapse{border-collapse:collapse;}
+.border-emerald-300{border-color:rgb(110,231,183);}
+.border-emerald-400{border-color:rgb(52,211,153);}
+.border-rose-300{border-color:rgb(253,164,175);}
+.border-rose-400{border-color:rgb(251,113,133);}
+.border-slate-300{border-color:rgb(203,213,225);}
+.disabled\:opacity-40:disabled{opacity:0.4;}
+.divide-slate-200 > :not([hidden]) ~ :not([hidden]){border-color:rgb(226,232,240);}
+.divide-y > :not([hidden]) ~ :not([hidden]){border-top-width:1px;border-top-style:solid;}
+.flex{display:flex;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.font-bold{font-weight:700;}
+.font-extrabold{font-weight:800;}
+.font-medium{font-weight:500;}
+.font-semibold{font-weight:600;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}
+.h-10{height:2.5rem;}
+.h-auto{height:auto;}
+.hover\:border-slate-400:hover{border-color:rgb(148,163,184);}
+.inline-block{display:inline-block;}
+.items-center{align-items:center;}
+.items-start{align-items:flex-start;}
+.justify-between{justify-content:space-between;}
+.leading-snug{line-height:1.375;}
+.max-w-\[1200px\]{max-width:1200px;}
+.mb-1\.5{margin-bottom:0.375rem;}
+.mb-3{margin-bottom:0.75rem;}
+.mb-4{margin-bottom:1rem;}
+.mb-5{margin-bottom:1.25rem;}
+.mb-6{margin-bottom:1.5rem;}
+.min-h-\[46px\]{min-height:46px;}
+.min-h-\[54px\]{min-height:54px;}
+.min-w-0{min-width:0px;}
+.mt-0\.5{margin-top:0.125rem;}
+.mt-1{margin-top:0.25rem;}
+.mt-3\.5{margin-top:0.875rem;}
+.mx-auto{margin-left:auto;margin-right:auto;}
+.overflow-hidden{overflow:hidden;}
+.overflow-x-auto{overflow-x:auto;}
+.p-1\.5{padding:0.375rem;}
+.p-3{padding:0.75rem;}
+.p-3\.5{padding:0.875rem;}
+.p-4{padding:1rem;}
+.pb-14{padding-bottom:3.5rem;}
+.pb-3{padding-bottom:0.75rem;}
+.pt-4{padding-top:1rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-3\.5{padding-left:0.875rem;padding-right:0.875rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-3xl{border-radius:1.5rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-lg{border-radius:0.5rem;}
+.rounded-xl{border-radius:0.75rem;}
+.shadow-md{box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.shrink-0{flex-shrink:0;}
+.sticky{position:sticky;}
+.text-2xl{font-size:1.5rem;line-height:2rem;}
+.text-amber-700{color:rgb(180,83,9);}
+.text-amber-800{color:rgb(146,64,14);}
+.text-amber-900{color:rgb(120,53,15);}
+.text-base{font-size:1rem;line-height:1.5rem;}
+.text-blue-600{color:rgb(37,99,235);}
+.text-blue-700{color:rgb(29,78,216);}
+.text-blue-800{color:rgb(30,64,175);}
+.text-blue-900{color:rgb(30,58,138);}
+.text-center{text-align:center;}
+.text-emerald-700{color:rgb(4,120,87);}
+.text-emerald-800{color:rgb(6,95,70);}
+.text-emerald-900{color:rgb(6,78,59);}
+.text-left{text-align:left;}
+.text-lg{font-size:1.125rem;line-height:1.75rem;}
+.text-rose-600{color:rgb(225,29,72);}
+.text-rose-700{color:rgb(190,18,60);}
+.text-rose-800{color:rgb(159,18,57);}
+.text-slate-500{color:rgb(100,116,139);}
+.text-slate-600{color:rgb(71,85,105);}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-slate-900{color:rgb(15,23,42);}
+.text-sm{font-size:0.875rem;line-height:1.25rem;}
+.text-white{color:rgb(255,255,255);}
+.text-xs{font-size:0.75rem;line-height:1rem;}
+.top-2{top:0.5rem;}
+.tracking-tight{letter-spacing:-0.025em;}
+.w-28{width:7rem;}
+.w-full{width:100%;}
+.z-20{z-index:20;}
+@media (min-width:640px){.sm\:flex-row{flex-direction:row;}.sm\:items-center{align-items:center;}.sm\:p-2\.5{padding:0.625rem;}.sm\:p-4{padding:1rem;}.sm\:p-5{padding:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem;}.sm\:w-36{width:9rem;}}
+@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media (min-width:1024px){.lg\:flex-row{flex-direction:row;}.lg\:items-center{align-items:center;}}
+</style>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background-color: #ffffff;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    button {
+      touch-action: manipulation;
+      transition: transform 0.1s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    @keyframes wireDash {
+      to { stroke-dashoffset: -18; }
+    }
+    .wire-flow {
+      stroke-dasharray: 6 3;
+      animation: wireDash 0.65s linear infinite;
+    }
+    @keyframes pulseHalo {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .pulse-alert {
+      animation: pulseHalo 1s ease-in-out infinite;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+    /* 大于等于 900px 桌面宽屏采用双列并排，小于 900px 自动上下全宽单列 */
+    .dual-compare-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 900px) {
+      .dual-compare-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-white text-slate-900">
+
+  <div class="w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 pt-4 pb-14">
+
+    <!-- 顶部标题 -->
+    <header class="text-center mb-4">
+      <span class="inline-block px-3.5 py-1 rounded-full bg-slate-100 border border-slate-300 text-xs sm:text-sm font-extrabold text-slate-700 mb-1.5">
+        操作系统 · 内存管理核心机制图解
+      </span>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+        静态重定位 vs 动态重定位
+      </h1>
+      <p class="text-sm sm:text-base text-slate-600 mt-1">
+        左边靠<strong class="text-amber-700">装入软件一次性改死</strong>，右边靠<strong class="text-blue-700">CPU 硬件运行时实时算</strong>
+      </p>
+    </header>
+
+    <!-- 1. 三大对比场景一键切换栏 -->
+    <section aria-label="对比场景切换" class="mb-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <button type="button" data-sc="normal"
+          class="sc-btn min-h-[54px] px-3.5 py-2.5 rounded-2xl border-2 border-blue-600 bg-blue-50 text-blue-800 text-sm sm:text-base font-extrabold text-center shadow-sm">
+          场景 1：正常取数 LOAD 100
+          <span class="block text-xs font-semibold text-blue-600 mt-0.5">4步 · 对比转换时机与硬件电路</span>
+        </button>
+        <button type="button" data-sc="move"
+          class="sc-btn min-h-[54px] px-3.5 py-2.5 rounded-2xl border border-slate-300 bg-white text-slate-700 text-sm sm:text-base font-extrabold text-center hover:border-slate-400">
+          场景 2：运行中内存搬家 (5000→8000)
+          <span class="block text-xs font-medium text-slate-500 mt-0.5">3步 · 静态找错地址崩溃 vs 动态秒改基址</span>
+        </button>
+        <button type="button" data-sc="oob"
+          class="sc-btn min-h-[54px] px-3.5 py-2.5 rounded-2xl border border-slate-300 bg-white text-slate-700 text-sm sm:text-base font-extrabold text-center hover:border-slate-400">
+          场景 3：指令越界访问 LOAD 999
+          <span class="block text-xs font-medium text-slate-500 mt-0.5">3步 · 静态踩坏隔壁 vs 动态安检红灯拦截</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. 顶部醒目同步控制条（sticky 方便手机滚动时随时点击） -->
+    <section aria-label="同步步进控制栏"
+      class="sticky top-2 z-20 rounded-2xl bg-white/95 backdrop-blur border-2 border-slate-300 p-3 sm:p-4 mb-5 shadow-md">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- 步骤徽章 + 一句话大白话解说 -->
+        <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+          <span id="step-badge"
+            class="shrink-0 px-3 py-1 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-extrabold">
+            第 1 / 4 步
+          </span>
+          <p id="step-caption" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
+            第1步：硬盘里生成相对地址 LOAD 100（长度300）。
+          </p>
+        </div>
+
+        <!-- 4个触控播放按钮（全部 >= 46px 高） -->
+        <div class="grid grid-cols-4 gap-2 shrink-0">
+          <button type="button" id="btn-prev"
+            class="min-h-[46px] px-3 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm font-extrabold disabled:opacity-40">
+            ◀ 上一步
+          </button>
+          <button type="button" id="btn-next"
+            class="min-h-[46px] px-3.5 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-extrabold shadow-sm">
+            下一步 ▶
+          </button>
+          <button type="button" id="btn-auto"
+            class="min-h-[46px] px-3 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-sm">
+            自动播放
+          </button>
+          <button type="button" id="btn-reset"
+            class="min-h-[46px] px-3 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-xs sm:text-sm font-extrabold">
+            重置
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 双图同屏对比主舞台（>=900px 左右并排，<900px 上下全宽堆叠） -->
+    <main aria-label="静态重定位与动态重定位双图同屏对比" class="dual-compare-grid mb-6">
+
+      <!-- 左侧/上方卡片：① 静态重定位 -->
+      <article class="rounded-3xl bg-slate-50 border-2 border-amber-300 p-3.5 sm:p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-200">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+                ① 静态重定位
+              </h2>
+              <p class="text-xs sm:text-sm font-bold text-amber-800 mt-0.5">
+                装入内存时，靠软件一次性“改死”地址
+              </p>
+            </div>
+            <span id="static-pill"
+              class="px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs sm:text-sm font-extrabold">
+              1. 硬盘程序
+            </span>
+          </div>
+
+          <!-- 纯白画布 SVG (viewBox="0 0 480 540") -->
+          <div class="w-full rounded-2xl bg-white border border-slate-300 p-1.5 sm:p-2.5">
+            <svg id="svg-static" viewBox="0 0 480 540" width="100%" class="block h-auto" role="img" aria-label="静态重定位完整工作流程图"></svg>
+          </div>
+        </div>
+
+        <div id="static-verdict"
+          class="mt-3.5 rounded-xl bg-white border border-slate-300 px-3.5 py-2.5 text-center text-sm font-extrabold text-slate-800">
+          特点：无需额外硬件，但装入后地址写死
+        </div>
+      </article>
+
+      <!-- 右侧/下方卡片：② 动态重定位 -->
+      <article class="rounded-3xl bg-slate-50 border-2 border-blue-300 p-3.5 sm:p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-blue-200">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">
+                ② 动态重定位
+              </h2>
+              <p class="text-xs sm:text-sm font-bold text-blue-700 mt-0.5">
+                CPU 运行时，靠硬件寄存器“实时算”地址
+              </p>
+            </div>
+            <span id="dynamic-pill"
+              class="px-3 py-1 rounded-full bg-blue-100 border border-blue-300 text-blue-900 text-xs sm:text-sm font-extrabold">
+              1. 硬盘程序
+            </span>
+          </div>
+
+          <!-- 纯白画布 SVG (viewBox="0 0 480 540") -->
+          <div class="w-full rounded-2xl bg-white border border-slate-300 p-1.5 sm:p-2.5">
+            <svg id="svg-dynamic" viewBox="0 0 480 540" width="100%" class="block h-auto" role="img" aria-label="动态重定位完整工作流程图"></svg>
+          </div>
+        </div>
+
+        <div id="dynamic-verdict"
+          class="mt-3.5 rounded-xl bg-white border border-slate-300 px-3.5 py-2.5 text-center text-sm font-extrabold text-slate-800">
+          特点：保留原指令，支持搬家 + 越界拦截
+        </div>
+      </article>
+
+    </main>
+
+    <!-- 4. 底部互动滑块试数沙盘 -->
+    <section aria-label="互动滑块试数" class="rounded-3xl bg-slate-50 border border-slate-300 p-4 sm:p-5 mb-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">🎛️ 自己拖滑块试数（实时联动上方两张大图）</h2>
+          <p class="text-xs sm:text-sm text-slate-600">拖动逻辑地址或切换内存基址，立刻看比较器安检与内存命中变化</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 shrink-0">
+          <button type="button" id="sb-base-5000"
+            class="min-h-[46px] px-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 text-xs sm:text-sm font-extrabold">
+            基址 = 5000 区
+          </button>
+          <button type="button" id="sb-base-8000"
+            class="min-h-[46px] px-4 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-extrabold">
+            基址 = 8000 区
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-sm font-extrabold mb-1.5">
+        <span class="text-slate-700">逻辑地址滑块（合法范围 0 ~ 299，程序长度 300）：</span>
+        <span id="sb-val-badge" class="mono px-3 py-1 rounded-lg bg-blue-100 text-blue-800 text-sm">
+          LOAD 100
+        </span>
+      </div>
+
+      <input type="range" id="sb-slider" min="0" max="400" step="10" value="100" class="w-full h-10 mb-3" aria-label="逻辑地址滑块" />
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div id="sb-static-res"
+          class="rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-amber-900 text-center">
+          静态重定位：装入改写为 5100，CPU 直访 5100
+        </div>
+        <div id="sb-dynamic-res"
+          class="rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-emerald-900 text-center">
+          动态重定位：100 &lt; 300 放行 → 5000 + 100 = 5100
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 底部 4 行精简速记对比表 -->
+    <section aria-label="4行精简对比表" class="rounded-3xl bg-white border border-slate-300 overflow-hidden shadow-sm">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-300">
+        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📊 4 行速记对比表</h2>
+      </div>
+      <div class="w-full overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm sm:text-base">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-300 text-slate-800">
+              <th class="py-3 px-4 font-extrabold w-28 sm:w-36">对比维度</th>
+              <th class="py-3 px-4 font-extrabold text-amber-800">① 静态重定位</th>
+              <th class="py-3 px-4 font-extrabold text-blue-700">② 动态重定位</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <tr>
+              <td class="py-3 px-4 font-extrabold text-slate-700 bg-slate-50/50">转换时机</td>
+              <td class="py-3 px-4 font-bold text-amber-800">装入内存时（纯软件一次性改死）</td>
+              <td class="py-3 px-4 font-bold text-blue-700">CPU 执行指令时（硬件实时算）</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-extrabold text-slate-700 bg-slate-50/50">是否需硬件</td>
+              <td class="py-3 px-4 text-slate-700">不需要任何重定位硬件</td>
+              <td class="py-3 px-4 font-semibold text-blue-700">需要 基地址寄存器 + 界地址寄存器</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-extrabold text-slate-700 bg-slate-50/50">能否内存搬家</td>
+              <td class="py-3 px-4 text-rose-600 font-bold">❌ 不能（指令地址已写死，搬家必崩溃）</td>
+              <td class="py-3 px-4 text-emerald-700 font-bold">✅ 可以（只需改基址寄存器，代码零改动）</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-extrabold text-slate-700 bg-slate-50/50">有无越界保护</td>
+              <td class="py-3 px-4 text-rose-600 font-bold">❌ 无（算错直接踩坏隔壁程序）</td>
+              <td class="py-3 px-4 text-emerald-700 font-bold">✅ 有（比较器安检拦截并触发中断）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const LIMIT = 300;
+
+    /**
+     * 三大对比场景配置（每句解说控制在30字以内，通俗直白）
+     */
+    const SCENARIOS = {
+      normal: {
+        steps: [
+          {
+            caption: "第1步：硬盘里生成相对地址 LOAD 100（长度300）。",
+            logical: 100, base: 5000, phase: "compile",
+            sPill: "1. 硬盘程序", dPill: "1. 硬盘程序",
+            sVerdict: "硬盘文件存相对地址 LOAD 100（程序长度 300）",
+            dVerdict: "硬盘文件存相对地址 LOAD 100（程序长度 300）",
+            tone: "neutral"
+          },
+          {
+            caption: "第2步：装入5000区，静态改死成5100，动态留100并填寄存器。",
+            logical: 100, base: 5000, phase: "load",
+            sPill: "2. 软件改死为 5100", dPill: "2. OS填寄存器 5000/300",
+            sVerdict: "装入软件提前算出 100+5000=5100 并写死进内存",
+            dVerdict: "内存原样保留 LOAD 100，OS 把 5000 和 300 填入寄存器",
+            tone: "info"
+          },
+          {
+            caption: "第3步：CPU跑指令，动态先经比较器安检 100<300 放行！",
+            logical: 100, base: 5000, phase: "check",
+            sPill: "3. 直通地址总线", dPill: "3. 比较器安检放行",
+            sVerdict: "无安检门，直接把 5100 送往地址总线",
+            dVerdict: "逻辑地址 100 先送比较器核对：100 < 300 合法放行！",
+            tone: "info"
+          },
+          {
+            caption: "第4步：静态直访5100；动态加法器算5000+100=5100命中！",
+            logical: 100, base: 5000, phase: "hit",
+            sPill: "✅ 命中 5100 单元", dPill: "✅ 实时算出 5100 命中",
+            sVerdict: "✅ 正常取数：直接访问 5100 单元（零硬件开销）",
+            dVerdict: "✅ 正常取数：加法器实时算出 5100 单元并命中！",
+            tone: "ok"
+          }
+        ]
+      },
+      move: {
+        steps: [
+          {
+            caption: "第1步：程序原本装在5000区，静态内存里已写死 LOAD 5100。",
+            logical: 100, base: 5000, phase: "load",
+            sPill: "1. 内存已写死 5100", dPill: "1. 内存保留 LOAD 100",
+            sVerdict: "静态重定位在装入时已把内存指令改死为 LOAD 5100",
+            dVerdict: "动态重定位在内存里始终保留相对地址 LOAD 100",
+            tone: "info"
+          },
+          {
+            caption: "第2步：内存整理搬家到8000区！静态改不了指令，动态只改基址8000。",
+            logical: 100, base: 8000, phase: "move_prep",
+            sPill: "2. 搬到8000但指令仍是5100", dPill: "2. 基址寄存器改为 8000",
+            sVerdict: "⚠️ 程序搬到了 8000 区，但指令里的 5100 无法批量还原！",
+            dVerdict: "✅ 程序搬到 8000 区，OS 只需把基地址寄存器改成 8000！",
+            tone: "info"
+          },
+          {
+            caption: "第3步：继续运行——静态找错旧地址5100崩溃；动态算出8100成功！",
+            logical: 100, base: 8000, phase: "move_result",
+            sPill: "❌ 误访旧区 5100 崩溃", dPill: "✅ 算出 8100 无缝继续",
+            sVerdict: "❌ 搬家翻车：CPU 仍去读旧区 5100，程序直接崩溃！",
+            dVerdict: "✅ 搬家成功：硬件算 8000+100=8100，精准命中新位置！",
+            tone: "compare"
+          }
+        ]
+      },
+      oob: {
+        steps: [
+          {
+            caption: "第1步：程序长度300却写错指令 LOAD 999，准备装入5000区。",
+            logical: 999, base: 5000, phase: "oob_load",
+            sPill: "1. 软件算成 5999", dPill: "1. 限长寄存器 = 300",
+            sVerdict: "装入软件机械计算 999+5000=5999，毫无边界检查",
+            dVerdict: "界地址寄存器记下本程序合法长度上限 = 300",
+            tone: "info"
+          },
+          {
+            caption: "第2步：CPU执行 LOAD 999，动态比较器立刻查出 999 ≥ 300！",
+            logical: 999, base: 5000, phase: "oob_check",
+            sPill: "2. 拿着 5999 直冲内存", dPill: "2. 999 ≥ 300 红灯警报!",
+            sVerdict: "无界地址寄存器，CPU 带着 5999 直奔物理内存",
+            dVerdict: "比较器安检亮起红灯：999 ≥ 300，越界了！",
+            tone: "info"
+          },
+          {
+            caption: "第3步：静态闯入5999踩坏隔壁程序；动态直接触发越界中断拦截！",
+            logical: 999, base: 5000, phase: "oob_result",
+            sPill: "⚠️ 踩坏隔壁 5999 单元", dPill: "🛡️ 触发越界中断拦截",
+            sVerdict: "⚠️ 安全隐患：直接闯入隔壁 5999 单元，篡改别人数据！",
+            dVerdict: "🛡️ 保护成功：切断加法器并触发越界中断，隔壁零损伤！",
+            tone: "compare"
+          }
+        ]
+      }
+    };
+
+    let currentScenario = "normal";
+    let currentStep = 0;
+    let autoTimer = null;
+
+    /**
+     * 绘制左/上图：① 静态重定位完整工作流程图 (SVG viewBox="0 0 480 540")
+     * 四个清晰大模块：
+     * 1. 硬盘里的程序 (y: 12 ~ 74)
+     * 2. 装入程序 · 纯软件 (y: 102 ~ 186)
+     * 3. CPU 运行 · 无重定位硬件 (y: 214 ~ 300)
+     * 4. 物理内存条 RAM (y: 330 ~ 528)
+     */
+    function renderStaticSvg({ logical, base, phase }) {
+      const svg = document.getElementById("svg-static");
+      const isOob = logical >= LIMIT;
+
+      // 静态重定位在搬家场景中，初始装入基址永远停留在 5000
+      const loadedBase = (phase === "move_prep" || phase === "move_result") ? 5000 : base;
+      const staticPhys = loadedBase + logical;
+
+      const isCompile = phase === "compile";
+      const isLoadStep = phase === "load" || phase === "oob_load";
+      const isRunWire = ["check", "hit", "move_result", "oob_check", "oob_result"].includes(phase);
+      const isHitOk = phase === "hit" || (phase === "sandbox" && !isOob);
+      const isMoveCrash = phase === "move_result";
+      const isOobCrash = phase === "oob_result" || (phase === "sandbox" && isOob);
+
+      // 内存槽位动态状态
+      const targetAddr = isOob ? staticPhys : (loadedBase + logical);
+      let slot2Bg = "#ffffff";
+      let slot2Stroke = "#cbd5e1";
+      let slot2Text = "#475569";
+      let slot2Label = `[${targetAddr}] 目标数据单元`;
+
+      if (isHitOk) {
+        slot2Bg = "#ecfdf5";
+        slot2Stroke = "#059669";
+        slot2Text = "#047857";
+        slot2Label = `[${targetAddr}] ✅ 命中取出目标数据！`;
+      } else if (isMoveCrash) {
+        slot2Bg = "#fef2f2";
+        slot2Stroke = "#dc2626";
+        slot2Text = "#b91c1c";
+        slot2Label = `[5100] ❌ 误访旧区 5100 崩溃！`;
+      } else if (isOobCrash) {
+        slot2Bg = "#fef2f2";
+        slot2Stroke = "#dc2626";
+        slot2Text = "#b91c1c";
+        slot2Label = `[${targetAddr}] ⚠️ 闯入隔壁单元踩坏数据！`;
+      }
+
+      const showMovedBox = phase === "move_prep" || phase === "move_result" || (phase === "sandbox" && base === 8000);
+
+      svg.innerHTML = `
+        <defs>
+          <marker id="st-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#d97706"/>
+          </marker>
+          <marker id="st-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#059669"/>
+          </marker>
+          <marker id="st-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#dc2626"/>
+          </marker>
+          <marker id="st-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#94a3b8"/>
+          </marker>
+        </defs>
+
+        <!-- 模块 1：硬盘里的程序 -->
+        <rect x="20" y="12" width="440" height="62" rx="12"
+          fill="${isCompile ? '#fffbeb' : '#f8fafc'}"
+          stroke="${isCompile ? '#d97706' : '#cbd5e1'}" stroke-width="2.2"/>
+        <text x="240" y="36" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0f172a">
+          模块 1：硬盘里的程序（编译链接完成）
+        </text>
+        <text x="240" y="60" text-anchor="middle" font-size="14.5" font-weight="800" fill="#b45309">
+          指令：LOAD ${logical}　｜　相对地址 ${logical}，程序长度 ${LIMIT}
+        </text>
+
+        <!-- 连线 1 -> 2 -->
+        <line x1="240" y1="74" x2="240" y2="99"
+          stroke="${isLoadStep ? '#d97706' : '#94a3b8'}" stroke-width="2.8"
+          class="${isLoadStep ? 'wire-flow' : ''}"
+          marker-end="url(#${isLoadStep ? 'st-amber' : 'st-gray'})"/>
+
+        <!-- 模块 2：装入程序 · 纯软件 -->
+        <rect x="20" y="103" width="440" height="84" rx="12"
+          fill="${isLoadStep ? '#fffbeb' : '#f8fafc'}"
+          stroke="${isLoadStep ? '#d97706' : '#cbd5e1'}" stroke-width="2.2"/>
+        <text x="240" y="128" text-anchor="middle" font-size="15.5" font-weight="800" fill="#92400e">
+          模块 2：装入程序 · 纯软件（装入瞬间一次性改死）
+        </text>
+        <text x="240" y="154" text-anchor="middle" font-size="15.5" font-weight="800" fill="#d97706">
+          ${isCompile ? '等待装入内存...' : `软件计算并永久改写：${logical} + ${loadedBase} = ${staticPhys}`}
+        </text>
+        <text x="240" y="176" text-anchor="middle" font-size="13.5" font-weight="700" fill="#64748b">
+          装入后指令地址彻底写死，后续无法再改
+        </text>
+
+        <!-- 装入写入内存连线 -->
+        <path d="M432 187 L432 342 L416 342" fill="none"
+          stroke="${isLoadStep ? '#d97706' : '#cbd5e1'}" stroke-width="2.6"
+          class="${isLoadStep ? 'wire-flow' : ''}"
+          marker-end="url(#${isLoadStep ? 'st-amber' : 'st-gray'})"/>
+
+        <!-- 模块 3：CPU 运行 · 无重定位硬件 -->
+        <rect x="20" y="214" width="386" height="88" rx="12"
+          fill="${isRunWire ? (isMoveCrash || isOobCrash ? '#fef2f2' : '#ecfdf5') : '#f8fafc'}"
+          stroke="${isRunWire ? (isMoveCrash || isOobCrash ? '#dc2626' : '#059669') : '#cbd5e1'}"
+          stroke-width="2.2"/>
+        <text x="213" y="239" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0f172a">
+          模块 3：CPU 运行 · 无重定位硬件
+        </text>
+        <text x="213" y="264" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">
+          无基址/界地址寄存器 · 无越界安检
+        </text>
+        <text x="213" y="289" text-anchor="middle" font-size="15" font-weight="800"
+          fill="${isMoveCrash || isOobCrash ? '#dc2626' : '#059669'}">
+          ${isCompile ? '尚未执行' : `指令地址 ${staticPhys} 直通地址总线 →`}
+        </text>
+
+        <!-- 连线 3 -> 4 地址总线 -->
+        <line x1="213" y1="302" x2="213" y2="332"
+          stroke="${isRunWire ? (isMoveCrash || isOobCrash ? '#dc2626' : '#059669') : '#94a3b8'}"
+          stroke-width="3"
+          class="${isRunWire ? 'wire-flow' : ''}"
+          marker-end="url(#${isRunWire ? (isMoveCrash || isOobCrash ? 'st-red' : 'st-green') : 'st-gray'})"/>
+
+        <!-- 模块 4：物理内存条 RAM -->
+        <rect x="20" y="336" width="440" height="192" rx="14" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+        <text x="240" y="361" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0f172a">
+          模块 4：物理内存条 (RAM)
+        </text>
+
+        <!-- 槽位 A：已被改死的指令单元 -->
+        <rect x="34" y="372" width="412" height="44" rx="9"
+          fill="${!isCompile ? '#fffbeb' : '#ffffff'}"
+          stroke="${!isCompile ? '#d97706' : '#cbd5e1'}" stroke-width="1.8"/>
+        <text x="240" y="399" text-anchor="middle" font-size="14.5" font-weight="800" fill="#92400e">
+          ${isCompile ? '[5000] 空闲分区' : `[${loadedBase}] 存放已被改死的指令：LOAD ${staticPhys}`}
+        </text>
+
+        <!-- 槽位 B：目标数据单元 / 隔壁 5999 单元 -->
+        <rect x="34" y="424" width="412" height="44" rx="9"
+          fill="${slot2Bg}" stroke="${slot2Stroke}" stroke-width="2"/>
+        <text x="240" y="451" text-anchor="middle" font-size="14.5" font-weight="800" fill="${slot2Text}">
+          ${slot2Label}
+        </text>
+
+        <!-- 槽位 C：8000 新分区 / 隔壁 5999 示意 -->
+        <rect x="34" y="476" width="412" height="42" rx="9"
+          fill="${isMoveCrash ? '#fef2f2' : '#ffffff'}"
+          stroke="${isMoveCrash ? '#dc2626' : '#cbd5e1'}"
+          stroke-dasharray="${isMoveCrash ? 'none' : '5,4'}" stroke-width="1.6"/>
+        <text x="240" y="502" text-anchor="middle" font-size="13.5" font-weight="800"
+          fill="${isMoveCrash ? '#dc2626' : '#64748b'}">
+          ${showMovedBox ? '[8000] 搬来新家，但指令写死 5100 无法更改' : '[5999] 隔壁其他进程内存区（无硬件保护）'}
+        </text>
+      `;
+    }
+
+    /**
+     * 绘制右/下图：② 动态重定位完整工作流程图 (SVG viewBox="0 0 480 540")
+     * 四个清晰大模块：
+     * 1. 硬盘里的程序 (y: 12 ~ 68)
+     * 2. 操作系统设置寄存器 (y: 92 ~ 146)
+     * 3. CPU 内部重定位控制器硬件（含双寄存器 + 菱形比较器安检 + 圆形加法器）(y: 168 ~ 368)
+     * 4. 物理内存条 RAM (y: 394 ~ 528)
+     */
+    function renderDynamicSvg({ logical, base, phase }) {
+      const svg = document.getElementById("svg-dynamic");
+      const isOob = logical >= LIMIT;
+      const phys = base + logical;
+
+      const isCompile = phase === "compile";
+      const isLoadStep = phase === "load" || phase === "oob_load" || phase === "move_prep";
+      const isCheckStep = ["check", "hit", "move_result", "oob_check", "oob_result", "sandbox"].includes(phase);
+      const isTrap = phase === "oob_check" || phase === "oob_result" || (phase === "sandbox" && isOob);
+      const isHitOk = phase === "hit" || phase === "move_result" || (phase === "sandbox" && !isOob);
+
+      const regBaseText = isCompile ? "—" : base;
+      const regLimitText = isCompile ? "—" : LIMIT;
+
+      // 菱形比较器安检颜色与文字
+      const diamondFill = isTrap ? "#fef2f2" : (isCheckStep ? "#ecfdf5" : "#ffffff");
+      const diamondStroke = isTrap ? "#dc2626" : (isCheckStep ? "#059669" : "#94a3b8");
+      const diamondText = isCompile
+        ? `< ${LIMIT} ?`
+        : (isTrap ? `${logical}≥${LIMIT} 越界!` : `${logical}<${LIMIT} 放行`);
+      const diamondColor = isTrap ? "#dc2626" : (isCheckStep ? "#047857" : "#475569");
+
+      // 圆形硬件加法器颜色与文字
+      const adderFill = isHitOk ? "#ecfdf5" : (isTrap ? "#fef2f2" : "#ffffff");
+      const adderStroke = isHitOk ? "#059669" : (isTrap ? "#fca5a5" : "#94a3b8");
+      const adderLine2 = isCompile
+        ? "基址+逻辑"
+        : (isTrap ? "已拦截" : `${base}+${logical}=${phys}`);
+      const adderColor = isHitOk ? "#047857" : (isTrap ? "#dc2626" : "#475569");
+
+      // 物理内存槽位2
+      let ram2Bg = "#ffffff";
+      let ram2Stroke = "#cbd5e1";
+      let ram2Text = "#475569";
+      let ram2Label = `[${phys}] 目标物理单元`;
+
+      if (isHitOk) {
+        ram2Bg = "#ecfdf5";
+        ram2Stroke = "#059669";
+        ram2Text = "#047857";
+        ram2Label = `[${phys}] ✅ 实时算出并精准命中！`;
+      } else if (isTrap) {
+        ram2Bg = "#ecfdf5";
+        ram2Stroke = "#059669";
+        ram2Text = "#047857";
+        ram2Label = `[5999] 🛡️ 越界已拦截，隔壁毫发无损！`;
+      }
+
+      svg.innerHTML = `
+        <defs>
+          <marker id="dy-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#2563eb"/>
+          </marker>
+          <marker id="dy-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#d97706"/>
+          </marker>
+          <marker id="dy-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#059669"/>
+          </marker>
+          <marker id="dy-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#dc2626"/>
+          </marker>
+          <marker id="dy-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9z" fill="#94a3b8"/>
+          </marker>
+        </defs>
+
+        <!-- 模块 1：硬盘里的程序 -->
+        <rect x="20" y="12" width="440" height="56" rx="12"
+          fill="${isCompile ? '#eff6ff' : '#f8fafc'}"
+          stroke="${isCompile ? '#2563eb' : '#cbd5e1'}" stroke-width="2.2"/>
+        <text x="240" y="34" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0f172a">
+          模块 1：硬盘里的程序（编译链接完成）
+        </text>
+        <text x="240" y="57" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1d4ed8">
+          指令：LOAD ${logical}　｜　相对地址 ${logical}，程序长度 ${LIMIT}
+        </text>
+
+        <!-- 连线 1 -> 2 -->
+        <line x1="240" y1="68" x2="240" y2="88"
+          stroke="${isLoadStep ? '#2563eb' : '#94a3b8'}" stroke-width="2.6"
+          class="${isLoadStep ? 'wire-flow' : ''}"
+          marker-end="url(#${isLoadStep ? 'dy-blue' : 'dy-gray'})"/>
+
+        <!-- 模块 2：操作系统设置寄存器 -->
+        <rect x="20" y="92" width="440" height="54" rx="12"
+          fill="${isLoadStep ? '#eff6ff' : '#f8fafc'}"
+          stroke="${isLoadStep ? '#2563eb' : '#cbd5e1'}" stroke-width="2.2"/>
+        <text x="240" y="114" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1e3a8a">
+          模块 2：操作系统设置寄存器（内存保留 LOAD ${logical} 不变）
+        </text>
+        <text x="240" y="136" text-anchor="middle" font-size="14" font-weight="800" fill="#2563eb">
+          ${isCompile ? '等待调度装入...' : `OS 填入 CPU：基地址寄存器 = ${regBaseText}，界地址寄存器 = ${regLimitText}`}
+        </text>
+
+        <!-- OS 填入寄存器连线 -->
+        <line x1="185" y1="146" x2="185" y2="196"
+          stroke="${isLoadStep ? '#d97706' : '#cbd5e1'}" stroke-width="2.4"
+          marker-end="url(#${isLoadStep ? 'dy-amber' : 'dy-gray'})"/>
+        <line x1="185" y1="146" x2="185" y2="288"
+          stroke="${isLoadStep ? '#2563eb' : '#cbd5e1'}" stroke-width="2.4"
+          marker-end="url(#${isLoadStep ? 'dy-blue' : 'dy-gray'})"/>
+
+        <!-- 模块 3：CPU 内部重定位控制器硬件 -->
+        <rect x="20" y="166" width="440" height="202" rx="14" fill="#f8fafc" stroke="#64748b" stroke-width="2.2"/>
+        <text x="240" y="187" text-anchor="middle" font-size="14.5" font-weight="800" fill="#0f172a">
+          模块 3：CPU 内部重定位控制器（运行时硬件实时转换）
+        </text>
+
+        <!-- 左侧：逻辑地址输入框 -->
+        <rect x="30" y="230" width="84" height="84" rx="11"
+          fill="${isCheckStep ? '#eff6ff' : '#ffffff'}"
+          stroke="${isCheckStep ? '#2563eb' : '#cbd5e1'}" stroke-width="2.2"/>
+        <text x="72" y="253" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">逻辑地址</text>
+        <rect x="38" y="264" width="68" height="36" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+        <text x="72" y="288" text-anchor="middle" font-size="17" font-weight="800" fill="#2563eb">
+          ${isCompile ? '—' : logical}
+        </text>
+
+        <!-- 兵分两路连线：逻辑地址 -> 菱形比较器 & 圆形加法器 -->
+        <path d="M114 256 L124 256 L124 234 L274 234" fill="none"
+          stroke="${isCheckStep ? '#2563eb' : '#cbd5e1'}" stroke-width="2.4"
+          class="${isCheckStep ? 'wire-flow' : ''}"
+          marker-end="url(#${isCheckStep ? 'dy-blue' : 'dy-gray'})"/>
+        <path d="M114 288 L124 288 L124 316 L310 316" fill="none"
+          stroke="${isHitOk ? '#2563eb' : '#cbd5e1'}" stroke-width="2.4"
+          class="${isHitOk ? 'wire-flow' : ''}"
+          marker-end="url(#${isHitOk ? 'dy-blue' : 'dy-gray'})"/>
+
+        <!-- 中上：界地址寄存器 (限长) -->
+        <rect x="134" y="198" width="124" height="58" rx="10"
+          fill="${isLoadStep ? '#fffbeb' : '#ffffff'}"
+          stroke="${isLoadStep ? '#d97706' : '#94a3b8'}" stroke-width="2"/>
+        <text x="196" y="219" text-anchor="middle" font-size="13.5" font-weight="800" fill="#92400e">界地址寄存器</text>
+        <text x="196" y="245" text-anchor="middle" font-size="16" font-weight="800" fill="#d97706">限长: ${regLimitText}</text>
+
+        <!-- 界地址寄存器 -> 菱形比较器 -->
+        <line x1="258" y1="227" x2="274" y2="227"
+          stroke="${isCheckStep ? '#d97706' : '#cbd5e1'}" stroke-width="2.2"
+          marker-end="url(#${isCheckStep ? 'dy-amber' : 'dy-gray'})"/>
+
+        <!-- 中下：基地址寄存器 -->
+        <rect x="134" y="290" width="124" height="58" rx="10"
+          fill="${isLoadStep ? '#eff6ff' : '#ffffff'}"
+          stroke="${isLoadStep ? '#2563eb' : '#94a3b8'}" stroke-width="2"/>
+        <text x="196" y="311" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1e3a8a">基地址寄存器</text>
+        <text x="196" y="337" text-anchor="middle" font-size="16" font-weight="800" fill="#2563eb">基址: ${regBaseText}</text>
+
+        <!-- 基地址寄存器 -> 圆形加法器 -->
+        <line x1="258" y1="322" x2="310" y2="322"
+          stroke="${isHitOk ? '#2563eb' : '#cbd5e1'}" stroke-width="2.2"
+          marker-end="url(#${isHitOk ? 'dy-blue' : 'dy-gray'})"/>
+
+        <!-- 右上：菱形判断框（比较器安检） -->
+        <polygon points="362,193 448,231 362,269 276,231"
+          fill="${diamondFill}" stroke="${diamondStroke}" stroke-width="2.4"
+          class="${isTrap ? 'pulse-alert' : ''}"/>
+        <text x="362" y="226" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f172a">比较器安检</text>
+        <text x="362" y="244" text-anchor="middle" font-size="13" font-weight="800" fill="${diamondColor}">${diamondText}</text>
+
+        <!-- 菱形安检 -> 圆形加法器 放行控制线 -->
+        <line x1="362" y1="269" x2="362" y2="282"
+          stroke="${isTrap ? '#dc2626' : (isHitOk ? '#059669' : '#cbd5e1')}" stroke-width="2.6"
+          marker-end="url(#${isTrap ? 'dy-red' : (isHitOk ? 'dy-green' : 'dy-gray')})"/>
+
+        <!-- 右下：圆形硬件加法器 (+) -->
+        <ellipse cx="362" cy="322" rx="50" ry="36"
+          fill="${adderFill}" stroke="${adderStroke}" stroke-width="2.4"/>
+        <text x="362" y="317" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">硬件加法器(+)</text>
+        <text x="362" y="336" text-anchor="middle" font-size="13" font-weight="800" fill="${adderColor}">${adderLine2}</text>
+
+        <!-- 连线 3 -> 4 物理地址总线 -->
+        <line x1="362" y1="358" x2="362" y2="390"
+          stroke="${isHitOk ? '#059669' : (isTrap ? '#dc2626' : '#94a3b8')}"
+          stroke-width="3"
+          class="${isHitOk ? 'wire-flow' : ''}"
+          marker-end="url(#${isHitOk ? 'dy-green' : (isTrap ? 'dy-red' : 'dy-gray')})"/>
+
+        <!-- 越界红灯警报条 -->
+        ${isTrap ? `
+          <rect x="132" y="366" width="218" height="26" rx="8" fill="#dc2626"/>
+          <text x="241" y="383.5" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">
+            🚨 触发越界中断！立即拦截
+          </text>
+        ` : ''}
+
+        <!-- 模块 4：物理内存条 RAM -->
+        <rect x="20" y="394" width="440" height="134" rx="14" fill="#f8fafc" stroke="#334155" stroke-width="2.2"/>
+        <text x="240" y="418" text-anchor="middle" font-size="15.5" font-weight="800" fill="#0f172a">
+          模块 4：物理内存条 (RAM · 原指令一字未改)
+        </text>
+
+        <!-- 槽位 A：原指令保留区 -->
+        <rect x="34" y="428" width="412" height="42" rx="9"
+          fill="${!isCompile ? '#eff6ff' : '#ffffff'}"
+          stroke="${!isCompile ? '#2563eb' : '#cbd5e1'}" stroke-width="1.8"/>
+        <text x="240" y="454" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1e3a8a">
+          ${isCompile ? '[5000] 空闲分区' : `[${base}] 内存里依然存着原指令：LOAD ${logical}`}
+        </text>
+
+        <!-- 槽位 B：命中或隔离保护结果 -->
+        <rect x="34" y="476" width="412" height="42" rx="9"
+          fill="${ram2Bg}" stroke="${ram2Stroke}" stroke-width="2"/>
+        <text x="240" y="502" text-anchor="middle" font-size="14.5" font-weight="800" fill="${ram2Text}">
+          ${ram2Label}
+        </text>
+      `;
+    }
+
+    /**
+     * 刷新主同步演示
+     */
+    function renderAll() {
+      const sc = SCENARIOS[currentScenario];
+      const total = sc.steps.length;
+      const st = sc.steps[currentStep];
+
+      // 场景按钮样式
+      document.querySelectorAll(".sc-btn").forEach(btn => {
+        const isAct = btn.getAttribute("data-sc") === currentScenario;
+        if (isAct) {
+          btn.className = "sc-btn min-h-[54px] px-3.5 py-2.5 rounded-2xl border-2 border-blue-600 bg-blue-50 text-blue-800 text-sm sm:text-base font-extrabold text-center shadow-sm";
+          btn.querySelector("span").className = "block text-xs font-semibold text-blue-600 mt-0.5";
+        } else {
+          btn.className = "sc-btn min-h-[54px] px-3.5 py-2.5 rounded-2xl border border-slate-300 bg-white text-slate-700 text-sm sm:text-base font-extrabold text-center hover:border-slate-400";
+          btn.querySelector("span").className = "block text-xs font-medium text-slate-500 mt-0.5";
+        }
+      });
+
+      document.getElementById("step-badge").textContent = `第 ${currentStep + 1} / ${total} 步`;
+      document.getElementById("step-caption").textContent = st.caption;
+
+      document.getElementById("static-pill").textContent = st.sPill;
+      document.getElementById("dynamic-pill").textContent = st.dPill;
+
+      const sVer = document.getElementById("static-verdict");
+      const dVer = document.getElementById("dynamic-verdict");
+      sVer.textContent = st.sVerdict;
+      dVer.textContent = st.dVerdict;
+
+      if (st.tone === "compare") {
+        sVer.className = "mt-3.5 rounded-xl bg-rose-50 border-2 border-rose-400 px-3.5 py-2.5 text-center text-sm font-extrabold text-rose-700";
+        dVer.className = "mt-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-400 px-3.5 py-2.5 text-center text-sm font-extrabold text-emerald-800";
+      } else if (st.tone === "ok") {
+        sVer.className = "mt-3.5 rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5 text-center text-sm font-extrabold text-emerald-800";
+        dVer.className = "mt-3.5 rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5 text-center text-sm font-extrabold text-emerald-800";
+      } else {
+        sVer.className = "mt-3.5 rounded-xl bg-white border border-slate-300 px-3.5 py-2.5 text-center text-sm font-extrabold text-slate-800";
+        dVer.className = "mt-3.5 rounded-xl bg-white border border-slate-300 px-3.5 py-2.5 text-center text-sm font-extrabold text-slate-800";
+      }
+
+      document.getElementById("btn-prev").disabled = currentStep === 0;
+      const nextBtn = document.getElementById("btn-next");
+      nextBtn.textContent = currentStep >= total - 1 ? "重看一遍 ↺" : "下一步 ▶";
+
+      renderStaticSvg({ logical: st.logical, base: st.base, phase: st.phase });
+      renderDynamicSvg({ logical: st.logical, base: st.base, phase: st.phase });
+    }
+
+    function stopAuto() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      const btn = document.getElementById("btn-auto");
+      btn.textContent = "自动播放";
+      btn.classList.remove("bg-amber-600");
+      btn.classList.add("bg-emerald-600");
+    }
+
+    document.querySelectorAll(".sc-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        stopAuto();
+        currentScenario = btn.getAttribute("data-sc");
+        currentStep = 0;
+        renderAll();
+      });
+    });
+
+    document.getElementById("btn-prev").addEventListener("click", () => {
+      stopAuto();
+      if (currentStep > 0) {
+        currentStep--;
+        renderAll();
+      }
+    });
+
+    document.getElementById("btn-next").addEventListener("click", () => {
+      stopAuto();
+      const max = SCENARIOS[currentScenario].steps.length - 1;
+      if (currentStep < max) {
+        currentStep++;
+      } else {
+        currentStep = 0;
+      }
+      renderAll();
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      stopAuto();
+      currentStep = 0;
+      renderAll();
+    });
+
+    document.getElementById("btn-auto").addEventListener("click", () => {
+      if (autoTimer) {
+        stopAuto();
+        return;
+      }
+      const max = SCENARIOS[currentScenario].steps.length - 1;
+      if (currentStep >= max) {
+        currentStep = 0;
+        renderAll();
+      }
+      const btn = document.getElementById("btn-auto");
+      btn.textContent = "暂停";
+      btn.classList.remove("bg-emerald-600");
+      btn.classList.add("bg-amber-600");
+
+      autoTimer = setInterval(() => {
+        if (currentStep < max) {
+          currentStep++;
+          renderAll();
+        } else {
+          stopAuto();
+        }
+      }, 1800);
+    });
+
+    /* ======================================================================
+       底部互动滑块试数沙盘（实时驱动上方两张大图）
+       ====================================================================== */
+    let sbLogical = 100;
+    let sbBase = 5000;
+
+    function updateSandbox() {
+      stopAuto();
+      const isOk = sbLogical < LIMIT;
+      const phys = sbBase + sbLogical;
+
+      const badge = document.getElementById("sb-val-badge");
+      badge.textContent = `LOAD ${sbLogical}`;
+      badge.className = isOk
+        ? "mono px-3 py-1 rounded-lg bg-blue-100 text-blue-800 text-sm"
+        : "mono px-3 py-1 rounded-lg bg-rose-100 text-rose-800 text-sm";
+
+      const sRes = document.getElementById("sb-static-res");
+      const dRes = document.getElementById("sb-dynamic-res");
+
+      if (isOk) {
+        sRes.className = "rounded-xl bg-amber-50 border border-amber-300 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-amber-900 text-center";
+        sRes.textContent = `静态重定位：装入改写为 ${phys}，CPU 直访 ${phys}`;
+
+        dRes.className = "rounded-xl bg-emerald-50 border border-emerald-300 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-emerald-900 text-center";
+        dRes.textContent = `动态重定位：${sbLogical} < 300 放行 → ${sbBase} + ${sbLogical} = ${phys}`;
+      } else {
+        sRes.className = "rounded-xl bg-rose-50 border border-rose-300 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-rose-800 text-center";
+        sRes.textContent = `静态重定位：无安检直接访问 ${phys}，踩坏隔壁程序！`;
+
+        dRes.className = "rounded-xl bg-rose-50 border border-rose-300 px-3.5 py-2.5 text-xs sm:text-sm font-extrabold text-rose-800 text-center";
+        dRes.textContent = `动态重定位：${sbLogical} ≥ 300 红灯拦截 → 触发越界中断！`;
+      }
+
+      document.getElementById("step-caption").textContent = isOk
+        ? `沙盘实时测试：逻辑地址 ${sbLogical} 合法，映射到物理地址 ${phys}。`
+        : `沙盘实时测试：逻辑地址 ${sbLogical} ≥ 300 越界，动态硬件红灯拦截！`;
+
+      document.getElementById("static-pill").textContent = isOk ? `沙盘：直访 ${phys}` : `沙盘：越界直访 ${phys}!`;
+      document.getElementById("dynamic-pill").textContent = isOk ? `沙盘：实时算 ${phys}` : `沙盘：越界已拦截 🛡️`;
+
+      renderStaticSvg({ logical: sbLogical, base: sbBase, phase: "sandbox" });
+      renderDynamicSvg({ logical: sbLogical, base: sbBase, phase: "sandbox" });
+    }
+
+    document.getElementById("sb-slider").addEventListener("input", (e) => {
+      sbLogical = parseInt(e.target.value, 10) || 0;
+      updateSandbox();
+    });
+
+    document.getElementById("sb-base-5000").addEventListener("click", () => {
+      sbBase = 5000;
+      document.getElementById("sb-base-5000").className = "min-h-[46px] px-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 text-xs sm:text-sm font-extrabold";
+      document.getElementById("sb-base-8000").className = "min-h-[46px] px-4 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-extrabold";
+      updateSandbox();
+    });
+
+    document.getElementById("sb-base-8000").addEventListener("click", () => {
+      sbBase = 8000;
+      document.getElementById("sb-base-8000").className = "min-h-[46px] px-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-800 text-xs sm:text-sm font-extrabold";
+      document.getElementById("sb-base-5000").className = "min-h-[46px] px-4 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-extrabold";
+      updateSandbox();
+    });
+
+    // 初始渲染
+    renderAll();
+  </script>
+</body>
+</html>

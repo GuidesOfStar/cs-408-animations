@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>段页式内存管理详解：先查段表，再查页表</title>
+  <style>
+    /* =========================================
+       1. 基础变量与全局重置（零外部依赖）
+       ========================================= */
+    :root {
+      --bg-page: #ffffff;
+      --bg-card: #FFFFFF;
+      --text-main: #0F172A;
+      --text-sub: #64748B;
+      --border-light: #E2E8F0;
+
+      /* 三色核心编码 */
+      --s-color: #2563EB;   /* 段号 S：蓝 */
+      --s-bg: #EFF6FF;
+      --s-border: #BFDBFE;
+
+      --p-color: #7C3AED;   /* 页号 P：紫 */
+      --p-bg: #F5F3FF;
+      --p-border: #DDD6FE;
+
+      --w-color: #059669;   /* 偏移 W：绿 */
+      --w-bg: #ECFDF5;
+      --w-border: #A7F3D0;
+
+      /* 状态色 */
+      --err-color: #DC2626;
+      --err-bg: #FEF2F2;
+      --err-border: #FECACA;
+
+      --mem-badge: #EA580C;
+      --mem-badge-bg: #FFF7ED;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 92px; /* 给底部控制栏留空间 */
+      overflow-x: hidden;
+    }
+
+    /* =========================================
+       2. 顶部导航与场景切换胶囊
+       ========================================= */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-light);
+      padding: 12px 16px;
+    }
+
+    .header-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--s-color), var(--p-color));
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .scenario-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      border: 1.5px solid var(--border-light);
+      background: #fff;
+      color: var(--text-sub);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: #CBD5E1;
+      color: var(--text-main);
+    }
+
+    .pill-btn.active-normal {
+      background: var(--s-color);
+      border-color: var(--s-color);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .pill-btn.active-err {
+      background: var(--err-color);
+      border-color: var(--err-color);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+    }
+
+    /* =========================================
+       3. 主容器与极简字幕条
+       ========================================= */
+    .main {
+      max-width: 920px;
+      margin: 16px auto 0;
+      padding: 0 14px;
+    }
+
+    .caption-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .caption-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .step-tag {
+      background: #F1F5F9;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .caption-text {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .replay-btn {
+      border: none;
+      background: #F1F5F9;
+      color: #475569;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+
+    .replay-btn:hover {
+      background: #E2E8F0;
+    }
+
+    /* 舞台卡片 */
+    .stage {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 22px;
+      padding: 20px 16px;
+      min-height: 410px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* =========================================
+       4. 通用组件样式（积木、表格、徽章、布局）
+       ========================================= */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .flex-col-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .flex-row-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel {
+      background: #F8FAFC;
+      border: 1.5px solid var(--border-light);
+      border-radius: 16px;
+      padding: 14px;
+      width: 100%;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    /* 三色积木 */
+    .chip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-weight: 800;
+      min-width: 88px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .chip-label {
+      font-size: 11px;
+      opacity: 0.85;
+      margin-bottom: 2px;
+    }
+
+    .chip-val {
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .chip-s { background: var(--s-color); color: #fff; }
+    .chip-p { background: var(--p-color); color: #fff; }
+    .chip-w { background: var(--w-color); color: #fff; }
+    .chip-err { background: var(--err-color); color: #fff; }
+
+    /* 访存次数徽章 */
+    .mem-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--mem-badge);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(234, 88, 12, 0.35);
+    }
+
+    /* 表格样式 */
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 6px;
+      font-size: 12px;
+    }
+
+    .data-table th {
+      color: var(--text-sub);
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 6px;
+      font-size: 11px;
+    }
+
+    .data-table td {
+      background: #fff;
+      padding: 8px 6px;
+      text-align: center;
+      font-weight: 700;
+      border-top: 1px solid var(--border-light);
+      border-bottom: 1px solid var(--border-light);
+      transition: all 0.3s ease;
+    }
+
+    .data-table td:first-child {
+      border-left: 1px solid var(--border-light);
+      border-radius: 10px 0 0 10px;
+    }
+
+    .data-table td:last-child {
+      border-right: 1px solid var(--border-light);
+      border-radius: 0 10px 10px 0;
+    }
+
+    /* 高亮行 */
+    .row-hl-s td {
+      background: var(--s-bg);
+      color: var(--s-color);
+      border-color: var(--s-color);
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.15);
+    }
+
+    .row-hl-p td {
+      background: var(--p-bg);
+      color: var(--p-color);
+      border-color: var(--p-color);
+      box-shadow: 0 2px 10px rgba(124, 58, 237, 0.15);
+    }
+
+    /* 状态提示框 */
+    .status-box {
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-ok {
+      background: var(--w-bg);
+      color: var(--w-color);
+      border: 2px solid var(--w-border);
+    }
+
+    .status-err {
+      background: var(--err-bg);
+      color: var(--err-color);
+      border: 2px solid var(--err-color);
+    }
+
+    /* 灰显陪衬 */
+    .dimmed {
+      opacity: 0.38;
+      filter: grayscale(0.4);
+      transform: scale(0.96);
+    }
+
+    /* 物理内存条 */
+    .ram-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #E2E8F0;
+      color: #64748B;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .ram-slot.hit {
+      background: linear-gradient(90deg, var(--p-color), var(--w-color));
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(5, 150, 105, 0.35);
+      transform: scale(1.02);
+    }
+
+    /* 内部碎片条纹 */
+    .frag-bar {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(245, 158, 11, 0.2),
+        rgba(245, 158, 11, 0.2) 5px,
+        rgba(245, 158, 11, 0.45) 5px,
+        rgba(245, 158, 11, 0.45) 10px
+      );
+      color: #B45309;
+      border: 1px dashed #D97706;
+    }
+
+    /* 箭头指示 */
+    .arrow-flow {
+      font-size: 22px;
+      font-weight: 900;
+      color: #94A3B8;
+      text-align: center;
+      line-height: 1;
+    }
+
+    /* =========================================
+       5. 关键帧动画
+       ========================================= */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.8); }
+      70% { opacity: 1; transform: scale(1.05); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes splitGap {
+      0% { gap: 0px; }
+      100% { gap: 12px; }
+    }
+
+    @keyframes shakeErr {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    @keyframes pulseRingPurple {
+      0% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(124, 58, 237, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, 0); }
+    }
+
+    @keyframes mergeLeft {
+      from { transform: translateX(-24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes mergeRight {
+      from { transform: translateX(24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .anim-up { animation: fadeUp 0.4s ease-out both; }
+    .anim-pop { animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    .anim-split { animation: splitGap 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both; }
+    .anim-shake { animation: shakeErr 0.55s ease-in-out 0.15s both; }
+    .anim-pulse-s { animation: pulseRing 1.5s infinite; }
+    .anim-pulse-p { animation: pulseRingPurple 1.5s infinite; }
+    .anim-merge-l { animation: mergeLeft 0.5s ease-out both; }
+    .anim-merge-r { animation: mergeRight 0.5s ease-out both; }
+
+    .d-1 { animation-delay: 0.15s; }
+    .d-2 { animation-delay: 0.3s; }
+    .d-3 { animation-delay: 0.45s; }
+
+    /* =========================================
+       6. 底部固定控制栏
+       ========================================= */
+    .footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-light);
+      padding: 12px 16px;
+      box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    .footer-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      border: none;
+      padding: 11px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s, background 0.2s, opacity 0.2s;
+    }
+
+    .nav-btn:active { transform: scale(0.96); }
+    .nav-btn:disabled { opacity: 0.38; pointer-events: none; }
+
+    .btn-prev {
+      background: #F1F5F9;
+      color: #334155;
+    }
+
+    .btn-prev:hover { background: #E2E8F0; }
+
+    .btn-next {
+      background: var(--s-color);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-next:hover { background: #1D4ED8; }
+
+    .btn-next.err-mode {
+      background: var(--err-color);
+      box-shadow: 0 3px 12px rgba(220, 38, 38, 0.3);
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      border: none;
+      background: #CBD5E1;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .dot.active {
+      width: 24px;
+      background: var(--s-color);
+    }
+
+    .dot.active-err {
+      width: 24px;
+      background: var(--err-color);
+    }
+
+    /* =========================================
+       7. 移动端响应式适配
+       ========================================= */
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .caption-text {
+        font-size: 14px;
+      }
+      .stage {
+        padding: 16px 12px;
+      }
+      .nav-btn {
+        padding: 10px 14px;
+        font-size: 13px;
+      }
+      .chip {
+        min-width: 76px;
+        padding: 8px 12px;
+      }
+      .chip-val {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 & 场景切换 -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">SP</div>
+        <div class="brand-title">段页式内存管理详解</div>
+      </div>
+
+      <div class="scenario-group" id="scenarioBtns">
+        <button class="pill-btn" data-mode="normal" onclick="setScenario('normal')">
+          正常寻址 (S=1, P=2, W=50)
+        </button>
+        <button class="pill-btn" data-mode="segErr" onclick="setScenario('segErr')">
+          段号越界 (S=4)
+        </button>
+        <button class="pill-btn" data-mode="pageErr" onclick="setScenario('pageErr')">
+          页号越界 (P=5)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="main">
+    <!-- 极简字幕条 -->
+    <div class="caption-bar">
+      <div class="caption-left">
+        <span class="step-tag" id="stepTag">第 1 / 8 步</span>
+        <span class="caption-text" id="captionText">加载中...</span>
+      </div>
+      <button class="replay-btn" onclick="render()">↻ 重播</button>
+    </div>
+
+    <!-- 动画演示舞台 -->
+    <section class="stage" id="stage"></section>
+  </main>
+
+  <!-- 底部固定控制栏 -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <button class="nav-btn btn-prev" id="prevBtn" onclick="prevStep()">◀ 上一步</button>
+      <div class="dots" id="dots"></div>
+      <button class="nav-btn btn-next" id="nextBtn" onclick="nextStep()">下一步 ▶</button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================
+    // 1. 场景配置与状态
+    // =========================================
+    const SCENARIOS = {
+      normal:  { S: 1, P: 2, W: 50, segLen: 3, pageLen: 3, stopAt: 7 },
+      segErr:  { S: 4, P: 0, W: 10, segLen: 3, pageLen: 3, stopAt: 2 }, // 第3步(索引2)拦截
+      pageErr: { S: 1, P: 5, W: 10, segLen: 3, pageLen: 3, stopAt: 4 }  // 第5步(索引4)拦截
+    };
+
+    let currentMode = 'normal';
+    let currentStep = 0; // 0 ~ 7
+
+    // =========================================
+    // 2. 8 个步骤的定义（极简字幕 <= 25字 + 视觉渲染）
+    // =========================================
+    const STEPS = [
+      // 第 1 步：结构准备：先分段，再分页
+      {
+        getCaption: () => "先按逻辑分 3 段，再把每段切等大页，每段配专属页表。",
+        render: () => `
+          <div class="grid-2">
+            <!-- 左侧：先分 3 个段 -->
+            <div class="panel anim-up">
+              <div class="panel-title">
+                <span>① 先按逻辑分 3 个段</span>
+                <span style="color:var(--s-color)">段长不固定</span>
+              </div>
+              <div style="display:flex; flex-direction:column; gap:8px;">
+                <div style="padding:10px 12px; border-radius:10px; background:#E2E8F0; color:#475569; font-weight:700; font-size:13px; display:flex; justify-content:space-between;">
+                  <span>段 0：代码段</span><span>2 页</span>
+                </div>
+                <div class="anim-pulse-s" style="padding:12px; border-radius:10px; background:var(--s-bg); border:2px solid var(--s-color); color:var(--s-color); font-weight:800; font-size:13px; display:flex; justify-content:space-between;">
+                  <span>段 1：数据段（本次演示）</span><span>3 页 ➔</span>
+                </div>
+                <div style="padding:10px 12px; border-radius:10px; background:#E2E8F0; color:#475569; font-weight:700; font-size:13px; display:flex; justify-content:space-between;">
+                  <span>段 2：堆栈段</span><span>2 页</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右侧：段 1 再切等大页 -->
+            <div class="panel anim-up d-1">
+              <div class="panel-title">
+                <span>② 将“段 1”切为等大 3 页</span>
+                <span style="color:var(--p-color)">每页固定 4KB</span>
+              </div>
+              <div class="anim-split" style="display:flex; flex-direction:column;">
+                <div style="padding:10px 12px; border-radius:10px; background:var(--p-color); color:#fff; font-weight:800; font-size:13px; display:flex; justify-content:space-between;">
+                  <span>页 0</span><span>4 KB</span>
+                </div>
+                <div style="padding:10px 12px; border-radius:10px; background:var(--p-color); color:#fff; font-weight:800; font-size:13px; display:flex; justify-content:space-between;">
+                  <span>页 1</span><span>4 KB</span>
+                </div>
+                <div style="padding:10px 12px; border-radius:10px; background:var(--p-color); color:#fff; font-weight:800; font-size:13px; display:flex; justify-content:space-between;">
+                  <span>页 2</span><span>4 KB</span>
+                </div>
+              </div>
+              <div style="margin-top:12px; padding:8px 10px; border-radius:10px; background:#FEF3C7; color:#92400E; font-size:12px; font-weight:800; text-align:center;">
+                💡 核心原则：每个段都有一张专属页表！
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 第 2 步：拆分逻辑地址
+      {
+        getCaption: (cfg) => `CPU 发出逻辑地址，拆分为 S=${cfg.S}、P=${cfg.P}、W=${cfg.W} 三块积木。`,
+        render: (cfg) => `
+          <div class="flex-col-center">
+            <div class="panel anim-up" style="max-width:460px; text-align:center;">
+              <div style="font-size:12px; font-weight:800; color:var(--text-sub); margin-bottom:6px;">🖥️ CPU 发出的逻辑地址</div>
+              <div style="font-size:18px; font-weight:900; letter-spacing:1px; color:var(--text-main);">
+                ( 段号 ${cfg.S} , 页号 ${cfg.P} , 偏移 ${cfg.W} )
+              </div>
+            </div>
+
+            <div class="arrow-flow anim-up d-1">⬇</div>
+
+            <div class="flex-row-center anim-split d-1">
+              <div class="chip chip-s anim-pop">
+                <span class="chip-label">段号 S</span>
+                <span class="chip-val">${cfg.S}</span>
+              </div>
+              <span style="font-weight:900; color:#94A3B8;">+</span>
+              <div class="chip chip-p anim-pop d-1">
+                <span class="chip-label">页号 P</span>
+                <span class="chip-val">${cfg.P}</span>
+              </div>
+              <span style="font-weight:900; color:#94A3B8;">+</span>
+              <div class="chip chip-w anim-pop d-2">
+                <span class="chip-label">页内偏移 W</span>
+                <span class="chip-val">${cfg.W}</span>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 第 3 步：段表越界检查
+      {
+        getCaption: (cfg) => cfg.S < cfg.segLen
+          ? `段表越界检查：S=${cfg.S} < 段表长度 ${cfg.segLen}，合法放行！`
+          : `段号越界！S=${cfg.S} ≥ 段表长度 ${cfg.segLen}，触发越界中断！`,
+        render: (cfg) => {
+          const isOk = cfg.S < cfg.segLen;
+          return `
+            <div class="flex-col-center">
+              <!-- CPU 段表寄存器 -->
+              <div class="panel anim-up" style="max-width:500px; border-color:#CBD5E1;">
+                <div class="panel-title">
+                  <span>⚙️ CPU 段表寄存器 (硬件自动校验)</span>
+                  <span>无需访存</span>
+                </div>
+                <div class="flex-row-center" style="justify-content:space-around;">
+                  <div style="text-align:center;">
+                    <div style="font-size:11px; color:var(--text-sub); font-weight:700;">段表始址</div>
+                    <div style="font-size:16px; font-weight:900;">0x1000</div>
+                  </div>
+                  <div style="width:1px; height:32px; background:var(--border-light);"></div>
+                  <div style="text-align:center;">
+                    <div style="font-size:11px; color:var(--text-sub); font-weight:700;">段表长度 (共3段)</div>
+                    <div style="font-size:20px; font-weight:900; color:var(--s-color);">${cfg.segLen}</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 对比区 -->
+              <div class="flex-row-center anim-pop d-1" style="margin:6px 0;">
+                <div class="chip ${isOk ? 'chip-s' : 'chip-err anim-shake'}">
+                  <span class="chip-label">段号 S</span>
+                  <span class="chip-val">${cfg.S}</span>
+                </div>
+                <div style="font-size:24px; font-weight:900; color:${isOk ? 'var(--w-color)' : 'var(--err-color)'};">
+                  ${isOk ? '<' : '≥'}
+                </div>
+                <div class="chip" style="background:#F1F5F9; color:var(--text-main); border:2px solid #CBD5E1;">
+                  <span class="chip-label">段表长度</span>
+                  <span class="chip-val">${cfg.segLen}</span>
+                </div>
+              </div>
+
+              <!-- 校验结果 -->
+              <div class="status-box ${isOk ? 'status-ok anim-pop d-2' : 'status-err anim-shake d-1'}">
+                ${isOk
+                  ? `✅ S=${cfg.S} < ${cfg.segLen} 合法，准备查段表`
+                  : `❌ 越界中断！段号 ${cfg.S} 不存在，停止访存`}
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // 第 4 步：第1次访存：查段表找页表
+      {
+        getCaption: () => "第1次访存：查段表第1行，拿到【段1页表始址】，点亮专属页表！",
+        render: () => `
+          <div class="grid-2">
+            <!-- 左：段表 -->
+            <div class="panel anim-up" style="border-color:var(--s-border);">
+              <div class="panel-title">
+                <span style="color:var(--s-color)">📋 段表 (Segment Table)</span>
+                <span class="mem-badge">🔥 第1次访存</span>
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr><th>段号</th><th>页表长度</th><th>页表始址</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>0</td><td>2</td><td>0x2000</td></tr>
+                  <tr class="row-hl-s anim-pulse-s">
+                    <td>1 ◀</td><td>3</td><td>0x3000 ➔</td>
+                  </tr>
+                  <tr><td>2</td><td>2</td><td>0x4000</td></tr>
+                </tbody>
+              </table>
+              <div style="margin-top:8px; font-size:11px; color:var(--s-color); font-weight:800; text-align:center;">
+                ⚡ 注意：段表存的是“页表地址”，不是最终数据！
+              </div>
+            </div>
+
+            <!-- 右：3张页表对比，点亮段1专属页表 -->
+            <div class="flex-col-center" style="gap:10px;">
+              <div class="panel dimmed" style="padding:10px 12px;">
+                <div style="font-size:12px; font-weight:800; color:var(--text-sub);">段 0 页表 (0x2000) — 未选中</div>
+              </div>
+
+              <div class="panel anim-pop d-1 anim-pulse-p" style="border:2px solid var(--p-color); background:var(--p-bg);">
+                <div class="panel-title" style="margin-bottom:6px;">
+                  <span style="color:var(--p-color)">✨ 段 1 专属页表 (0x3000)</span>
+                  <span style="color:var(--p-color); font-weight:900;">已定位!</span>
+                </div>
+                <div style="font-size:12px; font-weight:700; color:#4C1D95;">
+                  页表长度 = 3（含 页0、页1、页2）
+                </div>
+              </div>
+
+              <div class="panel dimmed" style="padding:10px 12px;">
+                <div style="font-size:12px; font-weight:800; color:var(--text-sub);">段 2 页表 (0x4000) — 未选中</div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 第 5 步：页表越界检查
+      {
+        getCaption: (cfg) => cfg.P < cfg.pageLen
+          ? `页表越界检查：P=${cfg.P} < 页表长度 ${cfg.pageLen}，合法放行！`
+          : `页号越界！P=${cfg.P} ≥ 页表长度 ${cfg.pageLen}，触发越界中断！`,
+        render: (cfg) => {
+          const isOk = cfg.P < cfg.pageLen;
+          return `
+            <div class="flex-col-center">
+              <div class="panel anim-up" style="max-width:460px; text-align:center; background:var(--s-bg); border-color:var(--s-border);">
+                <div style="font-size:12px; font-weight:800; color:var(--s-color);">刚从段表第 1 行拿到的参数</div>
+                <div style="font-size:16px; font-weight:900; margin-top:4px;">段 1 页表长度 = ${cfg.pageLen}</div>
+              </div>
+
+              <div class="flex-row-center anim-pop d-1" style="margin:6px 0;">
+                <div class="chip ${isOk ? 'chip-p' : 'chip-err anim-shake'}">
+                  <span class="chip-label">页号 P</span>
+                  <span class="chip-val">${cfg.P}</span>
+                </div>
+                <div style="font-size:24px; font-weight:900; color:${isOk ? 'var(--w-color)' : 'var(--err-color)'};">
+                  ${isOk ? '<' : '≥'}
+                </div>
+                <div class="chip" style="background:#F1F5F9; color:var(--text-main); border:2px solid #CBD5E1;">
+                  <span class="chip-label">页表长度</span>
+                  <span class="chip-val">${cfg.pageLen}</span>
+                </div>
+              </div>
+
+              <div class="status-box ${isOk ? 'status-ok anim-pop d-2' : 'status-err anim-shake d-1'}">
+                ${isOk
+                  ? `✅ P=${cfg.P} < ${cfg.pageLen} 合法，准备查页表`
+                  : `❌ 页号越界中断！段1只有 ${cfg.pageLen} 页，停止访存`}
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      // 第 6 步：第2次访存：查页表找物理块
+      {
+        getCaption: () => "第2次访存：查段1专属页表第2行，提取出【物理块号 = 8】。",
+        render: () => `
+          <div class="grid-2">
+            <!-- 左：段1专属页表 -->
+            <div class="panel anim-up" style="border-color:var(--p-border);">
+              <div class="panel-title">
+                <span style="color:var(--p-color)">📄 段 1 专属页表 (0x3000)</span>
+                <span class="mem-badge">🔥 第2次访存</span>
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr><th>页号 P</th><th>物理块号 (页框)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>0</td><td>块 3</td></tr>
+                  <tr><td>1</td><td>块 5</td></tr>
+                  <tr class="row-hl-p anim-pulse-p">
+                    <td>2 ◀</td><td>块 8 ➔</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 右：提取出的物理块号 -->
+            <div class="flex-col-center anim-pop d-1">
+              <div style="font-size:12px; font-weight:800; color:var(--text-sub);">成功提取物理块号</div>
+              <div class="chip chip-p" style="padding:18px 28px;">
+                <span class="chip-label">物理块号</span>
+                <span class="chip-val" style="font-size:28px;">块 8</span>
+              </div>
+              <div style="font-size:12px; color:var(--p-color); font-weight:700;">
+                下一步：与页内偏移 W=50 拼装
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // 第 7 步：拼接物理地址
+      {
+        getCaption: (cfg) => `物理块号 8 与页内偏移 W=${cfg.W} 拼装，形成最终物理地址！`,
+        render: (cfg) => `
+          <div class="flex-col-center">
+            <div class="flex-row-center">
+              <div class="chip chip-p anim-merge-l">
+                <span class="chip-label">物理块号</span>
+                <span class="chip-val">块 8</span>
+              </div>
+              <span style="font-size:22px; font-weight:900; color:#94A3B8;">+</span>
+              <div class="chip chip-w anim-merge-r">
+                <span class="chip-label">页内偏移 W</span>
+                <span class="chip-val">${cfg.W}</span>
+              </div>
+            </div>
+
+            <div class="arrow-flow anim-up d-1">⬇</div>
+
+            <div class="anim-pop d-2" style="display:flex; border-radius:16px; overflow:hidden; box-shadow:0 8px 24px rgba(15,23,42,0.12); border:2px solid #0F172A;">
+              <div style="background:var(--p-color); color:#fff; padding:14px 22px; font-weight:900; font-size:18px;">
+                物理块 8
+              </div>
+              <div style="background:var(--w-color); color:#fff; padding:14px 22px; font-weight:900; font-size:18px;">
+                偏移 ${cfg.W} 字节
+              </div>
+            </div>
+
+            <div style="font-size:12px; font-weight:800; color:var(--text-sub); margin-top:4px;">
+              🎯 最终物理地址已生成！
+            </div>
+          </div>
+        `
+      },
+
+      // 第 8 步：第3次访存：命中内存 & 总结
+      {
+        getCaption: (cfg) => `第3次访存：命中物理内存块8第${cfg.W}字节！共需 3 次访存。`,
+        render: (cfg) => `
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="grid-2">
+              <!-- 左：物理地址发射 -->
+              <div class="panel anim-up" style="text-align:center;">
+                <div class="panel-title" style="justify-content:center;">
+                  <span class="mem-badge">🔥 第3次访存：读取数据</span>
+                </div>
+                <div style="display:inline-flex; border-radius:12px; overflow:hidden; margin:8px 0;">
+                  <span style="background:var(--p-color); color:#fff; padding:8px 14px; font-weight:800; font-size:14px;">块 8</span>
+                  <span style="background:var(--w-color); color:#fff; padding:8px 14px; font-weight:800; font-size:14px;">偏移 ${cfg.W}</span>
+                </div>
+                <div style="margin-top:10px; padding:10px; border-radius:12px; background:var(--w-bg); border:1.5px solid var(--w-border); color:var(--w-color); font-weight:800; font-size:14px;" class="anim-pop d-2">
+                  📦 成功取出数据：0x7F
+                </div>
+              </div>
+
+              <!-- 右：物理内存条 -->
+              <div class="panel anim-up d-1">
+                <div class="panel-title"><span>💾 物理内存 (RAM)</span><span>离散存放</span></div>
+                <div class="ram-slot"><span>块 6</span><span>其他进程</span></div>
+                <div class="ram-slot"><span>块 7</span><span>其他进程</span></div>
+                <div class="ram-slot hit anim-pop d-1">
+                  <span>🎯 块 8（段1 · 页2）</span>
+                  <span style="background:rgba(255,255,255,0.22); padding:2px 8px; border-radius:6px;">命中第 ${cfg.W} 字节</span>
+                </div>
+                <div class="ram-slot frag-bar" style="margin-bottom:0;">
+                  <span>末页可能残余</span><span>少量内部碎片</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 底部极简总结条 -->
+            <div class="panel anim-up d-2" style="background:#0F172A; color:#F8FAFC; border:none;">
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:12px; font-weight:700;">
+                <div>🚀 <span style="color:#FBBF24;">3次访存：</span>①查段表 → ②查页表 → ③取数据 <span style="color:#94A3B8;">(配快表 TLB 可加速至 1 次)</span></div>
+                <div>📐 <span style="color:#34D399;">空间特点：</span>无外部碎片，仅每段末页有少量内部碎片</div>
+              </div>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    // =========================================
+    // 3. 交互与渲染控制
+    // =========================================
+    function render() {
+      const cfg = SCENARIOS[currentMode];
+      const isStopped = currentStep === cfg.stopAt && currentMode !== 'normal';
+
+      // 1. 顶部场景按钮高亮
+      document.querySelectorAll('#scenarioBtns .pill-btn').forEach(btn => {
+        const m = btn.dataset.mode;
+        btn.classList.remove('active-normal', 'active-err');
+        if (m === currentMode) {
+          btn.classList.add(m === 'normal' ? 'active-normal' : 'active-err');
+        }
+      });
+
+      // 2. 更新字幕与步骤标签
+      document.getElementById('stepTag').textContent = `第 ${currentStep + 1} / ${STEPS.length} 步`;
+      document.getElementById('captionText').textContent = STEPS[currentStep].getCaption(cfg);
+
+      // 3. 重绘舞台（确保动画每次触发）
+      const stage = document.getElementById('stage');
+      stage.innerHTML = '';
+      void stage.offsetWidth;
+      stage.innerHTML = STEPS[currentStep].render(cfg);
+
+      // 4. 更新底部按钮
+      document.getElementById('prevBtn').disabled = currentStep === 0;
+      const nextBtn = document.getElementById('nextBtn');
+      nextBtn.classList.remove('err-mode');
+
+      if (isStopped) {
+        nextBtn.textContent = '已中断 · 切回正常用例';
+        nextBtn.classList.add('err-mode');
+        nextBtn.onclick = () => setScenario('normal');
+      } else if (currentStep === STEPS.length - 1) {
+        nextBtn.textContent = '↻ 从头再看';
+        nextBtn.onclick = () => goToStep(0);
+      } else {
+        nextBtn.textContent = '下一步 ▶';
+        nextBtn.onclick = nextStep;
+      }
+
+      // 5. 更新进度圆点
+      const dotsEl = document.getElementById('dots');
+      dotsEl.innerHTML = STEPS.map((_, idx) => {
+        const disabled = idx > cfg.stopAt;
+        const activeClass = idx === currentStep
+          ? (isStopped ? 'active-err' : 'active')
+          : '';
+        return `<button class="dot ${activeClass}" ${disabled ? 'style="opacity:0.25;cursor:not-allowed;"' : `onclick="goToStep(${idx})"`} title="第 ${idx + 1} 步"></button>`;
+      }).join('');
+    }
+
+    function nextStep() {
+      const cfg = SCENARIOS[currentMode];
+      if (currentStep < cfg.stopAt) {
+        currentStep++;
+        render();
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) {
+        currentStep--;
+        render();
+      }
+    }
+
+    function goToStep(idx) {
+      const cfg = SCENARIOS[currentMode];
+      if (idx <= cfg.stopAt) {
+        currentStep = idx;
+        render();
+      }
+    }
+
+    function setScenario(mode) {
+      currentMode = mode;
+      // 切换越界用例时，如果当前步数超过拦截点，自动回到拦截点之前或第 2 步
+      const cfg = SCENARIOS[mode];
+      if (mode === 'segErr') currentStep = 2;
+      else if (mode === 'pageErr') currentStep = 4;
+      else if (currentStep > cfg.stopAt) currentStep = 0;
+      render();
+    }
+
+    // 键盘左右方向键控制
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') nextStep();
+      if (e.key === 'ArrowLeft') prevStep();
+    });
+
+    window.onload = render;
+  </script>
+</body>
+</html>

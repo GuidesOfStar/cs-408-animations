@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>内存管理动画演示：页式 · 段式 · 段页式</title>
+  <!-- 引入 Tailwind CSS -->
+  <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.absolute{position:absolute;}
+.active\:scale-95:active{transform:scale(0.95);}
+.backdrop-blur-md{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+.backdrop-blur-sm{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+.bg-amber-100{background-color:rgb(254,243,199);}
+.bg-amber-50{background-color:rgb(255,251,235);}
+.bg-amber-50\/70{background-color:rgba(255,251,235,0.7);}
+.bg-amber-500{background-color:rgb(245,158,11);}
+.bg-black\/20{background-color:rgba(0,0,0,0.2);}
+.bg-emerald-100{background-color:rgb(209,250,229);}
+.bg-emerald-400{background-color:rgb(52,211,153);}
+.bg-emerald-50{background-color:rgb(236,253,245);}
+.bg-emerald-50\/70{background-color:rgba(236,253,245,0.7);}
+.bg-emerald-500{background-color:rgb(16,185,129);}
+.bg-emerald-500\/80{background-color:rgba(16,185,129,0.8);}
+.bg-emerald-600{background-color:rgb(5,150,105);}
+.bg-indigo-100{background-color:rgb(224,231,255);}
+.bg-indigo-400{background-color:rgb(129,140,248);}
+.bg-indigo-50{background-color:rgb(238,242,255);}
+.bg-indigo-50\/50{background-color:rgba(238,242,255,0.5);}
+.bg-indigo-50\/60{background-color:rgba(238,242,255,0.6);}
+.bg-indigo-50\/70{background-color:rgba(238,242,255,0.7);}
+.bg-indigo-500{background-color:rgb(99,102,241);}
+.bg-indigo-500\/80{background-color:rgba(99,102,241,0.8);}
+.bg-indigo-600{background-color:rgb(79,70,229);}
+.bg-red-100{background-color:rgb(254,226,226);}
+.bg-red-50\/60{background-color:rgba(254,242,242,0.6);}
+.bg-rose-50\/70{background-color:rgba(255,241,242,0.7);}
+.bg-rose-500{background-color:rgb(244,63,94);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-slate-200{background-color:rgb(226,232,240);}
+.bg-slate-300{background-color:rgb(203,213,225);}
+.bg-slate-50{background-color:rgb(248,250,252);}
+.bg-slate-50\/70{background-color:rgba(248,250,252,0.7);}
+.bg-slate-800{background-color:rgb(30,41,59);}
+.bg-slate-900{background-color:rgb(15,23,42);}
+.bg-slate-900\/50{background-color:rgba(15,23,42,0.5);}
+.bg-white{background-color:rgb(255,255,255);}
+.bg-white\/20{background-color:rgba(255,255,255,0.2);}
+.bg-white\/90{background-color:rgba(255,255,255,0.9);}
+.bg-white\/95{background-color:rgba(255,255,255,0.95);}
+.border{border-width:1px;border-style:solid;}
+.border-2{border-width:2px;border-style:solid;}
+.border-amber-200{border-color:rgb(253,230,138);}
+.border-b{border-bottom-width:1px;border-bottom-style:solid;}
+.border-collapse{border-collapse:collapse;}
+.border-dashed{border-style:dashed;}
+.border-emerald-100{border-color:rgb(209,250,229);}
+.border-emerald-200{border-color:rgb(167,243,208);}
+.border-indigo-100{border-color:rgb(224,231,255);}
+.border-indigo-200{border-color:rgb(199,210,254);}
+.border-indigo-300{border-color:rgb(165,180,252);}
+.border-l-4{border-left-width:4px;border-left-style:solid;}
+.border-red-200{border-color:rgb(254,202,202);}
+.border-red-600{border-color:rgb(220,38,38);}
+.border-rose-200{border-color:rgb(254,205,211);}
+.border-slate-200{border-color:rgb(226,232,240);}
+.border-slate-200\/90{border-color:rgba(226,232,240,0.9);}
+.border-slate-300{border-color:rgb(203,213,225);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.bottom-0{bottom:0px;}
+.disabled\:opacity-40:disabled{opacity:0.4;}
+.disabled\:pointer-events-none:disabled{pointer-events:none;}
+.divide-slate-200 > :not([hidden]) ~ :not([hidden]){border-color:rgb(226,232,240);}
+.divide-y > :not([hidden]) ~ :not([hidden]){border-top-width:1px;border-top-style:solid;}
+.fixed{position:fixed;}
+.flex{display:flex;}
+.flex-1{flex:1 1 0%;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.font-bold{font-weight:700;}
+.font-extrabold{font-weight:800;}
+.font-medium{font-weight:500;}
+.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;}
+.font-semibold{font-weight:600;}
+.gap-1{gap:0.25rem;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-3{gap:0.75rem;}
+.gap-4{gap:1rem;}
+.gap-5{gap:1.25rem;}
+.gap-6{gap:1.5rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.h-10{height:2.5rem;}
+.h-12{height:3rem;}
+.h-14{height:3.5rem;}
+.h-16{height:4rem;}
+.h-2\.5{height:0.625rem;}
+.h-20{height:5rem;}
+.h-24{height:6rem;}
+.h-3\.5{height:0.875rem;}
+.h-8{height:2rem;}
+.h-9{height:2.25rem;}
+.hidden{display:none;}
+.hover\:bg-indigo-700:hover{background-color:rgb(67,56,202);}
+.hover\:bg-slate-200:hover{background-color:rgb(226,232,240);}
+.hover\:bg-slate-400:hover{background-color:rgb(148,163,184);}
+.hover\:bg-slate-700:hover{background-color:rgb(51,65,85);}
+.inset-0{inset:0px;}
+.items-center{align-items:center;}
+.items-start{align-items:flex-start;}
+.items-stretch{align-items:stretch;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.justify-end{justify-content:flex-end;}
+.leading-snug{line-height:1.375;}
+.left-0{left:0px;}
+.max-h-\[90vh\]{max-height:90vh;}
+.max-w-2xl{max-width:42rem;}
+.max-w-3xl{max-width:48rem;}
+.max-w-5xl{max-width:64rem;}
+.max-w-full{max-width:100%;}
+.mb-1{margin-bottom:0.25rem;}
+.mb-2{margin-bottom:0.5rem;}
+.mb-2\.5{margin-bottom:0.625rem;}
+.mb-3{margin-bottom:0.75rem;}
+.mb-4{margin-bottom:1rem;}
+.mb-5{margin-bottom:1.25rem;}
+.min-h-\[420px\]{min-height:420px;}
+.min-h-screen{min-height:100vh;}
+.mt-1{margin-top:0.25rem;}
+.mt-2{margin-top:0.5rem;}
+.mt-3{margin-top:0.75rem;}
+.mt-4{margin-top:1rem;}
+.mt-5{margin-top:1.25rem;}
+.mx-auto{margin-left:auto;margin-right:auto;}
+.my-2{margin-top:0.5rem;margin-bottom:0.5rem;}
+.overflow-hidden{overflow:hidden;}
+.overflow-x-auto{overflow-x:auto;}
+.overflow-y-auto{overflow-y:auto;}
+.p-1{padding:0.25rem;}
+.p-2{padding:0.5rem;}
+.p-2\.5{padding:0.625rem;}
+.p-3{padding:0.75rem;}
+.p-4{padding:1rem;}
+.p-5{padding:1.25rem;}
+.p-6{padding:1.5rem;}
+.pb-0\.5{padding-bottom:0.125rem;}
+.pb-24{padding-bottom:6rem;}
+.pt-5{padding-top:1.25rem;}
+.px-1\.5{padding-left:0.375rem;padding-right:0.375rem;}
+.px-2{padding-left:0.5rem;padding-right:0.5rem;}
+.px-2\.5{padding-left:0.625rem;padding-right:0.625rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.px-5{padding-left:1.25rem;padding-right:1.25rem;}
+.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem;}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem;}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.relative{position:relative;}
+.right-0{right:0px;}
+.right-2{right:0.5rem;}
+.rounded{border-radius:0.25rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-3xl{border-radius:1.5rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-lg{border-radius:0.5rem;}
+.rounded-xl{border-radius:0.75rem;}
+.self-end{align-self:flex-end;}
+.shadow{box-shadow:0 1px 3px 0 rgba(0,0,0,0.1),0 1px 2px -1px rgba(0,0,0,0.1);}
+.shadow-\[0_-4px_20px_rgba\(0\,0\,0\,0\.04\)\]{box-shadow:0 -4px 20px rgba(0,0,0,0.04);}
+.shadow-indigo-200{box-shadow:0 4px 12px -2px rgb(199,210,254);}
+.shadow-lg{box-shadow:0 10px 15px -3px rgba(0,0,0,0.1),0 4px 6px -4px rgba(0,0,0,0.1);}
+.shadow-md{box-shadow:0 4px 6px -1px rgba(0,0,0,0.1),0 2px 4px -2px rgba(0,0,0,0.1);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.shrink-0{flex-shrink:0;}
+.space-y-1 > :not([hidden]) ~ :not([hidden]){margin-top:0.25rem;}
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){margin-top:0.375rem;}
+.space-y-2 > :not([hidden]) ~ :not([hidden]){margin-top:0.5rem;}
+.space-y-3 > :not([hidden]) ~ :not([hidden]){margin-top:0.75rem;}
+.space-y-4 > :not([hidden]) ~ :not([hidden]){margin-top:1rem;}
+.sticky{position:sticky;}
+.text-2xl{font-size:1.5rem;line-height:2rem;}
+.text-3xl{font-size:1.875rem;line-height:2.25rem;}
+.text-\[10px\]{font-size:10px;}
+.text-\[11px\]{font-size:11px;}
+.text-amber-100{color:rgb(254,243,199);}
+.text-amber-300{color:rgb(252,211,77);}
+.text-amber-500{color:rgb(245,158,11);}
+.text-amber-700{color:rgb(180,83,9);}
+.text-amber-800{color:rgb(146,64,14);}
+.text-base{font-size:1rem;line-height:1.5rem;}
+.text-center{text-align:center;}
+.text-emerald-100{color:rgb(209,250,229);}
+.text-emerald-500{color:rgb(16,185,129);}
+.text-emerald-600{color:rgb(5,150,105);}
+.text-emerald-700{color:rgb(4,120,87);}
+.text-emerald-800{color:rgb(6,95,70);}
+.text-indigo-200{color:rgb(199,210,254);}
+.text-indigo-400{color:rgb(129,140,248);}
+.text-indigo-500{color:rgb(99,102,241);}
+.text-indigo-600{color:rgb(79,70,229);}
+.text-indigo-700{color:rgb(67,56,202);}
+.text-indigo-800{color:rgb(55,48,163);}
+.text-left{text-align:left;}
+.text-lg{font-size:1.125rem;line-height:1.75rem;}
+.text-red-500{color:rgb(239,68,68);}
+.text-red-600{color:rgb(220,38,38);}
+.text-red-700{color:rgb(185,28,28);}
+.text-rose-500{color:rgb(244,63,94);}
+.text-rose-600{color:rgb(225,29,72);}
+.text-rose-700{color:rgb(190,18,60);}
+.text-rose-800{color:rgb(159,18,57);}
+.text-slate-300{color:rgb(203,213,225);}
+.text-slate-400{color:rgb(148,163,184);}
+.text-slate-500{color:rgb(100,116,139);}
+.text-slate-600{color:rgb(71,85,105);}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-sm{font-size:0.875rem;line-height:1.25rem;}
+.text-white{color:rgb(255,255,255);}
+.text-xl{font-size:1.25rem;line-height:1.75rem;}
+.text-xs{font-size:0.75rem;line-height:1rem;}
+.top-0{top:0px;}
+.tracking-tight{letter-spacing:-0.025em;}
+.tracking-wider{letter-spacing:0.05em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.uppercase{text-transform:uppercase;}
+.w-1\/2{width:50.0000%;}
+.w-1\/3{width:33.3333%;}
+.w-1\/4{width:25.0000%;}
+.w-2\.5{width:0.625rem;}
+.w-2\/3{width:66.6667%;}
+.w-3\.5{width:0.875rem;}
+.w-3\/4{width:75.0000%;}
+.w-6{width:1.5rem;}
+.w-8{width:2rem;}
+.w-full{width:100%;}
+.whitespace-nowrap{white-space:nowrap;}
+.z-10{z-index:10;}
+.z-30{z-index:30;}
+.z-50{z-index:50;}
+@media (min-width:640px){.sm\:flex-row{flex-direction:row;}.sm\:gap-1\.5{gap:0.375rem;}.sm\:gap-2{gap:0.5rem;}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.sm\:items-center{align-items:center;}.sm\:p-6{padding:1.5rem;}.sm\:p-7{padding:1.75rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:px-7{padding-left:1.75rem;padding-right:1.75rem;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem;}}
+@media (min-width:768px){.md\:col-span-1{grid-column:span 1 / span 1;}.md\:col-span-2{grid-column:span 2 / span 2;}.md\:col-span-3{grid-column:span 3 / span 3;}.md\:col-span-4{grid-column:span 4 / span 4;}.md\:col-span-5{grid-column:span 5 / span 5;}.md\:col-span-6{grid-column:span 6 / span 6;}.md\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr));}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.md\:hidden{display:none;}.md\:inline{display:inline;}}
+</style>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #ffffff;
+      color: #1E293B;
+      overflow-x: hidden;
+    }
+
+    /* 外部碎片：红色警示斜线 */
+    .stripe-red {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(239, 68, 68, 0.14),
+        rgba(239, 68, 68, 0.14) 8px,
+        rgba(239, 68, 68, 0.28) 8px,
+        rgba(239, 68, 68, 0.28) 16px
+      );
+      border: 2px dashed #EF4444 !important;
+    }
+
+    /* 内部碎片：黄色警告斜线 */
+    .stripe-yellow {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(245, 158, 11, 0.18),
+        rgba(245, 158, 11, 0.18) 6px,
+        rgba(245, 158, 11, 0.38) 6px,
+        rgba(245, 158, 11, 0.38) 12px
+      );
+      border: 1.5px dashed #D97706;
+    }
+
+    /* 动画：撞墙震动弹回（塞不下/溢出） */
+    @keyframes crashBounce {
+      0% { transform: translateX(0); box-shadow: 0 0 0 rgba(239, 68, 68, 0); }
+      25% { transform: translateX(28px) scale(1.02); box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.5); }
+      38% { transform: translateX(18px) rotate(-2deg); }
+      50% { transform: translateX(26px) rotate(2deg); box-shadow: 0 0 16px rgba(239, 68, 68, 0.7); }
+      65% { transform: translateX(-8px) rotate(-1deg); }
+      80% { transform: translateX(4px); }
+      100% { transform: translateX(0); box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4); }
+    }
+    .anim-crash {
+      animation: crashBounce 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.2s both;
+    }
+
+    /* 动画：飞入内存槽 */
+    @keyframes flyInRight {
+      0% { opacity: 0; transform: translateX(-40px) scale(0.92); }
+      70% { opacity: 1; transform: translateX(4px) scale(1.02); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .anim-fly-in {
+      animation: flyInRight 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* 动画：程序退出淡出变空隙 */
+    @keyframes fadeOutSlot {
+      0% { opacity: 1; background-color: #CBD5E1; transform: scale(1); }
+      40% { opacity: 0.4; transform: scale(0.96); }
+      100% { opacity: 1; background-color: #F8FAFC; transform: scale(1); }
+    }
+    .anim-exit {
+      animation: fadeOutSlot 0.8s ease-out forwards;
+    }
+
+    /* 动画：落刀切割 */
+    @keyframes sliceGap {
+      0% { gap: 0px; }
+      100% { gap: 10px; }
+    }
+    .anim-slice {
+      animation: sliceGap 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both;
+    }
+
+    /* 动画：指针越界拦截 */
+    @keyframes overflowPointer {
+      0% { transform: translateX(0); opacity: 0; }
+      20% { opacity: 1; }
+      60% { transform: translateX(36px); }
+      75% { transform: translateX(26px); }
+      100% { transform: translateX(32px); opacity: 1; }
+    }
+    .anim-overflow-ptr {
+      animation: overflowPointer 1.1s ease-in-out 0.3s both;
+    }
+
+    /* 动画：卡片淡入上浮 */
+    @keyframes fadeUp {
+      0% { opacity: 0; transform: translateY(14px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .anim-fade-up {
+      animation: fadeUp 0.4s ease-out both;
+    }
+
+    /* 动画：流光虚线 */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+    .flow-line {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+
+    /* 闪烁警示 */
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .anim-pulse-warn {
+      animation: softPulse 1.4s ease-in-out infinite;
+    }
+
+    /* 延迟工具类 */
+    .delay-1 { animation-delay: 0.15s; }
+    .delay-2 { animation-delay: 0.32s; }
+    .delay-3 { animation-delay: 0.48s; }
+    .delay-4 { animation-delay: 0.64s; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between pb-24">
+
+  <!-- 顶部导航栏 -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- 标题 -->
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow">
+          OS
+        </div>
+        <h1 class="font-bold text-slate-800 text-base sm:text-lg tracking-tight">内存管理动画实验室</h1>
+      </div>
+
+      <!-- 章节切换标签 -->
+      <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto py-0.5 max-w-full" id="chapterTabs">
+        <!-- 由 JS 动态渲染 -->
+      </nav>
+
+      <!-- 速查对比按钮 -->
+      <button onclick="openCompareModal()"
+        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm shrink-0">
+        <span>📊</span>
+        <span>速查对比</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主舞台区域 -->
+  <main class="max-w-5xl w-full mx-auto px-3 sm:px-6 pt-5 flex-1 flex flex-col">
+    
+    <!-- 极简字幕条 + 重播按钮 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span id="stepBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 shrink-0">
+          步骤 1/14
+        </span>
+        <p id="stepCaption" class="text-slate-800 font-bold text-base sm:text-lg leading-snug">
+          加载中...
+        </p>
+      </div>
+      <button onclick="replayStep()"
+        class="self-end sm:self-auto px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        重播本步
+      </button>
+    </div>
+
+    <!-- 动画演示画布 -->
+    <section id="stageContainer" class="bg-white rounded-3xl border border-slate-200/90 shadow-md p-4 sm:p-6 flex-1 flex flex-col justify-center min-h-[420px]">
+      <!-- 由 JS 渲染当前步骤的视觉内容 -->
+    </section>
+
+  </main>
+
+  <!-- 底部固定控制栏 -->
+  <footer class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- 上一步 -->
+      <button id="prevBtn" onclick="prevStep()"
+        class="px-4 sm:px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-700 font-bold text-sm sm:text-base transition flex items-center gap-1.5 active:scale-95">
+        <span>◀</span>
+        <span>上一步</span>
+      </button>
+
+      <!-- 进度圆点 -->
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto px-2" id="progressDots">
+        <!-- 由 JS 动态渲染 -->
+      </div>
+
+      <!-- 下一步 -->
+      <button id="nextBtn" onclick="nextStep()"
+        class="px-5 sm:px-7 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-sm sm:text-base transition flex items-center gap-1.5 shadow-md shadow-indigo-200 active:scale-95">
+        <span>下一步</span>
+        <span>▶</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 速查对比弹窗 -->
+  <div id="compareModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeCompareModal(event)">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-5 sm:p-7 shadow-2xl anim-fade-up max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📊</span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">一张图看懂：页式 vs 段式 vs 段页式</h2>
+        </div>
+        <button onclick="closeCompareModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold">✕</button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700">
+              <th class="p-3 rounded-tl-xl font-bold">维度</th>
+              <th class="p-3 font-bold text-indigo-700">页式 (Paging)</th>
+              <th class="p-3 font-bold text-emerald-700">段式 (Segmentation)</th>
+              <th class="p-3 rounded-tr-xl font-bold text-amber-700">段页式 (全都要)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <tr>
+              <td class="p-3 font-bold text-slate-600">怎么切？</td>
+              <td class="p-3">强行等大“切豆腐”<br><span class="text-xs text-slate-400">固定大小(如4KB)</span></td>
+              <td class="p-3">按功能“分房间”<br><span class="text-xs text-slate-400">大小不等(代码/数据/栈)</span></td>
+              <td class="p-3">先分段，段内再分页</td>
+            </tr>
+            <tr class="bg-slate-50/70">
+              <td class="p-3 font-bold text-slate-600">会产生什么空隙？</td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-xs">内部碎片</span><br><span class="text-xs text-slate-500">末页装不满</span></td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded bg-red-100 text-red-700 font-bold text-xs">外部碎片</span><br><span class="text-xs text-slate-500">零散空隙塞不下大段</span></td>
+              <td class="p-3"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-xs">少量内部碎片</span><br><span class="text-xs text-slate-500">无外部碎片</span></td>
+            </tr>
+            <tr>
+              <td class="p-3 font-bold text-slate-600">好共享/保护吗？</td>
+              <td class="p-3 text-red-600 font-semibold">❌ 难（函数被拦腰切断）</td>
+              <td class="p-3 text-emerald-600 font-semibold">✅ 极好（按段设只读/共享）</td>
+              <td class="p-3 text-emerald-600 font-semibold">✅ 极好（按段管理权限）</td>
+            </tr>
+            <tr class="bg-slate-50/70">
+              <td class="p-3 font-bold text-slate-600 rounded-bl-xl">核心代价</td>
+              <td class="p-3">需查 1 次页表</td>
+              <td class="p-3">需查 1 次段表 + 内存紧缩开销</td>
+              <td class="p-3 rounded-br-xl">查表麻烦（段表+页表，多访存）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeCompareModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">
+          看懂了，返回动画
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 章节与步骤数据定义（共 14 步，极简字幕）
+    // ==========================================
+    const chapters = [
+      { id: 0, label: "0. 痛点引入", startStep: 0 },
+      { id: 1, label: "1. 页式", startStep: 2 },
+      { id: 2, label: "2. 段式", startStep: 6 },
+      { id: 3, label: "3. 段页式", startStep: 10 }
+    ];
+
+    const steps = [
+      // --- 章节 0：痛点引入 ---
+      {
+        chapter: 0,
+        caption: "程序B退出，内存留下两处 2MB 空隙（共 4MB 空闲）。",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <!-- 左侧状态 -->
+            <div class="md:col-span-4 flex flex-col items-center justify-center p-4 bg-slate-50 rounded-2xl border border-slate-200">
+              <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">传统整块分配</div>
+              <div class="w-full p-4 rounded-xl bg-white border border-slate-200 text-center shadow-sm">
+                <div class="text-2xl mb-1">🏃‍♂️💨</div>
+                <div class="font-bold text-slate-700">程序 B 已退出</div>
+                <div class="text-xs text-slate-500 mt-1">释放出中间 2MB 空间</div>
+              </div>
+              <div class="mt-4 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+                当前总空闲：2MB + 2MB = 4MB
+              </div>
+            </div>
+
+            <!-- 中间箭头 -->
+            <div class="md:col-span-2 flex justify-center text-slate-300 text-3xl font-bold">
+              <span class="hidden md:inline">➔</span>
+              <span class="md:hidden">⬇</span>
+            </div>
+
+            <!-- 右侧物理内存 -->
+            <div class="md:col-span-6">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">物理内存条 (RAM)</span>
+                <span class="text-xs text-slate-400">总容量 10MB</span>
+              </div>
+              <div class="bg-slate-100 p-3 rounded-2xl border-2 border-slate-300 space-y-2">
+                <div class="h-14 rounded-xl bg-indigo-500 text-white font-bold flex items-center justify-between px-4 shadow-sm">
+                  <span>程序 A</span><span class="text-xs bg-white/20 px-2 py-0.5 rounded">3 MB</span>
+                </div>
+                <div class="h-12 rounded-xl border-2 border-dashed border-slate-300 text-slate-500 font-semibold flex items-center justify-between px-4 anim-exit">
+                  <span>空闲空隙 1</span><span class="text-xs font-bold text-emerald-600">2 MB</span>
+                </div>
+                <div class="h-14 rounded-xl bg-emerald-500 text-white font-bold flex items-center justify-between px-4 shadow-sm">
+                  <span>程序 C</span><span class="text-xs bg-white/20 px-2 py-0.5 rounded">3 MB</span>
+                </div>
+                <div class="h-12 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-500 font-semibold flex items-center justify-between px-4">
+                  <span>空闲空隙 2</span><span class="text-xs font-bold text-emerald-600">2 MB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 0,
+        caption: "总空间够，但太零散塞不下 = 外部碎片！",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <!-- 左侧新程序撞墙 -->
+            <div class="md:col-span-4 flex flex-col items-center justify-center p-4 bg-red-50/60 rounded-2xl border border-red-200">
+              <div class="text-xs font-bold text-red-500 uppercase tracking-wider mb-3">尝试整块塞入</div>
+              <div class="w-full h-24 rounded-xl bg-rose-500 text-white font-extrabold flex flex-col items-center justify-center shadow-lg anim-crash relative">
+                <span class="text-lg">程序 D (3 MB)</span>
+                <span class="text-xs bg-black/20 px-2 py-0.5 rounded mt-1">❌ 撞墙弹回！塞不下</span>
+              </div>
+              <p class="text-xs text-red-600 font-semibold mt-4 text-center">
+                需要连续 3MB，但最大空隙只有 2MB
+              </p>
+            </div>
+
+            <!-- 中间撞击标志 -->
+            <div class="md:col-span-2 flex flex-col items-center justify-center text-red-500">
+              <div class="text-3xl anim-pulse-warn">💥</div>
+              <span class="text-xs font-bold mt-1">拒绝分配</span>
+            </div>
+
+            <!-- 右侧物理内存（外部碎片高亮） -->
+            <div class="md:col-span-6">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">物理内存条 (RAM)</span>
+                <span class="text-xs font-bold text-red-600">⚠️ 出现外部碎片</span>
+              </div>
+              <div class="bg-slate-100 p-3 rounded-2xl border-2 border-slate-300 space-y-2">
+                <div class="h-14 rounded-xl bg-indigo-500/80 text-white font-bold flex items-center justify-between px-4">
+                  <span>程序 A</span><span class="text-xs">3 MB</span>
+                </div>
+                <div class="h-12 rounded-xl stripe-red text-red-700 font-bold flex items-center justify-between px-4 anim-pulse-warn">
+                  <span>🚫 外部碎片 (放不下3MB)</span><span class="text-xs bg-red-100 px-2 py-0.5 rounded">2 MB</span>
+                </div>
+                <div class="h-14 rounded-xl bg-emerald-500/80 text-white font-bold flex items-center justify-between px-4">
+                  <span>程序 C</span><span class="text-xs">3 MB</span>
+                </div>
+                <div class="h-12 rounded-xl stripe-red text-red-700 font-bold flex items-center justify-between px-4 anim-pulse-warn">
+                  <span>🚫 外部碎片 (放不下3MB)</span><span class="text-xs bg-red-100 px-2 py-0.5 rounded">2 MB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+
+      // --- 章节 1：页式管理 ---
+      {
+        chapter: 1,
+        caption: "页式：把内存划成等大格子，把程序强行“切豆腐”。",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <!-- 左侧切豆腐 -->
+            <div class="md:col-span-5 flex flex-col items-center p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100">
+              <div class="flex items-center justify-between w-full mb-3">
+                <span class="text-xs font-bold text-indigo-700">程序 D (10 KB)</span>
+                <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-bold">🔪 每页 4 KB</span>
+              </div>
+              <div class="w-full flex flex-col anim-slice">
+                <div class="h-14 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-between px-4 shadow-sm">
+                  <span>第 0 页 (Page 0)</span><span class="text-xs bg-white/20 px-2 py-0.5 rounded">4 KB</span>
+                </div>
+                <div class="h-14 rounded-xl bg-indigo-500 text-white font-bold flex items-center justify-between px-4 shadow-sm">
+                  <span>第 1 页 (Page 1)</span><span class="text-xs bg-white/20 px-2 py-0.5 rounded">4 KB</span>
+                </div>
+                <div class="h-14 rounded-xl bg-indigo-400 text-white font-bold flex items-center justify-between px-4 shadow-sm relative overflow-hidden">
+                  <span>第 2 页 (Page 2)</span><span class="text-xs bg-white/20 px-2 py-0.5 rounded">仅占 2 KB</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 中间剪刀 -->
+            <div class="md:col-span-2 flex flex-col items-center justify-center text-indigo-500">
+              <div class="text-3xl">✂️</div>
+              <span class="text-xs font-bold mt-1">等大硬切</span>
+            </div>
+
+            <!-- 右侧物理内存等大格子 -->
+            <div class="md:col-span-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-slate-500">物理内存（划成 4KB 页框）</span>
+              </div>
+              <div class="bg-slate-100 p-3 rounded-2xl border-2 border-slate-300 grid grid-cols-1 gap-2">
+                <div class="h-10 rounded-lg bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-between px-3">
+                  <span>页框 #0</span><span>已被占用</span>
+                </div>
+                <div class="h-10 rounded-lg border-2 border-dashed border-indigo-300 bg-white text-indigo-500 text-xs font-bold flex items-center justify-between px-3">
+                  <span>页框 #1</span><span>空 (4 KB)</span>
+                </div>
+                <div class="h-10 rounded-lg bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-between px-3">
+                  <span>页框 #2</span><span>已被占用</span>
+                </div>
+                <div class="h-10 rounded-lg border-2 border-dashed border-indigo-300 bg-white text-indigo-500 text-xs font-bold flex items-center justify-between px-3">
+                  <span>页框 #3</span><span>空 (4 KB)</span>
+                </div>
+                <div class="h-10 rounded-lg border-2 border-dashed border-indigo-300 bg-white text-indigo-500 text-xs font-bold flex items-center justify-between px-3">
+                  <span>页框 #4</span><span>空 (4 KB)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 1,
+        caption: "打散飞入任意空页框，无需连续！靠【页表】找位置。",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <!-- 左侧逻辑页 -->
+            <div class="md:col-span-3 space-y-2">
+              <div class="text-xs font-bold text-slate-400 mb-1">逻辑页</div>
+              <div class="p-3 rounded-xl bg-indigo-600 text-white font-bold text-sm flex justify-between shadow-sm">
+                <span>页 0</span><span>4KB</span>
+              </div>
+              <div class="p-3 rounded-xl bg-indigo-500 text-white font-bold text-sm flex justify-between shadow-sm">
+                <span>页 1</span><span>4KB</span>
+              </div>
+              <div class="p-3 rounded-xl bg-indigo-400 text-white font-bold text-sm flex justify-between shadow-sm">
+                <span>页 2</span><span>2KB</span>
+              </div>
+            </div>
+
+            <!-- 中间页表 -->
+            <div class="md:col-span-4 bg-indigo-50/70 p-4 rounded-2xl border border-indigo-200 anim-fade-up">
+              <div class="text-xs font-extrabold text-indigo-800 mb-2 text-center">📋 页表 (Page Table)</div>
+              <div class="space-y-1.5 text-xs font-bold">
+                <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-indigo-100">
+                  <span class="text-indigo-700">页 0</span>
+                  <span class="text-indigo-400">━━▶</span>
+                  <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">页框 #1</span>
+                </div>
+                <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-indigo-100">
+                  <span class="text-indigo-700">页 1</span>
+                  <span class="text-indigo-400">━━▶</span>
+                  <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">页框 #3</span>
+                </div>
+                <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-indigo-100">
+                  <span class="text-indigo-700">页 2</span>
+                  <span class="text-indigo-400">━━▶</span>
+                  <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded">页框 #4</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 右侧物理内存（离散飞入） -->
+            <div class="md:col-span-5">
+              <div class="text-xs font-bold text-slate-400 mb-1">物理内存（离散存放）</div>
+              <div class="bg-slate-100 p-3 rounded-2xl border-2 border-slate-300 space-y-2">
+                <div class="h-10 rounded-lg bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-between px-3">
+                  <span>#0</span><span>其他程序</span>
+                </div>
+                <div class="h-10 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-between px-3 shadow anim-fly-in delay-1">
+                  <span>#1 ← 页 0</span><span>4 KB</span>
+                </div>
+                <div class="h-10 rounded-lg bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-between px-3">
+                  <span>#2</span><span>其他程序</span>
+                </div>
+                <div class="h-10 rounded-lg bg-indigo-500 text-white text-xs font-bold flex items-center justify-between px-3 shadow anim-fly-in delay-2">
+                  <span>#3 ← 页 1</span><span>4 KB</span>
+                </div>
+                <div class="h-10 rounded-lg bg-indigo-400 text-white text-xs font-bold flex items-center justify-between px-3 shadow anim-fly-in delay-3">
+                  <span>#4 ← 页 2</span><span>2 KB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 1,
+        caption: "缺点：末页装不满 = 内部碎片；硬切把函数拦腰截断。",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            <!-- 缺点 1：内部碎片 -->
+            <div class="p-5 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-col justify-between anim-fade-up">
+              <div>
+                <div class="text-xs font-extrabold text-amber-700 mb-3 flex items-center gap-1.5">
+                  <span>⚠️</span><span>痛点 1：页内有【内部碎片】</span>
+                </div>
+                <div class="bg-white p-3 rounded-xl border-2 border-slate-300">
+                  <div class="text-xs font-bold text-slate-500 mb-2">页框 #4（固定 4 KB）</div>
+                  <div class="h-16 rounded-lg overflow-hidden flex border border-slate-200">
+                    <div class="w-1/2 bg-indigo-500 text-white font-bold text-xs flex items-center justify-center">
+                      页 2 数据 (2 KB)
+                    </div>
+                    <div class="w-1/2 stripe-yellow text-amber-800 font-extrabold text-xs flex flex-col items-center justify-center anim-pulse-warn">
+                      <span>内部碎片</span>
+                      <span>浪费 2 KB</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs text-amber-800 font-medium mt-3">
+                格子大小固定，最后一页装不满，多出来的空间别人也用不了。
+              </p>
+            </div>
+
+            <!-- 缺点 2：拦腰切断 -->
+            <div class="p-5 rounded-2xl bg-rose-50/70 border border-rose-200 flex flex-col justify-between anim-fade-up delay-1">
+              <div>
+                <div class="text-xs font-extrabold text-rose-700 mb-3 flex items-center gap-1.5">
+                  <span>✂️</span><span>痛点 2：不讲逻辑，难共享</span>
+                </div>
+                <div class="space-y-2">
+                  <div class="p-3 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center justify-between">
+                    <span>页 0</span>
+                    <span class="bg-rose-500 px-2 py-0.5 rounded">fun() 前半段...</span>
+                  </div>
+                  <div class="text-center text-rose-500 text-xs font-extrabold">✂️ 强行拦腰切断 ✂️</div>
+                  <div class="p-3 rounded-xl bg-indigo-500 text-white text-xs font-bold flex items-center justify-between">
+                    <span>页 1</span>
+                    <span class="bg-rose-500 px-2 py-0.5 rounded">...fun() 后半段</span>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs text-rose-800 font-medium mt-3">
+                一个完整函数被硬切在两页里，很难按功能做权限保护或共享。
+              </p>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 1,
+        caption: "页式管理总结：空间利用率高，但牺牲了逻辑性。",
+        render: () => renderSummaryCard(
+          "页式管理 (Paging)",
+          "bg-indigo-600",
+          [
+            "无外部碎片，彻底告别零散空间塞不下的问题",
+            "内存空间利用率高，无需连续分配"
+          ],
+          [
+            "最后一页存在【内部碎片】",
+            "硬切不讲逻辑，函数易被切断，难共享/保护"
+          ]
+        )
+      },
+
+      // --- 章节 2：段式管理 ---
+      {
+        chapter: 2,
+        caption: "段式：按代码天然逻辑“分房间”，大小不固定。",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <!-- 左侧完整程序 -->
+            <div class="md:col-span-4 flex flex-col items-center p-4 bg-slate-50 rounded-2xl border border-slate-200">
+              <div class="text-xs font-bold text-slate-400 mb-3">程序员眼中的程序</div>
+              <div class="w-full p-6 rounded-2xl bg-slate-800 text-white text-center shadow-md">
+                <div class="text-2xl mb-1">📦</div>
+                <div class="font-bold">完整应用程序</div>
+                <div class="text-xs text-slate-400 mt-1">按功能天然划分</div>
+              </div>
+            </div>
+
+            <!-- 中间箭头 -->
+            <div class="md:col-span-2 flex flex-col items-center justify-center text-emerald-600">
+              <div class="text-3xl">🧩</div>
+              <span class="text-xs font-bold mt-1">按逻辑分段</span>
+            </div>
+
+            <!-- 右侧大小不等的 3 段 -->
+            <div class="md:col-span-6 flex flex-col anim-slice">
+              <div class="h-16 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-between px-4 shadow-sm">
+                <div>
+                  <div class="text-sm">段 0：代码段 (Code)</div>
+                  <div class="text-[11px] text-indigo-200">存放指令逻辑</div>
+                </div>
+                <span class="text-xs bg-white/20 px-2.5 py-1 rounded-lg">3 MB</span>
+              </div>
+              <div class="h-20 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-between px-4 shadow-sm">
+                <div>
+                  <div class="text-sm">段 1：数据段 (Data)</div>
+                  <div class="text-[11px] text-emerald-100">存放全局变量/数组</div>
+                </div>
+                <span class="text-xs bg-white/20 px-2.5 py-1 rounded-lg">4 MB</span>
+              </div>
+              <div class="h-14 rounded-xl bg-amber-500 text-white font-bold flex items-center justify-between px-4 shadow-sm">
+                <div>
+                  <div class="text-sm">段 2：栈段 (Stack)</div>
+                  <div class="text-[11px] text-amber-100">存放临时调用</div>
+                </div>
+                <span class="text-xs bg-white/20 px-2.5 py-1 rounded-lg">2 MB</span>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 2,
+        caption: "各段找连续空位塞入，靠【段表】定位，天然好保护！",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <!-- 中间段表 -->
+            <div class="md:col-span-5 bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 anim-fade-up">
+              <div class="text-xs font-extrabold text-emerald-800 mb-3 text-center">📋 段表 (基址 + 长度)</div>
+              <div class="space-y-2 text-xs font-bold">
+                <div class="bg-white p-2.5 rounded-xl border border-indigo-200 flex items-center justify-between">
+                  <span class="text-indigo-700">段0 代码段</span>
+                  <span class="text-slate-500">起:0M | 长:3M</span>
+                  <span class="bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded">🔒只读</span>
+                </div>
+                <div class="bg-white p-2.5 rounded-xl border border-emerald-200 flex items-center justify-between">
+                  <span class="text-emerald-700">段1 数据段</span>
+                  <span class="text-slate-500">起:5M | 长:4M</span>
+                  <span class="bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">✏️读写</span>
+                </div>
+                <div class="bg-white p-2.5 rounded-xl border border-amber-200 flex items-center justify-between">
+                  <span class="text-amber-700">段2 栈段</span>
+                  <span class="text-slate-500">起:10M | 长:2M</span>
+                  <span class="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">✏️读写</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 箭头 -->
+            <div class="md:col-span-1 flex justify-center text-slate-300 text-2xl font-bold">
+              <span class="hidden md:inline">➔</span>
+              <span class="md:hidden">⬇</span>
+            </div>
+
+            <!-- 右侧物理内存 -->
+            <div class="md:col-span-6">
+              <div class="text-xs font-bold text-slate-400 mb-1">物理内存（每段内部必须连续）</div>
+              <div class="bg-slate-100 p-3 rounded-2xl border-2 border-slate-300 space-y-2">
+                <div class="h-14 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center justify-between px-3 shadow anim-fly-in delay-1">
+                  <span>段 0：代码段 (3MB)</span>
+                  <span class="bg-white/20 px-2 py-0.5 rounded-full">🔒 只读/可共享</span>
+                </div>
+                <div class="h-8 rounded-lg bg-slate-200 text-slate-500 text-[11px] font-semibold flex items-center justify-center">
+                  空闲 2 MB
+                </div>
+                <div class="h-16 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-between px-3 shadow anim-fly-in delay-2">
+                  <span>段 1：数据段 (4MB)</span>
+                  <span class="bg-white/20 px-2 py-0.5 rounded">连续 4MB</span>
+                </div>
+                <div class="h-12 rounded-xl bg-amber-500 text-white text-xs font-bold flex items-center justify-between px-3 shadow anim-fly-in delay-3">
+                  <span>段 2：栈段 (2MB)</span>
+                  <span class="bg-white/20 px-2 py-0.5 rounded">连续 2MB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 2,
+        caption: "缺点：大段塞不下（外部碎片）；优点：自带越界保护！",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+            <!-- 左：外部碎片撞墙 -->
+            <div class="p-4 rounded-2xl bg-red-50/60 border border-red-200 flex flex-col justify-between">
+              <div class="text-xs font-extrabold text-red-600 mb-2">❌ 外部碎片又回来了！</div>
+              <div class="flex items-center gap-3 my-2">
+                <div class="w-1/3 h-20 rounded-xl bg-rose-500 text-white font-bold text-xs flex flex-col items-center justify-center text-center p-1 shadow anim-crash">
+                  <span>新大段</span>
+                  <span class="text-sm font-extrabold">5 MB</span>
+                  <span class="text-[10px]">塞不下!</span>
+                </div>
+                <div class="w-2/3 space-y-1.5">
+                  <div class="h-9 rounded-lg stripe-red text-red-700 text-xs font-bold flex items-center justify-center">外部碎片 3 MB</div>
+                  <div class="h-8 rounded-lg bg-slate-300 text-slate-600 text-xs font-bold flex items-center justify-center">已占用段</div>
+                  <div class="h-9 rounded-lg stripe-red text-red-700 text-xs font-bold flex items-center justify-center">外部碎片 3 MB</div>
+                </div>
+              </div>
+              <p class="text-xs text-red-700 font-medium mt-2">总空隙 6MB，但单块都不到 5MB，大段撞墙弹回。</p>
+            </div>
+
+            <!-- 右：越界/溢出保护 -->
+            <div class="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200 flex flex-col justify-between">
+              <div class="text-xs font-extrabold text-indigo-700 mb-2">🛡️ 自带【越界/溢出保护】</div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 my-2 relative overflow-hidden">
+                <div class="flex items-center">
+                  <div class="w-3/4 h-14 rounded-l-lg bg-emerald-500 text-white font-bold text-xs flex items-center justify-center relative">
+                    <span>数据段 (限长 4MB)</span>
+                    <!-- 越界指针 -->
+                    <div class="absolute right-2 bg-slate-900 text-amber-300 px-2 py-0.5 rounded text-[10px] font-mono anim-overflow-ptr z-10">
+                      指针 ➔
+                    </div>
+                  </div>
+                  <div class="w-1/4 h-14 rounded-r-lg bg-red-100 border-l-4 border-red-600 text-red-700 font-extrabold text-[11px] flex flex-col items-center justify-center anim-pulse-warn">
+                    <span>🚨</span>
+                    <span>拦截!</span>
+                  </div>
+                </div>
+              </div>
+              <p class="text-xs text-indigo-800 font-medium mt-2">指针试图跨出段长边界时，硬件立刻亮红灯拦截报错。</p>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 2,
+        caption: "段式管理总结：符合逻辑好保护，但难逃外部碎片。",
+        render: () => renderSummaryCard(
+          "段式管理 (Segmentation)",
+          "bg-emerald-600",
+          [
+            "符合程序逻辑，极易实现只读保护与代码共享",
+            "按需分配段长，没有【内部碎片】"
+          ],
+          [
+            "每段大小不一且要求连续，极易产生【外部碎片】",
+            "大段经常因为找不到足够大的连续空位而塞不下"
+          ]
+        )
+      },
+
+      // --- 章节 3：段页式管理 ---
+      {
+        chapter: 3,
+        caption: "段页式：小孩子才做选择，先按逻辑分段，段内再分页！",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <!-- 左侧：先分段 -->
+            <div class="md:col-span-5 space-y-3">
+              <div class="text-xs font-bold text-slate-400">第 1 步：先按逻辑分段</div>
+              <div class="p-3 rounded-2xl bg-indigo-50 border-2 border-indigo-200">
+                <div class="text-xs font-bold text-indigo-700 mb-2">段 0：代码段 (6 KB)</div>
+                <div class="flex gap-2 anim-slice">
+                  <div class="flex-1 h-12 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow-sm">页 0 (4K)</div>
+                  <div class="flex-1 h-12 rounded-lg bg-indigo-400 text-white text-xs font-bold flex items-center justify-center shadow-sm">页 1 (2K)</div>
+                </div>
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+                <div class="text-xs font-bold text-emerald-700 mb-2">段 1：数据段 (5 KB)</div>
+                <div class="flex gap-2 anim-slice delay-1">
+                  <div class="flex-1 h-12 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center shadow-sm">页 0 (4K)</div>
+                  <div class="flex-1 h-12 rounded-lg bg-emerald-400 text-white text-xs font-bold flex items-center justify-center shadow-sm">页 1 (1K)</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 中间 -->
+            <div class="md:col-span-2 flex flex-col items-center justify-center text-amber-500">
+              <div class="text-3xl">⚡</div>
+              <span class="text-xs font-bold mt-1 text-center">强强联合</span>
+            </div>
+
+            <!-- 右侧说明 -->
+            <div class="md:col-span-5 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm">1</span>
+                <span class="text-sm font-bold text-slate-700">对用户：保留“段”的逻辑与共享保护</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-sm">2</span>
+                <span class="text-sm font-bold text-slate-700">对内存：切成固定“页”，离散塞入</span>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 3,
+        caption: "小页全部打散飞入内存，通过【段表 → 页表 → 内存】二级查找。",
+        render: () => `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <!-- 段表 -->
+            <div class="md:col-span-3 bg-amber-50 p-3 rounded-2xl border border-amber-200 anim-fade-up">
+              <div class="text-xs font-extrabold text-amber-800 mb-2 text-center">1️⃣ 段表</div>
+              <div class="space-y-1.5 text-xs font-bold">
+                <div class="bg-white p-2 rounded-lg border border-indigo-200 text-indigo-700 flex justify-between">
+                  <span>段0 (代码)</span><span>➔ 表A</span>
+                </div>
+                <div class="bg-white p-2 rounded-lg border border-emerald-200 text-emerald-700 flex justify-between">
+                  <span>段1 (数据)</span><span>➔ 表B</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 页表 -->
+            <div class="md:col-span-4 bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200 anim-fade-up delay-1">
+              <div class="text-xs font-extrabold text-indigo-800 mb-2 text-center">2️⃣ 各自的页表</div>
+              <div class="grid grid-cols-2 gap-2 text-[11px] font-bold">
+                <div class="bg-white p-2 rounded-lg border border-indigo-100 space-y-1">
+                  <div class="text-indigo-600 border-b pb-0.5">表A (代码)</div>
+                  <div>页0 ➔ #1</div>
+                  <div>页1 ➔ #4</div>
+                </div>
+                <div class="bg-white p-2 rounded-lg border border-emerald-100 space-y-1">
+                  <div class="text-emerald-600 border-b pb-0.5">表B (数据)</div>
+                  <div>页0 ➔ #2</div>
+                  <div>页1 ➔ #5</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 物理内存 -->
+            <div class="md:col-span-5">
+              <div class="text-xs font-bold text-slate-400 mb-1">3️⃣ 物理内存（全部离散塞入）</div>
+              <div class="bg-slate-100 p-2.5 rounded-2xl border-2 border-slate-300 space-y-1.5 text-xs font-bold">
+                <div class="h-8 rounded-lg bg-slate-300 text-slate-500 flex items-center px-3">#0 其他</div>
+                <div class="h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-between px-3 anim-fly-in delay-1">
+                  <span>#1 代码-页0</span><span>4K</span>
+                </div>
+                <div class="h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-between px-3 anim-fly-in delay-2">
+                  <span>#2 数据-页0</span><span>4K</span>
+                </div>
+                <div class="h-8 rounded-lg bg-indigo-400 text-white flex items-center justify-between px-3 anim-fly-in delay-3">
+                  <span>#4 代码-页1</span><span>2K</span>
+                </div>
+                <div class="h-8 rounded-lg bg-emerald-400 text-white flex items-center justify-between px-3 anim-fly-in delay-4">
+                  <span>#5 数据-页1</span><span>1K</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 3,
+        caption: "彻底消灭外部碎片！仅每段末页有极少【内部碎片】。",
+        render: () => `
+          <div class="max-w-2xl mx-auto w-full space-y-4">
+            <div class="flex items-center justify-center gap-2 text-emerald-700 bg-emerald-50 border border-emerald-200 py-2 px-4 rounded-full text-xs font-extrabold">
+              <span>🎉 外部碎片 = 0</span>
+              <span>|</span>
+              <span>仅在每个段的最后一页有少量内部碎片</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-white border-2 border-slate-200 shadow-sm anim-fade-up">
+                <div class="text-xs font-bold text-indigo-700 mb-2">代码段 · 末页 (#4)</div>
+                <div class="h-14 rounded-xl overflow-hidden flex border border-slate-200">
+                  <div class="w-1/2 bg-indigo-500 text-white text-xs font-bold flex items-center justify-center">2 KB</div>
+                  <div class="w-1/2 stripe-yellow text-amber-800 text-xs font-bold flex items-center justify-center anim-pulse-warn">内部碎片 2K</div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-white border-2 border-slate-200 shadow-sm anim-fade-up delay-1">
+                <div class="text-xs font-bold text-emerald-700 mb-2">数据段 · 末页 (#5)</div>
+                <div class="h-14 rounded-xl overflow-hidden flex border border-slate-200">
+                  <div class="w-1/4 bg-emerald-500 text-white text-xs font-bold flex items-center justify-center">1K</div>
+                  <div class="w-3/4 stripe-yellow text-amber-800 text-xs font-bold flex items-center justify-center anim-pulse-warn">内部碎片 3K</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        chapter: 3,
+        caption: "段页式总结：现代操作系统主流方案，代价是查表变麻烦。",
+        render: () => renderSummaryCard(
+          "段页式管理 (Segmented Paging)",
+          "bg-amber-500",
+          [
+            "集大成者：既有逻辑保护与共享，又彻底消灭外部碎片",
+            "物理内存利用率极高"
+          ],
+          [
+            "查表变麻烦（先查段表，再查页表，多一次内存访问）",
+            "每个段的最后一页仍会有少量【内部碎片】"
+          ]
+        )
+      }
+    ];
+
+    // 辅助函数：渲染极简优缺点卡片
+    function renderSummaryCard(title, headerBg, pros, cons) {
+      return `
+        <div class="max-w-2xl mx-auto w-full anim-fade-up">
+          <div class="${headerBg} text-white px-5 py-3 rounded-t-2xl font-extrabold text-base sm:text-lg flex items-center justify-between">
+            <span>${title}</span>
+            <span class="text-xs bg-white/20 px-2.5 py-1 rounded-full">优缺点速览</span>
+          </div>
+          <div class="bg-slate-50 border-x border-b border-slate-200 rounded-b-2xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-xl border border-emerald-200 shadow-sm">
+              <div class="text-emerald-700 font-extrabold text-sm mb-2.5 flex items-center gap-1.5">
+                <span>✅</span><span>核心优点</span>
+              </div>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 font-medium">
+                ${pros.map(p => `<li class="flex items-start gap-2"><span class="text-emerald-500 font-bold">•</span><span>${p}</span></li>`).join('')}
+              </ul>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-rose-200 shadow-sm">
+              <div class="text-rose-600 font-extrabold text-sm mb-2.5 flex items-center gap-1.5">
+                <span>❌</span><span>主要缺点</span>
+              </div>
+              <ul class="space-y-2 text-xs sm:text-sm text-slate-700 font-medium">
+                ${cons.map(c => `<li class="flex items-start gap-2"><span class="text-rose-500 font-bold">•</span><span>${c}</span></li>`).join('')}
+              </ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==========================================
+    // 2. 状态管理与渲染逻辑
+    // ==========================================
+    let currentStep = 0;
+
+    function renderAll() {
+      const step = steps[currentStep];
+
+      // 1. 更新顶部章节标签
+      const tabsEl = document.getElementById('chapterTabs');
+      tabsEl.innerHTML = chapters.map(ch => {
+        const isActive = ch.id === step.chapter;
+        return `
+          <button onclick="goToStep(${ch.startStep})"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition whitespace-nowrap ${
+              isActive
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }">
+            ${ch.label}
+          </button>
+        `;
+      }).join('');
+
+      // 2. 更新字幕与步骤徽章
+      document.getElementById('stepBadge').textContent = `步骤 ${currentStep + 1} / ${steps.length}`;
+      document.getElementById('stepCaption').textContent = step.caption;
+
+      // 3. 重新渲染舞台（清空再写入，确保 CSS 动画重新播放）
+      const stageEl = document.getElementById('stageContainer');
+      stageEl.innerHTML = '';
+      void stageEl.offsetWidth; // 触发重绘
+      stageEl.innerHTML = step.render();
+
+      // 4. 更新底部按钮状态
+      document.getElementById('prevBtn').disabled = currentStep === 0;
+      const nextBtn = document.getElementById('nextBtn');
+      if (currentStep === steps.length - 1) {
+        nextBtn.innerHTML = `<span>看速查表</span><span>📊</span>`;
+        nextBtn.onclick = openCompareModal;
+      } else {
+        nextBtn.innerHTML = `<span>下一步</span><span>▶</span>`;
+        nextBtn.onclick = nextStep;
+      }
+
+      // 5. 更新进度圆点
+      const dotsEl = document.getElementById('progressDots');
+      dotsEl.innerHTML = steps.map((s, idx) => {
+        const isCurrent = idx === currentStep;
+        return `
+          <button onclick="goToStep(${idx})" title="第 ${idx + 1} 步"
+            class="h-2.5 rounded-full transition-all ${
+              isCurrent ? 'w-6 bg-indigo-600' : 'w-2.5 bg-slate-300 hover:bg-slate-400'
+            }">
+          </button>
+        `;
+      }).join('');
+    }
+
+    function nextStep() {
+      if (currentStep < steps.length - 1) {
+        currentStep++;
+        renderAll();
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) {
+        currentStep--;
+        renderAll();
+      }
+    }
+
+    function goToStep(idx) {
+      currentStep = idx;
+      renderAll();
+    }
+
+    function replayStep() {
+      renderAll();
+    }
+
+    // 速查对比弹窗控制
+    function openCompareModal() {
+      const modal = document.getElementById('compareModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCompareModal() {
+      const modal = document.getElementById('compareModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // 支持键盘左右方向键翻页
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') nextStep();
+      if (e.key === 'ArrowLeft') prevStep();
+      if (e.key === 'Escape') closeCompareModal();
+    });
+
+    // 初始化渲染
+    window.onload = () => {
+      renderAll();
+    };
+  </script>
+</body>
+</html>

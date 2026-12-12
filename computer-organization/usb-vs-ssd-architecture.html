@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>U盘 vs 固态硬盘（SSD）：底层架构与多场景性能拆解</title>
+  <!-- 加载 Tailwind CSS -->
+  <!-- 加载 Inter 字体 -->
+  <style id="tw-local-css">
+*,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e2e8f0}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif}
+body{margin:0;line-height:inherit;background-color:#ffffff}
+h1,h2,h3,h4,p,figure,blockquote,dl,dd{margin:0}
+h1,h2,h3,h4{font-size:inherit;font-weight:inherit}
+ul,ol{list-style:none;margin:0;padding:0}
+button,input,select,textarea{font-family:inherit;font-size:100%;line-height:inherit;color:inherit;margin:0;padding:0}
+button{background-color:transparent;background-image:none;cursor:pointer}
+img,svg{display:block;vertical-align:middle}
+.-translate-x-1\/2{transform:translateX(-50.0000%);}
+.absolute{position:absolute;}
+.active\:scale-95:active{transform:scale(0.95);}
+.backdrop-blur-sm{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);}
+.bg-amber-100{background-color:rgb(254,243,199);}
+.bg-amber-50{background-color:rgb(255,251,235);}
+.bg-amber-50\/40{background-color:rgba(255,251,235,0.4);}
+.bg-amber-500{background-color:rgb(245,158,11);}
+.bg-blue-400{background-color:rgb(96,165,250);}
+.bg-blue-50{background-color:rgb(239,246,255);}
+.bg-blue-50\/40{background-color:rgba(239,246,255,0.4);}
+.bg-blue-600{background-color:rgb(37,99,235);}
+.bg-emerald-100{background-color:rgb(209,250,229);}
+.bg-emerald-50{background-color:rgb(236,253,245);}
+.bg-emerald-50\/40{background-color:rgba(236,253,245,0.4);}
+.bg-emerald-500{background-color:rgb(16,185,129);}
+.bg-red-100{background-color:rgb(254,226,226);}
+.bg-red-100\/70{background-color:rgba(254,226,226,0.7);}
+.bg-red-50{background-color:rgb(254,242,242);}
+.bg-red-50\/60{background-color:rgba(254,242,242,0.6);}
+.bg-red-500{background-color:rgb(239,68,68);}
+.bg-slate-100{background-color:rgb(241,245,249);}
+.bg-slate-200{background-color:rgb(226,232,240);}
+.bg-slate-300{background-color:rgb(203,213,225);}
+.bg-slate-400{background-color:rgb(148,163,184);}
+.bg-slate-50{background-color:rgb(248,250,252);}
+.bg-slate-50\/70{background-color:rgba(248,250,252,0.7);}
+.bg-white{background-color:rgb(255,255,255);}
+.bg-white\/95{background-color:rgba(255,255,255,0.95);}
+.border{border-width:1px;border-style:solid;}
+.border-amber-200{border-color:rgb(253,230,138);}
+.border-amber-400{border-color:rgb(251,191,36);}
+.border-amber-600{border-color:rgb(217,119,6);}
+.border-b{border-bottom-width:1px;border-bottom-style:solid;}
+.border-blue-200{border-color:rgb(191,219,254);}
+.border-blue-400{border-color:rgb(96,165,250);}
+.border-blue-500{border-color:rgb(59,130,246);}
+.border-blue-600{border-color:rgb(37,99,235);}
+.border-blue-700{border-color:rgb(29,78,216);}
+.border-emerald-200{border-color:rgb(167,243,208);}
+.border-emerald-400{border-color:rgb(52,211,153);}
+.border-emerald-500{border-color:rgb(16,185,129);}
+.border-emerald-600{border-color:rgb(5,150,105);}
+.border-red-200{border-color:rgb(254,202,202);}
+.border-red-500{border-color:rgb(239,68,68);}
+.border-red-600{border-color:rgb(220,38,38);}
+.border-slate-200{border-color:rgb(226,232,240);}
+.border-slate-300{border-color:rgb(203,213,225);}
+.border-slate-500{border-color:rgb(100,116,139);}
+.border-t{border-top-width:1px;border-top-style:solid;}
+.bottom-0{bottom:0px;}
+.cursor-pointer{cursor:pointer;}
+.disabled\:opacity-40:disabled{opacity:0.4;}
+.disabled\:pointer-events-none:disabled{pointer-events:none;}
+.duration-300{transition-duration:300ms;}
+.duration-500{transition-duration:500ms;}
+.flex{display:flex;}
+.flex-1{flex:1 1 0%;}
+.flex-col{flex-direction:column;}
+.flex-wrap{flex-wrap:wrap;}
+.font-bold{font-weight:700;}
+.font-medium{font-weight:500;}
+.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;}
+.font-normal{font-weight:400;}
+.font-semibold{font-weight:600;}
+.gap-1{gap:0.25rem;}
+.gap-1\.5{gap:0.375rem;}
+.gap-2{gap:0.5rem;}
+.gap-2\.5{gap:0.625rem;}
+.gap-3{gap:0.75rem;}
+.gap-3\.5{gap:0.875rem;}
+.gap-x-4{column-gap:1rem;}
+.gap-y-1\.5{row-gap:0.375rem;}
+.grid{display:grid;}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr));}
+.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr));}
+.grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr));}
+.grid-cols-8{grid-template-columns:repeat(8,minmax(0,1fr));}
+.h-1\.5{height:0.375rem;}
+.h-11{height:2.75rem;}
+.h-2{height:0.5rem;}
+.h-2\.5{height:0.625rem;}
+.h-3\.5{height:0.875rem;}
+.h-4{height:1rem;}
+.h-6{height:1.5rem;}
+.h-full{height:100%;}
+.hidden{display:none;}
+.hover\:bg-blue-700:hover{background-color:rgb(29,78,216);}
+.hover\:bg-slate-100:hover{background-color:rgb(241,245,249);}
+.hover\:bg-slate-50:hover{background-color:rgb(248,250,252);}
+.inline-block{display:inline-block;}
+.items-center{align-items:center;}
+.items-start{align-items:flex-start;}
+.justify-around{justify-content:space-around;}
+.justify-between{justify-content:space-between;}
+.justify-center{justify-content:center;}
+.leading-relaxed{line-height:1.625;}
+.left-1\/2{left:50.0000%;}
+.max-w-6xl{max-width:72rem;}
+.mb-0\.5{margin-bottom:0.125rem;}
+.mb-1{margin-bottom:0.25rem;}
+.mb-1\.5{margin-bottom:0.375rem;}
+.min-h-\[255px\]{min-height:255px;}
+.min-h-screen{min-height:100vh;}
+.min-w-0{min-width:0px;}
+.mr-2{margin-right:0.5rem;}
+.mt-0\.5{margin-top:0.125rem;}
+.mt-1{margin-top:0.25rem;}
+.mx-auto{margin-left:auto;margin-right:auto;}
+.opacity-25{opacity:0.25;}
+.opacity-75{opacity:0.75;}
+.opacity-80{opacity:0.8;}
+.overflow-hidden{overflow:hidden;}
+.overflow-x-auto{overflow-x:auto;}
+.p-2\.5{padding:0.625rem;}
+.p-3\.5{padding:0.875rem;}
+.pb-2{padding-bottom:0.5rem;}
+.pb-2\.5{padding-bottom:0.625rem;}
+.pt-0\.5{padding-top:0.125rem;}
+.pt-2{padding-top:0.5rem;}
+.pt-3{padding-top:0.75rem;}
+.px-1{padding-left:0.25rem;padding-right:0.25rem;}
+.px-1\.5{padding-left:0.375rem;padding-right:0.375rem;}
+.px-2{padding-left:0.5rem;padding-right:0.5rem;}
+.px-2\.5{padding-left:0.625rem;padding-right:0.625rem;}
+.px-3{padding-left:0.75rem;padding-right:0.75rem;}
+.px-3\.5{padding-left:0.875rem;padding-right:0.875rem;}
+.px-4{padding-left:1rem;padding-right:1rem;}
+.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem;}
+.py-1{padding-top:0.25rem;padding-bottom:0.25rem;}
+.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem;}
+.py-2{padding-top:0.5rem;padding-bottom:0.5rem;}
+.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
+.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
+.relative{position:relative;}
+.rounded{border-radius:0.25rem;}
+.rounded-2xl{border-radius:1rem;}
+.rounded-full{border-radius:9999px;}
+.rounded-lg{border-radius:0.5rem;}
+.rounded-md{border-radius:0.375rem;}
+.rounded-sm{border-radius:0.125rem;}
+.rounded-xl{border-radius:0.75rem;}
+.shadow-blue-600\/20{box-shadow:0 4px 12px -2px rgba(37,99,235,0.2);}
+.shadow-sm{box-shadow:0 1px 2px 0 rgba(0,0,0,0.05);}
+.shrink-0{flex-shrink:0;}
+.sticky{position:sticky;}
+.tabular-nums{font-variant-numeric:tabular-nums;}
+.text-\[10px\]{font-size:10px;}
+.text-\[11px\]{font-size:11px;}
+.text-amber-700{color:rgb(180,83,9);}
+.text-amber-800{color:rgb(146,64,14);}
+.text-blue-600{color:rgb(37,99,235);}
+.text-blue-700{color:rgb(29,78,216);}
+.text-center{text-align:center;}
+.text-emerald-600{color:rgb(5,150,105);}
+.text-emerald-700{color:rgb(4,120,87);}
+.text-red-600{color:rgb(220,38,38);}
+.text-right{text-align:right;}
+.text-slate-500{color:rgb(100,116,139);}
+.text-slate-600{color:rgb(71,85,105);}
+.text-slate-700{color:rgb(51,65,85);}
+.text-slate-800{color:rgb(30,41,59);}
+.text-slate-900{color:rgb(15,23,42);}
+.text-sm{font-size:0.875rem;line-height:1.25rem;}
+.text-white{color:rgb(255,255,255);}
+.text-xs{font-size:0.75rem;line-height:1rem;}
+.top-0{top:0px;}
+.tracking-tight{letter-spacing:-0.025em;}
+.transition{transition-property:color,background-color,border-color,fill,stroke,opacity,box-shadow,transform;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:150ms;}
+.w-1\.5{width:0.375rem;}
+.w-2{width:0.5rem;}
+.w-2\.5{width:0.625rem;}
+.w-3\.5{width:0.875rem;}
+.w-4{width:1rem;}
+.w-full{width:100%;}
+.z-30{z-index:30;}
+@media (min-width:640px){.sm\:flex{display:flex;}.sm\:flex-row{flex-direction:row;}.sm\:gap-3{gap:0.75rem;}.sm\:gap-5{gap:1.25rem;}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.sm\:hidden{display:none;}.sm\:items-center{align-items:center;}.sm\:min-h-\[285px\]{min-height:285px;}.sm\:p-4{padding:1rem;}.sm\:px-4{padding-left:1rem;padding-right:1rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:py-4{padding-top:1rem;padding-bottom:1rem;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}}
+@media (min-width:1024px){.lg\:flex-row{flex-direction:row;}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr));}.lg\:hidden{display:none;}.lg\:items-center{align-items:center;}.lg\:justify-between{justify-content:space-between;}}
+</style>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 硬件节点平滑状态过渡 */
+    .hw-box {
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 状态高亮：高速蓝 */
+    .state-blue {
+      border-color: #2563EB !important;
+      background-color: #EFF6FF !important;
+      box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
+    }
+
+    /* 状态高亮：健康/完成绿 */
+    .state-green {
+      border-color: #10B981 !important;
+      background-color: #ECFDF5 !important;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.12);
+    }
+
+    /* 状态高亮：警告/排队琥珀 */
+    .state-amber {
+      border-color: #F59E0B !important;
+      background-color: #FFFBEB !important;
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.12);
+    }
+
+    /* 状态高亮：过热/阻塞/写放大红 */
+    .state-red {
+      border-color: #EF4444 !important;
+      background-color: #FEF2F2 !important;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.15);
+      animation: pulseAlert 1.4s infinite ease-in-out;
+    }
+
+    @keyframes pulseAlert {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.012); }
+    }
+
+    /* 斜线纹路：代表已删除但未物理擦除的失效脏页 (Stale Page) */
+    .stale-pattern {
+      background-color: #F1F5F9;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        #CBD5E1,
+        #CBD5E1 2.5px,
+        #F8FAFC 2.5px,
+        #F8FAFC 5px
+      );
+      border-color: #94A3B8;
+      color: #64748B;
+    }
+
+    /* 通道数据流动画 */
+    @keyframes flowDownFast {
+      0% { top: -18%; opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { top: 108%; opacity: 0; }
+    }
+
+    @keyframes flowDownSlow {
+      0% { top: -15%; opacity: 0; }
+      15% { opacity: 1; }
+      45% { top: 44%; }
+      65% { top: 46%; }
+      85% { opacity: 1; }
+      100% { top: 108%; opacity: 0; }
+    }
+
+    @keyframes flowUpFast {
+      0% { top: 108%; opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { top: -18%; opacity: 0; }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.7; }
+    }
+
+    .anim-down-fast { animation: flowDownFast 0.85s infinite linear; }
+    .anim-down-slow { animation: flowDownSlow 2.2s infinite ease-in-out; }
+    .anim-up-fast   { animation: flowUpFast 0.85s infinite linear; }
+    .anim-dot       { animation: pulseDot 0.9s infinite ease-in-out; }
+
+    /* 隐藏横向滚动条 */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-white text-slate-900">
+
+  <!-- ==================== 顶部固定导航与步骤指引 ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-3 sm:px-6 pt-3 pb-2.5">
+    <div class="max-w-6xl mx-auto flex flex-col gap-2.5">
+
+      <!-- 第一行：标题 + 4 场景 Tab -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900">
+              U盘 vs 固态硬盘（SSD）：底层架构拆解
+            </h1>
+          </div>
+          <span id="mobileStepText" class="lg:hidden text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+            步骤 1 / 4
+          </span>
+        </div>
+
+        <!-- 场景切换标签栏 -->
+        <nav id="scenarioTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="场景选择">
+          <!-- JS 动态注入 -->
+        </nav>
+      </div>
+
+      <!-- 第二行：当前步骤结构化技术解说框（2句以内，加粗核心术语） -->
+      <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-start gap-2.5 min-w-0">
+          <span id="stepBadge" class="shrink-0 mt-0.5 text-xs font-bold px-2 py-0.5 rounded-md bg-blue-600 text-white">
+            步骤 1
+          </span>
+          <div class="min-w-0">
+            <div id="stepTitle" class="text-xs sm:text-sm font-bold text-slate-900 mb-0.5">
+              加载中...
+            </div>
+            <p id="stepDesc" class="text-xs text-slate-600 leading-relaxed">
+              加载中...
+            </p>
+          </div>
+        </div>
+
+        <!-- 桌面端可点击步骤圆点指示器 -->
+        <div id="topStepDots" class="hidden sm:flex items-center gap-1.5 shrink-0" title="点击圆点直达对应步骤">
+          <!-- JS 动态注入 -->
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ==================== 中间主画布：双栏硬核架构对比 ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col justify-center gap-3">
+    
+    <!-- 双栏卡片网格：手机上下堆叠，桌面左右并排 -->
+    <div class="w-full grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-5">
+
+      <!-- 左侧卡片：普通 U盘 -->
+      <section class="rounded-2xl bg-slate-50/70 border border-slate-200 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-2.5">
+        <!-- 卡片顶栏 -->
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 text-xs font-bold">普通 U盘</span>
+            <span id="usbSubTag" class="text-[11px] font-medium text-slate-500">USB 协议 / 单通道</span>
+          </div>
+          <span id="usbStatusPill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition-all">
+            就绪
+          </span>
+        </div>
+
+        <!-- 动态底层硬件框图容器 -->
+        <div id="usbDiagram" class="flex-1 flex flex-col justify-center gap-2 min-h-[255px] sm:min-h-[285px]">
+          <!-- 由 JS 渲染 -->
+        </div>
+
+        <!-- 卡片底栏：性能/健康指标条 -->
+        <div class="pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span id="usbMetricLabel" class="text-slate-500 font-medium">实时速率</span>
+            <span id="usbMetricVal" class="font-bold tabular-nums text-slate-800">0 MB/s</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div id="usbProgress" class="h-full rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧卡片：固态硬盘 SSD -->
+      <section class="rounded-2xl bg-slate-50/70 border border-slate-200 p-3.5 sm:p-4 shadow-sm flex flex-col justify-between gap-2.5">
+        <!-- 卡片顶栏 -->
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-xs font-bold">固态硬盘 SSD</span>
+            <span id="ssdSubTag" class="text-[11px] font-medium text-slate-500">NVMe 协议 / 8通道</span>
+          </div>
+          <span id="ssdStatusPill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition-all">
+            就绪
+          </span>
+        </div>
+
+        <!-- 动态底层硬件框图容器 -->
+        <div id="ssdDiagram" class="flex-1 flex flex-col justify-center gap-2 min-h-[255px] sm:min-h-[285px]">
+          <!-- 由 JS 渲染 -->
+        </div>
+
+        <!-- 卡片底栏：性能/健康指标条 -->
+        <div class="pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span id="ssdMetricLabel" class="text-slate-500 font-medium">实时速率</span>
+            <span id="ssdMetricVal" class="font-bold tabular-nums text-blue-700">0 MB/s</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+            <div id="ssdProgress" class="h-full rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 底部微缩图例条 -->
+    <div id="legendBar" class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500 pt-0.5">
+      <!-- 由 JS 根据当前场景动态更新图例 -->
+    </div>
+
+  </main>
+
+  <!-- ==================== 底部固定控制栏（一点一动） ==================== -->
+  <footer class="sticky bottom-0 z-30 bg-white/95 backdrop-blur-sm border-t border-slate-200 px-3 sm:px-6 py-2.5">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
+      
+      <!-- 重置按钮 -->
+      <button id="btnReset" type="button" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 active:scale-95 text-slate-600 text-xs sm:text-sm font-semibold border border-slate-300 transition flex items-center gap-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span>重置</span>
+      </button>
+
+      <!-- 移动端步骤圆点 -->
+      <div id="mobileStepDots" class="flex sm:hidden items-center gap-1.5"></div>
+
+      <!-- 上一步 / 下一步 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btnPrev" type="button" class="px-3.5 sm:px-4 py-2 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none active:scale-95 text-slate-800 text-xs sm:text-sm font-semibold border border-slate-300 transition flex items-center gap-1 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+          </svg>
+          <span>上一步</span>
+        </button>
+
+        <button id="btnNext" type="button" class="px-4 sm:px-6 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-blue-600/20 transition flex items-center gap-1.5 cursor-pointer">
+          <span id="btnNextText">下一步</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ==================== 核心数据与渲染引擎 ==================== -->
+  <script>
+    const SCENARIOS = [
+      // =========================================================================
+      // 场景 1：拷贝 10GB 大电影 —— 顺序写入、并发通道与温控降速
+      // =========================================================================
+      {
+        id: 'movie',
+        tab: '1. 拷贝 10GB 大电影',
+        type: 'movie',
+        usbSub: 'USB 3.x 协议 / 1~2 通道',
+        ssdSub: 'PCIe + NVMe 直连 / 8 通道',
+        legend: [
+          { dot: 'bg-blue-600', text: '高速数据流' },
+          { dot: 'bg-amber-500', text: '单路排队拥堵' },
+          { dot: 'bg-red-500', text: '主控过热降频' },
+          { dot: 'bg-emerald-500', text: 'SLC 缓存加速 / 完成' }
+        ],
+        steps: [
+          {
+            title: '步骤 1：主机接口与通信协议开销',
+            desc: 'U盘需经 <strong>USB 控制器</strong> 进行协议封包转译，延迟高；SSD 通过 <strong>PCIe 总线 + NVMe 协议</strong> 直连 CPU 通道，开销极低。',
+            usb: {
+              pill: 'USB 协议转译', pillTone: 'amber',
+              iface: 'state-amber', ifaceNote: 'USB 控制器转译',
+              ctrl: '', ctrlNote: '单核主控待命',
+              lanes: 'idle',
+              cache: '', cacheNote: '无独立缓存 / 无散热片',
+              mLabel: '握手延迟', mVal: '高延迟 (协议转换)', pct: 10, bar: 'bg-amber-500'
+            },
+            ssd: {
+              pill: 'NVMe 直连 CPU', pillTone: 'blue',
+              iface: 'state-blue', ifaceNote: 'PCIe 总线直通',
+              ctrl: '', ctrlNote: '多核主控待命',
+              lanes: 'idle',
+              cache: '', cacheNote: '模拟 SLC 缓存 + 散热马甲',
+              mLabel: '握手延迟', mVal: '微秒级直连', pct: 20, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 2：闪存通道并发写入对比',
+            desc: 'U盘主控仅有 <strong>1~2 条通道</strong>，10GB 数据必须排队串行写入；SSD 开启 <strong>8 通道并行</strong>，如同八车道同时向多颗芯片吞吐。',
+            usb: {
+              pill: '单通道串行排队', pillTone: 'amber',
+              iface: 'state-amber', ifaceNote: 'USB 数据涌入',
+              ctrl: 'state-amber', ctrlNote: '单路串行调度',
+              lanes: 'slow',
+              cache: '', cacheNote: '塑料外壳开始积热',
+              mLabel: '峰值顺序写入', mVal: '80 MB/s', pct: 35, bar: 'bg-amber-500'
+            },
+            ssd: {
+              pill: '8 通道并行吞吐', pillTone: 'blue',
+              iface: 'state-blue', ifaceNote: 'PCIe 满带宽输入',
+              ctrl: 'state-blue', ctrlNote: '多核并发分流',
+              lanes: 'fast',
+              cache: 'state-blue', cacheNote: '8 颗闪存芯片同步写入',
+              mLabel: '峰值顺序写入', mVal: '3,500 MB/s', pct: 75, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 3：SLC 缓存机制与温控降频',
+            desc: '持续写入数十秒后，U盘无独立缓存且<strong>塑料外壳积热</strong>，主控触发过热保护降频；SSD 依托 <strong>模拟 SLC 缓存</strong> 与散热片维持满速。',
+            usb: {
+              pill: '⚠️ 主控过热降频', pillTone: 'red',
+              iface: '', ifaceNote: '带宽闲置',
+              ctrl: 'state-red', ctrlNote: '温度飙升 · 主动降频',
+              lanes: 'slow',
+              cache: 'state-amber', cacheNote: '直写慢速 TLC/QLC 颗粒',
+              mLabel: '降速后写入', mVal: '25 MB/s (严重积热)', pct: 55, bar: 'bg-red-500'
+            },
+            ssd: {
+              pill: 'SLC 缓存全速缓冲', pillTone: 'green',
+              iface: 'state-blue', ifaceNote: '持续满速输入',
+              ctrl: 'state-green', ctrlNote: '散热片均匀导热',
+              lanes: 'fast',
+              cache: 'state-green', cacheNote: '模拟 SLC 缓存高速吸收',
+              mLabel: '持续稳态写入', mVal: '3,500 MB/s (不掉速)', pct: 95, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 4：10GB 大文件传输结果对比',
+            desc: 'U盘速度跌至 <strong>25MB/s</strong> 耗时数分钟才传完；SSD 全程稳定在 <strong>3500MB/s+</strong>，仅需数秒即可完成拷贝。',
+            usb: {
+              pill: '耗时约 4 分 20 秒', pillTone: 'red',
+              iface: '', ifaceNote: '传输缓慢',
+              ctrl: 'state-amber', ctrlNote: '高负载发烫',
+              lanes: 'slow',
+              cache: '', cacheNote: '颗粒持续高负荷',
+              mLabel: '平均传输速率', mVal: '38 MB/s (耗时 4分20秒)', pct: 68, bar: 'bg-red-500'
+            },
+            ssd: {
+              pill: '✓ 仅 3 秒传输完成', pillTone: 'green',
+              iface: 'state-green', ifaceNote: '传输结束',
+              ctrl: 'state-green', ctrlNote: '温控正常',
+              lanes: 'idle',
+              cache: 'state-green', cacheNote: '100% 写入完成',
+              mLabel: '平均传输速率', mVal: '3,500 MB/s (耗时 3秒)', pct: 100, bar: 'bg-emerald-500'
+            }
+          }
+        ]
+      },
+
+      // =========================================================================
+      // 场景 2：拷贝 5000 个零碎小文件 —— FTL 映射表与 DRAM 独立缓存机制（重点细化）
+      // =========================================================================
+      {
+        id: 'small_files',
+        tab: '2. 拷贝 5000 个碎文件',
+        type: 'ftl_cache',
+        usbSub: '无 DRAM 缓存 / FTL 存放在闪存内',
+        ssdSub: '独立 DRAM 缓存 / 写缓冲区合并',
+        legend: [
+          { dot: 'bg-amber-500', text: 'FTL 映射条目更新 (LBA→PBA)' },
+          { dot: 'bg-emerald-500', text: 'DRAM 缓存命中 / 整页合并' },
+          { dot: 'bg-red-500', text: '闪存擦除重写 (写放大)' }
+        ],
+        steps: [
+          {
+            title: '步骤 1：4KB 随机写入涌入与 FTL 映射需求',
+            desc: '闪存<strong>不能直接覆盖写</strong>，每写入一个 4KB 碎文件，必须通过 <strong>FTL（闪存转换层）映射表</strong> 记录新的物理地址（<code>LBA → PBA</code>）。',
+            usb: {
+              pill: '无 DRAM 独立缓存', pillTone: 'amber',
+              ctrlState: 'state-amber', sramText: '主控内置极小 SRAM (仅几十KB)',
+              dramState: 'state-red', dramTitle: '❌ 无 DRAM 缓存芯片', dramNote: '无法存放完整 FTL 映射表',
+              ftlRows: [
+                { lba: 'LBA 0x01', pba: 'PBA 104', status: 'normal' },
+                { lba: 'LBA 0x02', pba: 'PBA 105', status: 'normal' },
+                { lba: 'LBA 0x03', pba: '等待分配...', status: 'pending' }
+              ],
+              nandState: '', nandNote: 'FTL 映射表被迫挤在 NAND 闪存内部',
+              mLabel: '4KB 随机写入', mVal: '28 MB/s (起步阶段)', pct: 15, bar: 'bg-amber-500'
+            },
+            ssd: {
+              pill: 'DRAM 缓存就绪', pillTone: 'blue',
+              ctrlState: 'state-blue', sramText: '多核主控高速调度',
+              dramState: 'state-blue', dramTitle: '✓ 独立 DRAM 缓存 (1GB)', dramNote: '常驻完整 FTL 表 + 4KB 写缓冲区',
+              ftlRows: [
+                { lba: 'LBA 0x01', pba: 'PBA 801', status: 'normal' },
+                { lba: 'LBA 0x02', pba: 'PBA 802', status: 'normal' },
+                { lba: 'LBA 0x03', pba: 'PBA 803 (秒更新)', status: 'updated' }
+              ],
+              nandState: '', nandNote: 'NAND 闪存专心存储数据，不被查表干扰',
+              mLabel: '4KB 随机写入', mVal: '1,850 MB/s (高 IOPS)', pct: 30, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 2：FTL 查表与地址改写路径对比',
+            desc: 'SSD 直接在纳秒级 <strong>DRAM 缓存</strong> 中极速改写 <code>LBA→PBA</code>；U盘没有 DRAM，只能去慢速 <strong>NAND 闪存</strong> 里反复读取 FTL 表到微小 SRAM 中修改。',
+            usb: {
+              pill: '被迫去 NAND 闪存查表', pillTone: 'red',
+              ctrlState: 'state-amber', sramText: 'SRAM 频繁换入换出 FTL 片段',
+              dramState: 'state-red', dramTitle: '❌ 无 DRAM 缓存', dramNote: '每次改写都需访问慢速闪存',
+              ftlRows: [
+                { lba: 'LBA 0x01', pba: 'PBA 104 → 312', status: 'thrash' },
+                { lba: 'LBA 0x02', pba: 'PBA 105 → 313', status: 'thrash' },
+                { lba: 'LBA 0x03', pba: '从 NAND 读表中...', status: 'thrash' }
+              ],
+              nandState: 'state-amber', nandNote: '⚠️ 闪存既要存文件，又要被频繁读取 FTL 表',
+              mLabel: '查表延迟开销', mVal: '12 MB/s (频繁跨闪存读表)', pct: 24, bar: 'bg-amber-500'
+            },
+            ssd: {
+              pill: 'DRAM 纳秒级改写 FTL', pillTone: 'blue',
+              ctrlState: 'state-blue', sramText: '主控直连 DRAM 零等待',
+              dramState: 'state-green', dramTitle: '⚡ DRAM 缓存极速命中', dramNote: '纳秒级更新 LBA→PBA + 暂存 4KB 碎片',
+              ftlRows: [
+                { lba: 'LBA 0x01', pba: 'PBA 801 → 920', status: 'updated' },
+                { lba: 'LBA 0x02', pba: 'PBA 802 → 921', status: 'updated' },
+                { lba: 'LBA 0x03', pba: 'PBA 803 → 922', status: 'updated' }
+              ],
+              nandState: 'state-blue', nandNote: 'DRAM 写缓冲区正在收集凑整 4KB 数据',
+              mLabel: '4KB 随机写入', mVal: '2,100 MB/s (零查表阻塞)', pct: 68, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 3：严重写放大（Write Amplification）vs 整页合并写入',
+            desc: 'U盘每改一条 FTL 记录就得在 NAND 里触发“擦除+重写”，引发严重<strong>写放大</strong>；SSD 在 DRAM 写缓冲区把零碎 4KB <strong>合并成整页（Page）</strong> 再批量刷入闪存。',
+            usb: {
+              pill: '⚠️ 触发严重写放大', pillTone: 'red',
+              ctrlState: 'state-red', sramText: 'I/O 队列完全堵塞',
+              dramState: 'state-red', dramTitle: '❌ 无写缓冲区', dramNote: '零碎 4KB 强制直接冲击闪存',
+              ftlRows: [
+                { lba: 'FTL 区块', pba: '擦除旧块 → 重写新表', status: 'thrash' },
+                { lba: '4KB 文件', pba: '排队等待 FTL 落盘', status: 'thrash' },
+                { lba: '写放大率', pba: '高达 10x ~ 20x！', status: 'thrash' }
+              ],
+              nandState: 'state-red', nandNote: '🔥 FTL 反复擦写与文件写入在闪存内互相打架',
+              mLabel: '写放大导致降速', mVal: '3.2 MB/s (擦写循环阻塞)', pct: 32, bar: 'bg-red-500'
+            },
+            ssd: {
+              pill: 'DRAM 凑整页批量下发', pillTone: 'green',
+              ctrlState: 'state-blue', sramText: '高效批量合并调度',
+              dramState: 'state-green', dramTitle: '📦 4KB 碎片合并为 16KB 整页', dramNote: '大幅降低闪存擦写次数，消除写放大',
+              ftlRows: [
+                { lba: '合并页 #1', pba: '4×4KB → 整页写入', status: 'updated' },
+                { lba: '合并页 #2', pba: '4×4KB → 整页写入', status: 'updated' },
+                { lba: 'FTL 映射', pba: '后台异步批量刷盘', status: 'updated' }
+              ],
+              nandState: 'state-green', nandNote: '✓ NAND 闪存享受顺畅的整页连续写入',
+              mLabel: '整页合并写入', mVal: '2,200 MB/s (高效吞吐)', pct: 88, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 4：掉速卡死 vs 流畅高 IOPS 结果对比',
+            desc: 'U盘陷入“查表-擦除-重写”死循环，速度暴跌至 <strong>1~5 MB/s</strong>（俗称掉速卡死）；SSD 依托 DRAM 缓存保持数万 <strong>IOPS</strong> 流畅完成 5000 个文件拷贝。',
+            usb: {
+              pill: '掉速卡死 (1~5 MB/s)', pillTone: 'red',
+              ctrlState: 'state-red', sramText: '响应极度迟缓',
+              dramState: 'state-red', dramTitle: '❌ 无 DRAM 缓存瓶颈', dramNote: '5000 个小文件拷贝耗时十几分钟',
+              ftlRows: [
+                { lba: '当前进度', pba: '仅完成 35% (进度条卡住)', status: 'thrash' },
+                { lba: '实时速度', pba: '1.8 MB/s 波动', status: 'thrash' }
+              ],
+              nandState: 'state-red', nandNote: '闪存长期处于高磨损擦写状态',
+              mLabel: '断崖掉速状态', mVal: '1.8 MB/s (严重卡死)', pct: 35, bar: 'bg-red-500'
+            },
+            ssd: {
+              pill: '✓ 数万 IOPS 流畅完成', pillTone: 'green',
+              ctrlState: 'state-green', sramText: '全速完成任务',
+              dramState: 'state-green', dramTitle: '✓ DRAM 缓存完美消化碎片', dramNote: 'FTL 映射表安全同步落盘',
+              ftlRows: [
+                { lba: '当前进度', pba: '5000 / 5000 全部完成', status: 'updated' },
+                { lba: '实时速度', pba: '2,200 MB/s (仅耗时 2 秒)', status: 'updated' }
+              ],
+              nandState: 'state-green', nandNote: '区块整洁，颗粒磨损极低',
+              mLabel: '最终吞吐表现', mVal: '2,200 MB/s (100% 完成)', pct: 100, bar: 'bg-emerald-500'
+            }
+          }
+        ]
+      },
+
+      // =========================================================================
+      // 场景 3：装系统与长期删改 —— TRIM 指令、垃圾回收（GC）与磨损均衡
+      // =========================================================================
+      {
+        id: 'trim_gc',
+        tab: '3. 装系统与长期删改',
+        type: 'nand_blocks',
+        usbSub: '不支持 TRIM / 简单磨损均衡',
+        ssdSub: '支持 TRIM + 后台 GC + 全局磨损均衡',
+        legend: [
+          { dot: 'bg-blue-600', text: '有效数据页 (Valid)' },
+          { dot: 'bg-slate-400 border border-slate-500', text: '已删除脏页 (Stale)' },
+          { dot: 'bg-white border border-slate-300', text: '可用空白页 (Free)' },
+          { dot: 'bg-red-500', text: 'P/E 擦写超限坏块' }
+        ],
+        steps: [
+          {
+            title: '步骤 1：删除文件时的物理标记机制',
+            desc: '系统删除文件时，闪存不会立刻物理擦除，而是将旧数据页标记为<strong>失效脏页（Stale）</strong>；此时 Block 0 和 Block 1 均混杂有效页与脏页。',
+            usb: {
+              pill: '产生失效脏页', pillTone: 'amber',
+              trimBanner: 'USB 协议不支持 TRIM · 主控不知文件已删',
+              blocks: [
+                { name: 'Block 0', pe: 120, status: 'normal', pages: ['valid','stale','valid','stale','valid','stale','free','free'] },
+                { name: 'Block 1', pe: 45,  status: 'normal', pages: ['valid','stale','free','free','free','free','free','free'] },
+                { name: 'Block 2', pe: 12,  status: 'normal', pages: ['free','free','free','free','free','free','free','free'] }
+              ],
+              mLabel: '可用空白页比例', mVal: '50% (脏页占空间)', pct: 50, bar: 'bg-amber-500'
+            },
+            ssd: {
+              pill: '标记失效脏页', pillTone: 'blue',
+              trimBanner: '操作系统准备下发 TRIM 通知...',
+              blocks: [
+                { name: 'Block 0', pe: 120, status: 'normal', pages: ['valid','stale','valid','stale','valid','stale','free','free'] },
+                { name: 'Block 1', pe: 118, status: 'normal', pages: ['valid','stale','free','free','free','free','free','free'] },
+                { name: 'Block 2', pe: 115, status: 'normal', pages: ['free','free','free','free','free','free','free','free'] }
+              ],
+              mLabel: '可用空白页比例', mVal: '50% (待 TRIM 回收)', pct: 50, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 2：TRIM 指令通知对比',
+            desc: 'SSD 立即收到系统发出的 <strong>TRIM 指令</strong>，主控精准得知哪些脏页已废弃；传统 U盘因 <strong>USB 协议限制</strong> 不支持 TRIM，主控仍以为脏页是有效数据。',
+            usb: {
+              pill: '❌ 无 TRIM 通知', pillTone: 'red',
+              trimBanner: '主控误判：所有灰色斜线页仍被当成“有效数据”！',
+              blocks: [
+                { name: 'Block 0', pe: 120, status: 'warn', pages: ['valid','stale','valid','stale','valid','stale','valid','valid'] },
+                { name: 'Block 1', pe: 45,  status: 'normal', pages: ['valid','stale','free','free','free','free','free','free'] },
+                { name: 'Block 2', pe: 12,  status: 'normal', pages: ['free','free','free','free','free','free','free','free'] }
+              ],
+              mLabel: '主控识别空闲率', mVal: '误判为仅剩 40% 空闲', pct: 40, bar: 'bg-amber-500'
+            },
+            ssd: {
+              pill: '✓ 收到 TRIM 指令', pillTone: 'blue',
+              trimBanner: 'TRIM 已送达：主控锁定所有灰色脏页，准备空闲回收',
+              blocks: [
+                { name: 'Block 0', pe: 120, status: 'active', pages: ['valid','stale','valid','stale','valid','stale','free','free'] },
+                { name: 'Block 1', pe: 118, status: 'active', pages: ['valid','stale','free','free','free','free','free','free'] },
+                { name: 'Block 2', pe: 115, status: 'normal', pages: ['free','free','free','free','free','free','free','free'] }
+              ],
+              mLabel: 'TRIM 识别待回收', mVal: '已标记 4 个废弃脏页', pct: 65, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 3：垃圾回收（GC）与磨损均衡（Wear Leveling）',
+            desc: 'SSD 在空闲时后台搬走有效页、整块擦除脏页，并通过<strong>磨损均衡</strong>让所有区块的 <code>P/E 擦写次数</code> 保持一致；U盘被迫在写入时现场阻塞搬运，且局部区块反复擦写。',
+            usb: {
+              pill: '写入时现场阻塞 GC', pillTone: 'red',
+              trimBanner: '⚠️ 写入新数据时被迫现场搬运旧页，且只盯着 Block 0 擦写！',
+              blocks: [
+                { name: 'Block 0', pe: 1850, status: 'danger', pages: ['valid','valid','valid','valid','valid','valid','free','free'] },
+                { name: 'Block 1', pe: 62,   status: 'normal', pages: ['valid','stale','free','free','free','free','free','free'] },
+                { name: 'Block 2', pe: 15,   status: 'normal', pages: ['free','free','free','free','free','free','free','free'] }
+              ],
+              mLabel: '区块 P/E 均衡度', mVal: '极不均衡 (Block 0 达 1850次)', pct: 30, bar: 'bg-red-500'
+            },
+            ssd: {
+              pill: '后台 GC + 全局均衡', pillTone: 'green',
+              trimBanner: '✓ 有效页合并迁入 Block 2，Block 0 整块擦除恢复全空！',
+              blocks: [
+                { name: 'Block 0', pe: 121, status: 'clean', pages: ['free','free','free','free','free','free','free','free'] },
+                { name: 'Block 1', pe: 119, status: 'clean', pages: ['free','free','free','free','free','free','free','free'] },
+                { name: 'Block 2', pe: 116, status: 'active', pages: ['valid','valid','valid','valid','free','free','free','free'] }
+              ],
+              mLabel: '区块 P/E 均衡度', mVal: '全盘均衡 (116 ~ 121 次)', pct: 95, bar: 'bg-emerald-500'
+            }
+          },
+          {
+            title: '步骤 4：长期使用后的寿命与性能表现',
+            desc: 'SSD 长期装系统删改依然不掉速且寿命持久；U盘局部区块 <code>P/E 次数</code> 提前耗尽产生坏块，可用空间枯竭导致严重卡顿甚至数据丢失。',
+            usb: {
+              pill: '局部 P/E 耗尽报废', pillTone: 'red',
+              trimBanner: '❌ Block 0 擦写次数超限产生坏块，整体写入严重卡顿',
+              blocks: [
+                { name: 'Block 0', pe: 3000, status: 'dead',   pages: ['dead','dead','dead','dead','dead','dead','dead','dead'] },
+                { name: 'Block 1', pe: 95,   status: 'warn',   pages: ['valid','stale','valid','stale','valid','valid','free','free'] },
+                { name: 'Block 2', pe: 20,   status: 'normal', pages: ['free','free','free','free','free','free','free','free'] }
+              ],
+              mLabel: '颗粒健康寿命', mVal: '出现物理坏块 (高风险)', pct: 20, bar: 'bg-red-500'
+            },
+            ssd: {
+              pill: '✓ 长期稳态 · 寿命持久', pillTone: 'green',
+              trimBanner: '✓ 空白块充足，全盘磨损高度一致，十年如新',
+              blocks: [
+                { name: 'Block 0', pe: 122, status: 'clean', pages: ['valid','valid','free','free','free','free','free','free'] },
+                { name: 'Block 1', pe: 121, status: 'clean', pages: ['valid','valid','free','free','free','free','free','free'] },
+                { name: 'Block 2', pe: 120, status: 'clean', pages: ['valid','valid','free','free','free','free','free','free'] }
+              ],
+              mLabel: '颗粒健康寿命', mVal: '98% 健康 (全盘均衡)', pct: 98, bar: 'bg-emerald-500'
+            }
+          }
+        ]
+      },
+
+      // =========================================================================
+      // 场景 4：多开软件与大型游戏加载 —— 队列深度（QD）与 4K 随机读取
+      // =========================================================================
+      {
+        id: 'queue_depth',
+        tab: '4. 多开与大型游戏加载',
+        type: 'queue_read',
+        usbSub: 'USB 浅队列 (QD=1~32) / 单路寻址',
+        ssdSub: 'NVMe 多队列 (64K 队列) / DRAM 命中',
+        legend: [
+          { dot: 'bg-slate-300', text: '排队等待指令' },
+          { dot: 'bg-blue-600', text: '多队列并行读取中' },
+          { dot: 'bg-amber-500', text: '单列串行处理中' },
+          { dot: 'bg-emerald-500', text: '纹理数据加载完成' }
+        ],
+        steps: [
+          {
+            title: '步骤 1：高并发 4K 随机读取请求爆发',
+            desc: '启动大型 3D 游戏或多开软件时，CPU 同时发起数十个分散在不同物理位置的 <strong>4K 随机读取指令</strong>（贴图、音效、代码库）。',
+            usb: {
+              pill: '12 个并发请求抵达', pillTone: 'amber',
+              qTitle: 'USB 单列浅队列 (排队阻塞)',
+              reqs: Array(12).fill('wait'),
+              ftlHit: '未启动 · 需逐个去 NAND 查 FTL 表',
+              chips: ['idle', 'idle', 'idle', 'idle'],
+              uiStatus: 'ready',
+              mLabel: '并发队列深度', mVal: '单列排队 (0 / 12)', pct: 5, bar: 'bg-amber-500'
+            },
+            ssd: {
+              pill: '12 个并发请求抵达', pillTone: 'blue',
+              qTitle: 'NVMe 64K 深队列 (多核接收)',
+              reqs: Array(12).fill('wait'),
+              ftlHit: 'DRAM 缓存内完整 FTL 映射表已就绪',
+              chips: ['idle', 'idle', 'idle', 'idle'],
+              uiStatus: 'ready',
+              mLabel: '并发队列深度', mVal: '多队列就绪 (0 / 12)', pct: 10, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 2：队列深度（Queue Depth）调度对比',
+            desc: 'U盘受限于 USB 协议浅队列，指令只能<strong>“一问一答”</strong>排队；SSD 依托 <strong>NVMe 多队列（支持高达 64K 队列）</strong> 乱序并发调度，同时吞吐所有请求。',
+            usb: {
+              pill: '单列“一问一答”排队', pillTone: 'amber',
+              qTitle: 'USB 协议一次仅处理 1 个请求',
+              reqs: ['done','done','active','wait','wait','wait','wait','wait','wait','wait','wait','wait'],
+              ftlHit: '串行查找 #3 物理地址中...',
+              chips: ['slow', 'idle', 'idle', 'idle'],
+              uiStatus: 'loading',
+              mLabel: '4K 随机读取 IOPS', mVal: '约 2,500 IOPS (其余排队)', pct: 22, bar: 'bg-amber-500'
+            },
+            ssd: {
+              pill: 'NVMe 多队列并发调度', pillTone: 'blue',
+              qTitle: 'NVMe 多核同时派发 12 条读取指令',
+              reqs: Array(12).fill('active'),
+              ftlHit: '⚡ DRAM 缓存瞬间命中全部 12 个物理地址',
+              chips: ['fast', 'fast', 'fast', 'fast'],
+              uiStatus: 'fast',
+              mLabel: '4K 随机读取 IOPS', mVal: '高达 600,000+ IOPS', pct: 80, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 3：DRAM 命中直达 vs 单通道逐个寻址',
+            desc: 'SSD 通过 <strong>DRAM 缓存</strong> 瞬间定位物理地址，多通道从 4 颗闪存芯片同时向上回传纹理数据；U盘单通道只能逐个寻址缓慢回传。',
+            usb: {
+              pill: '单通道逐个寻址回传', pillTone: 'red',
+              qTitle: 'USB 单路回传 · 后方请求严重超时',
+              reqs: ['done','done','done','done','active','wait','wait','wait','wait','wait','wait','wait'],
+              ftlHit: '慢速查表 + 单通道回传带宽受限',
+              chips: ['slow', 'idle', 'idle', 'idle'],
+              uiStatus: 'loading',
+              mLabel: '数据回传进度', mVal: '4 / 12 (进度条卡顿)', pct: 36, bar: 'bg-red-500'
+            },
+            ssd: {
+              pill: '4 芯片并行向上回传', pillTone: 'green',
+              qTitle: '多通道并发回传 · 零等待吞吐',
+              reqs: ['done','done','done','done','done','done','done','done','active','active','active','active'],
+              ftlHit: '✓ 物理地址零延迟命中，全通道回传',
+              chips: ['fast', 'fast', 'fast', 'fast'],
+              uiStatus: 'fast',
+              mLabel: '数据回传进度', mVal: '11 / 12 (即将完成)', pct: 92, bar: 'bg-blue-600'
+            }
+          },
+          {
+            title: '步骤 4：大型游戏与软件加载延迟体验对比',
+            desc: 'SSD 实现<strong>毫秒级低延迟秒开</strong>，地图与软件界面瞬间呈现；U盘高延迟导致加载进度条频繁卡顿，耗时相差数十倍。',
+            usb: {
+              pill: '高延迟 · 仍在加载转圈', pillTone: 'red',
+              qTitle: '仅完成 5 / 12 · 画面贴图尚未加载完',
+              reqs: ['done','done','done','done','done','active','wait','wait','wait','wait','wait','wait'],
+              ftlHit: '单通道持续高负载运行',
+              chips: ['slow', 'idle', 'idle', 'idle'],
+              uiStatus: 'loading',
+              mLabel: '游戏地图加载耗时', mVal: '24.8 秒 (仍在转圈中...)', pct: 42, bar: 'bg-red-500'
+            },
+            ssd: {
+              pill: '✓ 毫秒级低延迟秒开', pillTone: 'green',
+              qTitle: '12 / 12 全部就绪 · 纹理瞬时渲染',
+              reqs: Array(12).fill('done'),
+              ftlHit: '✓ 全部数据已送达内存与显存',
+              chips: ['done', 'done', 'done', 'done'],
+              uiStatus: 'done',
+              mLabel: '游戏地图加载耗时', mVal: '0.6 秒 (已秒开进入游戏)', pct: 100, bar: 'bg-emerald-500'
+            }
+          }
+        ]
+      }
+    ];
+
+    let curScenario = 0;
+    let curStep = 0;
+
+    const PILL_STYLES = {
+      blue:  'bg-blue-50 text-blue-700 border-blue-200',
+      green: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      amber: 'bg-amber-50 text-amber-700 border-amber-200',
+      red:   'bg-red-50 text-red-600 border-red-200'
+    };
+
+    // 初始化事件与 Tabs
+    function init() {
+      const tabsContainer = document.getElementById('scenarioTabs');
+      tabsContainer.innerHTML = SCENARIOS.map((sc, i) => `
+        <button
+          type="button"
+          onclick="selectScenario(${i})"
+          class="sc-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer"
+        >
+          ${sc.tab}
+        </button>
+      `).join('');
+
+      document.getElementById('btnPrev').addEventListener('click', () => {
+        if (curStep > 0) {
+          curStep--;
+          render();
+        }
+      });
+
+      document.getElementById('btnNext').addEventListener('click', () => {
+        const total = SCENARIOS[curScenario].steps.length;
+        if (curStep < total - 1) {
+          curStep++;
+        } else {
+          curScenario = (curScenario + 1) % SCENARIOS.length;
+          curStep = 0;
+        }
+        render();
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => {
+        curStep = 0;
+        render();
+      });
+
+      // 支持键盘左右方向键切换
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') document.getElementById('btnNext').click();
+        if (e.key === 'ArrowLeft') document.getElementById('btnPrev').click();
+      });
+
+      render();
+    }
+
+    function selectScenario(idx) {
+      curScenario = idx;
+      curStep = 0;
+      render();
+    }
+
+    function jumpToStep(stepIdx) {
+      curStep = stepIdx;
+      render();
+    }
+
+    // ==================== 渲染模板 1：场景 1（拷贝大电影通道图） ====================
+    function renderMovieDiagram(isSsd, d) {
+      const laneCount = isSsd ? 8 : 2;
+      let lanesHTML = '';
+      for (let i = 0; i < laneCount; i++) {
+        let dotHTML = '';
+        if (d.lanes === 'fast') {
+          dotHTML = `
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-600 absolute left-1/2 -translate-x-1/2 anim-down-fast" style="animation-delay:${(i % 4) * 0.18}s"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-400 absolute left-1/2 -translate-x-1/2 anim-down-fast" style="animation-delay:${0.42 + (i % 4) * 0.18}s"></span>
+          `;
+        } else if (d.lanes === 'slow') {
+          dotHTML = `
+            <span class="w-2 h-2 rounded-full bg-amber-500 absolute left-1/2 -translate-x-1/2 anim-down-slow" style="animation-delay:${i * 0.5}s"></span>
+          `;
+        }
+        lanesHTML += `
+          <div class="${isSsd ? 'w-2' : 'w-3'} h-11 rounded-full bg-slate-200 border border-slate-300 relative overflow-hidden">
+            ${dotHTML}
+          </div>
+        `;
+      }
+
+      return `
+        <!-- 1. 主机接口层 -->
+        <div class="hw-box rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between ${d.iface}">
+          <span class="text-xs font-bold text-slate-800">${isSsd ? 'PCIe / NVMe 接口' : 'USB 3.x 接口'}</span>
+          <span class="text-[11px] font-medium text-slate-500">${d.ifaceNote}</span>
+        </div>
+
+        <!-- 2. 主控芯片层 -->
+        <div class="hw-box rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between ${d.ctrl}">
+          <span class="text-xs font-bold text-slate-800">${isSsd ? '多核高性能主控' : '单核低功耗主控'}</span>
+          <span class="text-[11px] font-semibold ${d.ctrl === 'state-red' ? 'text-red-600' : 'text-slate-500'}">${d.ctrlNote}</span>
+        </div>
+
+        <!-- 3. 闪存通道层 -->
+        <div class="py-1 flex flex-col items-center gap-1">
+          <div class="w-full flex items-center justify-around px-4">
+            ${lanesHTML}
+          </div>
+          <span class="text-[11px] font-semibold text-slate-500">${isSsd ? '8 通道并行总线' : '1~2 通道串行总线'}</span>
+        </div>
+
+        <!-- 4. 缓存与闪存颗粒层 -->
+        <div class="hw-box rounded-xl bg-white border border-slate-200 px-3 py-2.5 flex items-center justify-between ${d.cache}">
+          <span class="text-xs font-bold text-slate-800">NAND 闪存阵列</span>
+          <span class="text-[11px] font-medium text-slate-600">${d.cacheNote}</span>
+        </div>
+      `;
+    }
+
+    // ==================== 渲染模板 2：场景 2（FTL 映射表与 DRAM 独立缓存机制） ====================
+    function renderFtlCacheDiagram(isSsd, d) {
+      const rowBadge = {
+        normal:  'bg-slate-100 text-slate-600',
+        pending: 'bg-amber-100 text-amber-700',
+        updated: 'bg-emerald-100 text-emerald-700 font-bold',
+        thrash:  'bg-red-100 text-red-600 font-bold'
+      };
+
+      return `
+        <!-- 上层：主控 + DRAM 缓存模块对比 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="hw-box rounded-xl bg-white border border-slate-200 p-2.5 flex flex-col justify-between ${d.ctrlState}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800">${isSsd ? '多核主控' : '单核主控'}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">4KB 写入</span>
+            </div>
+            <span class="text-[11px] text-slate-500 mt-1">${d.sramText}</span>
+          </div>
+
+          <div class="hw-box rounded-xl bg-white border border-slate-200 p-2.5 flex flex-col justify-between ${d.dramState}">
+            <span class="text-xs font-bold ${isSsd ? 'text-emerald-700' : 'text-red-600'}">${d.dramTitle}</span>
+            <span class="text-[11px] text-slate-600 mt-1">${d.dramNote}</span>
+          </div>
+        </div>
+
+        <!-- 中层：可视化 FTL 映射表 (LBA -> PBA) -->
+        <div class="rounded-xl bg-white border border-slate-200 p-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full ${isSsd ? 'bg-emerald-500' : 'bg-amber-500'} anim-dot"></span>
+              FTL 地址映射表 (LBA → PBA)
+            </span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${isSsd ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}">
+              ${isSsd ? '位置：DRAM 缓存内' : '位置：NAND 闪存内'}
+            </span>
+          </div>
+          <div class="flex flex-col gap-1">
+            ${d.ftlRows.map(r => `
+              <div class="flex items-center justify-between text-[11px] px-2 py-1 rounded-md ${rowBadge[r.status]}">
+                <span class="font-mono font-semibold">${r.lba}</span>
+                <span>→</span>
+                <span class="font-mono">${r.pba}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 下层：NAND 闪存颗粒状态 -->
+        <div class="hw-box rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between ${d.nandState}">
+          <span class="text-xs font-bold text-slate-800 shrink-0 mr-2">NAND 颗粒</span>
+          <span class="text-[11px] font-medium text-right ${d.nandState === 'state-red' ? 'text-red-600 font-bold' : 'text-slate-600'}">
+            ${d.nandNote}
+          </span>
+        </div>
+      `;
+    }
+
+    // ==================== 渲染模板 3：场景 3（NAND Block 网格：TRIM、GC 与磨损均衡） ====================
+    function renderNandBlocksDiagram(isSsd, d) {
+      const pageClass = {
+        valid: 'bg-blue-600 border-blue-700',
+        stale: 'stale-pattern border',
+        free:  'bg-white border-slate-300',
+        dead:  'bg-red-500 border-red-600'
+      };
+
+      const blockBorder = {
+        normal: 'border-slate-200 bg-white',
+        warn:   'border-amber-400 bg-amber-50/40',
+        active: 'border-blue-400 bg-blue-50/40',
+        clean:  'border-emerald-400 bg-emerald-50/40',
+        danger: 'border-red-500 bg-red-50/60',
+        dead:   'border-red-600 bg-red-100/70'
+      };
+
+      return `
+        <!-- 顶部协议指令提示条 -->
+        <div class="rounded-xl px-3 py-2 border text-[11px] font-semibold flex items-center justify-between ${isSsd ? 'bg-blue-50/70 border-blue-200 text-blue-800' : 'bg-amber-50/70 border-amber-200 text-amber-800'}">
+          <span>${d.trimBanner}</span>
+        </div>
+
+        <!-- 3 个 NAND 区块 (Block) 内部页网格 -->
+        <div class="flex flex-col gap-2">
+          ${d.blocks.map(blk => {
+            const isHighPe = blk.pe >= 1000;
+            return `
+              <div class="hw-box rounded-xl border p-2.5 ${blockBorder[blk.status]}">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold text-slate-800">${blk.name} <span class="text-[10px] font-normal text-slate-500">(8 Pages)</span></span>
+                  <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded ${isHighPe ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700'}">
+                    P/E 擦写: ${blk.pe} 次
+                  </span>
+                </div>
+                <div class="grid grid-cols-8 gap-1">
+                  ${blk.pages.map(p => `
+                    <div class="h-4 rounded ${pageClass[p]} transition-all duration-300" title="${p}"></div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // ==================== 渲染模板 4：场景 4（队列深度 QD 与并发随机读取） ====================
+    function renderQueueReadDiagram(isSsd, d) {
+      const reqCls = {
+        wait:   'bg-slate-100 border-slate-300 text-slate-500',
+        active: isSsd ? 'bg-blue-600 border-blue-700 text-white font-bold shadow-sm' : 'bg-amber-500 border-amber-600 text-white font-bold',
+        done:   'bg-emerald-500 border-emerald-600 text-white font-bold'
+      };
+
+      const chipCls = {
+        idle: 'bg-white border-slate-200 text-slate-500',
+        slow: 'bg-amber-50 border-amber-400 text-amber-800 font-bold',
+        fast: 'bg-blue-50 border-blue-500 text-blue-700 font-bold',
+        done: 'bg-emerald-50 border-emerald-500 text-emerald-700 font-bold'
+      };
+
+      let uiBadge = '';
+      if (d.uiStatus === 'ready') {
+        uiBadge = `<span class="text-xs font-semibold text-slate-500">等待发起读取</span>`;
+      } else if (d.uiStatus === 'loading') {
+        uiBadge = `
+          <span class="text-xs font-bold text-red-600 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+            </svg>
+            进度条卡顿加载中...
+          </span>
+        `;
+      } else if (d.uiStatus === 'fast') {
+        uiBadge = `<span class="text-xs font-bold text-blue-600">多通道并发读取纹理中...</span>`;
+      } else if (d.uiStatus === 'done') {
+        uiBadge = `<span class="text-xs font-bold text-emerald-600">✓ 毫秒级秒开完成</span>`;
+      }
+
+      return `
+        <!-- 1. 请求队列矩阵 (12个并发指令) -->
+        <div class="rounded-xl bg-white border border-slate-200 p-2.5">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-slate-800">${d.qTitle}</span>
+          </div>
+          <div class="grid grid-cols-6 gap-1.5">
+            ${d.reqs.map((st, idx) => `
+              <div class="h-6 rounded border text-[11px] flex items-center justify-center transition-all duration-300 ${reqCls[st]}">
+                #${idx + 1}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 2. 地址寻址路径条 -->
+        <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-700">FTL 寻址</span>
+          <span class="text-[11px] font-semibold ${isSsd ? 'text-blue-700' : 'text-amber-700'}">${d.ftlHit}</span>
+        </div>
+
+        <!-- 3. 4 颗 NAND 闪存芯片并发响应 -->
+        <div class="grid grid-cols-4 gap-1.5">
+          ${d.chips.map((cst, idx) => `
+            <div class="hw-box rounded-lg border py-2 px-1 text-center text-[11px] relative overflow-hidden ${chipCls[cst]}">
+              <div>颗粒 #${idx + 1}</div>
+              <div class="text-[10px] opacity-80 mt-0.5">${cst === 'fast' ? '↑ 并发回传' : (cst === 'slow' ? '↑ 串行回传' : (cst === 'done' ? '✓ 完成' : '待命'))}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- 4. 游戏/软件加载状态 -->
+        <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">加载体验</span>
+          ${uiBadge}
+        </div>
+      `;
+    }
+
+    // ==================== 主界面刷新函数 ====================
+    function render() {
+      const sc = SCENARIOS[curScenario];
+      const st = sc.steps[curStep];
+      const total = sc.steps.length;
+
+      // 1. 更新顶部场景 Tabs
+      document.querySelectorAll('.sc-tab').forEach((btn, idx) => {
+        if (idx === curScenario) {
+          btn.className = 'sc-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer bg-blue-600 text-white border-blue-600 shadow-sm';
+        } else {
+          btn.className = 'sc-tab shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        }
+      });
+
+      // 2. 更新步骤引导解说栏
+      document.getElementById('mobileStepText').textContent = `步骤 ${curStep + 1} / ${total}`;
+      document.getElementById('stepBadge').textContent = `步骤 ${curStep + 1}`;
+      document.getElementById('stepTitle').textContent = st.title;
+      document.getElementById('stepDesc').innerHTML = st.desc;
+
+      // 可点击圆点
+      const dotsHTML = sc.steps.map((_, idx) => `
+        <button
+          type="button"
+          onclick="jumpToStep(${idx})"
+          aria-label="跳转到第 ${idx + 1} 步"
+          class="h-2.5 rounded-full transition-all duration-300 cursor-pointer ${idx === curStep ? 'w-6 bg-blue-600' : 'w-2.5 bg-slate-300 hover:bg-slate-400'}"
+        ></button>
+      `).join('');
+      document.getElementById('topStepDots').innerHTML = dotsHTML;
+      document.getElementById('mobileStepDots').innerHTML = dotsHTML;
+
+      // 3. 更新底部按钮
+      document.getElementById('btnPrev').disabled = curStep === 0;
+      const nextBtnText = document.getElementById('btnNextText');
+      if (curStep < total - 1) {
+        nextBtnText.textContent = `下一步 (${curStep + 2}/${total})`;
+      } else {
+        nextBtnText.textContent = '下一场景';
+      }
+
+      // 4. 更新左右卡片副标题与顶/底状态条
+      document.getElementById('usbSubTag').textContent = sc.usbSub;
+      document.getElementById('ssdSubTag').textContent = sc.ssdSub;
+
+      const u = st.usb;
+      const usbPill = document.getElementById('usbStatusPill');
+      usbPill.textContent = u.pill;
+      usbPill.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition-all ${PILL_STYLES[u.pillTone]}`;
+      document.getElementById('usbMetricLabel').textContent = u.mLabel;
+      document.getElementById('usbMetricVal').textContent = u.mVal;
+      const usbProg = document.getElementById('usbProgress');
+      usbProg.style.width = `${u.pct}%`;
+      usbProg.className = `h-full rounded-full transition-all duration-500 ease-out ${u.bar}`;
+
+      const s = st.ssd;
+      const ssdPill = document.getElementById('ssdStatusPill');
+      ssdPill.textContent = s.pill;
+      ssdPill.className = `text-[11px] font-bold px-2.5 py-0.5 rounded-full border transition-all ${PILL_STYLES[s.pillTone]}`;
+      document.getElementById('ssdMetricLabel').textContent = s.mLabel;
+      document.getElementById('ssdMetricVal').textContent = s.mVal;
+      const ssdProg = document.getElementById('ssdProgress');
+      ssdProg.style.width = `${s.pct}%`;
+      ssdProg.className = `h-full rounded-full transition-all duration-500 ease-out ${s.bar}`;
+
+      // 5. 渲染中间动态硬件框图
+      const usbBox = document.getElementById('usbDiagram');
+      const ssdBox = document.getElementById('ssdDiagram');
+
+      if (sc.type === 'movie') {
+        usbBox.innerHTML = renderMovieDiagram(false, u);
+        ssdBox.innerHTML = renderMovieDiagram(true, s);
+      } else if (sc.type === 'ftl_cache') {
+        usbBox.innerHTML = renderFtlCacheDiagram(false, u);
+        ssdBox.innerHTML = renderFtlCacheDiagram(true, s);
+      } else if (sc.type === 'nand_blocks') {
+        usbBox.innerHTML = renderNandBlocksDiagram(false, u);
+        ssdBox.innerHTML = renderNandBlocksDiagram(true, s);
+      } else if (sc.type === 'queue_read') {
+        usbBox.innerHTML = renderQueueReadDiagram(false, u);
+        ssdBox.innerHTML = renderQueueReadDiagram(true, s);
+      }
+
+      // 6. 更新底部微缩图例
+      document.getElementById('legendBar').innerHTML = sc.legend.map(item => `
+        <span class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-sm inline-block ${item.dot}"></span>
+          <span>${item.text}</span>
+        </span>
+      `).join('');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

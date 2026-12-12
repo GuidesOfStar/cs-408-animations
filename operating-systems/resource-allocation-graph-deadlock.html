@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes" />
+  <title>资源分配图（RAG）怎么看、怎么用？</title>
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --bg-card: #f8fafc;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #64748b;
+
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --orange-border: #fed7aa;
+
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --green-border: #a7f3d0;
+
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px 14px 44px;
+    }
+
+    /* 顶部标题区 */
+    .header {
+      margin-bottom: 12px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      padding: 2px 10px;
+      border-radius: 99px;
+      margin-bottom: 6px;
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    .header p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* 30秒看懂图例卡片 */
+    .legend-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .legend-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+
+    @media (min-width: 520px) {
+      .legend-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .legend-item.full-span {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .legend-icon {
+      flex-shrink: 0;
+      width: 44px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 双模式切换 Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: 1.5px solid transparent;
+      background: transparent;
+      color: var(--text-sub);
+      min-height: 52px;
+      padding: 8px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 800;
+      line-height: 1.3;
+      text-align: center;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .mode-btn.active-safe {
+      background: #ffffff;
+      border-color: var(--green);
+      color: var(--green);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .mode-btn.active-safe small {
+      color: #047857;
+    }
+
+    .mode-btn.active-deadlock {
+      background: #ffffff;
+      border-color: var(--red);
+      color: var(--red);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .mode-btn.active-deadlock small {
+      color: #b91c1c;
+    }
+
+    /* 主交互舞台卡片 */
+    .stage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    /* 顶部步骤指示条 */
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .step-badge {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid var(--blue-border);
+      padding: 3px 10px;
+      border-radius: 99px;
+    }
+
+    .step-progress-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .prog-dot {
+      width: 22px;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--border-strong);
+      transition: all 0.25s ease;
+    }
+
+    .prog-dot.done {
+      background: var(--blue);
+    }
+
+    .prog-dot.current {
+      width: 30px;
+      background: var(--blue);
+    }
+
+    /* SVG 画布容器 */
+    .svg-box {
+      width: 100%;
+      background: #ffffff;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 6px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* SVG 内部平滑过渡动画 */
+    .rag-edge {
+      transition: opacity 0.42s ease, stroke 0.35s ease, stroke-width 0.35s ease;
+    }
+
+    .rag-node-group {
+      transition: opacity 0.42s ease, transform 0.35s ease;
+    }
+
+    .rag-circle, .rag-rect, .rag-dot {
+      transition: fill 0.35s ease, stroke 0.35s ease, stroke-width 0.35s ease;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { stroke-opacity: 0.95; }
+      50% { stroke-opacity: 0.35; }
+    }
+
+    .pulse-highlight {
+      animation: pulseRing 1.4s ease-in-out infinite;
+    }
+
+    /* 大白话解说卡片 */
+    .narration-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      transition: border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .narration-card.state-green {
+      border-color: var(--green);
+      background: #f6fef9;
+    }
+
+    .narration-card.state-red {
+      border-color: var(--red);
+      background: #fff8f8;
+    }
+
+    .narration-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 5px;
+    }
+
+    .narration-card.state-green .narration-title {
+      color: var(--green);
+    }
+
+    .narration-card.state-red .narration-title {
+      color: var(--red);
+    }
+
+    .narration-body {
+      font-size: 14.5px;
+      color: var(--text-sub);
+      line-height: 1.6;
+    }
+
+    /* 结论与考研口诀横幅 */
+    .conclusion-banner {
+      display: none;
+      border-radius: 12px;
+      padding: 12px 13px;
+      margin-bottom: 12px;
+      font-size: 14px;
+      line-height: 1.55;
+      animation: fadeInUp 0.28s ease;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .conclusion-banner.show-green {
+      display: block;
+      background: var(--green-soft);
+      border: 1.5px solid var(--green);
+      color: #064e3b;
+    }
+
+    .conclusion-banner.show-red {
+      display: block;
+      background: var(--red-soft);
+      border: 1.5px solid var(--red);
+      color: #7f1d1d;
+    }
+
+    .conclusion-main {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .exam-tip {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed currentColor;
+      font-size: 13.5px;
+      opacity: 0.92;
+    }
+
+    /* 底部大触控控制按钮 */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 0.9fr;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      min-height: 48px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease, background-color 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .ctrl-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-prev {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1.5px solid var(--border-strong);
+    }
+
+    .btn-next {
+      background: var(--blue);
+      color: #ffffff;
+      border: none;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24);
+    }
+
+    .btn-reset {
+      background: #ffffff;
+      color: var(--text-muted);
+      border: 1.5px solid var(--border-subtle);
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 顶部标题 -->
+  <header class="header">
+    <span class="header-badge">操作系统 · 死锁判定图解</span>
+    <h1>资源分配图（RAG）怎么看、怎么用？</h1>
+    <p>学会“消边化简法”，点一下走一步，30 秒看懂系统到底有没有卡死</p>
+  </header>
+
+  <!-- 30秒看懂图例卡片 -->
+  <section class="legend-card" aria-label="30秒看懂图例">
+    <div class="legend-title">📌 30秒看懂图例（先认清这 5 个符号）</div>
+    <div class="legend-grid">
+      <div class="legend-item">
+        <div class="legend-icon">
+          <svg width="36" height="24" viewBox="0 0 36 24">
+            <circle cx="18" cy="12" r="10" fill="#ffffff" stroke="#334155" stroke-width="2" />
+            <text x="18" y="16" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">P1</text>
+          </svg>
+        </div>
+        <div><strong>圆形 (P1, P2…)</strong> = 进程（干活的人）</div>
+      </div>
+
+      <div class="legend-item">
+        <div class="legend-icon">
+          <svg width="42" height="24" viewBox="0 0 42 24">
+            <rect x="4" y="2" width="34" height="20" rx="4" fill="#f8fafc" stroke="#334155" stroke-width="2" />
+            <circle cx="15" cy="12" r="3.8" fill="#334155" />
+            <circle cx="27" cy="12" r="3.8" fill="#334155" />
+          </svg>
+        </div>
+        <div><strong>方框 + 实心点</strong> = 资源池及总数（几个点几台设备）</div>
+      </div>
+
+      <div class="legend-item">
+        <div class="legend-icon">
+          <svg width="44" height="24" viewBox="0 0 44 24">
+            <defs>
+              <marker id="leg-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+              </marker>
+            </defs>
+            <line x1="4" y1="12" x2="36" y2="12" stroke="#2563eb" stroke-width="2.5" marker-end="url(#leg-blue)" />
+          </svg>
+        </div>
+        <div><strong>蓝色实线 (资源 → 进程)</strong> = 分配边（已借到手，正在占用）</div>
+      </div>
+
+      <div class="legend-item">
+        <div class="legend-icon">
+          <svg width="44" height="24" viewBox="0 0 44 24">
+            <defs>
+              <marker id="leg-orange" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c" />
+              </marker>
+            </defs>
+            <line x1="4" y1="12" x2="36" y2="12" stroke="#ea580c" stroke-width="2.5" stroke-dasharray="4,3" marker-end="url(#leg-orange)" />
+          </svg>
+        </div>
+        <div><strong>橙色虚线 (进程 → 资源)</strong> = 请求边（还差这个，正在排队等）</div>
+      </div>
+
+      <div class="legend-item full-span">
+        <div class="legend-icon">
+          <svg width="42" height="24" viewBox="0 0 42 24">
+            <rect x="4" y="2" width="34" height="20" rx="4" fill="#ecfdf5" stroke="#059669" stroke-width="2" />
+            <circle cx="15" cy="12" r="4" fill="#059669" />
+            <circle cx="27" cy="12" r="4" fill="#ffffff" stroke="#059669" stroke-width="1.8" />
+          </svg>
+        </div>
+        <div><strong>方框里的绿色 / 空心圆点</strong> = 当前空闲可用的资源名额（可直接借出）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 双案例切换 Tabs -->
+  <nav class="mode-tabs" aria-label="案例模式切换">
+    <button type="button" class="mode-btn active-safe" id="tab-caseA">
+      案例 A：看似有环，其实无死锁
+      <small>多实例资源 · 能全部消光</small>
+    </button>
+    <button type="button" class="mode-btn" id="tab-caseB">
+      案例 B：互相卡死，真正发生死锁
+      <small>单实例资源 · 消不动了</small>
+    </button>
+  </nav>
+
+  <!-- 主交互舞台 -->
+  <main class="stage-card">
+    <!-- 步骤指示栏 -->
+    <div class="step-header">
+      <span class="step-badge" id="step-indicator">第 1 / 5 步</span>
+      <div class="step-progress-dots" id="progress-dots"></div>
+    </div>
+
+    <!-- 资源分配图 SVG 舞台 -->
+    <div class="svg-box">
+      <svg id="rag-svg" viewBox="0 0 400 285" role="img" aria-label="资源分配图动态演示">
+        <defs>
+          <!-- 蓝色分配边箭头 -->
+          <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#2563eb" />
+          </marker>
+          <!-- 橙色请求边箭头 -->
+          <marker id="arr-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#ea580c" />
+          </marker>
+          <!-- 绿色活跃/释放箭头 -->
+          <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#059669" />
+          </marker>
+          <!-- 红色死锁环箭头 -->
+          <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M 0 1.2 L 9.5 5 L 0 8.8 z" fill="#dc2626" />
+          </marker>
+        </defs>
+
+        <!-- 动态图层：由 JS 渲染连线、资源方框与进程圆圈 -->
+        <g id="svg-edges-layer"></g>
+        <g id="svg-nodes-layer"></g>
+      </svg>
+    </div>
+
+    <!-- 大白话逐步解说 -->
+    <div class="narration-card" id="narration-card">
+      <div class="narration-title" id="narration-title">第 0 步（初始局势）</div>
+      <div class="narration-body" id="narration-body"></div>
+    </div>
+
+    <!-- 最终结论与考点总结横幅 -->
+    <div class="conclusion-banner" id="conclusion-banner">
+      <div class="conclusion-main" id="conclusion-main"></div>
+      <div class="exam-tip" id="conclusion-tip"></div>
+    </div>
+
+    <!-- 底部控制按钮 -->
+    <div class="controls-grid">
+      <button type="button" class="ctrl-btn btn-prev" id="btn-prev">◀ 上一步</button>
+      <button type="button" class="ctrl-btn btn-next" id="btn-next">下一步 ▶</button>
+      <button type="button" class="ctrl-btn btn-reset" id="btn-reset">重新开始</button>
+    </div>
+  </main>
+</div>
+
+<script>
+  /**
+   * 案例 A 与 案例 B 的完整分步状态配置
+   * 坐标设计（viewBox: 400 x 285）：
+   * - 案例 A：
+   *   R1 (125, 62), R2 (275, 62)
+   *   P1 (75, 195), P2 (200, 195), P3 (325, 195)
+   * - 案例 B：
+   *   R1 (95, 58), R2 (235, 58), R3 (340, 58)
+   *   P1 (95, 200), P2 (235, 200), P3 (340, 200)
+   */
+  const CASES = {
+    caseA: {
+      totalSteps: 5, // step 0 ~ 4
+      cardStateByStep: ["", "", "", "", "state-green"],
+      conclusion: {
+        type: "show-green",
+        main: "【结论：所有线都能消光（可完全化简）→ 系统无死锁！】",
+        tip: "💡 408高频考点：在多实例资源（方框里有多个圆点）的情况下，资源分配图里有环路【不一定】发生死锁！因为环外的进程（如 P3）归还资源后可以打破僵局，只有最终消不干净才算死锁。"
+      },
+      steps: [
+        {
+          title: "第 0 步（初始局势）：先数圆点，认清谁占着、谁在等",
+          body: "看图方法——先数方框里的圆点，<strong>R1 和 R2 各有 2 个名额</strong>，现在全借出去了（当前空闲 = 0）。注意看 <strong>P1 和 P2 互相要对方的资源</strong>，形成了一个闭环，但先别急着判死锁，要按“消边法”一步步推演！",
+          resources: [
+            { id: "R1", x: 125, y: 62, total: 2, idle: 0, dots: ["busy", "busy"] },
+            { id: "R2", x: 275, y: 62, total: 2, idle: 0, dots: ["busy", "busy"] }
+          ],
+          processes: [
+            { id: "P1", x: 75, y: 205, status: "normal", sub: "占R1 · 等R2" },
+            { id: "P2", x: 200, y: 205, status: "normal", sub: "占R1,R2 · 等R1" },
+            { id: "P3", x: 325, y: 205, status: "normal", sub: "占R2 · 不缺资源" }
+          ],
+          edges: [
+            { id: "e-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "normal" },
+            { id: "e-r1-p2", from: "R1", dotIdx: 1, to: "P2", kind: "alloc", state: "normal" },
+            { id: "e-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "normal" },
+            { id: "e-r2-p3", from: "R2", dotIdx: 1, to: "P3", kind: "alloc", state: "normal" },
+            { id: "e-p1-r2", from: "P1", to: "R2", kind: "req", state: "normal" },
+            { id: "e-p2-r1", from: "P2", to: "R1", kind: "req", state: "normal" }
+          ]
+        },
+        {
+          title: "第 1 步（找“不缺资源”的突破口）：锁定 P3！",
+          body: "化简口诀——每次找一个<strong>“不阻塞”的进程</strong>（它要的资源，方框里剩下的够给）。检查发现 P1 缺 R2，P2 缺 R1，<strong>只有 P3 什么都不缺</strong>（没有橙色请求虚线）！所以让 P3 顺利干完活。",
+          resources: [
+            { id: "R1", x: 125, y: 62, total: 2, idle: 0, dots: ["busy", "busy"] },
+            { id: "R2", x: 275, y: 62, total: 2, idle: 0, dots: ["busy", "busy"] }
+          ],
+          processes: [
+            { id: "P1", x: 75, y: 205, status: "normal", sub: "缺 1 个 R2" },
+            { id: "P2", x: 200, y: 205, status: "normal", sub: "缺 1 个 R1" },
+            { id: "P3", x: 325, y: 205, status: "active", sub: "突破口！可完工" }
+          ],
+          edges: [
+            { id: "e-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "normal" },
+            { id: "e-r1-p2", from: "R1", dotIdx: 1, to: "P2", kind: "alloc", state: "normal" },
+            { id: "e-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "normal" },
+            { id: "e-r2-p3", from: "R2", dotIdx: 1, to: "P3", kind: "alloc", state: "highlight-green" },
+            { id: "e-p1-r2", from: "P1", to: "R2", kind: "req", state: "normal" },
+            { id: "e-p2-r1", from: "P2", to: "R1", kind: "req", state: "normal" }
+          ]
+        },
+        {
+          title: "第 2 步（消去 P3 的边，归还资源）：R2 空出 1 个名额！",
+          body: "P3 干完活撤退（打勾淡化），擦掉它所有的线（消去 <strong>R2 → P3</strong>），它占着的 1 个 R2 退还回资源池——看上方 R2 方框，<strong>亮起 1 个绿色空闲圆点</strong>！",
+          resources: [
+            { id: "R1", x: 125, y: 62, total: 2, idle: 0, dots: ["busy", "busy"] },
+            { id: "R2", x: 275, y: 62, total: 2, idle: 1, dots: ["busy", "idle"] }
+          ],
+          processes: [
+            { id: "P1", x: 75, y: 205, status: "active", sub: "R2够借了！可完工" },
+            { id: "P2", x: 200, y: 205, status: "normal", sub: "仍缺 1 个 R1" },
+            { id: "P3", x: 325, y: 205, status: "done", sub: "✓ 已完工消去" }
+          ],
+          edges: [
+            { id: "e-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "normal" },
+            { id: "e-r1-p2", from: "R1", dotIdx: 1, to: "P2", kind: "alloc", state: "normal" },
+            { id: "e-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "normal" },
+            { id: "e-r2-p3", from: "R2", dotIdx: 1, to: "P3", kind: "alloc", state: "faded" },
+            { id: "e-p1-r2", from: "P1", to: "R2", kind: "req", state: "highlight-green" },
+            { id: "e-p2-r1", from: "P2", to: "R1", kind: "req", state: "normal" }
+          ]
+        },
+        {
+          title: "第 3 步（满足 P1 并消边）：P1 完工，R1 也空出名额！",
+          body: "因为 R2 空出了 1 个名额，刚好够借给排队的 <strong>P1</strong>！P1 凑齐资源顺利干完撤退，擦掉 P1 的所有线（<strong>P1 ⇢ R2</strong> 和 <strong>R1 → P1</strong>），把占用的 R1 和 R2 全还回来！",
+          resources: [
+            { id: "R1", x: 125, y: 62, total: 2, idle: 1, dots: ["idle", "busy"] },
+            { id: "R2", x: 275, y: 62, total: 2, idle: 2, dots: ["idle", "idle"] }
+          ],
+          processes: [
+            { id: "P1", x: 75, y: 205, status: "done", sub: "✓ 已完工消去" },
+            { id: "P2", x: 200, y: 205, status: "active", sub: "R1够借了！可完工" },
+            { id: "P3", x: 325, y: 205, status: "done", sub: "✓ 已完工消去" }
+          ],
+          edges: [
+            { id: "e-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "faded" },
+            { id: "e-r1-p2", from: "R1", dotIdx: 1, to: "P2", kind: "alloc", state: "normal" },
+            { id: "e-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "normal" },
+            { id: "e-r2-p3", from: "R2", dotIdx: 1, to: "P3", kind: "alloc", state: "faded" },
+            { id: "e-p1-r2", from: "P1", to: "R2", kind: "req", state: "faded" },
+            { id: "e-p2-r1", from: "P2", to: "R1", kind: "req", state: "highlight-green" }
+          ]
+        },
+        {
+          title: "第 4 步（满足 P2，全部消光 → 无死锁）：全员通关！",
+          body: "R1 空出了 1 个名额，借给最后排队的 <strong>P2</strong>！P2 拿到后顺利完工撤退，擦掉最后两条线（<strong>P2 ⇢ R1</strong> 和 <strong>R2 → P2</strong>），所有绿色圆点全部回到方框内空闲！",
+          resources: [
+            { id: "R1", x: 125, y: 62, total: 2, idle: 2, dots: ["idle", "idle"] },
+            { id: "R2", x: 275, y: 62, total: 2, idle: 2, dots: ["idle", "idle"] }
+          ],
+          processes: [
+            { id: "P1", x: 75, y: 205, status: "done", sub: "✓ 已完工消去" },
+            { id: "P2", x: 200, y: 205, status: "done", sub: "✓ 已完工消去" },
+            { id: "P3", x: 325, y: 205, status: "done", sub: "✓ 已完工消去" }
+          ],
+          edges: [
+            { id: "e-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "faded" },
+            { id: "e-r1-p2", from: "R1", dotIdx: 1, to: "P2", kind: "alloc", state: "faded" },
+            { id: "e-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "faded" },
+            { id: "e-r2-p3", from: "R2", dotIdx: 1, to: "P3", kind: "alloc", state: "faded" },
+            { id: "e-p1-r2", from: "P1", to: "R2", kind: "req", state: "faded" },
+            { id: "e-p2-r1", from: "P2", to: "R1", kind: "req", state: "faded" }
+          ]
+        }
+      ]
+    },
+
+    caseB: {
+      totalSteps: 4, // step 0 ~ 3
+      cardStateByStep: ["", "", "", "state-red"],
+      conclusion: {
+        type: "show-red",
+        main: "【结论：再也找不到能干完的进程，红线怎么也消不掉（不可完全化简）→ 发生死锁！】",
+        tip: "💡 408必背口诀：“有环未必死锁，死锁一定有环；若每种资源只有 1 个实例，有环就一定死锁（充要条件）！”"
+      },
+      steps: [
+        {
+          title: "第 0 步（初始局势）：每人占 1 台唯一设备，互相死等",
+          body: "看图上关系：R1、R2、R3 <strong>各自只有 1 个名额</strong>且全借出去了（空闲 = 0）。<strong>P1 占着唯一的 R1 等 R2</strong>，<strong>P2 占着唯一的 R2 等 R1</strong>，旁边还有个占着 R3 且不缺任何东西的 P3。",
+          resources: [
+            { id: "R1", x: 85, y: 62, total: 1, idle: 0, dots: ["busy"] },
+            { id: "R2", x: 215, y: 62, total: 1, idle: 0, dots: ["busy"] },
+            { id: "R3", x: 335, y: 62, total: 1, idle: 0, dots: ["busy"] }
+          ],
+          processes: [
+            { id: "P1", x: 85, y: 205, status: "normal", sub: "占R1 · 等R2" },
+            { id: "P2", x: 215, y: 205, status: "normal", sub: "占R2 · 等R1" },
+            { id: "P3", x: 335, y: 205, status: "normal", sub: "占R3 · 不缺资源" }
+          ],
+          edges: [
+            { id: "b-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "normal" },
+            { id: "b-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "normal" },
+            { id: "b-r3-p3", from: "R3", dotIdx: 0, to: "P3", kind: "alloc", state: "normal" },
+            { id: "b-p1-r2", from: "P1", to: "R2", kind: "req", state: "normal" },
+            { id: "b-p2-r1", from: "P2", to: "R1", kind: "req", state: "normal" }
+          ]
+        },
+        {
+          title: "第 1 步（先找突破口）：锁定不缺资源的 P3！",
+          body: "按化简规则，先在图上找不阻塞的进程：P1 和 P2 都在排队等资源，<strong>只有 P3 没有任何请求虚线</strong>，让 P3 先顺利干完活！",
+          resources: [
+            { id: "R1", x: 85, y: 62, total: 1, idle: 0, dots: ["busy"] },
+            { id: "R2", x: 215, y: 62, total: 1, idle: 0, dots: ["busy"] },
+            { id: "R3", x: 335, y: 62, total: 1, idle: 0, dots: ["busy"] }
+          ],
+          processes: [
+            { id: "P1", x: 85, y: 205, status: "normal", sub: "缺 1 个 R2" },
+            { id: "P2", x: 215, y: 205, status: "normal", sub: "缺 1 个 R1" },
+            { id: "P3", x: 335, y: 205, status: "active", sub: "不缺资源！可完工" }
+          ],
+          edges: [
+            { id: "b-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "normal" },
+            { id: "b-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "normal" },
+            { id: "b-r3-p3", from: "R3", dotIdx: 0, to: "P3", kind: "alloc", state: "highlight-green" },
+            { id: "b-p1-r2", from: "P1", to: "R2", kind: "req", state: "normal" },
+            { id: "b-p2-r1", from: "P2", to: "R1", kind: "req", state: "normal" }
+          ]
+        },
+        {
+          title: "第 2 步（擦掉 P3 的边，释放 R3）：但没人要 R3！",
+          body: "P3 撤退并擦掉 <strong>R3 → P3</strong>，R3 方框内亮起 <strong>1 个绿色空闲圆点</strong>。但看看剩下的 P1 和 P2——P1 要的是 R2，P2 要的是 R1，<strong>他俩根本不要 R3</strong>！",
+          resources: [
+            { id: "R1", x: 85, y: 62, total: 1, idle: 0, dots: ["busy"] },
+            { id: "R2", x: 215, y: 62, total: 1, idle: 0, dots: ["busy"] },
+            { id: "R3", x: 335, y: 62, total: 1, idle: 1, dots: ["idle"] }
+          ],
+          processes: [
+            { id: "P1", x: 85, y: 205, status: "normal", sub: "要 R2 (R2空闲=0)" },
+            { id: "P2", x: 215, y: 205, status: "normal", sub: "要 R1 (R1空闲=0)" },
+            { id: "P3", x: 335, y: 205, status: "done", sub: "✓ 已完工消去" }
+          ],
+          edges: [
+            { id: "b-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "normal" },
+            { id: "b-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "normal" },
+            { id: "b-r3-p3", from: "R3", dotIdx: 0, to: "P3", kind: "alloc", state: "faded" },
+            { id: "b-p1-r2", from: "P1", to: "R2", kind: "req", state: "normal" },
+            { id: "b-p2-r1", from: "P2", to: "R1", kind: "req", state: "normal" }
+          ]
+        },
+        {
+          title: "第 3 步（无路可走，红框锁定死锁环）：彻底卡死！",
+          body: "看中间这圈红线：<strong>P1 ⇢ R2 → P2 ⇢ R1 → P1</strong> 形成死锁闭环！P1 等 P2 放手，P2 等 P1 放手，谁也拿不到想要的资源，化简彻底卡住！",
+          resources: [
+            { id: "R1", x: 85, y: 62, total: 1, idle: 0, dots: ["deadlock"] },
+            { id: "R2", x: 215, y: 62, total: 1, idle: 0, dots: ["deadlock"] },
+            { id: "R3", x: 335, y: 62, total: 1, idle: 1, dots: ["idle"] }
+          ],
+          processes: [
+            { id: "P1", x: 85, y: 205, status: "deadlock", sub: "死锁中！卡死" },
+            { id: "P2", x: 215, y: 205, status: "deadlock", sub: "死锁中！卡死" },
+            { id: "P3", x: 335, y: 205, status: "done", sub: "✓ 已完工消去" }
+          ],
+          edges: [
+            { id: "b-r1-p1", from: "R1", dotIdx: 0, to: "P1", kind: "alloc", state: "deadlock" },
+            { id: "b-r2-p2", from: "R2", dotIdx: 0, to: "P2", kind: "alloc", state: "deadlock" },
+            { id: "b-r3-p3", from: "R3", dotIdx: 0, to: "P3", kind: "alloc", state: "faded" },
+            { id: "b-p1-r2", from: "P1", to: "R2", kind: "req", state: "deadlock" },
+            { id: "b-p2-r1", from: "P2", to: "R1", kind: "req", state: "deadlock" }
+          ]
+        }
+      ]
+    }
+  };
+
+  let currentMode = "caseA";
+  let currentStep = 0;
+
+  // 获取资源方框内某个圆点的精确坐标
+  function getDotCoord(res, dotIdx) {
+    if (res.total === 1) {
+      return { x: res.x, y: res.y + 4 };
+    }
+    const offset = dotIdx === 0 ? -13 : 13;
+    return { x: res.x + offset, y: res.y + 4 };
+  }
+
+  // 计算连线起止坐标与微弧度路径，避免双向箭头重叠
+  function buildEdgePath(edge, resMap, procMap) {
+    let x1, y1, x2, y2;
+    const procR = 25;
+
+    if (edge.kind === "alloc") {
+      // 从资源圆点出发 -> 指向进程圆边缘
+      const res = resMap[edge.from];
+      const proc = procMap[edge.to];
+      const dotPos = getDotCoord(res, edge.dotIdx || 0);
+      x1 = dotPos.x;
+      y1 = dotPos.y + 4;
+
+      const dx = proc.x - x1;
+      const dy = proc.y - y1;
+      const dist = Math.hypot(dx, dy) || 1;
+      x2 = proc.x - (dx / dist) * (procR + 3);
+      y2 = proc.y - (dy / dist) * (procR + 3);
+    } else {
+      // 请求边：从进程圆边缘出发 -> 指向资源方框边缘
+      const proc = procMap[edge.from];
+      const res = resMap[edge.to];
+      const dx = res.x - proc.x;
+      const dy = (res.y + 22) - proc.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      x1 = proc.x + (dx / dist) * (procR + 2);
+      y1 = proc.y + (dy / dist) * (procR + 2);
+      x2 = res.x - (dx / dist) * 14;
+      y2 = res.y + 24;
+    }
+
+    // 轻微弯曲，确保 R1<->P2 或 P1<->R2 双向连线清晰分离
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const nx = -(y2 - y1);
+    const ny = (x2 - x1);
+    const len = Math.hypot(nx, ny) || 1;
+    const curveOffset = edge.kind === "alloc" ? -12 : 12;
+    const cx = mx + (nx / len) * curveOffset;
+    const cy = my + (ny / len) * curveOffset;
+
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+
+  function render() {
+    const caseObj = CASES[currentMode];
+    const stepData = caseObj.steps[currentStep];
+    const total = caseObj.totalSteps;
+
+    // 1. 更新顶部步骤计数与进度条
+    document.getElementById("step-indicator").textContent = `第 ${currentStep + 1} / ${total} 步`;
+    const dotsEl = document.getElementById("progress-dots");
+    dotsEl.innerHTML = Array.from({ length: total }, (_, idx) => {
+      const cls = idx === currentStep ? "prog-dot current" : (idx < currentStep ? "prog-dot done" : "prog-dot");
+      return `<span class="${cls}"></span>`;
+    }).join("");
+
+    // 2. 更新大白话解说卡片
+    const cardEl = document.getElementById("narration-card");
+    const extraCls = caseObj.cardStateByStep[currentStep] || "";
+    cardEl.className = `narration-card ${extraCls}`.trim();
+    document.getElementById("narration-title").textContent = stepData.title;
+    document.getElementById("narration-body").innerHTML = stepData.body;
+
+    // 3. 更新最终结论横幅
+    const bannerEl = document.getElementById("conclusion-banner");
+    if (currentStep === total - 1) {
+      bannerEl.className = `conclusion-banner ${caseObj.conclusion.type}`;
+      document.getElementById("conclusion-main").textContent = caseObj.conclusion.main;
+      document.getElementById("conclusion-tip").textContent = caseObj.conclusion.tip;
+    } else {
+      bannerEl.className = "conclusion-banner";
+    }
+
+    // 4. 更新按钮状态
+    document.getElementById("btn-prev").disabled = currentStep === 0;
+    const nextBtn = document.getElementById("btn-next");
+    if (currentStep >= total - 1) {
+      nextBtn.disabled = true;
+      nextBtn.textContent = "已到最后一步 ✓";
+    } else {
+      nextBtn.disabled = false;
+      nextBtn.textContent = "下一步 ▶";
+    }
+
+    // 5. 渲染 SVG 节点与连线
+    const resMap = {};
+    stepData.resources.forEach(r => { resMap[r.id] = r; });
+    const procMap = {};
+    stepData.processes.forEach(p => { procMap[p.id] = p; });
+
+    const edgesLayer = document.getElementById("svg-edges-layer");
+    edgesLayer.innerHTML = stepData.edges.map(edge => {
+      const d = buildEdgePath(edge, resMap, procMap);
+      let stroke = edge.kind === "alloc" ? "#2563eb" : "#ea580c";
+      let marker = edge.kind === "alloc" ? "url(#arr-blue)" : "url(#arr-orange)";
+      let dash = edge.kind === "req" ? 'stroke-dasharray="6,4"' : "";
+      let opacity = "1";
+      let width = "2.6";
+
+      if (edge.state === "highlight-green") {
+        stroke = "#059669";
+        marker = "url(#arr-green)";
+        width = "3.4";
+      } else if (edge.state === "deadlock") {
+        stroke = "#dc2626";
+        marker = "url(#arr-red)";
+        width = "3.6";
+      } else if (edge.state === "faded") {
+        opacity = "0.11";
+      }
+
+      return `<path class="rag-edge" d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" ${dash} opacity="${opacity}" marker-end="${marker}" />`;
+    }).join("");
+
+    const nodesLayer = document.getElementById("svg-nodes-layer");
+    let nodesHtml = "";
+
+    // 渲染资源方框及内部实心/空闲圆点
+    stepData.resources.forEach(res => {
+      const boxW = res.total === 1 ? 58 : 74;
+      const boxH = 44;
+      const x0 = res.x - boxW / 2;
+      const y0 = res.y - boxH / 2;
+
+      const isDeadlockRes = res.dots.includes("deadlock");
+      const hasIdle = res.idle > 0;
+      const boxStroke = isDeadlockRes ? "#dc2626" : (hasIdle ? "#059669" : "#334155");
+      const boxFill = isDeadlockRes ? "#fef2f2" : (hasIdle ? "#ecfdf5" : "#f8fafc");
+
+      // 资源方框上方：实时空闲名额徽章
+      const idleBadgeBg = hasIdle ? "#dcfce7" : "#f1f5f9";
+      const idleBadgeText = hasIdle ? "#047857" : "#64748b";
+      const idleLabel = `空闲: ${res.idle}/${res.total}`;
+
+      nodesHtml += `
+        <g class="rag-node-group">
+          <rect x="${res.x - 33}" y="${y0 - 24}" width="66" height="18" rx="9" fill="${idleBadgeBg}" />
+          <text x="${res.x}" y="${y0 - 11.5}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${idleBadgeText}">${idleLabel}</text>
+
+          <rect class="rag-rect" x="${x0}" y="${y0}" width="${boxW}" height="${boxH}" rx="8" fill="${boxFill}" stroke="${boxStroke}" stroke-width="2.2" />
+          <text x="${res.x}" y="${y0 + 14}" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">${res.id}</text>
+      `;
+
+      res.dots.forEach((dotState, idx) => {
+        const pt = getDotCoord(res, idx);
+        let dotFill = "#334155";
+        let dotStroke = "none";
+        if (dotState === "idle") {
+          dotFill = "#10b981";
+          dotStroke = "#047857";
+        } else if (dotState === "deadlock") {
+          dotFill = "#dc2626";
+        }
+        nodesHtml += `<circle class="rag-dot" cx="${pt.x}" cy="${pt.y}" r="5.5" fill="${dotFill}" stroke="${dotStroke}" stroke-width="1.5" />`;
+      });
+
+      nodesHtml += `</g>`;
+    });
+
+    // 渲染进程圆圈
+    stepData.processes.forEach(proc => {
+      const r = 24;
+      let fill = "#ffffff";
+      let stroke = "#334155";
+      let textColor = "#0f172a";
+      let subColor = "#64748b";
+      let opacity = "1";
+      let halo = "";
+
+      if (proc.status === "active") {
+        fill = "#ecfdf5";
+        stroke = "#059669";
+        textColor = "#059669";
+        subColor = "#059669";
+        halo = `<circle class="pulse-highlight" cx="${proc.x}" cy="${proc.y}" r="${r + 6}" fill="none" stroke="#10b981" stroke-width="2.5" />`;
+      } else if (proc.status === "done") {
+        fill = "#f8fafc";
+        stroke = "#94a3b8";
+        textColor = "#64748b";
+        subColor = "#059669";
+        opacity = "0.52";
+      } else if (proc.status === "deadlock") {
+        fill = "#fef2f2";
+        stroke = "#dc2626";
+        textColor = "#dc2626";
+        subColor = "#dc2626";
+        halo = `<circle class="pulse-highlight" cx="${proc.x}" cy="${proc.y}" r="${r + 6}" fill="none" stroke="#ef4444" stroke-width="2.5" />`;
+      }
+
+      nodesHtml += `
+        <g class="rag-node-group" opacity="${opacity}">
+          ${halo}
+          <circle class="rag-circle" cx="${proc.x}" cy="${proc.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2.5" />
+          <text x="${proc.x}" y="${proc.y + 4.5}" text-anchor="middle" font-size="13.5" font-weight="800" fill="${textColor}">${proc.id}</text>
+          <text x="${proc.x}" y="${proc.y + r + 16}" text-anchor="middle" font-size="11" font-weight="700" fill="${subColor}">${proc.sub}</text>
+        </g>
+      `;
+    });
+
+    nodesLayer.innerHTML = nodesHtml;
+  }
+
+  // 事件绑定
+  document.getElementById("tab-caseA").addEventListener("click", () => {
+    currentMode = "caseA";
+    currentStep = 0;
+    document.getElementById("tab-caseA").className = "mode-btn active-safe";
+    document.getElementById("tab-caseB").className = "mode-btn";
+    render();
+  });
+
+  document.getElementById("tab-caseB").addEventListener("click", () => {
+    currentMode = "caseB";
+    currentStep = 0;
+    document.getElementById("tab-caseA").className = "mode-btn";
+    document.getElementById("tab-caseB").className = "mode-btn active-deadlock";
+    render();
+  });
+
+  document.getElementById("btn-prev").addEventListener("click", () => {
+    if (currentStep > 0) {
+      currentStep--;
+      render();
+    }
+  });
+
+  document.getElementById("btn-next").addEventListener("click", () => {
+    const maxStep = CASES[currentMode].totalSteps - 1;
+    if (currentStep < maxStep) {
+      currentStep++;
+      render();
+    }
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", () => {
+    currentStep = 0;
+    render();
+  });
+
+  // 初始渲染
+  render();
+</script>
+</body>
+</html>
