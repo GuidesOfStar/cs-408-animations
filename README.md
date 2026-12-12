@@ -4,7 +4,7 @@
 
 - **在线导航首页**：https://imissyou7021.github.io/cs-408-animations/
 
-## 在线直达链接（共 89 个交互动画）
+## 在线直达链接（共 90 个交互动画）
 
 ### 数据结构 (`data-structures/` · 17 个)
 - [常见排序算法分步交互动画图解（408 七大排序）](https://imissyou7021.github.io/cs-408-animations/data-structures/sorting-algorithms-visualizer.html)
@@ -25,7 +25,7 @@
 - [红黑树插入修复（叔红变色 vs 叔黑旋转）逐步动画](https://imissyou7021.github.io/cs-408-animations/data-structures/red-black-tree-insertion.html)
 - [Floyd 最短路径与并查集优化逐步动画](https://imissyou7021.github.io/cs-408-animations/data-structures/floyd-and-union-find.html)
 
-### 操作系统 (`operating-systems/` · 34 个)
+### 操作系统 (`operating-systems/` · 35 个)
 - [操作系统内核架构与组织结构全景对照](https://imissyou7021.github.io/cs-408-animations/operating-systems/os-kernel-architecture.html)
 - [操作系统三级调度与“中级调度”易错点](https://imissyou7021.github.io/cs-408-animations/operating-systems/three-level-scheduling.html)
 - [资源分配图（RAG）化简与死锁判定](https://imissyou7021.github.io/cs-408-animations/operating-systems/resource-allocation-graph-deadlock.html)
@@ -40,6 +40,7 @@
 - [索引分配家族与混合索引全解析](https://imissyou7021.github.io/cs-408-animations/operating-systems/index-allocation-family.html)
 - [多次磁盘 I/O 与多级索引寻址（大字版）](https://imissyou7021.github.io/cs-408-animations/operating-systems/disk-io-multilevel-index-addressing.html)
 - [I/O 软件层次结构与大白话演示](https://imissyou7021.github.io/cs-408-animations/operating-systems/io-software-layers.html)
+- [阻塞 I/O vs 非阻塞 I/O vs 异步 I/O（AIO）](https://imissyou7021.github.io/cs-408-animations/operating-systems/blocking-vs-nonblocking-io.html)
 - [SPOOLing（假脱机技术）分步交互图解](https://imissyou7021.github.io/cs-408-animations/operating-systems/spooling-step-by-step.html)
 - [SPOOLing 完整双向架构与三程序动态图解](https://imissyou7021.github.io/cs-408-animations/operating-systems/spooling-bidirectional-architecture.html)
 - [磁盘“扇区”与“簇”交互式动画演示](https://imissyou7021.github.io/cs-408-animations/operating-systems/disk-sector-and-cluster.html)

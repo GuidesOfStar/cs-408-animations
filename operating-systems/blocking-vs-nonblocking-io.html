@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>考研408 操作系统：阻塞 I/O、非阻塞 I/O 与异步 I/O（AIO）逐步动画</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #7c3aed;
+      --accent-soft: #f5f3ff;
+      --blue: #0284c7;
+      --blue-soft: #f0f9ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --orange: #ea580c;
+      --orange-soft: #fff7ed;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #ffffff;
+      color: var(--text);
+      line-height: 1.55;
+      padding: 12px 12px 44px;
+    }
+
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-soft);
+      border: 1px solid #bae6fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #ddd6fe;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    h1 {
+      font-size: 19.5px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.32;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .mode-tab {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 12px;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .mode-tab.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .step-pill {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid #ddd6fe;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { r: 7; opacity: 0.95; }
+      50% { r: 10.5; opacity: 0.4; }
+    }
+
+    .pulse-ring {
+      animation: pulseGlow 1.05s ease-in-out infinite;
+    }
+
+    .explain-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+    }
+
+    .explain-head {
+      font-size: 14px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag-chip {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f5f3ff;
+      color: #6d28d9;
+    }
+
+    .tag-chip.good { background: #ecfdf5; color: #047857; }
+    .tag-chip.warn { background: #fef2f2; color: #b91c1c; }
+    .tag-chip.amber { background: #fff7ed; color: #c2410c; }
+
+    .explain-body {
+      font-size: 13.5px;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+
+    .explain-tip {
+      margin-top: 6px;
+      font-size: 12.5px;
+      color: #5b21b6;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-next {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 14px 16px;
+      border-radius: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-next:active { transform: scale(0.985); }
+
+    .btn-next.done {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+    }
+
+    .sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-sec {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .btn-sec:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .progress-dots {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .pdot {
+      width: 22px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pdot.done { background: #c4b5fd; }
+    .pdot.active { background: var(--accent); width: 32px; }
+
+    /* Table */
+    .cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .cmp-table th, .cmp-table td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .cmp-table th {
+      background: #f8fafc;
+      font-weight: 800;
+      color: #334155;
+    }
+
+    /* Sandbox */
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .chip-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      border-radius: 9px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #5b21b6;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card {
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+
+    .stat-card.hi { border-color: #c4b5fd; background: #f5f3ff; }
+    .stat-card.good { border-color: #34d399; background: #ecfdf5; }
+    .stat-card.warn { border-color: #f87171; background: #fef2f2; }
+
+    .stat-k { font-size: 11px; font-weight: 800; color: #475569; }
+    .stat-v { font-size: 16px; font-weight: 900; color: #0f172a; margin: 2px 0; }
+    .stat-s { font-size: 11px; color: #64748b; }
+
+    .lab-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 11px;
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <a class="back-link" href="../index.html">← 返回 408 目录</a>
+      <span class="badge">操作系统 · I/O 模型核心</span>
+    </div>
+
+    <h1>阻塞 I/O vs 非阻塞 I/O vs 异步 I/O（AIO）</h1>
+    <p class="subtitle">抓住 I/O 两阶段（<b>① 等数据进内核</b> + <b>② 从内核拷回用户态</b>），一眼分清阻塞/非阻塞，彻底告别「同步 vs 异步」混淆！</p>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabBlock" onclick="switchMode('block')">① 阻塞 I/O<br>原地挂起等</button>
+      <button class="mode-tab" id="tabNonBlock" onclick="switchMode('nonblock')">② 非阻塞 I/O<br>立刻返回/轮询</button>
+      <button class="mode-tab" id="tabAsync" onclick="switchMode('async')">③ 异步 AIO<br>两步都不等</button>
+    </div>
+
+    <!-- Main Animation Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>用户进程 ↔ 内核缓冲区 ↔ 硬件外设 动态通路</span>
+        <span class="step-pill" id="stepCounter">第 1 / 4 步</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="ioSvg" viewBox="0 0 380 412" xmlns="http://www.w3.org/2000/svg" aria-label="阻塞与非阻塞IO两阶段交互架构图">
+          <rect x="0" y="0" width="380" height="412" fill="#ffffff" />
+
+          <!-- Vertical Channels -->
+          <line id="busUserKernel" x1="190" y1="96" x2="190" y2="142" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+          <line id="busKernelDev" x1="190" y1="224" x2="190" y2="258" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+
+          <!-- TIER 1: User Space Process -->
+          <rect id="boxUser" x="14" y="10" width="352" height="86" rx="13" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2" />
+          <text x="24" y="29" font-size="12" font-weight="800" fill="#5b21b6">用户态进程（你的程序 · 奶茶店顾客）</text>
+
+          <rect id="userStatusBox" x="24" y="38" width="154" height="46" rx="9" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.5" />
+          <text x="101" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">当前进程状态</text>
+          <text id="userStatusText" x="101" y="73" text-anchor="middle" font-size="12" font-weight="900" fill="#0f172a">调用 read()</text>
+
+          <rect id="userBufBox" x="188" y="38" width="168" height="46" rx="9" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.5" />
+          <text x="272" y="54" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">用户内存缓冲区</text>
+          <text id="userBufText" x="272" y="73" text-anchor="middle" font-size="12" font-weight="800" fill="#64748b">[ 暂无数据 ]</text>
+
+          <!-- Boundary Label -->
+          <rect x="96" y="108" width="188" height="22" rx="11" fill="#0f172a" />
+          <text id="syscallBadge" x="190" y="123" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">系统调用 read()</text>
+
+          <!-- TIER 2: OS Kernel -->
+          <rect id="boxKernel" x="14" y="142" width="352" height="82" rx="13" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="2" />
+          <text x="24" y="161" font-size="12" font-weight="800" fill="#0369a1">操作系统内核（OS Kernel · 奶茶店柜台）</text>
+
+          <rect id="kernelBufBox" x="24" y="170" width="194" height="42" rx="9" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5" />
+          <text x="121" y="186" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">内核缓冲区（Kernel Buffer）</text>
+          <text id="kernelBufText" x="121" y="203" text-anchor="middle" font-size="11.5" font-weight="800" fill="#64748b">空（等待硬件送来）</text>
+
+          <rect id="kernelActBox" x="226" y="170" width="130" height="42" rx="9" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5" />
+          <text x="291" y="186" text-anchor="middle" font-size="10.5" font-weight="700" fill="#64748b">内核动作</text>
+          <text id="kernelActText" x="291" y="203" text-anchor="middle" font-size="11" font-weight="800" fill="#0369a1">等待外设</text>
+
+          <!-- TIER 3: Hardware Device -->
+          <rect id="boxDev" x="14" y="258" width="352" height="46" rx="12" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="2" />
+          <text x="24" y="276" font-size="11.5" font-weight="800" fill="#047857">硬件外设（磁盘 / 网卡 · 后厨做奶茶）</text>
+          <text id="devStatusText" x="24" y="294" font-size="11.5" font-weight="800" fill="#065f46">正在读取磁盘/接收网络数据包...</text>
+
+          <!-- TIER 4: Two-Phase Visual Status Bar -->
+          <rect x="14" y="316" width="352" height="86" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+          <text x="24" y="334" font-size="11.5" font-weight="800" fill="#0f172a">I/O 两阶段阻塞全景（408 判同步/异步的核心！）</text>
+
+          <!-- Phase 1 Bar -->
+          <rect id="p1Box" x="24" y="344" width="198" height="46" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+          <text x="123" y="361" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">阶段 ①：等数据进内核</text>
+          <text id="p1State" x="123" y="379" text-anchor="middle" font-size="11.5" font-weight="900" fill="#64748b">待开始</text>
+
+          <!-- Phase 2 Bar -->
+          <rect id="p2Box" x="230" y="344" width="126" height="46" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6" />
+          <text x="293" y="361" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">阶段 ②：内核→用户拷贝</text>
+          <text id="p2State" x="293" y="379" text-anchor="middle" font-size="11.5" font-weight="900" fill="#64748b">待开始</text>
+
+          <!-- Animated Signal Pulse -->
+          <g id="packetGroup" visibility="hidden">
+            <circle id="pulseRing" class="pulse-ring" cx="190" cy="100" r="8" fill="#7c3aed" opacity="0.4" />
+            <circle id="pulseDot" cx="190" cy="100" r="5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Explanation Box -->
+      <div class="explain-box">
+        <div class="explain-head">
+          <span id="stepHeading">第 1 步</span>
+          <span class="tag-chip" id="stepTag">阶段 ①</span>
+        </div>
+        <div class="explain-body" id="stepBody"></div>
+        <div class="explain-tip" id="stepTip"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button class="btn-next" id="nextBtn" onclick="nextStep()">👆 点一下进一步 →（第 1 / 4 步）</button>
+        <div class="sub-controls">
+          <button class="btn-sec" id="prevBtn" onclick="prevStep()">← 上一步</button>
+          <button class="btn-sec" onclick="resetSteps()">↺ 重头看</button>
+        </div>
+      </div>
+
+      <div class="progress-dots" id="progressDots"></div>
+    </div>
+
+    <!-- 408 Core Exam Table -->
+    <div class="card">
+      <div class="card-title">
+        <span>📌 408 一张表彻底分清：阻塞 / 非阻塞 / 异步</span>
+      </div>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>I/O 模型</th>
+            <th>阶段①<br>等数据就绪</th>
+            <th>阶段②<br>内核→用户拷贝</th>
+            <th>同步还是异步？</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>阻塞 I/O</b></td>
+            <td>🔴 阻塞挂起</td>
+            <td>🔴 阻塞等待</td>
+            <td><b>同步 I/O</b></td>
+          </tr>
+          <tr>
+            <td><b>非阻塞 I/O</b></td>
+            <td>🟢 立刻返回<br>(轮询)</td>
+            <td>🔴 <b>依然阻塞！</b></td>
+            <td><b>同步 I/O</b> ⚠️</td>
+          </tr>
+          <tr>
+            <td><b>异步 I/O (AIO)</b></td>
+            <td>🟢 不阻塞</td>
+            <td>🟢 <b>后台自动拷</b></td>
+            <td><b>异步 I/O</b> ✓</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Interactive Sandbox -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧪 动手实验台：调耗时参数，对比阻塞拍数与轮询开销！</span>
+      </div>
+
+      <div class="ctrl-label">1. 选择 I/O 模型：</div>
+      <div class="chip-row" id="ioChips">
+        <button class="chip active" data-val="block" onclick="setLab('io', 'block')">阻塞 I/O</button>
+        <button class="chip" data-val="nonblock" onclick="setLab('io', 'nonblock')">非阻塞轮询</button>
+        <button class="chip" data-val="async" onclick="setLab('io', 'async')">异步 AIO</button>
+      </div>
+
+      <div class="ctrl-label">2. 阶段 ① 外设准备数据耗时（拍）：</div>
+      <div class="chip-row" id="waitChips">
+        <button class="chip" data-val="2" onclick="setLab('wait', 2)">2 拍（快盘）</button>
+        <button class="chip active" data-val="4" onclick="setLab('wait', 4)">4 拍（普通）</button>
+        <button class="chip" data-val="8" onclick="setLab('wait', 8)">8 拍（慢网）</button>
+      </div>
+
+      <div class="ctrl-label">3. 阶段 ② 内核→用户态拷贝耗时（拍）：</div>
+      <div class="chip-row" id="copyChips">
+        <button class="chip active" data-val="1" onclick="setLab('copy', 1)">1 拍</button>
+        <button class="chip" data-val="2" onclick="setLab('copy', 2)">2 拍</button>
+        <button class="chip" data-val="3" onclick="setLab('copy', 3)">3 拍</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card" id="scBlocked">
+          <div class="stat-k">进程被卡住总拍数</div>
+          <div class="stat-v" id="svBlocked">5 拍</div>
+          <div class="stat-s" id="ssBlocked">阶段① + 阶段②</div>
+        </div>
+        <div class="stat-card" id="scSyscall">
+          <div class="stat-k">系统调用次数</div>
+          <div class="stat-v" id="svSyscall">1 次</div>
+          <div class="stat-s" id="ssSyscall">态切换开销</div>
+        </div>
+      </div>
+
+      <div class="lab-box" id="labExplain"></div>
+    </div>
+  </div>
+
+  <script>
+    const BLOCK_STEPS = [
+      {
+        heading: "1. 进程发起阻塞 read()：陷入操作系统内核",
+        tag: "系统调用开始", tagType: "",
+        body: "你的程序想读一个文件或网络包，调用默认的阻塞 read()。CPU 从用户态切入内核态，向硬件发出读数据请求。",
+        tip: "💡 奶茶店类比：走到柜台点了一杯奶茶，准备等待。",
+        userStatus: "调用 read()", userBuf: "[ 暂无数据 ]",
+        syscall: "read() 陷入内核 ↓",
+        kernelBuf: "空（刚发读请求）", kernelAct: "通知外设读数",
+        devStatus: "收到指令，开始慢速准备数据...",
+        p1: { text: "准备中...", style: "idle" },
+        p2: { text: "尚未开始", style: "idle" },
+        hl: ["boxUser", "boxKernel"], bus: ["busUserKernel"],
+        pkt: { fromY: 86, toY: 152, color: "#7c3aed" }
+      },
+      {
+        heading: "2. 阶段 ①：数据没好 → 进程被挂起进入阻塞态（睡觉）！",
+        tag: "🔴 阶段① 阻塞挂起", tagType: "warn",
+        body: "硬件还没把数据搬进内核缓冲区！操作系统把你的进程【移出就绪队列，挂起睡眠】，让出 CPU 给别的程序跑。此时你的进程彻底卡住，啥也干不了。",
+        tip: "💡 优点是睡眠时不白烧 CPU；缺点是当前线程动弹不得，只能干等。",
+        userStatus: "💤 阻塞挂起（睡觉）", userBuf: "[ 暂无数据 ]",
+        syscall: "进程睡眠等待...",
+        kernelBuf: "正在接收硬件数据...", kernelAct: "挂起用户进程",
+        devStatus: "硬件努力搬运数据 → 内核缓冲区...",
+        p1: { text: "🔴 阻塞等待中", style: "warn" },
+        p2: { text: "尚未开始", style: "idle" },
+        hl: ["boxKernel", "boxDev"], bus: ["busKernelDev"],
+        pkt: { fromY: 266, toY: 210, color: "#059669" }
+      },
+      {
+        heading: "3. 阶段 ②：数据就绪 → 内核把数据拷进用户内存（依然等！）",
+        tag: "🔴 阶段② 阻塞拷贝", tagType: "warn",
+        body: "硬件终于把数据送进内核缓冲区了！现在进入阶段 ②：CPU 把数据从内核缓冲区拷贝到用户进程内存。拷贝期间，进程依然在等。",
+        tip: "💡 因为进程亲自等完了阶段 ② 的拷贝，所以阻塞 I/O 是典型的「同步 I/O」。",
+        userStatus: "⏳ 等待拷贝完成", userBuf: "正在接收拷贝...",
+        syscall: "内核 → 用户拷贝 ↑",
+        kernelBuf: "数据已就绪！", kernelAct: "拷贝至用户态",
+        devStatus: "外设任务完成 ✓",
+        p1: { text: "🔴 已等完", style: "warn" },
+        p2: { text: "🔴 阻塞拷贝中", style: "warn" },
+        hl: ["boxUser", "boxKernel"], bus: ["busUserKernel"],
+        pkt: { fromY: 162, toY: 86, color: "#ea580c" }
+      },
+      {
+        heading: "4. read() 返回成功：进程被唤醒，拿到数据继续跑！",
+        tag: "同步 I/O 完成", tagType: "good",
+        body: "两阶段全部做完，操作系统唤醒进程，read() 返回读取字节数。整个过程中，进程从头到尾被阻塞了【阶段① + 阶段②】。",
+        tip: "💡 点上方「② 非阻塞 I/O」，看看怎么让阶段 ① 不再睡死！",
+        userStatus: "✅ 唤醒继续运行", userBuf: "[ 已拿到数据 ✓ ]",
+        syscall: "返回 OK ✓",
+        kernelBuf: "拷贝完成", kernelAct: "唤醒进程 ✓",
+        devStatus: "空闲",
+        p1: { text: "🔴 阻塞等待", style: "warn" },
+        p2: { text: "🔴 阻塞拷贝", style: "warn" },
+        hl: ["boxUser"], bus: [],
+        pkt: null
+      }
+    ];
+
+    const NONBLOCK_STEPS = [
+      {
+        heading: "1. 进程发起非阻塞 read()（已设 O_NONBLOCK）",
+        tag: "第 1 次问内核", tagType: "",
+        body: "程序提前把文件描述符设成了非阻塞模式，现在调用 read() 试探：内核里数据准备好了吗？",
+        tip: "💡 奶茶店类比：点完单走过去问“我的好了吗？”",
+        userStatus: "调用非阻塞 read()", userBuf: "[ 暂无数据 ]",
+        syscall: "第1次 read() ↓",
+        kernelBuf: "空（硬件还在慢读）", kernelAct: "检查缓冲区",
+        devStatus: "硬件正在慢速搬运数据...",
+        p1: { text: "🟢 试探询问中", style: "good" },
+        p2: { text: "尚未开始", style: "idle" },
+        hl: ["boxUser", "boxKernel"], bus: ["busUserKernel"],
+        pkt: { fromY: 86, toY: 152, color: "#7c3aed" }
+      },
+      {
+        heading: "2. 没好！内核不挂起，立刻返回 EWOULDBLOCK！",
+        tag: "🟢 阶段① 立刻返回", tagType: "good",
+        body: "内核一看缓冲区是空的，但因为是非阻塞模式，绝不让进程睡觉！而是立刻甩回一个错误码 EWOULDBLOCK（还没好，先忙别的去！）。",
+        tip: "💡 这就是“非阻塞”的真正含义：数据没好时立刻返回，不卡死当前线程！",
+        userStatus: "🟢 没睡！可先干别的", userBuf: "[ 暂无数据 ]",
+        syscall: "立刻返回 EWOULDBLOCK ↑",
+        kernelBuf: "仍为空", kernelAct: "拒绝阻塞，秒回",
+        devStatus: "硬件继续搬运数据...",
+        p1: { text: "🟢 不阻塞（返回）", style: "good" },
+        p2: { text: "尚未开始", style: "idle" },
+        hl: ["boxUser", "boxKernel"], bus: ["busUserKernel"],
+        pkt: { fromY: 152, toY: 86, color: "#0284c7" }
+      },
+      {
+        heading: "3. 轮询（Polling）：进程过会儿又来问 → 还是没好！",
+        tag: "⚠️ 反复轮询耗 CPU", tagType: "amber",
+        body: "进程隔一会儿（或死循环里）第 2 次调用 read()：“现在好了吗？”——内核还是回 EWOULDBLOCK。如果疯狂死循环轮询，会把 CPU 烧到 100%！",
+        tip: "💡 工程优化：所以实际高并发服务器不会傻傻轮询，而是用 epoll（I/O 多路复用）等通知！",
+        userStatus: "🔄 轮询中（消耗CPU）", userBuf: "[ 暂无数据 ]",
+        syscall: "第2次 read() ↔ EWOULDBLOCK",
+        kernelBuf: "快到了（80%）", kernelAct: "再次返回未就绪",
+        devStatus: "数据即将抵达内核缓冲区...",
+        p1: { text: "🟠 轮询询问中", style: "amber" },
+        p2: { text: "尚未开始", style: "idle" },
+        hl: ["boxUser", "boxKernel", "boxDev"], bus: ["busUserKernel", "busKernelDev"],
+        pkt: { fromY: 86, toY: 152, color: "#ea580c" }
+      },
+      {
+        heading: "4. 408 必考坑点！第 3 次问终于就绪 → 阶段 ② 依然阻塞拷贝！",
+        tag: "🔴 阶段② 阻塞（同步！）", tagType: "warn",
+        body: "第 3 次 read() 时，数据终于躺进内核缓冲区了！注意：此时进入阶段 ②（内核→用户内存拷贝），进程【必须停下来阻塞等待拷贝完成】，不能立刻返回！",
+        tip: "💡 死记这个 408 超级高频坑：非阻塞 I/O 在阶段 ② 依然阻塞，所以它仍然是「同步 I/O」！",
+        userStatus: "🔴 阻塞等拷贝完成!", userBuf: "正在拷贝数据...",
+        syscall: "数据就绪！同步拷贝 ↑",
+        kernelBuf: "数据已就绪 ✓", kernelAct: "阻塞拷进用户态",
+        devStatus: "外设任务完成 ✓",
+        p1: { text: "🟢 非阻塞（轮询）", style: "good" },
+        p2: { text: "🔴 依然阻塞拷贝!", style: "warn" },
+        hl: ["boxUser", "boxKernel"], bus: ["busUserKernel"],
+        pkt: { fromY: 162, toY: 86, color: "#dc2626" }
+      },
+      {
+        heading: "5. 拷贝完成返回 OK！（对比：想知道两阶段都不阻塞吗？）",
+        tag: "非阻塞但仍是同步 I/O", tagType: "good",
+        body: "数据拷贝进用户内存后，read() 返回成功。总结：非阻塞 I/O = 阶段 ① 不阻塞（轮询） + 阶段 ② 阻塞拷贝。",
+        tip: "💡 点上方「③ 异步 AIO」，看看真正的「两阶段全不阻塞」是怎么玩的！",
+        userStatus: "✅ 拿到数据继续跑", userBuf: "[ 已拿到数据 ✓ ]",
+        syscall: "返回 OK ✓",
+        kernelBuf: "拷贝完成", kernelAct: "空闲",
+        devStatus: "空闲",
+        p1: { text: "🟢 不阻塞", style: "good" },
+        p2: { text: "🔴 阻塞拷贝", style: "warn" },
+        hl: ["boxUser"], bus: [],
+        pkt: null
+      }
+    ];
+
+    const ASYNC_STEPS = [
+      {
+        heading: "1. 发起异步 aio_read()：内核立刻返回，进程转身干活！",
+        tag: "🟢 立刻返回不等待", tagType: "good",
+        body: "用户进程调用异步读 aio_read()，把“读完放我哪个内存地址”告诉内核，内核立刻返回！进程既不睡觉也不轮询，马上全速去算自己的业务逻辑！",
+        tip: "💡 奶茶店类比：点外卖！下完单直接回宿舍打游戏，连柜台都不去问。",
+        userStatus: "🚀 全速干主线业务", userBuf: "[ 预留接收区 ]",
+        syscall: "aio_read() → 秒返 ✓",
+        kernelBuf: "已接单，后台处理", kernelAct: "全权托管 I/O",
+        devStatus: "后台启动硬件读取...",
+        p1: { text: "🟢 不阻塞（后台）", style: "good" },
+        p2: { text: "等待阶段①", style: "idle" },
+        hl: ["boxUser", "boxKernel"], bus: ["busUserKernel"],
+        pkt: { fromY: 152, toY: 86, color: "#059669" }
+      },
+      {
+        heading: "2. 阶段 ①：外设后台把数据搬进内核（用户进程完全无感）",
+        tag: "🟢 阶段① 0 阻塞", tagType: "good",
+        body: "硬件默默把数据搬进内核缓冲区。整个阶段 ①，用户进程一直在全速跑自己的代码，既没挂起也没轮询浪费一次系统调用！",
+        tip: "💡 真正做到了计算与 I/O 彻底并行！",
+        userStatus: "🚀 仍在全速干活", userBuf: "[ 预留接收区 ]",
+        syscall: "无打扰",
+        kernelBuf: "数据已到内核 ✓", kernelAct: "准备自动拷贝",
+        devStatus: "硬件搬运完成 → 内核 ✓",
+        p1: { text: "🟢 0 阻塞完成", style: "good" },
+        p2: { text: "准备后台拷贝", style: "idle" },
+        hl: ["boxKernel", "boxDev"], bus: ["busKernelDev"],
+        pkt: { fromY: 266, toY: 210, color: "#059669" }
+      },
+      {
+        heading: "3. 阶段 ②：内核后台自动拷进用户内存（依然 0 阻塞！）",
+        tag: "🟢 阶段② 0 阻塞！", tagType: "good",
+        body: "最关键的区别来了！内核【自己默默把数据拷进用户进程预留的内存里】，不需要用户进程停下来等！两阶段全程 0 阻塞！",
+        tip: "💡 408 判别标准：因为阶段 ② 的拷贝也不用进程等，所以只有 AIO 才是真正的「异步 I/O」！",
+        userStatus: "🚀 依然不被打断", userBuf: "后台自动填入数据...",
+        syscall: "后台自动拷贝 ↑",
+        kernelBuf: "自动拷入用户区", kernelAct: "后台完成拷贝 ✓",
+        devStatus: "空闲",
+        p1: { text: "🟢 0 阻塞", style: "good" },
+        p2: { text: "🟢 后台自动拷贝!", style: "good" },
+        hl: ["boxKernel", "boxUser"], bus: ["busUserKernel"],
+        pkt: { fromY: 162, toY: 86, color: "#059669" }
+      },
+      {
+        heading: "4. 全部搞定！内核发回调信号叫进程直接吃现成的！",
+        tag: "真·异步 I/O 通关 ✓", tagType: "good",
+        body: "数据已经稳稳躺在用户内存里了！内核发一个异步通知（Signal / Callback），进程直接拿来用即可，全程 0 阻塞、0 轮询浪费！",
+        tip: "💡 奶茶外卖已经送到你桌上了，给你发个短信“到了直接喝”！快去下面实验台调参数对比吧！",
+        userStatus: "🎉 收到通知直接用!", userBuf: "[ 数据已就位 ✓ ]",
+        syscall: "发异步完成回调 ↑",
+        kernelBuf: "全部完成 ✓", kernelAct: "通知用户进程 ✓",
+        devStatus: "空闲",
+        p1: { text: "🟢 0 阻塞", style: "good" },
+        p2: { text: "🟢 0 阻塞", style: "good" },
+        hl: ["boxUser"], bus: [],
+        pkt: null
+      }
+    ];
+
+    let mode = "block";
+    let stepIdx = 0;
+    let animFrame = null;
+
+    function getSteps() {
+      if (mode === "block") return BLOCK_STEPS;
+      if (mode === "nonblock") return NONBLOCK_STEPS;
+      return ASYNC_STEPS;
+    }
+
+    function switchMode(m) {
+      mode = m;
+      stepIdx = 0;
+      document.getElementById("tabBlock").classList.toggle("active", m === "block");
+      document.getElementById("tabNonBlock").classList.toggle("active", m === "nonblock");
+      document.getElementById("tabAsync").classList.toggle("active", m === "async");
+      renderStep();
+    }
+
+    function animateDot(pkt) {
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+      const grp = document.getElementById("packetGroup");
+      if (!pkt) {
+        grp.setAttribute("visibility", "hidden");
+        return;
+      }
+      grp.setAttribute("visibility", "visible");
+      const dot = document.getElementById("pulseDot");
+      const ring = document.getElementById("pulseRing");
+      dot.setAttribute("fill", pkt.color);
+      ring.setAttribute("fill", pkt.color);
+
+      const dur = 750;
+      let start = null;
+      function tick(ts) {
+        if (!start) start = ts;
+        const p = Math.min(1, (ts - start) / dur);
+        const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        const cy = pkt.fromY + (pkt.toY - pkt.fromY) * ease;
+        dot.setAttribute("cx", "190");
+        dot.setAttribute("cy", cy.toFixed(1));
+        ring.setAttribute("cx", "190");
+        ring.setAttribute("cy", cy.toFixed(1));
+        if (p < 1) animFrame = requestAnimationFrame(tick);
+        else animFrame = null;
+      }
+      animFrame = requestAnimationFrame(tick);
+    }
+
+    function stylePhaseBox(boxId, textId, info) {
+      const box = document.getElementById(boxId);
+      const txt = document.getElementById(textId);
+      txt.textContent = info.text;
+      const map = {
+        idle: { fill: "#ffffff", stroke: "#cbd5e1", color: "#64748b" },
+        warn: { fill: "#fef2f2", stroke: "#f87171", color: "#b91c1c" },
+        amber: { fill: "#fff7ed", stroke: "#fb923c", color: "#c2410c" },
+        good: { fill: "#ecfdf5", stroke: "#34d399", color: "#047857" }
+      };
+      const st = map[info.style] || map.idle;
+      box.setAttribute("fill", st.fill);
+      box.setAttribute("stroke", st.stroke);
+      txt.setAttribute("fill", st.color);
+    }
+
+    function renderStep() {
+      const steps = getSteps();
+      const s = steps[stepIdx];
+      const total = steps.length;
+
+      document.getElementById("stepCounter").textContent = `第 ${stepIdx + 1} / ${total} 步`;
+      document.getElementById("stepHeading").textContent = s.heading;
+      const tagEl = document.getElementById("stepTag");
+      tagEl.textContent = s.tag;
+      tagEl.className = "tag-chip" + (s.tagType ? ` ${s.tagType}` : "");
+      document.getElementById("stepBody").textContent = s.body;
+      document.getElementById("stepTip").textContent = s.tip;
+
+      document.getElementById("userStatusText").textContent = s.userStatus;
+      document.getElementById("userBufText").textContent = s.userBuf;
+      document.getElementById("syscallBadge").textContent = s.syscall;
+      document.getElementById("kernelBufText").textContent = s.kernelBuf;
+      document.getElementById("kernelActText").textContent = s.kernelAct;
+      document.getElementById("devStatusText").textContent = s.devStatus;
+
+      stylePhaseBox("p1Box", "p1State", s.p1);
+      stylePhaseBox("p2Box", "p2State", s.p2);
+
+      ["boxUser", "boxKernel", "boxDev"].forEach(id => {
+        const el = document.getElementById(id);
+        el.setAttribute("stroke-width", s.hl.includes(id) ? "3" : "1.6");
+      });
+
+      ["busUserKernel", "busKernelDev"].forEach(id => {
+        const el = document.getElementById(id);
+        const active = s.bus.includes(id);
+        el.setAttribute("stroke", active && s.pkt ? s.pkt.color : "#cbd5e1");
+        el.setAttribute("stroke-width", active ? "6" : "4");
+      });
+
+      animateDot(s.pkt);
+
+      const nextBtn = document.getElementById("nextBtn");
+      if (stepIdx < total - 1) {
+        nextBtn.classList.remove("done");
+        nextBtn.textContent = `👆 点一下进一步 →（第 ${stepIdx + 1} / ${total} 步）`;
+      } else if (mode === "block") {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "✅ 阻塞看懂啦！点我看「② 非阻塞 I/O」→";
+      } else if (mode === "nonblock") {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "✅ 非阻塞看懂啦！点我看「③ 异步 AIO」→";
+      } else {
+        nextBtn.classList.add("done");
+        nextBtn.textContent = "🎉 三大 I/O 全通关！点我重头看 ↺";
+      }
+
+      document.getElementById("prevBtn").disabled = stepIdx === 0;
+
+      const wrap = document.getElementById("progressDots");
+      wrap.innerHTML = "";
+      for (let i = 0; i < total; i++) {
+        const d = document.createElement("div");
+        d.className = "pdot" + (i === stepIdx ? " active" : i < stepIdx ? " done" : "");
+        d.onclick = () => { stepIdx = i; renderStep(); };
+        wrap.appendChild(d);
+      }
+    }
+
+    function nextStep() {
+      const steps = getSteps();
+      if (stepIdx < steps.length - 1) {
+        stepIdx++;
+        renderStep();
+      } else if (mode === "block") {
+        switchMode("nonblock");
+      } else if (mode === "nonblock") {
+        switchMode("async");
+      } else {
+        switchMode("block");
+      }
+    }
+
+    function prevStep() {
+      if (stepIdx > 0) {
+        stepIdx--;
+        renderStep();
+      }
+    }
+
+    function resetSteps() {
+      stepIdx = 0;
+      renderStep();
+    }
+
+    // ==================== Interactive Sandbox ====================
+    const lab = { io: "block", wait: 4, copy: 1 };
+
+    function setLab(key, val) {
+      lab[key] = val;
+      [["ioChips", lab.io], ["waitChips", String(lab.wait)], ["copyChips", String(lab.copy)]].forEach(([cid, v]) => {
+        document.querySelectorAll(`#${cid} .chip`).forEach(b => {
+          b.classList.toggle("active", b.dataset.val === v);
+        });
+      });
+      renderLab();
+    }
+
+    function renderLab() {
+      const scB = document.getElementById("scBlocked");
+      const scS = document.getElementById("scSyscall");
+      let blocked = 0, calls = 1, bSub = "", sSub = "", explain = "";
+
+      if (lab.io === "block") {
+        blocked = lab.wait + lab.copy;
+        calls = 1;
+        bSub = `阶段①(${lab.wait}) + 阶段②(${lab.copy})`;
+        sSub = "睡眠时不烧 CPU";
+        scB.className = "stat-card warn";
+        scS.className = "stat-card good";
+        explain = `🔴 <b>阻塞 I/O（同步 I/O）：</b>进程只发了 1 次 <code>read()</code>，但整整被卡住 <b>${blocked} 拍</b>！优点是睡眠期间不浪费 CPU，缺点是当前线程啥也干不了。`;
+      } else if (lab.io === "nonblock") {
+        blocked = lab.copy;
+        calls = lab.wait + 1;
+        bSub = `仅阶段②(${lab.copy}拍)阻塞!`;
+        sSub = `空问 ${lab.wait} 次 + 成功 1 次`;
+        scB.className = "stat-card hi";
+        scS.className = "stat-card warn";
+        explain = `🟠 <b>非阻塞轮询（依然是同步 I/O！）：</b>阶段 ① 没睡死，但每拍都在问内核，触发了 <b>${calls} 次系统调用</b>（狂烧 CPU）；数据到了以后，阶段 ② 仍阻塞了 <b>${lab.copy} 拍</b>拷贝数据！`;
+      } else {
+        blocked = 0;
+        calls = 1;
+        bSub = "两阶段全程 0 阻塞 ✓";
+        sSub = "1 次提交 + 后台回调";
+        scB.className = "stat-card good";
+        scS.className = "stat-card good";
+        explain = `🟢 <b>异步 AIO（真正的异步 I/O）：</b>只调用 1 次 <code>aio_read()</code> 秒返，阶段 ①(${lab.wait}拍) 和阶段 ②(${lab.copy}拍) 全由内核后台完成，用户进程阻塞 <b>0 拍</b>！`;
+      }
+
+      document.getElementById("svBlocked").textContent = `${blocked} 拍`;
+      document.getElementById("ssBlocked").textContent = bSub;
+      document.getElementById("svSyscall").textContent = `${calls} 次`;
+      document.getElementById("ssSyscall").textContent = sSub;
+      document.getElementById("labExplain").innerHTML = explain;
+    }
+
+    renderStep();
+    renderLab();
+  </script>
+</body>
+</html>

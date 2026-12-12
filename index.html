@@ -474,7 +474,7 @@
   <header class="hero">
     <div class="hero-top">
       <span class="badge">CS 408 · 全科交互式动画库</span>
-      <span class="progress-pill" id="progressPill">已复习 0 / 89</span>
+      <span class="progress-pill" id="progressPill">已复习 0 / 90</span>
     </div>
     <h1>计算机 408 交互式动画图解</h1>
     <p class="subtitle">纯白背景 · 手机单列适配 · 按考纲章节分组，支持关键词秒搜、收藏与复习进度打卡</p>
@@ -488,9 +488,9 @@
         <button class="clear-btn" id="clearSearchBtn" aria-label="清空搜索">✕</button>
       </div>
       <div class="tabs" id="subjectTabs" role="tablist">
-        <button class="tab active" data-filter="all">全部 (89)</button>
+        <button class="tab active" data-filter="all">全部 (90)</button>
         <button class="tab" data-filter="ds">数据结构 (17)</button>
-        <button class="tab" data-filter="os">操作系统 (34)</button>
+        <button class="tab" data-filter="os">操作系统 (35)</button>
         <button class="tab" data-filter="co">计组 (25)</button>
         <button class="tab" data-filter="cn">计网 (13)</button>
         <button class="tab" data-filter="fav">⭐ 收藏 (<span id="favCount">0</span>)</button>
@@ -546,7 +546,7 @@
       { id: "ds-noncmp", subject: "ds", chapter: "排序算法专题", title: "计数排序、桶排序与基数排序（LSD）", desc: "三大线性时间非比较排序：前缀和倒序回填、分桶与 0~9 队列分配收集。", href: "./data-structures/non-comparison-sorts.html", tags: ["基数排序", "桶/计数"], kw: "计数排序 桶排序 基数排序 lsd 线性排序 分配 收集" },
       { id: "ds-sortcmp", subject: "ds", chapter: "排序算法专题", title: "排序算法最好 / 最坏时间复杂度推导", desc: "用逐趟面积图与递归树推导 O(n)、O(n log n) 与 O(n²) 的来历。", href: "./data-structures/sorting-complexity-derivation.html", tags: ["复杂度推导", "递归树"], kw: "时间复杂度 最好 最坏 推导 递归树 排序 比较次数" },
 
-      // ==================== 操作系统 (34) ====================
+      // ==================== 操作系统 (35) ====================
       { id: "os-kernel", subject: "os", chapter: "进程调度与死锁避免", title: "操作系统内核架构与组织结构全景对照", desc: "宏内核、微内核、分层结构与模块化的核心原理、优缺点与 408 考点全景对比。", href: "./operating-systems/os-kernel-architecture.html", tags: ["内核架构", "微内核"], kw: "内核 宏内核 微内核 分层 模块化 操作系统结构 内核态 用户态" },
       { id: "os-3sched", subject: "os", chapter: "进程调度与死锁避免", title: "操作系统三级调度与“中级调度”易错点", desc: "高级（作业）/中级（内存挂起对换）/低级（进程）三级调度关系与高频易错辨析。", href: "./operating-systems/three-level-scheduling.html", tags: ["三级调度", "中级调度"], kw: "三级调度 高级调度 中级调度 低级调度 作业调度 挂起 对换 进程调度" },
       { id: "os-sched", subject: "os", chapter: "进程调度与死锁避免", title: "进程调度算法（FCFS / SJF / SRTF / RR）", desc: "动态甘特图与就绪队列，实时计算周转时间与带权周转时间。", href: "./operating-systems/cpu-scheduling-algorithms.html", tags: ["调度", "时间片RR"], kw: "进程调度 fcfs sjf srtf rr 时间片轮转 周转时间 甘特图 mlfq" },
@@ -582,6 +582,7 @@
       { id: "os-sector", subject: "os", chapter: "文件系统与磁盘空间管理", title: "磁盘“扇区”与“簇”交互演示", desc: "对比磁盘物理扇区与文件系统分配单元（簇）的映射与内部碎片。", href: "./operating-systems/disk-sector-and-cluster.html", tags: ["扇区与簇", "内部碎片"], kw: "磁盘 扇区 簇 sector cluster 内部碎片 文件系统" },
 
       { id: "os-iolayer", subject: "os", chapter: "I/O 管理与假脱机", title: "I/O 软件层次结构与大白话演示", desc: "从用户层→设备独立性层→设备驱动程序→中断处理程序→硬件，大白话串通四层。", href: "./operating-systems/io-software-layers.html", tags: ["I/O四层", "设备独立性"], kw: "io软件层次 用户层 设备独立性 驱动程序 中断处理 硬件" },
+      { id: "os-bio", subject: "os", chapter: "I/O 管理与假脱机", title: "阻塞 I/O vs 非阻塞 I/O vs 异步 I/O（AIO）", desc: "拆解等数据就绪+内核拷贝两阶段，秒懂非阻塞为何仍是同步 I/O 与 AIO 区别。", href: "./operating-systems/blocking-vs-nonblocking-io.html", tags: ["阻塞/非阻塞", "同步/异步"], kw: "阻塞io 非阻塞io 同步io 异步io aio 轮询 polling epoll ewouldblock 两阶段" },
       { id: "os-spool1", subject: "os", chapter: "I/O 管理与假脱机", title: "SPOOLing（假脱机技术）分步交互图解", desc: "演示输入井、输出井、缓冲池与把独占打印机虚拟成共享设备。", href: "./operating-systems/spooling-step-by-step.html", tags: ["SPOOLing", "输出井"], kw: "spooling 假脱机 输出井 打印机 虚拟设备 io" },
       { id: "os-spool2", subject: "os", chapter: "I/O 管理与假脱机", title: "SPOOLing 完整双向架构与三程序图解", desc: "完整还原预输入 SPi、井管理程序与缓输出 SPo 的双向数据通路。", href: "./operating-systems/spooling-bidirectional-architecture.html", tags: ["双向架构", "三程序"], kw: "spooling 双向 输入井 输出井 spi spo 井管理程序" },
       { id: "os-disksched", subject: "os", chapter: "I/O 管理与假脱机", title: "磁盘调度算法（FCFS / SSTF / SCAN / C-SCAN / LOOK）", desc: "磁头折返折线图对比 SCAN 触边与 LOOK 折返，实时算总移动柱面数。", href: "./operating-systems/disk-scheduling-algorithms.html", tags: ["磁盘调度", "电梯SCAN"], kw: "磁盘调度 fcfs sstf scan 电梯 cscan look 磁头 柱面 寻道" },
